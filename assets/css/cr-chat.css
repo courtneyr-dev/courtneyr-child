@@ -1,0 +1,136 @@
+/* Chat Log block as a chat app (inc/chatlog.php loads this sheet only where
+   the block renders, and adds the classes).
+
+   The plugin draws the bubbles from its --pfbt-format-chat-* tokens. Each
+   message gets a speaker class, cr-chat-speaker-1 to -4, in order of first
+   appearance; the class sets the bubble token and the avatar tone, so every
+   person in a log keeps one color and neighbors differ. Courtney's own
+   messages carry the plugin's highlighted class and keep Light Orange in
+   both themes, the way a chat app marks your messages. Avatars are the
+   plugin's initials, hidden from assistive technology. */
+
+.cr-chat {
+  --cr-chat-panel: var(--cr-surface-elevated);
+  --cr-chat-panel-border: var(--wp--preset--color--border-light, var(--cr-rule));
+  --cr-chat-bubble-ink: var(--cr-photocopier-blk);
+  --cr-chat-1-bg: var(--wp--preset--color--border-light, var(--cr-periwinkle));
+  --cr-chat-1-avatar: var(--cr-russian-violet);
+  --cr-chat-1-avatar-ink: var(--cr-printer-ivory);
+  --cr-chat-2-bg: var(--cr-sky-blue);
+  --cr-chat-2-avatar: var(--cr-prussian-blue);
+  --cr-chat-2-avatar-ink: var(--cr-printer-ivory);
+  --cr-chat-3-bg: var(--cr-selective-yellow);
+  --cr-chat-3-avatar: var(--cr-mauve);
+  --cr-chat-3-avatar-ink: var(--cr-printer-ivory);
+  --cr-chat-4-bg: var(--cr-printer-ivory);
+  --cr-chat-4-avatar: var(--cr-glaucous-dark);
+  --cr-chat-4-avatar-ink: var(--cr-printer-ivory);
+  --cr-chat-self-bg: var(--cr-light-orange);
+  --cr-chat-self-avatar: var(--cr-ut-orange);
+  --cr-chat-self-avatar-ink: var(--cr-photocopier-blk);
+
+  container-type: inline-size;
+}
+
+@media (prefers-color-scheme: dark) {
+
+  :root:not([data-theme="light"]) .cr-chat {
+    --cr-chat-bubble-ink: var(--cr-printer-ivory);
+    --cr-chat-1-bg: var(--cr-russian-violet-soft);
+    --cr-chat-1-avatar: var(--cr-periwinkle);
+    --cr-chat-1-avatar-ink: var(--cr-photocopier-blk);
+    --cr-chat-2-bg: var(--cr-prussian-blue);
+    --cr-chat-2-avatar: var(--cr-sky-blue);
+    --cr-chat-2-avatar-ink: var(--cr-photocopier-blk);
+    --cr-chat-3-bg: var(--cr-glaucous-dark);
+    --cr-chat-3-avatar: var(--cr-selective-yellow);
+    --cr-chat-3-avatar-ink: var(--cr-photocopier-blk);
+    --cr-chat-4-bg: var(--cr-photocopier-blk);
+    --cr-chat-4-avatar: var(--cr-light-orange);
+    --cr-chat-4-avatar-ink: var(--cr-photocopier-blk);
+    --cr-chat-panel-border: var(--cr-rule);
+  }
+}
+
+:root[data-theme="dark"] .cr-chat {
+  --cr-chat-bubble-ink: var(--cr-printer-ivory);
+  --cr-chat-1-bg: var(--cr-russian-violet-soft);
+  --cr-chat-1-avatar: var(--cr-periwinkle);
+  --cr-chat-1-avatar-ink: var(--cr-photocopier-blk);
+  --cr-chat-2-bg: var(--cr-prussian-blue);
+  --cr-chat-2-avatar: var(--cr-sky-blue);
+  --cr-chat-2-avatar-ink: var(--cr-photocopier-blk);
+  --cr-chat-3-bg: var(--cr-glaucous-dark);
+  --cr-chat-3-avatar: var(--cr-selective-yellow);
+  --cr-chat-3-avatar-ink: var(--cr-photocopier-blk);
+  --cr-chat-4-bg: var(--cr-photocopier-blk);
+  --cr-chat-4-avatar: var(--cr-light-orange);
+  --cr-chat-4-avatar-ink: var(--cr-photocopier-blk);
+  --cr-chat-panel-border: var(--cr-rule);
+}
+
+.cr-chat .chatlog {
+  --pfbt-format-chat-speaker-fg: var(--cr-ink);
+  --pfbt-format-chat-meta-fg: var(--cr-ink-soft);
+  --pfbt-format-chat-highlight-bg: var(--cr-chat-self-bg);
+
+  padding: var(--cr-space-lg) var(--cr-space-md);
+  background: var(--cr-chat-panel);
+  color: var(--cr-ink);
+  border: 1px solid var(--cr-chat-panel-border);
+  border-radius: var(--cr-radius-md);
+}
+
+.cr-chat-speaker-1 { --pfbt-format-chat-row-bg-even: var(--cr-chat-1-bg); --cr-chat-avatar: var(--cr-chat-1-avatar); --cr-chat-avatar-ink: var(--cr-chat-1-avatar-ink); }
+
+.cr-chat-speaker-2 { --pfbt-format-chat-row-bg-even: var(--cr-chat-2-bg); --cr-chat-avatar: var(--cr-chat-2-avatar); --cr-chat-avatar-ink: var(--cr-chat-2-avatar-ink); }
+
+.cr-chat-speaker-3 { --pfbt-format-chat-row-bg-even: var(--cr-chat-3-bg); --cr-chat-avatar: var(--cr-chat-3-avatar); --cr-chat-avatar-ink: var(--cr-chat-3-avatar-ink); }
+
+.cr-chat-speaker-4 { --pfbt-format-chat-row-bg-even: var(--cr-chat-4-bg); --cr-chat-avatar: var(--cr-chat-4-avatar); --cr-chat-avatar-ink: var(--cr-chat-4-avatar-ink); }
+
+.cr-chat .chatlog-body {
+  margin-inline-start: calc(40px + var(--cr-space-sm));
+  color: var(--cr-chat-bubble-ink);
+  border-start-start-radius: var(--cr-radius-xs);
+}
+
+.cr-chat-speaker-4 .chatlog-body {
+  outline: 1px solid var(--cr-chat-panel-border);
+  outline-offset: -1px;
+}
+
+.cr-chat .chatlog-avatar {
+  background-color: var(--cr-chat-avatar, var(--cr-chat-1-avatar));
+  color: var(--cr-chat-avatar-ink, var(--cr-chat-1-avatar-ink));
+}
+
+/* Courtney's messages: the plugin's highlight, minus its left rule and indent. */
+.cr-chat .chatlog-message--highlighted {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+  background: none;
+  border-inline-start: 0;
+}
+
+.cr-chat .chatlog-message--highlighted .chatlog-body {
+  color: var(--cr-photocopier-blk);
+}
+
+.cr-chat .chatlog-message--highlighted .chatlog-avatar {
+  background-color: var(--cr-chat-self-avatar);
+  color: var(--cr-chat-self-avatar-ink);
+}
+
+@container (max-width: 30rem) {
+
+  .cr-chat .chatlog {
+    padding: var(--cr-space-md) var(--cr-space-sm);
+  }
+
+  /* Beats the plugin's 70% bubble width (.chatlog--bubbles … :not(--system) .chatlog-body). */
+  .cr-chat .chatlog--bubbles .chatlog-message:not(.chatlog-message--system) .chatlog-body {
+    max-width: 100%;
+    margin-inline-start: 0;
+  }
+}

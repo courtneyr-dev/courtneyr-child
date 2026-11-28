@@ -327,6 +327,8 @@ const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-photo-frames',
 	// Only on posts that render the Yoast table of contents (inc/toc.php).
 	'courtneyr-toc',
+	// Only on posts that render a Chat Log block (inc/chatlog.php).
+	'courtneyr-chat',
 	// Only on a single whose content takes the wide column (inc/single-wide-column.php).
 	'courtneyr-wide-column',
 	// Favorite's sheet opens the reading-width cap at first paint.
