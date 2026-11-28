@@ -154,6 +154,25 @@ check( 'a failure with no owner exits 1', exitOf( [ adminRow( [ fail( { ownerUnr
 check( 'a theme-owned failure exits 1 whatever the baseline says', exitOf( [ adminRow( [ fail( { owner: 'theme' } ) ] ) ], [ { ...entry, owner: 'theme' } ] ) === 1, 'not exit 1' );
 check( 'reviewed failures plus a run problem exit 2', exitOf( [ adminRow( [ fail() ] ), { ...adminRow( [] ), route: 'plugins', status: 500 } ], [ entry ] ) === 2, 'not exit 2' );
 
+// 5d. baseline.mjs admits a third-party failure only from a page that loaded none of the theme's CSS.
+{
+	const dir = path.join( root, 'tests', 'output', 'sweep-selftest', 'baseline' );
+	fs.rmSync( dir, { recursive: true, force: true } );
+	fs.mkdirSync( dir, { recursive: true } );
+	const run = ( theme, rows ) => ( { meta: { ...meta, base: 'http://site', theme, at: '2026-11-28' }, results: rows } );
+	const page = ( route, failures, themeSheets ) => ( { ...adminRow( failures ), route, themeSheets } );
+	const write = ( name, data ) => {
+		fs.writeFileSync( path.join( dir, name ), JSON.stringify( data ) );
+		return path.join( dir, name );
+	};
+	const withFile = write( 'with.json', run( 'courtneyr-child', [ page( 'clean', [ fail() ], [ 'x' ] ), page( 'dirty', [ fail() ], [ 'x' ] ), page( 'mine', [ fail( { owner: 'theme' } ) ], [ 'x' ] ) ] ) );
+	const withoutFile = write( 'without.json', run( 'courtneyr-child', [ page( 'clean', [ fail() ], [] ), page( 'dirty', [ fail() ], [ '/wp-content/themes/courtneyr-child/assets/css/admin.css' ] ), page( 'mine', [ fail( { owner: 'theme' } ) ], [] ) ] ) );
+	const out = path.join( dir, 'baseline.json' );
+	const b = spawnSync( process.execPath, [ path.join( here, 'baseline.mjs' ), '--with', withFile, '--without', withoutFile, '--write', out ], { encoding: 'utf8' } );
+	const got = fs.existsSync( out ) ? JSON.parse( fs.readFileSync( out, 'utf8' ) ).entries.map( ( e ) => e.screen ) : [];
+	check( 'baseline.mjs admits a failure reproduced on a page with none of the theme\'s CSS, and not one from a page with some or a theme-owned one', b.status === 0 && got.join() === 'clean', `exit ${ b.status }; admitted ${ got.join( ', ' ) || 'none' }; ${ ( b.stdout + b.stderr ).trim().slice( 0, 200 ) }` );
+}
+
 // 6. Incomplete runs.
 const row = ( extra ) => ( { surface: 'front-end', route: 'home', width: 390, mode: 'light', status: 200, failures: [], ...extra } );
 check( 'no pages is a run problem', runProblems( { surfaces: [ 'front-end' ] }, [] ).length > 0, 'no problem reported' );

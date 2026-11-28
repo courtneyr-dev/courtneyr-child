@@ -176,17 +176,20 @@ Exit 1 on any `theme`, `unresolved`, `new` or `worsened` failure. Otherwise exit
 
 ### Third-party baseline
 
-`tests/sweep/third-party-baseline.json` holds the reviewed third-party failures. An entry gets in only when the same failure shows up with the theme's styles excluded from that screen: a sweep of the same site with another theme active.
+`tests/sweep/third-party-baseline.json` holds the reviewed third-party failures. An entry gets in only when the same failure shows up with the theme's styles excluded from that screen. The sweep records, per page, every stylesheet from this theme or Ollie it loaded (`themeSheets` in `results.json`: their URLs, inline blocks for their handles, and `global-styles` for theme.json), and only a page with none counts as a reproduction.
+
+Two ways to get such pages. Another theme active excludes everything, but changes what the Site Editor shows. This theme active with its stylesheets dequeued (a temporary mu-plugin that deregisters every style under `/themes/courtneyr-child/` or `/themes/ollie/` and calls `remove_editor_styles()`) keeps the content, for the editor chrome and wp-admin; a screen that still prints theme.json's global styles doesn't count.
 
 ```sh
-CR_SWEEP_OUT=/tmp/with npm run sweep              # this theme active
+CR_SWEEP_OUT=/tmp/with npm run sweep                                   # this theme, styled
+CR_SWEEP_SURFACES=editor-chrome,admin-screen CR_SWEEP_OUT=/tmp/dropped npm run sweep   # with the mu-plugin
 wp theme activate twentytwentyfive
-CR_SWEEP_OUT=/tmp/without npm run sweep           # theme's styles excluded
+CR_SWEEP_OUT=/tmp/other npm run sweep
 wp theme activate courtneyr-child
-node tests/sweep/baseline.mjs --with /tmp/with/results.json --without /tmp/without/results.json
+node tests/sweep/baseline.mjs --with /tmp/with/results.json --without /tmp/dropped/results.json --without /tmp/other/results.json
 ```
 
-`baseline.mjs` takes `--with`/`--without` pairs in order (one per core), admits each third-party failure the `--without` run reproduces, prints those it leaves out, and merges the admitted entries into the file with the run that reproduced them. It never admits a theme-owned failure or one with no owner, and refuses a pair that ran with the same theme. Review the diff by hand before committing it. A core or plugin update turns its entries' failures `new` until they are reviewed again; drop entries the report lists as matching nothing once you've confirmed the failure is gone.
+`baseline.mjs` admits each third-party failure that a `--without` run of the same site (one per core is fine; runs pair by `CR_BASE_URL`) shows on a clean page, prints every one it leaves out, and merges the admitted entries into the file with the run that reproduced them. It never admits a theme-owned failure or one with no owner. Review the diff by hand before committing it. A core or plugin update turns its entries' failures `new` until they are reviewed again; drop entries the report lists as matching nothing once you've confirmed the failure is gone.
 
 | Variable | Default | Use |
 | --- | --- | --- |
@@ -199,7 +202,7 @@ node tests/sweep/baseline.mjs --with /tmp/with/results.json --without /tmp/witho
 | `CR_SWEEP_COLLECT_CAP`, `CR_SWEEP_TAB_CAP` | 1500 | Controls measured and Tab presses per page before the page counts as cut short |
 | `CR_STREAM_NOTE_PATH`, `CR_BLOG_POST_PATH`, `CR_PAGE_PATH`, `CR_KIND_WITH_POSTS_PATH`, `CR_SEARCH_PATH` | found through the REST API | Paths for the extra routes |
 
-A full run on the p36 fixture is 362 pages and takes about 25 minutes per core with three workers.
+A full run on the p36 fixture is 364 pages per core; both cores at once, three workers each, take about 20 minutes. No page there reaches a cap.
 
 ### Self-test
 

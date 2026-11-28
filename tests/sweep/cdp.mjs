@@ -196,6 +196,28 @@ export async function nodeBy( session, docId, selector ) {
 	return nodeId || null;
 }
 
+// Every stylesheet on the page that comes from this theme or its parent (Ollie): a URL under their
+// folders or an inline block printed for one of their handles. theme.json's inline global styles
+// are listed as `global-styles`; they are this theme's only while it is the active one.
+export async function themeSheets( session ) {
+	const out = new Set();
+	for ( const [ id, header ] of session.sheets ) {
+		if ( header.origin === 'user-agent' ) {
+			continue;
+		}
+		const where = await sheetOwner( session, id ).catch( () => null );
+		if ( ! where ) {
+			continue;
+		}
+		if ( where.source === '<style id="global-styles-inline-css">' ) {
+			out.add( 'global-styles' );
+		} else if ( where.owner === 'theme' || where.owner === 'theme:ollie' ) {
+			out.add( where.source );
+		}
+	}
+	return [ ...out ];
+}
+
 export const isThemeOwner = ( owner ) => owner === 'theme' || String( owner || '' ).startsWith( 'theme:' );
 
 // Properties that place or size a box. A focus that lands outside the viewport or under a bar is

@@ -24,7 +24,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { BASE_URL, ROUTE_NAMES, assertLocalTarget, resolveRoute } from '../routes.mjs';
-import { openCdp, docNode, markedNodes, forcedStyle, declOwner, nodeBy, isThemeOwner, themeLayoutRule } from './cdp.mjs';
+import { openCdp, docNode, markedNodes, forcedStyle, declOwner, nodeBy, isThemeOwner, themeLayoutRule, themeSheets } from './cdp.mjs';
 import { loadBaseline } from './report.mjs';
 
 assertLocalTarget();
@@ -456,6 +456,8 @@ export async function measurePage( page, job ) {
 
 	// owners: which stylesheet set the failing color, outline or border
 	await attachOwners( session, res, canvasSurface, page );
+	// What of this theme's CSS the page loaded: the baseline admits a failure only from a page with none.
+	res.themeSheets = await themeSheets( session ).catch( () => null );
 	await session.cdp.detach().catch( () => {} );
 	// Block client ids change on every load; the baseline needs a selector that doesn't.
 	res.failures.forEach( ( f ) => {
