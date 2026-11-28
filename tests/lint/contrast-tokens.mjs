@@ -195,6 +195,20 @@ for ( const rule of RULES.filter( ( x ) => x.prop === 'box-shadow' && x.selector
 		failures.push( `\`${ rule.selector }\`: a later :hover rule in ${ rule.file } sets box-shadow (${ hover.value }), so hover replaces the focus halo (SC ${ rule.sc })` );
 	}
 }
+// A band rule that colors every link on :hover or :visited outranks a Button block's own colors
+// (0,1,1 beats .wp-block-button__link), so it has to leave buttons out: the homepage band hover
+// turned a native button's text 2.45:1 in light and 1.02:1 in dark.
+for ( const m of read( 'assets/css/components.css' ).matchAll( /([^{}]+)\{[^{}]*\bcolor\s*:/g ) ) {
+	for ( const sel of m[ 1 ].split( /,(?![^()]*\))/ ).map( ( x ) => x.replace( /\s+/g, ' ' ).trim() ) ) {
+		if ( /-background-color[^()]*(?:\([^()]*\))?[^()]*\)\s*a:(hover|visited)/.test( sel ) ) {
+			checks++;
+			if ( ! /:not\(\.wp-element-button, \.wp-block-button__link, \.cr-cta\)/.test( sel ) ) {
+				failures.push( `\`${ sel.slice( 0, 120 ) }\` recolors Button blocks too; add :where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) (SC 1.4.3)` );
+			}
+		}
+	}
+}
+
 if ( failures.length ) {
 	console.error( `contrast-tokens: ${ failures.length } of ${ checks } checks fail\n  ${ failures.join( '\n  ' ) }` );
 	process.exit( 1 );

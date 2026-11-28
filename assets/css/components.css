@@ -2342,7 +2342,8 @@ body.home .has-primary-accent-background-color {
 	text-decoration-thickness: 1px;
 }
 
-:where(body.home .has-tertiary-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a:hover {
+/* Buttons keep their own hover colors, as in the band rule above (2.45:1 on an ivory band). */
+:where(body.home .has-tertiary-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
 	color: var(--cr-band-link-hover, var(--cr-cerulean, #126782));
 }
 
