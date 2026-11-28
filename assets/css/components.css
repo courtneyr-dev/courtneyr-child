@@ -1965,10 +1965,11 @@ ul.relsyn li {
 	align-items: center;
 }
 
+/* Ink, not marker orange (2.38:1 on ivory, #391); the underline marks state. */
 .site-header__nav .wp-block-navigation-item__content:hover,
 .site-header__nav .wp-block-navigation-item__content:focus-visible,
 .site-header__nav .current-menu-item .wp-block-navigation-item__content {
-	color: var(--cr-marker, #ffb703);
+	color: var(--cr-ink);
 	background-size: 100% 2px;
 	/* WP core underlines .current-menu-item > a; suppress it so only the theme's
 	   single gradient underline shows (consistent across all current nav items). */
@@ -2062,21 +2063,10 @@ figure.wp-block-post-featured-image.single-post__featured {
 	filter: none !important;
 }
 
-/* The Navigation overlay part renders inside .site-header__nav, so the rule
-   above also strips the ink halo from its focus ring, leaving selective
-   yellow at 1.67:1 on ivory (WCAG 1.4.11 wants 3:1). Forced colors drop the
-   shadow and keep the system outline. */
-.site-header__nav .cr-nav-overlay :focus-visible {
+/* The rule above strips the focus ring's ink halo, leaving yellow at 1.67:1
+   on ivory (WCAG 1.4.11). Forced colors keep the system outline. */
+.site-header__nav :focus-visible {
 	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
-}
-
-/* The header's hover, focus and current-item rule turns link text marker
-   orange, 2.38:1 on the overlay's ivory (WCAG 1.4.3 wants 4.5:1). In the
-   overlay the text stays ink; the full underline still marks the state. */
-.site-header__nav .cr-nav-overlay .wp-block-navigation-item__content:hover,
-.site-header__nav .cr-nav-overlay .wp-block-navigation-item__content:focus-visible,
-.site-header__nav .cr-nav-overlay .current-menu-item .wp-block-navigation-item__content {
-	color: var(--cr-ink);
 }
 
 /* Bump nav text presence — the wp:navigation fontSize=medium is
