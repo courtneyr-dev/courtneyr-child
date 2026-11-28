@@ -117,3 +117,136 @@ jobs:
           done
           echo "$total test files, $failed failed or skipped"
           [ "$total" -gt 0 ] && [ "$failed" -eq 0 ]
+
+  minimums:
+    name: Read declared minimums
+    runs-on: ubuntu-24.04
+    outputs:
+      php: ${{ steps.read.outputs.php }}
+      wp: ${{ steps.read.outputs.wp }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read Requires PHP and Requires at least from style.css
+        id: read
+        run: |
+          php=$(sed -nE 's/^[[:space:]*]*Requires PHP:[[:space:]]*([0-9.]+).*/\1/p' style.css | head -n 1)
+          wp=$(sed -nE 's/^[[:space:]*]*Requires at least:[[:space:]]*([0-9.]+).*/\1/p' style.css | head -n 1)
+          if [ -z "$php" ] || [ -z "$wp" ]; then
+            echo "::error file=style.css::Theme header is missing Requires PHP or Requires at least"
+            exit 1
+          fi
+          echo "Declared minimum: PHP $php, WordPress $wp"
+          echo "php=$php" >> "$GITHUB_OUTPUT"
+          echo "wp=$wp" >> "$GITHUB_OUTPUT"
+
+  minimum-runtime:
+    name: Minimum runtime (PHP ${{ needs.minimums.outputs.php }}, WP ${{ needs.minimums.outputs.wp }})
+    needs: minimums
+    runs-on: ubuntu-latest
+    # The same tests on style.css's Requires PHP and Requires at least.
+    # WP_VERSION here overrides the workflow-level pin for this job only.
+    env:
+      MIN_PHP: ${{ needs.minimums.outputs.php }}
+      MIN_WP: ${{ needs.minimums.outputs.wp }}
+      WP_VERSION: ${{ needs.minimums.outputs.wp }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: theme
+          fetch-depth: 0
+
+      - uses: actions/checkout@v7
+        with:
+          repository: courtneyr-dev/post-kinds-for-indieweb
+          ref: develop
+          path: post-kinds-for-indieweb
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ needs.minimums.outputs.php }}
+          extensions: pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: Confirm PHP is the declared minimum
+        run: |
+          echo "Running PHP $(php -r 'echo PHP_VERSION;'), declared minimum $MIN_PHP"
+          [ "$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')" = "$MIN_PHP" ]
+
+      - name: php-mf2 ${{ env.MF2_VERSION }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mf2"
+          composer require --working-dir="$RUNNER_TEMP/mf2" --no-interaction --no-progress "mf2/mf2:$MF2_VERSION"
+
+      - name: WordPress ${{ env.WP_VERSION }} core, checked against the SHA-1 wordpress.org publishes for it
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/wordpress.zip" "https://wordpress.org/wordpress-$WP_VERSION.zip"
+          sha1=$(curl -fsSL "https://wordpress.org/wordpress-$WP_VERSION.zip.sha1")
+          echo "$sha1  $RUNNER_TEMP/wordpress.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/wordpress.zip" -d "$RUNNER_TEMP"
+
+      - name: Confirm WordPress is the declared minimum
+        run: |
+          installed=$(php -r 'include getenv("RUNNER_TEMP") . "/wordpress/wp-includes/version.php"; echo $wp_version;')
+          echo "Running WordPress $installed, declared minimum $MIN_WP"
+          case "$installed" in
+            "$MIN_WP" | "$MIN_WP".*) ;;
+            *) echo "::error::WordPress $installed is not the declared minimum $MIN_WP"; exit 1 ;;
+          esac
+
+      - name: SQLite multisite running the theme and Post Kinds, for navigation-overlay-menu-test.php and the breadcrumb and adjacency tests
+        run: |
+          dl="$RUNNER_TEMP/downloads"
+          site="$RUNNER_TEMP/multisite"
+          mkdir -p "$dl"
+          curl -fsSL -o "$dl/sqlite.zip" "https://downloads.wordpress.org/plugin/sqlite-database-integration.$SQLITE_VERSION.zip"
+          echo "$SQLITE_SHA256  $dl/sqlite.zip" | sha256sum -c -
+          curl -fsSL -o "$dl/ollie.zip" "https://downloads.wordpress.org/theme/ollie.$OLLIE_VERSION.zip"
+          echo "$OLLIE_SHA256  $dl/ollie.zip" | sha256sum -c -
+          curl -fsSL -o "$dl/wp-cli.phar" "https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar"
+          curl -fsSL -o "$dl/wp-cli.phar.sha512" "https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar.sha512"
+          echo "$(cat "$dl/wp-cli.phar.sha512")  $dl/wp-cli.phar" | sha512sum -c -
+          cp -R "$RUNNER_TEMP/wordpress" "$site"
+          unzip -q "$dl/sqlite.zip" -d "$site/wp-content/plugins"
+          cp "$site/wp-content/plugins/sqlite-database-integration/db.copy" "$site/wp-content/db.php"
+          unzip -q "$dl/ollie.zip" -d "$site/wp-content/themes"
+          ln -s "$GITHUB_WORKSPACE/theme" "$site/wp-content/themes/courtneyr-child"
+          ln -s "$GITHUB_WORKSPACE/post-kinds-for-indieweb" "$site/wp-content/plugins/post-kinds-for-indieweb"
+          wp() { php "$dl/wp-cli.phar" --path="$site" --url=cr-p35.test "$@"; }
+          wp config create --dbname=wp --dbuser=wp --dbpass=wp --skip-check --quiet
+          wp core install --title=p35 --admin_user=admin --admin_email=admin@example.invalid --admin_password="$(openssl rand -hex 16)" --skip-email --quiet
+          wp core multisite-convert --title=p35 --base=/ --quiet
+          wp theme enable courtneyr-child --network --quiet
+          wp theme enable twentytwentyfive --network --quiet
+          wp theme activate courtneyr-child --quiet
+          wp plugin activate post-kinds-for-indieweb --quiet
+          wp site create --slug=other --title=Other --porcelain
+          php "$dl/wp-cli.phar" --path="$site" --url=cr-p35.test/other/ theme activate twentytwentyfive --quiet
+          echo "CR_WP_SITE=$site" >> "$GITHUB_ENV"
+          echo "CR_WP_URL=http://cr-p35.test/" >> "$GITHUB_ENV"
+
+      - name: tests/php/*-test.php
+        working-directory: theme
+        env:
+          PKIW_DIR: ${{ github.workspace }}/post-kinds-for-indieweb
+          CR_PKIW_COLLECTION_ITEMS: ${{ github.workspace }}/post-kinds-for-indieweb/includes/class-collection-items.php
+        run: |
+          export CR_WP_CORE="$RUNNER_TEMP/wordpress" WP_CORE_DIR="$RUNNER_TEMP/wordpress"
+          export MF2_AUTOLOAD="$RUNNER_TEMP/mf2/vendor/autoload.php" MF2_PARSER_FILE="$RUNNER_TEMP/mf2/vendor/mf2/mf2/Mf2/Parser.php"
+          failed=0
+          total=0
+          for test in tests/php/*-test.php; do
+            total=$((total + 1))
+            if ! output=$(php "$test" 2>&1); then
+              echo "::error file=$test::exited nonzero"
+              printf '%s\n' "$output"
+              failed=$((failed + 1))
+            elif printf '%s\n' "$output" | grep -q '^SKIP'; then
+              echo "::error file=$test::skipped a check"
+              printf '%s\n' "$output" | grep '^SKIP'
+              failed=$((failed + 1))
+            fi
+          done
+          echo "$total test files, $failed failed or skipped"
+          [ "$total" -gt 0 ] && [ "$failed" -eq 0 ]
