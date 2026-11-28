@@ -1,7 +1,8 @@
 # PHPCS (WordPress Coding Standards) and stylelint against their checked-in
 # baselines, the theme.json schema check, and the dark/light token parity
 # check. The evidence and Playwright capture scripts need a running site, so
-# they stay local (docs/testing.md).
+# they stay local (docs/testing.md); the sweep self-test needs none and runs
+# in its own job.
 
 name: Lint
 
@@ -65,3 +66,25 @@ jobs:
       - name: preg_ in inc/ stays at or below tests/lint/preg-baseline.json
         if: ${{ !cancelled() }}
         run: npm run lint:preg
+
+  sweep-selftest:
+    # The pre-merge sweep is only as good as its checks: this runs each one against a static page
+    # built to fail (docs/testing.md, "Self-test"). No WordPress needed.
+    name: Sweep self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install Node tooling
+        run: npm install --no-audit --no-fund
+
+      # The browser build the exactly pinned @playwright/test in package.json ships with.
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: npm run sweep:selftest
+        run: npm run sweep:selftest
