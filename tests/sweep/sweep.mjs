@@ -457,6 +457,10 @@ export async function measurePage( page, job ) {
 	// owners: which stylesheet set the failing color, outline or border
 	await attachOwners( session, res, canvasSurface, page );
 	await session.cdp.detach().catch( () => {} );
+	// Block client ids change on every load; the baseline needs a selector that doesn't.
+	res.failures.forEach( ( f ) => {
+		f.selector = String( f.selector || '' ).replace( /#block-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '[id^="block-"]' );
+	} );
 	return res;
 }
 

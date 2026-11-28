@@ -210,7 +210,8 @@
 			if ( n.id && ! /^\d/.test( n.id ) ) {
 				return '#' + CSS.escape( n.id );
 			}
-			const cls = [ ...n.classList ].filter( ( c ) => ! /^(wp-container|wp-elements|is-layout|has-|cr-sweep)/.test( c ) ).slice( 0, 2 );
+			// Generated class names (Emotion's hashed labels, css-<hash>) change between loads.
+			const cls = [ ...n.classList ].filter( ( c ) => ! /^(wp-container|wp-elements|is-layout|has-|cr-sweep)/.test( c ) && ! /^[a-f-]+-[a-z0-9]{5,8}$|^css-[a-z0-9]+$/.test( c ) ).slice( 0, 2 );
 			return n.tagName.toLowerCase() + cls.map( ( c ) => '.' + CSS.escape( c ) ).join( '' );
 		};
 		const parts = [];
@@ -618,6 +619,10 @@
 		}
 		if ( el.closest( '[class*="post-kinds"], [class*="pkiw"], [id*="pkiw"]' ) ) {
 			return 'plugin:post-kinds-for-indieweb';
+		}
+		// The block editor's own interface: @wordpress/components and the editor packages.
+		if ( document.body.classList.contains( 'block-editor-page' ) && el.closest( '[class*="components-"], [class*="block-editor-"], [class*="editor-"], [class*="edit-post-"], [class*="edit-site-"], [class*="interface-"]' ) ) {
+			return 'core';
 		}
 		return null;
 	}
