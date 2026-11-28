@@ -124,18 +124,35 @@ check( 'the 404 route answering 404 is not a problem', ! runProblems( { surfaces
 const cli = spawnSync( process.execPath, [ path.join( here, 'sweep.mjs' ) ], { env: { ...process.env, CR_BASE_URL: base, CR_SWEEP_USER: 'selftest', CR_SWEEP_PASS: 'selftest', CR_SWEEP_ROUTES: 'spelled-wrong', CR_SWEEP_OUT: path.join( root, 'tests', 'output', 'sweep-selftest' ) }, encoding: 'utf8' } );
 check( 'a misspelled route stops the sweep before it runs, with exit 2', cli.status === 2 && /unknown routes spelled-wrong/.test( cli.stderr ), `exit ${ cli.status }: ${ ( cli.stderr || '' ).trim().slice( 0, 200 ) }` );
 
-// 7. published-diff compares both manifests and fails on a shot missing or errored in either.
+// 7. published-diff checks both manifests against the routes.json matrix: a shot missing from one
+// capture or errored fails, two empty captures fail, and a complete pair passes.
 const out = path.join( root, 'tests', 'output', 'sweep-selftest', 'diff' );
-fs.rmSync( out, { recursive: true, force: true } );
 const png = Buffer.from( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64' );
-const shot = ( route ) => ( { route, path: '/', width: 390, mode: 'light', status: 200, regions: {} } );
-for ( const [ ref, shots ] of [ [ 'a', { 'home-390-light': shot( 'home' ), 'only-a-390-light': shot( 'only-a' ) } ], [ 'b', { 'home-390-light': shot( 'home' ), 'broken-390-light': { route: 'broken', error: 'net::ERR_ABORTED' } } ] ] ) {
-	fs.mkdirSync( path.join( out, ref ), { recursive: true } );
-	fs.writeFileSync( path.join( out, ref, 'manifest.json' ), JSON.stringify( { ref, commit: ref, shots } ) );
-	Object.keys( shots ).filter( ( n ) => ! shots[ n ].error ).forEach( ( n ) => fs.writeFileSync( path.join( out, ref, `${ n }.png` ), png ) );
+const matrix = ( names ) => Object.fromEntries( names.flatMap( ( route ) => [ 390, 1280 ].flatMap( ( width ) => [ 'light', 'dark' ].map( ( mode ) => [ `${ route }-${ width }-${ mode }`, { route, path: '/', width, mode, status: 200, regions: {} } ] ) ) ) );
+function diffRun( routes, captures ) {
+	fs.rmSync( out, { recursive: true, force: true } );
+	fs.mkdirSync( out, { recursive: true } );
+	if ( routes ) {
+		fs.writeFileSync( path.join( out, 'routes.json' ), JSON.stringify( routes.map( ( name ) => ( { name, path: '/' } ) ) ) );
+	}
+	for ( const [ ref, shots ] of Object.entries( captures ) ) {
+		fs.mkdirSync( path.join( out, ref ), { recursive: true } );
+		fs.writeFileSync( path.join( out, ref, 'manifest.json' ), JSON.stringify( { ref, commit: ref, shots } ) );
+		Object.keys( shots ).filter( ( n ) => ! shots[ n ].error ).forEach( ( n ) => fs.writeFileSync( path.join( out, ref, `${ n }.png` ), png ) );
+	}
+	return spawnSync( process.execPath, [ path.join( here, 'published-diff.mjs' ), 'compare', '--out', out, '--a', 'a', '--b', 'b' ], { env: { ...process.env, CR_BASE_URL: base }, encoding: 'utf8' } );
 }
-const diff = spawnSync( process.execPath, [ path.join( here, 'published-diff.mjs' ), 'compare', '--out', out, '--a', 'a', '--b', 'b' ], { env: { ...process.env, CR_BASE_URL: base }, encoding: 'utf8' } );
+const broken = matrix( [ 'home', 'broken' ] );
+broken[ 'broken-390-light' ] = { route: 'broken', error: 'net::ERR_ABORTED' };
+const onlyA = matrix( [ 'home', 'only-a', 'broken' ] );
+let diff = diffRun( [ 'home', 'only-a', 'broken' ], { a: onlyA, b: broken } );
 check( 'published-diff exits 1 when a shot is missing from one capture or errored', diff.status === 1 && /only-a-390-light/.test( diff.stderr ) && /broken-390-light/.test( diff.stderr ), `exit ${ diff.status }: ${ ( diff.stderr || diff.stdout ).trim().slice( 0, 300 ) }` );
+diff = diffRun( [], { a: {}, b: {} } );
+check( 'published-diff exits 1 on two empty captures with no routes', diff.status === 1, `exit ${ diff.status }: ${ ( diff.stderr || diff.stdout ).trim().slice( 0, 300 ) }` );
+diff = diffRun( [ 'home' ], { a: {}, b: {} } );
+check( 'published-diff exits 1 on two empty captures of a nonempty matrix', diff.status === 1 && /home-1280-dark/.test( diff.stderr ), `exit ${ diff.status }: ${ ( diff.stderr || diff.stdout ).trim().slice( 0, 300 ) }` );
+diff = diffRun( [ 'home' ], { a: matrix( [ 'home' ] ), b: matrix( [ 'home' ] ) } );
+check( 'published-diff exits 0 on a complete pair', diff.status === 0, `exit ${ diff.status }: ${ ( diff.stderr || diff.stdout ).trim().slice( 0, 300 ) }` );
 fs.rmSync( path.join( root, 'tests', 'output', 'sweep-selftest' ), { recursive: true, force: true } );
 
 const missed = results.filter( ( x ) => ! x.ok ).length;

@@ -178,7 +178,7 @@ A full run on the p36 fixture is 362 pages and takes about 25 minutes per core w
 
 ### Self-test
 
-`npm run sweep:selftest` needs no WordPress. It serves the pages in `tests/sweep/selftest/` from a local server that maps `/wp-content/themes/courtneyr-child/` to this repo and `/wp-includes/` to `selftest/core/`, so owners resolve as on a real site, and runs them through the sweep's own page measurement. Each page carries a failure the sweep must report: a hover fill from a parent's `:hover` (1.37:1 under the pointer), a theme fill under core's text color, a focus that paints nothing, and a toolbar the theme lays out past the edge. The admin-bar page loads the theme's real `tokens.css` and `admin.css` with a 75-character display name and must come out with every toolbar stop in view at 783 and 1280 px. A second admin-bar page adds eight plugin links: at 781, 782, 783, 1024 and 1280 px each one must be in view when focused (core hides them at 782 px and below), and the site menu's dropdown must open below the bar, not clipped by the scrolling list. It also checks the run-problem rules, the misspelled-route stop and that `sweep:diff` fails on an incomplete capture. Exit 1 when any case misses.
+`npm run sweep:selftest` needs no WordPress. It serves the pages in `tests/sweep/selftest/` from a local server that maps `/wp-content/themes/courtneyr-child/` to this repo and `/wp-includes/` to `selftest/core/`, so owners resolve as on a real site, and runs them through the sweep's own page measurement. Each page carries a failure the sweep must report: a hover fill from a parent's `:hover` (1.37:1 under the pointer), a theme fill under core's text color, a focus that paints nothing, and a toolbar the theme lays out past the edge. The admin-bar page loads the theme's real `tokens.css` and `admin.css` with a 75-character display name and must come out with every toolbar stop in view at 783 and 1280 px. A second admin-bar page adds eight plugin links: at 781, 782, 783, 1024 and 1280 px each one must be in view when focused (core hides them at 782 px and below), and the site menu's dropdown must open below the bar, not clipped by the scrolling list. It also checks the run-problem rules, the misspelled-route stop and that `sweep:diff` fails on an incomplete capture or two empty ones and passes a complete pair. Exit 1 when any case misses.
 
 ### `npm run lint:contrast`
 
@@ -196,6 +196,8 @@ npm run sweep:diff -- compare --out /tmp/diff --a before --b after
 ```
 
 Full-page screenshots of the logged-out routes at 390 and 1280 px, light and dark. The first capture writes `routes.json` and later ones reuse it, so both commits are shot on the same paths. `compare` writes `diff-<a>-<b>.md` and `.json`: changed pixels per screenshot (a channel moving more than 24 of 255), the page height before and after, and each band of changed rows with the regions it crosses (header, overlay, breadcrumbs, forms, main, footer). A JPEG per changed pair shows the changes in magenta. Delete the PNGs when you're done.
+
+`compare` checks both manifests against the matrix `routes.json` sets, every route at both widths in both modes, and exits 1 when `routes.json` is missing or empty, a manifest is missing, or an expected screenshot is missing, errored or answered with the wrong status in either capture. Two empty captures fail rather than pass.
 
 ## Storybook
 

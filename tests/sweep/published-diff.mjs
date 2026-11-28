@@ -12,8 +12,10 @@
 // compare: per screenshot, the share of pixels that differ (any channel by more than 24 of 255),
 // the bands of rows that differ and which page regions they cross. Writes diff.json, diff.md and a
 // JPEG of each changed pair with the changes in magenta. The PNGs stay; delete them when done.
-// It compares every screenshot either manifest lists and exits 1 when a manifest is missing or
-// a screenshot is missing, errored or not 200 (404 for the 404 route) in either capture.
+// The expected matrix is every route in routes.json at both widths in both modes. compare exits 1
+// when routes.json is missing or empty, when a manifest is missing, or when an expected screenshot
+// is missing, errored or not 200 (404 for the 404 route) in either capture, or a manifest holds one
+// the matrix doesn't: two empty captures are no evidence, not a pass.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -131,6 +133,13 @@ async function compare() {
 	};
 	const ma = manifest( a );
 	const mb = manifest( b );
+	const routesFile = path.join( OUT, 'routes.json' );
+	const routes = fs.existsSync( routesFile ) ? JSON.parse( fs.readFileSync( routesFile, 'utf8' ) ) : [];
+	if ( ! Array.isArray( routes ) || ! routes.length ) {
+		console.error( `published-diff: no routes in ${ routesFile }, so there is no screenshot matrix to compare against; capture both refs into ${ OUT } first` );
+		process.exit( 1 );
+	}
+	const expected = new Set( routes.flatMap( ( r ) => WIDTHS.flatMap( ( w ) => MODES.map( ( m ) => `${ r.name }-${ w }-${ m }` ) ) ) );
 	const diffDir = path.join( OUT, `diff-${ a }-${ b }` );
 	fs.mkdirSync( diffDir, { recursive: true } );
 	const browser = await chromium.launch();
@@ -152,10 +161,10 @@ async function compare() {
 		}
 		return fs.existsSync( path.join( OUT, ref, `${ name }.png` ) ) ? null : `${ ref }: PNG missing`;
 	};
-	for ( const name of [ ...new Set( [ ...Object.keys( ma.shots ), ...Object.keys( mb.shots ) ] ) ].sort() ) {
+	for ( const name of [ ...new Set( [ ...expected, ...Object.keys( ma.shots ), ...Object.keys( mb.shots ) ] ) ].sort() ) {
 		const fa = path.join( OUT, a, `${ name }.png` );
 		const fb = path.join( OUT, b, `${ name }.png` );
-		const why = [ shotProblem( a, ma, name ), shotProblem( b, mb, name ) ].filter( Boolean );
+		const why = expected.has( name ) ? [ shotProblem( a, ma, name ), shotProblem( b, mb, name ) ].filter( Boolean ) : [ 'not in the routes.json matrix' ];
 		if ( why.length ) {
 			problems.push( `${ name }: ${ why.join( '; ' ) }` );
 		}
