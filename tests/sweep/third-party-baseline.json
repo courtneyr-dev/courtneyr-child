@@ -9281,6 +9281,39 @@
 			"screen": "wpseo_brand_insights",
 			"mode": "light",
 			"check": "contrast:focus",
+			"selector": "#menu-item-3251820 > a",
+			"ratio": 1,
+			"reproduced": "twentytwentyfive active; http://127.0.0.1:18837, core 7.1.5, 2026-11-28"
+		},
+		{
+			"owner": "plugin:wordpress-seo",
+			"version": "28.7",
+			"surface": "admin-screen",
+			"screen": "wpseo_brand_insights",
+			"mode": "light",
+			"check": "contrast:focus",
+			"selector": "#menu-item-3251898 > a",
+			"ratio": 1,
+			"reproduced": "twentytwentyfive active; http://127.0.0.1:18837, core 7.1.5, 2026-11-28"
+		},
+		{
+			"owner": "plugin:wordpress-seo",
+			"version": "28.7",
+			"surface": "admin-screen",
+			"screen": "wpseo_brand_insights",
+			"mode": "light",
+			"check": "contrast:focus",
+			"selector": "#menu-item-3251982 > a",
+			"ratio": 1,
+			"reproduced": "twentytwentyfive active; http://127.0.0.1:18838, core 7.2-RC3, 2026-11-28"
+		},
+		{
+			"owner": "plugin:wordpress-seo",
+			"version": "28.7",
+			"surface": "admin-screen",
+			"screen": "wpseo_brand_insights",
+			"mode": "light",
+			"check": "contrast:focus",
 			"selector": "#menu-item-3252004 > a",
 			"ratio": 1,
 			"reproduced": "twentytwentyfive active; http://127.0.0.1:18838, core 7.2-RC3, 2026-11-28"
@@ -9876,6 +9909,17 @@
 			"mode": "light",
 			"check": "focus-visible",
 			"selector": "#menu-item-3251899 > a.submenu-item",
+			"ratio": null,
+			"reproduced": "twentytwentyfive active; http://127.0.0.1:18838, core 7.2-RC3, 2026-11-28"
+		},
+		{
+			"owner": "plugin:wordpress-seo",
+			"version": "28.7",
+			"surface": "admin-screen",
+			"screen": "wpseo_brand_insights",
+			"mode": "light",
+			"check": "focus-visible",
+			"selector": "#menu-item-3251982 > a",
 			"ratio": null,
 			"reproduced": "twentytwentyfive active; http://127.0.0.1:18837, core 7.1.5, 2026-11-28"
 		},
