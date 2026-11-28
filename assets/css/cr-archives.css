@@ -166,6 +166,7 @@
 	text-transform: uppercase;
 	margin-block: 0 0.5rem;
 }
+
 /* The Kind column's Terms Query wrapper (#386) took the column's flow gap and
    sat 24px below the Categories and Formats lists; they sit flush. */
 .cr-browse-all .wp-block-terms-query { margin-block-start: 0; }
