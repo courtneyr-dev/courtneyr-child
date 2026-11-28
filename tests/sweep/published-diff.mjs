@@ -12,6 +12,8 @@
 // compare: per screenshot, the share of pixels that differ (any channel by more than 24 of 255),
 // the bands of rows that differ and which page regions they cross. Writes diff.json, diff.md and a
 // JPEG of each changed pair with the changes in magenta. The PNGs stay; delete them when done.
+// It compares every screenshot either manifest lists and exits 1 when a manifest is missing or
+// a screenshot is missing, errored or not 200 (404 for the 404 route) in either capture.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -119,19 +121,46 @@ async function capture() {
 async function compare() {
 	const a = opt( 'a' );
 	const b = opt( 'b' );
-	const ma = JSON.parse( fs.readFileSync( path.join( OUT, a, 'manifest.json' ), 'utf8' ) );
-	const mb = JSON.parse( fs.readFileSync( path.join( OUT, b, 'manifest.json' ), 'utf8' ) );
+	const manifest = ( ref ) => {
+		const file = path.join( OUT, ref || '', 'manifest.json' );
+		if ( ! ref || ! fs.existsSync( file ) ) {
+			console.error( `published-diff: no capture manifest at ${ file }; run capture --ref ${ ref || '<name>' } first` );
+			process.exit( 1 );
+		}
+		return JSON.parse( fs.readFileSync( file, 'utf8' ) );
+	};
+	const ma = manifest( a );
+	const mb = manifest( b );
 	const diffDir = path.join( OUT, `diff-${ a }-${ b }` );
 	fs.mkdirSync( diffDir, { recursive: true } );
 	const browser = await chromium.launch();
 	const page = await browser.newPage();
 	await page.setContent( '<canvas id="c"></canvas>' );
 	const rows = [];
-	for ( const name of Object.keys( mb.shots ) ) {
+	const problems = [];
+	// A shot counts when it loaded with the status its route expects: 404 for the 404 route, else 200.
+	const shotProblem = ( ref, m, name ) => {
+		const shot = m.shots[ name ];
+		if ( ! shot ) {
+			return `${ ref }: not captured`;
+		}
+		if ( shot.error ) {
+			return `${ ref }: ${ shot.error }`;
+		}
+		if ( shot.status !== ( shot.route === '404' ? 404 : 200 ) ) {
+			return `${ ref }: HTTP ${ shot.status }`;
+		}
+		return fs.existsSync( path.join( OUT, ref, `${ name }.png` ) ) ? null : `${ ref }: PNG missing`;
+	};
+	for ( const name of [ ...new Set( [ ...Object.keys( ma.shots ), ...Object.keys( mb.shots ) ] ) ].sort() ) {
 		const fa = path.join( OUT, a, `${ name }.png` );
 		const fb = path.join( OUT, b, `${ name }.png` );
+		const why = [ shotProblem( a, ma, name ), shotProblem( b, mb, name ) ].filter( Boolean );
+		if ( why.length ) {
+			problems.push( `${ name }: ${ why.join( '; ' ) }` );
+		}
 		if ( ! fs.existsSync( fa ) || ! fs.existsSync( fb ) ) {
-			rows.push( { name, missing: true } );
+			rows.push( { name, missing: true, problem: why.join( '; ' ) } );
 			continue;
 		}
 		const res = await page.evaluate( async ( [ da, db ] ) => {
@@ -215,17 +244,24 @@ async function compare() {
 			band.regions = Object.entries( regionsB ).filter( ( [ , boxes ] ) => boxes.some( ( [ t, bt ] ) => band.y0 <= bt && band.y1 >= t ) ).map( ( [ k ] ) => k );
 			band.regionsBefore = Object.entries( regionsA ).filter( ( [ , boxes ] ) => boxes.some( ( [ t, bt ] ) => band.y0 <= bt && band.y1 >= t ) ).map( ( [ k ] ) => k );
 		} );
-		rows.push( { name, ...mb.shots[ name ], regionsBefore: regionsA, ...res } );
+		rows.push( { name, ...( mb.shots[ name ] || ma.shots[ name ] ), regionsBefore: regionsA, ...res, ...( why.length ? { problem: why.join( '; ' ) } : {} ) } );
 	}
 	await browser.close();
-	fs.writeFileSync( path.join( OUT, `diff-${ a }-${ b }.json` ), JSON.stringify( { a: ma.commit, b: mb.commit, rows }, null, 1 ) );
+	fs.writeFileSync( path.join( OUT, `diff-${ a }-${ b }.json` ), JSON.stringify( { a: ma.commit, b: mb.commit, problems, rows }, null, 1 ) );
 	const md = [ `# Published-page diff: ${ a } (${ ma.commit }) → ${ b } (${ mb.commit })`, '', `${ rows.length } screenshots, ${ rows.filter( ( r ) => r.diff ).length } with a difference. A pixel differs when any channel moves by more than 24 of 255.`, '', '| Screenshot | Changed pixels | Share | Height before → after | First changed band (y, regions) |', '| --- | --- | --- | --- | --- |' ];
 	for ( const r of rows.sort( ( x, y ) => ( y.diff || 0 ) - ( x.diff || 0 ) ) ) {
 		const band = r.bands?.[ 0 ];
-		md.push( `| ${ r.name } | ${ r.diff ?? 'missing' } | ${ r.share !== undefined ? ( r.share * 100 ).toFixed( 2 ) + '%' : '' } | ${ r.ha ?? '' } → ${ r.hb ?? '' } | ${ band ? `${ band.y0 }–${ band.y1 } ${ band.regions.join( '+' ) }` : '' } |` );
+		md.push( `| ${ r.name } | ${ r.diff ?? `missing (${ r.problem })` } | ${ r.share !== undefined ? ( r.share * 100 ).toFixed( 2 ) + '%' : '' } | ${ r.ha ?? '' } → ${ r.hb ?? '' } | ${ band ? `${ band.y0 }–${ band.y1 } ${ band.regions.join( '+' ) }` : '' } |` );
+	}
+	if ( problems.length ) {
+		md.splice( 3, 0, `**${ problems.length } screenshots are missing, errored or returned the wrong status; the comparison is incomplete.**`, '', ...problems.map( ( x ) => `- ${ x }` ), '' );
 	}
 	fs.writeFileSync( path.join( OUT, `diff-${ a }-${ b }.md` ), md.join( '\n' ) + '\n' );
 	console.log( `compared ${ rows.length }: ${ rows.filter( ( r ) => r.diff ).length } differ → ${ path.join( OUT, `diff-${ a }-${ b }.md` ) }` );
+	if ( problems.length ) {
+		console.error( `published-diff: ${ problems.length } screenshots missing, errored or with the wrong status:\n  ${ problems.slice( 0, 20 ).join( '\n  ' ) }` );
+		process.exit( 1 );
+	}
 }
 
 if ( cmd === 'capture' ) {
