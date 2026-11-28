@@ -2196,12 +2196,13 @@ section.alignfull,
 	color: var(--cr-band-link, var(--cr-ink, #241c4a));
 }
 
-:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:visited {
+/* Buttons keep their own colors (band link colors were 1.02:1 on a CTA). */
+:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:visited:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
 	color: var(--cr-band-link-visited, var(--cr-russian-violet-soft, #3d2f6e));
 }
 
-:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:hover {
-	color: var(--cr-band-link-hover, var(--cr-ut-orange-dark, #b85f00));
+:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
+	color: var(--cr-band-link-hover, var(--cr-cerulean, #126782));
 	text-decoration: underline;
 	text-underline-offset: 0.18em;
 }
@@ -2342,7 +2343,7 @@ body.home .has-primary-accent-background-color {
 }
 
 :where(body.home .has-tertiary-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a:hover {
-	color: var(--cr-band-link-hover, var(--cr-ut-orange-dark, #b85f00));
+	color: var(--cr-band-link-hover, var(--cr-cerulean, #126782));
 }
 
 /* (4) Newsletter form fields — readable across light/dark, zine framing */
