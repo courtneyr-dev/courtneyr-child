@@ -324,6 +324,58 @@
 		return { ratio: ratio( f, bg ), worst, fg: hex( f ), bg: hex( bg ) };
 	}
 
+	// Where to put the real pointer to hover element `i`: a point on it, after scrolling it into view,
+	// that reaches it (nothing on top). { covered: true } when no sample point does.
+	function hoverPoint( i ) {
+		const el = document.querySelector( `[data-cr-sweep-i="${ i }"]` );
+		if ( ! el ) {
+			return null;
+		}
+		el.scrollIntoView( { block: 'center', inline: 'nearest' } );
+		const r = el.getBoundingClientRect();
+		for ( const [ fx, fy ] of [ [ 0.5, 0.5 ], [ 0.2, 0.5 ], [ 0.8, 0.5 ] ] ) {
+			const x = r.left + r.width * fx;
+			const y = r.top + r.height * fy;
+			if ( x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ) {
+				continue;
+			}
+			const hit = document.elementFromPoint( x, y );
+			if ( hit && ( hit === el || el.contains( hit ) ) ) {
+				return { x, y };
+			}
+		}
+		return { covered: true };
+	}
+
+	// Text contrast of element `i` as painted now, under the real pointer: its color over its own
+	// fill over everything behind it, all read live, so a :hover fill on the link or on an ancestor
+	// counts. The nearest element with a fill gets data-cr-sweep-b so the sweep can ask who set it.
+	function liveRatio( i ) {
+		const el = document.querySelector( `[data-cr-sweep-i="${ i }"]` );
+		const b = el && behind( el, false );
+		if ( ! b ) {
+			return null;
+		}
+		const fg = parse( getComputedStyle( el ).color );
+		const f = [ fg[ 0 ], fg[ 1 ], fg[ 2 ], fg[ 3 ] * opacityOf( el ) ];
+		let worst = ratio( f, b.c );
+		for ( const st of b.stops ) {
+			worst = Math.min( worst, ratio( f, st ) );
+		}
+		let fill = null;
+		for ( let n = el; n && n.nodeType === 1 && ! fill; n = n.parentElement ) {
+			const c = parse( getComputedStyle( n ).backgroundColor );
+			if ( c && c[ 3 ] > 0 ) {
+				fill = n;
+			}
+		}
+		document.querySelectorAll( '[data-cr-sweep-b]' ).forEach( ( n ) => n.removeAttribute( 'data-cr-sweep-b' ) );
+		if ( fill ) {
+			fill.setAttribute( 'data-cr-sweep-b', String( i ) );
+		}
+		return { ratio: ratio( f, b.c ), worst, fg: hex( f ), bg: hex( b.c ), bgMark: fill ? String( i ) : null };
+	}
+
 	function fieldChecks( info ) {
 		const el = document.querySelector( `[data-cr-sweep-i="${ info.i }"]` );
 		if ( ! el || ! info.outer ) {
@@ -488,6 +540,7 @@
 		res.obscured = ! res.clipped && inView > 0 && reached === 0;
 		res.coveredBy = coveredBy;
 		res.inAdminBar = !! el.closest( '#wpadminbar' );
+		res.rect = { x: r.left, y: r.top, width: r.width, height: r.height };
 		return res;
 	}
 
@@ -499,5 +552,14 @@
 		return !! el;
 	}
 
-	window.__crSweep = { collect, stateRatio, fieldChecks, focusState, behind, selectorFor, mark, parse, hex, ratio };
+	// The focused element and five ancestors get "<mark>:<depth>" added to data-cr-sweep-l, so the
+	// sweep can ask which stylesheet laid them out when focus lands outside the viewport or under a bar.
+	function markLayout( m ) {
+		let k = 0;
+		for ( let n = document.activeElement; n && n.nodeType === 1 && k < 6; n = n.parentElement, k++ ) {
+			n.setAttribute( 'data-cr-sweep-l', `${ n.getAttribute( 'data-cr-sweep-l' ) || '' } ${ m }:${ k }`.trim() );
+		}
+	}
+
+	window.__crSweep = { collect, stateRatio, hoverPoint, liveRatio, fieldChecks, focusState, markLayout, behind, selectorFor, mark, parse, hex, ratio };
 }() );

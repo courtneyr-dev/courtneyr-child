@@ -1,0 +1,20 @@
+/* Self-test fixtures for `npm run sweep:selftest`. Served under the theme's URL, so the sweep
+   counts every rule here as the theme's. Each rule makes one failure the sweep must catch. */
+body { margin: 0; padding: 48px 24px; background: #fff; color: #111; font: 16px/1.5 sans-serif; }
+
+/* Hover fill on the link, from a :hover on its parent: 1.37:1 under the pointer. */
+.t-item a { color: #222; }
+.t-item:hover > a { background: #3a3a3a; }
+
+/* Hover fill on the parent; the text color comes from core.css. */
+.t-card { padding: 4px; }
+.t-card:hover { background: #3a3a3a; }
+
+/* A focus change that paints nothing: a zero-size shadow. */
+.t-focus button { outline: none; border: 2px solid #111; background: #fff; color: #111; padding: 6px 12px; }
+.t-focus .t-ring:focus { outline: 3px solid #111; outline-offset: 2px; }
+.t-focus .t-none:focus { box-shadow: 0 0 0 0 #111; }
+
+/* A fixed bar laid out in one row that never shrinks, so its last field sits past the edge. */
+#wpadminbar.t-bar ul { display: flex; flex-wrap: nowrap; }
+#wpadminbar.t-bar li { flex-shrink: 0; }

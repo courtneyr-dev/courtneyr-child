@@ -21,14 +21,55 @@ export function unique( results ) {
 	return [ ...map.values() ].map( ( u ) => ( { ...u, where: [ ...u.where ] } ) );
 }
 
+// The status a page should answer with: 404 for the front end's 404 route, 200 everywhere else.
+const expectedStatus = ( row ) => ( row.surface.startsWith( 'front' ) && row.route === '404' ? 404 : 200 );
+
+// What makes a run incomplete or untrustworthy, whoever owns the page: no pages, a wanted surface
+// with no pages, a page that didn't load or answered with an unexpected status, and a focused
+// control that paints no change at all (screenshots match).
+export function runProblems( meta, results ) {
+	const out = [];
+	const at = ( r ) => `${ r.surface } ${ r.route } ${ r.width } ${ r.mode }`;
+	if ( ! results.length ) {
+		out.push( 'no pages ran' );
+	}
+	for ( const surface of meta.surfaces || [] ) {
+		if ( results.length && ! results.some( ( r ) => r.surface === surface ) ) {
+			out.push( `${ surface }: no pages ran` );
+		}
+	}
+	for ( const r of results ) {
+		if ( r.error ) {
+			out.push( `${ at( r ) }: didn't load (${ r.error })` );
+		} else if ( r.status !== expectedStatus( r ) ) {
+			out.push( `${ at( r ) }: HTTP ${ r.status }, expected ${ expectedStatus( r ) }` );
+		}
+		for ( const f of r.failures || [] ) {
+			if ( f.noVisibleChange ) {
+				out.push( `${ at( r ) }: focus on \`${ f.selector }\` paints nothing (${ f.owner })` );
+			}
+		}
+	}
+	return out;
+}
+
 export function report( meta, results ) {
 	const uniq = unique( results );
 	const errors = results.filter( ( r ) => r.error );
+	const problems = runProblems( meta, results );
 	const themeOwned = uniq.filter( ( u ) => u.owner === 'theme' ).length;
 	const lines = [];
 	lines.push( `# Contrast and WCAG 2.2 AA sweep: ${ meta.label }`, '' );
 	lines.push( `Target ${ meta.base }, theme commit \`${ meta.commit }\`, ${ meta.at }. axe tags: ${ meta.tags.join( ', ' ) }. ${ results.length } pages.`, '' );
-	lines.push( `**${ themeOwned } unique theme-owned failures.** ${ uniq.length - themeOwned } unique failures owned elsewhere. ${ errors.length } pages didn't load.`, '' );
+	lines.push( `**${ themeOwned } unique theme-owned failures.** ${ uniq.length - themeOwned } unique failures owned elsewhere. ${ errors.length } pages didn't load. ${ problems.length } run problems.`, '' );
+	if ( problems.length ) {
+		lines.push( '## Run problems', '', 'Each one makes the sweep exit nonzero, whoever owns the page.', '' );
+		problems.slice( 0, 200 ).forEach( ( x ) => lines.push( `- ${ cell( x ) }` ) );
+		if ( problems.length > 200 ) {
+			lines.push( `- and ${ problems.length - 200 } more in results.json` );
+		}
+		lines.push( '' );
+	}
 
 	// counts by surface, mode and owner
 	const counts = new Map();
@@ -46,7 +87,8 @@ export function report( meta, results ) {
 	const table = ( list ) => {
 		lines.push( '| Surface | Mode | Check | SC | Selector | Ratio | Needs | Colors | Set by | Seen on |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |' );
 		for ( const u of list ) {
-			const src = u.fgSource ? `${ u.fgSource.source || '' }${ u.fgSource.line ? ':' + u.fgSource.line : '' } \`${ ( u.fgSource.selector || '' ).slice( 0, 70 ) }\` ${ u.fgSource.value ? '= ' + u.fgSource.value : '' }` : u.note || '';
+			const at = ( x ) => `${ x.source || '' }${ x.line ? ':' + x.line : '' } \`${ ( x.selector || '' ).slice( 0, 70 ) }\` ${ x.value ? '= ' + x.value : '' }`;
+			const src = [ u.fgSource && at( u.fgSource ), u.bgSource && u.bgSource.owner !== 'user-agent' && `fill ${ at( u.bgSource ) }`, u.layoutSource && `layout ${ at( u.layoutSource ) }` ].filter( Boolean ).join( '; ' ) || u.note || '';
 			const where = u.where.slice( 0, 4 ).join( ', ' ) + ( u.where.length > 4 ? ` +${ u.where.length - 4 }` : '' );
 			lines.push( `| ${ u.surface } | ${ u.mode } | ${ u.check } | ${ u.sc || '' } | \`${ cell( u.selector ).slice( -110 ) }\` ${ cell( u.label || '' ).slice( 0, 30 ) } | ${ r2( u.ratio ) } | ${ u.required ?? '' } | ${ u.fg || '' } on ${ u.bg || '' } | ${ cell( src ) } | ${ cell( where ) } |` );
 		}
@@ -87,6 +129,18 @@ export function report( meta, results ) {
 		cov.set( r.surface, c );
 	}
 	[ ...cov.entries() ].forEach( ( [ s, c ] ) => lines.push( `| ${ s } | ${ c.pages } | ${ c.tab } | ${ c.hover } | ${ c.visited } |` ) );
+	const limits = new Map();
+	for ( const r of results ) {
+		for ( const l of r.limits || [] ) {
+			const k = `${ r.surface }|${ l.replace( /: \d+ not measured$/, '' ).replace( /on \d+ covered/, 'on covered' ) }`;
+			limits.set( k, ( limits.get( k ) || 0 ) + 1 );
+		}
+	}
+	lines.push( '', '### Coverage limits', '', 'What the sweep did not measure on these pages. Caps: ' + Object.entries( meta.caps || {} ).map( ( [ k, v ] ) => `${ k } ${ v }` ).join( ', ' ) + '.', '', '| Surface | Limit | Pages |', '| --- | --- | --- |' );
+	[ ...limits.entries() ].sort().forEach( ( [ k, n ] ) => lines.push( `| ${ k.split( '|' ).join( ' | ' ) } | ${ n } |` ) );
+	if ( ! limits.size ) {
+		lines.push( '| (none) | | |' );
+	}
 	lines.push( '', `Routes swept: ${ meta.routes.map( ( r ) => `\`${ r.name }\` ${ r.path }${ r.aliases.length ? ` (also ${ r.aliases.join( ', ' ) })` : '' }` ).join( '; ' ) }.`, '' );
 	lines.push( `Admin screens: ${ meta.adminScreens.map( ( a ) => `\`${ a[ 0 ] }\` (${ a[ 2 ] })` ).join( ', ' ) }.`, '' );
 	if ( meta.skipped.length ) {
@@ -97,5 +151,5 @@ export function report( meta, results ) {
 		errors.forEach( ( e ) => lines.push( `- ${ e.surface } ${ e.route } ${ e.width } ${ e.mode }: ${ cell( e.error ) }` ) );
 		lines.push( '' );
 	}
-	return { markdown: lines.join( '\n' ), themeOwned, errors: errors.length, uniq };
+	return { markdown: lines.join( '\n' ), themeOwned, errors: errors.length, problems, uniq };
 }

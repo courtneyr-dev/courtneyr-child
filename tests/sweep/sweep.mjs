@@ -6,11 +6,13 @@
 // data-theme toggle) and dark from the OS setting; the post editor and Site Editor canvases in light
 // and dark; the editor chrome and each plugin's admin screens in core's light scheme and in forced
 // colors. Each page gets axe (WCAG 2.0/2.1/2.2 A and AA tags) and measured contrast of links,
-// buttons and fields at rest, hovered, visited and focused (by real Tab presses), plus field
-// boundaries, placeholders, focus indicators and focus hidden under sticky bars.
+// buttons and fields at rest, hovered (the real pointer), visited and focused (by real Tab presses),
+// plus field boundaries, placeholders, focus indicators, focus that paints nothing (screenshots
+// before and after) and focus hidden under sticky bars.
 //
 // Writes results.json and report.md to tests/output/sweep/<label>-<time>/ (CR_SWEEP_OUT).
-// Exit 1 when a failure the theme owns remains, 2 when a page didn't load, else 0.
+// Exit 1 when a failure the theme owns remains; else 2 when the run is incomplete (no pages, a page
+// that didn't load or returned an unexpected status) or a focused control paints no change; else 0.
 // The password is read from the environment and never printed or written.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +21,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { BASE_URL, ROUTE_NAMES, assertLocalTarget, resolveRoute } from '../routes.mjs';
-import { openCdp, docNode, markedNodes, forcedStyle, declOwner } from './cdp.mjs';
+import { openCdp, docNode, markedNodes, forcedStyle, declOwner, nodeBy, isThemeOwner, themeLayoutRule } from './cdp.mjs';
 
 assertLocalTarget();
 
@@ -34,14 +36,9 @@ const WORKERS = Number( env.CR_SWEEP_WORKERS || 4 );
 const ONLY_SURFACES = env.CR_SWEEP_SURFACES ? env.CR_SWEEP_SURFACES.split( ',' ) : null;
 const ONLY_ROUTES = env.CR_SWEEP_ROUTES ? env.CR_SWEEP_ROUTES.split( ',' ) : null;
 const TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
-const CAP = { collect: 160, hover: 90, tab: Number( env.CR_SWEEP_TAB_CAP || 110 ), adminTab: 70 };
+const CAP = { collect: 160, hover: 160, tab: Number( env.CR_SWEEP_TAB_CAP || 110 ), adminTab: 70 };
 const CANVAS = 'iframe[name="editor-canvas"]';
-
-if ( ! env.CR_SWEEP_USER || ! env.CR_SWEEP_PASS ) {
-	console.error( 'Set CR_SWEEP_USER and CR_SWEEP_PASS to an administrator on the target site (docs/testing.md, "npm run sweep").' );
-	process.exit( 2 );
-}
-fs.mkdirSync( OUT, { recursive: true } );
+export const SURFACES = [ 'front-end', 'front-end-logged-in', 'post-editor-canvas', 'site-editor-canvas', 'editor-chrome', 'admin-screen' ];
 
 // ---------------------------------------------------------------- routes and jobs
 async function restJson( p ) {
@@ -195,7 +192,30 @@ function required( large ) {
 	return large ? 3 : 4.5;
 }
 
-async function measurePage( page, job ) {
+async function focusPaints( page, rect ) {
+	const vp = page.viewportSize();
+	const x = Math.max( 0, Math.floor( rect.x - 12 ) );
+	const y = Math.max( 0, Math.floor( rect.y - 12 ) );
+	const clip = { x, y, width: Math.min( vp.width, Math.ceil( rect.x + rect.width + 12 ) ) - x, height: Math.min( vp.height, Math.ceil( rect.y + rect.height + 12 ) ) - y };
+	if ( clip.width < 1 || clip.height < 1 ) {
+		return null;
+	}
+	try {
+		const shot = () => page.screenshot( { clip, animations: 'disabled', caret: 'hide' } );
+		const on = await shot();
+		await page.evaluate( () => {
+			window.__crSweepFocused = document.activeElement;
+			document.activeElement.blur();
+		} );
+		const off = await shot();
+		await page.evaluate( () => window.__crSweepFocused?.focus( { preventScroll: true } ) );
+		return ! on.equals( off );
+	} catch {
+		return null;
+	}
+}
+
+export async function measurePage( page, job ) {
 	const res = { ...job, failures: [], review: [], stats: {} };
 	const canvasSurface = /canvas$/.test( job.surface );
 	const forced = job.mode === 'forced-colors';
@@ -226,37 +246,77 @@ async function measurePage( page, job ) {
 	// interactive elements at rest, hovered and visited
 	const items = await target.evaluate( ( cap ) => window.__crSweep.collect( cap ), CAP.collect );
 	res.stats.interactive = items.length;
+	res.limits = [];
+	if ( items.length >= CAP.collect ) {
+		res.limits.push( `collect cap (${ CAP.collect }) hit` );
+	}
 	const session = await openCdp( page );
-	const ids = await markedNodes( session, await docNode( session, canvasSurface ? CANVAS : null ), 'data-cr-sweep-i' );
+	const docId = await docNode( session, canvasSurface ? CANVAS : null );
+	const ids = await markedNodes( session, docId, 'data-cr-sweep-i' );
+	const frameBox = canvasSurface ? await ( await page.$( CANVAS ) ).boundingBox() : { x: 0, y: 0 };
 	const states = forced ? [] : [ [ 'hover', ( it ) => it.text ], [ 'visited', ( it ) => it.link && it.text ] ];
 	for ( const [ state, wanted ] of states ) {
 		let count = 0;
-		for ( const it of items ) {
-			if ( ! wanted( it ) || count >= CAP.hover ) {
-				continue;
+		let forcedHover = 0;
+		const eligible = items.filter( wanted );
+		for ( const it of eligible ) {
+			if ( count >= CAP.hover ) {
+				break;
 			}
 			const nodeId = ids.get( String( it.i ) );
 			if ( ! nodeId ) {
 				continue;
 			}
 			count++;
-			const style = await forcedStyle( session, nodeId, state === 'hover' ? [ 'hover' ] : [ 'visited' ] ).catch( () => null );
-			if ( ! style ) {
-				continue;
+			// Hover with the real pointer and read text and fill while it rests there, so :hover rules
+			// on the link's parents count. :visited colors stay hidden from page scripts, so that state
+			// (and an element something covers) is forced through DevTools instead.
+			let m = null;
+			let live = false;
+			if ( state === 'hover' ) {
+				const pt = await target.evaluate( ( i ) => window.__crSweep.hoverPoint( i ), it.i );
+				if ( pt && ! pt.covered ) {
+					await page.mouse.move( pt.x + frameBox.x, pt.y + frameBox.y );
+					m = await target.evaluate( ( i ) => window.__crSweep.liveRatio( i ), it.i );
+					live = true;
+				} else {
+					forcedHover++;
+				}
 			}
-			const m = await target.evaluate( ( [ info, st ] ) => window.__crSweep.stateRatio( info, st ), [ it, style ] );
+			if ( ! live ) {
+				const style = await forcedStyle( session, nodeId, [ state ] ).catch( () => null );
+				if ( ! style ) {
+					continue;
+				}
+				m = await target.evaluate( ( [ info, st ] ) => window.__crSweep.stateRatio( info, st ), [ it, style ] );
+			}
 			if ( ! m ) {
 				res.review.push( { check: `contrast:${ state } (image or gradient behind)`, selector: it.selector } );
 				continue;
 			}
 			if ( m.ratio < required( it.large ) ) {
-				res.failures.push( { check: `contrast:${ state }`, sc: '1.4.3', selector: it.selector, label: it.label, i: it.i, state, ratio: m.ratio, required: required( it.large ), fg: m.fg, bg: m.bg } );
+				const fail = { check: `contrast:${ state }`, sc: '1.4.3', selector: it.selector, label: it.label, i: it.i, state, ratio: m.ratio, required: required( it.large ), fg: m.fg, bg: m.bg };
+				if ( live ) {
+					// Owners now, while the pointer still holds :hover on the element and its ancestors.
+					fail.fgSource = await declOwner( session, nodeId, 'color' ).catch( () => null );
+					const bgNode = m.bgMark ? await nodeBy( session, docId, `[data-cr-sweep-b="${ m.bgMark }"]` ) : null;
+					fail.bgSource = bgNode ? await declOwner( session, bgNode, 'background-color' ).catch( () => null ) : null;
+					fail.ownersLive = true;
+				}
+				res.failures.push( fail );
 			} else if ( m.worst < required( it.large ) ) {
 				res.review.push( { check: `contrast:${ state } over a gradient stop`, selector: it.selector, ratio: m.worst } );
 			}
 		}
 		res.stats[ state ] = count;
+		if ( eligible.length > count ) {
+			res.limits.push( `${ state } cap (${ CAP.hover }) hit: ${ eligible.length - count } not measured` );
+		}
+		if ( forcedHover ) {
+			res.limits.push( `hover forced through DevTools on ${ forcedHover } covered elements` );
+		}
 	}
+	await page.mouse.move( 0, page.viewportSize().height - 1 );
 	if ( ! forced ) {
 		for ( const it of items.filter( ( x ) => x.field ) ) {
 			for ( const f of await target.evaluate( ( info ) => window.__crSweep.fieldChecks( info ), it ) ) {
@@ -268,7 +328,9 @@ async function measurePage( page, job ) {
 	}
 
 	// real Tab traversal (not inside the editor canvas, where focus belongs to the block editor)
-	if ( ! canvasSurface ) {
+	if ( canvasSurface ) {
+		res.limits.push( 'Tab traversal skipped inside the editor canvas' );
+	} else {
 		await page.evaluate( () => {
 			document.activeElement?.blur?.();
 			window.scrollTo( 0, 0 );
@@ -278,7 +340,9 @@ async function measurePage( page, job ) {
 		let first = null;
 		let stops = 0;
 		let f = 0;
-		for ( let k = 0; k < cap; k++ ) {
+		let k = 0;
+		let cycled = false;
+		for ( ; k < cap; k++ ) {
 			await page.keyboard.press( 'Tab' );
 			const s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
 			if ( s.none || s.iframe ) {
@@ -289,6 +353,7 @@ async function measurePage( page, job ) {
 			}
 			const key = s.selector + '|' + s.label;
 			if ( key === first ) {
+				cycled = true;
 				break;
 			}
 			first = first || key;
@@ -301,8 +366,15 @@ async function measurePage( page, job ) {
 			if ( s.text && s.text.ratio < required( s.large ) ) {
 				fails.push( { check: 'contrast:focus', sc: '1.4.3', ratio: s.text.ratio, required: required( s.large ), fg: s.text.fg, bg: s.text.bg } );
 			}
-			if ( s.clipped || s.offscreen || ! s.indicators.length ) {
-				fails.push( { check: 'focus-visible', sc: '2.4.7', note: s.clipped ? 'focused element has no size' : s.offscreen ? 'focused element is outside the viewport' : 'nothing changes on focus', inAdminBar: s.inAdminBar } );
+			// Screenshots of the element and 12px around it, focused and blurred: identical pixels mean
+			// the focus paints nothing, whatever the computed styles say.
+			const paints = s.clipped || s.offscreen ? null : await focusPaints( page, s.rect );
+			if ( s.clipped || s.offscreen ) {
+				fails.push( { check: 'focus-visible', sc: '2.4.7', note: s.clipped ? 'focused element has no size' : 'focused element is outside the viewport', inAdminBar: s.inAdminBar } );
+			} else if ( paints === false ) {
+				fails.push( { check: 'focus-visible', sc: '2.4.7', note: 'nothing changes on focus (screenshots match)', noVisibleChange: true, inAdminBar: s.inAdminBar } );
+			} else if ( ! s.indicators.length ) {
+				res.review.push( { check: 'focus changes pixels but no measurable indicator', selector: s.selector } );
 			} else if ( ! forced ) {
 				const best = s.indicators.reduce( ( a, b ) => ( ( b.ratio || 0 ) > ( a.ratio || 0 ) ? b : a ) );
 				if ( best.ratio !== null && best.ratio < 3 ) {
@@ -314,11 +386,17 @@ async function measurePage( page, job ) {
 			}
 			if ( fails.length ) {
 				const mark = String( f++ );
-				await page.evaluate( ( m ) => document.activeElement?.setAttribute( 'data-cr-sweep-f', m ), mark );
+				await page.evaluate( ( m ) => {
+					document.activeElement?.setAttribute( 'data-cr-sweep-f', m );
+					window.__crSweep.markLayout( m );
+				}, mark );
 				fails.forEach( ( x ) => res.failures.push( { ...x, selector: s.selector, label: s.label, fmark: mark, state: 'focus' } ) );
 			}
 		}
 		res.stats.tabStops = stops;
+		if ( k >= cap && ! cycled ) {
+			res.limits.push( `Tab cap (${ cap }) hit before focus cycled` );
+		}
 	}
 
 	// owners: which stylesheet set the failing color, outline or border
@@ -348,23 +426,38 @@ async function attachOwners( session, res, canvasSurface, page ) {
 		}
 		const prop = { 'focus-indicator-contrast': fail.indicator === 'outline' ? 'outline-color' : fail.indicator === 'box-shadow' ? 'box-shadow' : 'color', 'field-boundary': 'border-bottom-color', 'focus-visible': 'outline-style' }[ fail.check ] || 'color';
 		const contrastLike = /contrast|placeholder|field-boundary|focus-visible/.test( fail.check );
-		if ( fail.inAdminBar && /focus-(visible|obscured)/.test( fail.check ) && /outside|covered/.test( fail.note ) ) {
-			fail.owner = 'core';
-		} else if ( fail.check === 'focus-obscured' ) {
-			fail.owner = defaultOwner;
+		const layoutLike = fail.check === 'focus-obscured' || ( fail.check === 'focus-visible' && /outside|no size/.test( fail.note ) );
+		if ( fail.ownersLive ) {
+			fail.owner = pairOwner( fail.fgSource, fail.bgSource, res, fail );
+		} else if ( layoutLike ) {
+			// Focus outside the viewport or under a bar: the theme owns it when one of its rules lays
+			// out the element or an ancestor (the admin bar's single row pushed its search off screen).
+			let rule = null;
+			for ( let depth = 0; depth < 6 && ! rule && fail.fmark !== undefined; depth++ ) {
+				const node = await nodeBy( session, docId, `[data-cr-sweep-l~="${ fail.fmark }:${ depth }"]` );
+				rule = node ? await themeLayoutRule( session, node ).catch( () => null ) : null;
+			}
+			fail.layoutSource = rule;
+			fail.owner = rule ? 'theme' : fail.inAdminBar ? 'core' : defaultOwner;
 		} else if ( nodeId && contrastLike ) {
 			const fg = await declOwner( session, nodeId, prop, states ).catch( () => null );
 			const bg = /contrast|placeholder/.test( fail.check ) ? await declOwner( session, nodeId, 'background-color', states ).catch( () => null ) : null;
 			fail.fgSource = fg;
 			fail.bgSource = bg;
-			fail.owner = normalizeOwner( fg?.owner, res, fail );
+			fail.owner = pairOwner( fg, bg, res, fail );
 		} else {
 			fail.owner = fail.axeOwner || defaultOwner;
 		}
 		delete fail.axeOwner;
 		delete fail.inAdminBar;
+		delete fail.ownersLive;
 	}
 	void page;
+}
+
+// A color pair is the theme's when the theme set either side: the text color, or the fill behind it.
+function pairOwner( fg, bg, res, fail ) {
+	return bg && isThemeOwner( bg.owner ) ? 'theme' : normalizeOwner( fg?.owner, res, fail );
 }
 
 // user-agent defaults on a surface the theme styles count as the theme's to set.
@@ -417,6 +510,18 @@ function screenOwner( href ) {
 }
 
 async function main() {
+	if ( ! env.CR_SWEEP_USER || ! env.CR_SWEEP_PASS ) {
+		console.error( 'Set CR_SWEEP_USER and CR_SWEEP_PASS to an administrator on the target site (docs/testing.md, "npm run sweep").' );
+		process.exit( 2 );
+	}
+	// A misspelled route or surface would otherwise sweep nothing and pass.
+	const badSurfaces = ( ONLY_SURFACES || [] ).filter( ( x ) => ! SURFACES.includes( x ) );
+	const badRoutes = ( ONLY_ROUTES || [] ).filter( ( x ) => ! [ ...ROUTE_NAMES, ...Object.keys( EXTRA ) ].includes( x ) );
+	if ( badSurfaces.length || badRoutes.length ) {
+		console.error( `sweep: unknown ${ [ badSurfaces.length ? `surfaces ${ badSurfaces.join( ', ' ) } (known: ${ SURFACES.join( ', ' ) })` : '', badRoutes.length ? `routes ${ badRoutes.join( ', ' ) } (see tests/routes.mjs)` : '' ].filter( Boolean ).join( '; ' ) }` );
+		process.exit( 2 );
+	}
+	fs.mkdirSync( OUT, { recursive: true } );
 	const commit = ( () => {
 		try {
 			return execFileSync( 'git', [ '-C', env.CR_SWEEP_THEME_DIR || root, 'rev-parse', '--short', 'HEAD' ], { encoding: 'utf8' } ).trim();
@@ -521,15 +626,19 @@ async function main() {
 	await Promise.all( Array.from( { length: WORKERS }, worker ) );
 	await browser.close();
 
-	const meta = { base: BASE_URL, label: LABEL, commit, at: new Date().toISOString(), tags: TAGS, caps: CAP, skipped, routes: routes.map( ( r ) => ( { name: r.name, path: r.path, aliases: r.aliases } ) ), adminScreens };
+	const surfaces = SURFACES.filter( ( x ) => ! ONLY_SURFACES || ONLY_SURFACES.includes( x ) );
+	const meta = { base: BASE_URL, label: LABEL, commit, at: new Date().toISOString(), tags: TAGS, caps: CAP, surfaces, skipped, routes: routes.map( ( r ) => ( { name: r.name, path: r.path, aliases: r.aliases } ) ), adminScreens };
 	fs.writeFileSync( path.join( OUT, 'results.json' ), JSON.stringify( { meta, results }, null, 1 ) );
-	const { markdown, themeOwned, errors } = await import( './report.mjs' ).then( ( m ) => m.report( meta, results ) );
+	const { markdown, themeOwned, problems } = await import( './report.mjs' ).then( ( m ) => m.report( meta, results ) );
 	fs.writeFileSync( path.join( OUT, 'report.md' ), markdown );
-	console.log( `sweep: ${ themeOwned } theme-owned failures (unique), ${ errors } pages with errors\n  ${ path.relative( process.cwd(), path.join( OUT, 'report.md' ) ) }` );
-	process.exit( themeOwned ? 1 : errors ? 2 : 0 );
+	console.log( `sweep: ${ themeOwned } theme-owned failures (unique), ${ problems.length } run problems\n  ${ path.relative( process.cwd(), path.join( OUT, 'report.md' ) ) }` );
+	problems.slice( 0, 10 ).forEach( ( x ) => console.log( `  problem: ${ x }` ) );
+	process.exit( themeOwned ? 1 : problems.length ? 2 : 0 );
 }
 
-main().catch( ( error ) => {
-	console.error( String( error ).replace( env.CR_SWEEP_PASS || '\u0000', '***' ) );
-	process.exit( 2 );
-} );
+if ( process.argv[ 1 ] && path.resolve( process.argv[ 1 ] ) === fileURLToPath( import.meta.url ) ) {
+	main().catch( ( error ) => {
+		console.error( String( error ).replace( env.CR_SWEEP_PASS || '\u0000', '***' ) );
+		process.exit( 2 );
+	} );
+}

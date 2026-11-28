@@ -181,3 +181,37 @@ export async function declOwner( session, nodeId, prop, states = [] ) {
 	}
 	return { owner: 'user-agent', source: 'initial value', value: null, inherited: true };
 }
+
+// First node in the document matching `selector`, or null.
+export async function nodeBy( session, docId, selector ) {
+	if ( ! docId ) {
+		return null;
+	}
+	const { nodeId } = await session.cdp.send( 'DOM.querySelector', { nodeId: docId, selector } ).catch( () => ( { nodeId: 0 } ) );
+	return nodeId || null;
+}
+
+export const isThemeOwner = ( owner ) => owner === 'theme' || String( owner || '' ).startsWith( 'theme:' );
+
+// Properties that place or size a box. A focus that lands outside the viewport or under a bar is
+// the layout's doing, so its owner is whoever set one of these on the element or an ancestor.
+const LAYOUT = [ 'display', 'position', 'float', 'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'flex-wrap', 'flex-direction', 'order', 'min-width', 'width', 'max-width', 'margin-left', 'margin-right', 'margin-inline-start', 'margin-inline-end', 'left', 'right', 'top', 'inset', 'transform', 'overflow', 'overflow-x', 'white-space', 'justify-content', 'grid-template-columns', 'z-index' ];
+
+// The theme's rule, if any, among those that set a layout property on this node (not inherited).
+export async function themeLayoutRule( session, nodeId ) {
+	const res = await session.cdp.send( 'CSS.getMatchedStylesForNode', { nodeId } );
+	for ( const match of [ ...( res.matchedCSSRules || [] ) ].reverse() ) {
+		if ( match.rule.origin === 'user-agent' ) {
+			continue;
+		}
+		const hit = ( match.rule.style?.cssProperties || [] ).find( ( p ) => LAYOUT.includes( p.name ) && p.value && ! p.disabled && p.parsedOk !== false );
+		if ( ! hit ) {
+			continue;
+		}
+		const where = await sheetOwner( session, match.rule.styleSheetId );
+		if ( isThemeOwner( where.owner ) ) {
+			return { ...where, selector: ( match.rule.selectorList?.text || '' ).slice( 0, 160 ), line: match.rule.style?.range ? match.rule.style.range.startLine + 1 : null, value: `${ hit.name }: ${ hit.value }` };
+		}
+	}
+	return null;
+}

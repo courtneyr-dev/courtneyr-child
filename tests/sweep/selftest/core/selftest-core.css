@@ -1,0 +1,25 @@
+/* Stand-in for core styles in `npm run sweep:selftest`, served under /wp-includes/ so the sweep
+   counts it as core's. The admin bar rules are the layout subset of wp-includes/css/admin-bar.css. */
+.t-card a { color: #222; }
+
+html { margin-top: 32px; }
+#wpadminbar { color: #c3c4c7; font: 400 13px/2.46153846 sans-serif; height: 32px; position: fixed; top: 0; left: 0; width: 100%; min-width: 600px; z-index: 99999; background: #1d2327; }
+#wpadminbar * { height: auto; width: auto; margin: 0; padding: 0; position: static; font-size: 13px; line-height: 2.46153846; box-sizing: content-box; }
+#wpadminbar ul, #wpadminbar li { list-style: none; }
+#wpadminbar .quicklinks > ul > li { float: left; position: relative; }
+#wpadminbar .ab-top-secondary { float: right; }
+#wpadminbar .quicklinks .ab-top-secondary > li { float: right; }
+#wpadminbar .quicklinks .ab-empty-item, #wpadminbar .quicklinks a { height: 32px; display: block; padding: 0 10px; color: #f0f0f1; }
+#wpadminbar .screen-reader-text { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+#wpadminbar .ab-sub-wrapper { display: none; }
+#wpadminbar #wp-admin-bar-my-account.with-avatar > a img { width: auto; height: 20px; margin-left: 6px; vertical-align: middle; }
+#wpadminbar #wp-admin-bar-search .ab-item { padding: 0; }
+#wpadminbar #adminbarsearch { position: relative; height: 32px; padding: 0 2px; z-index: 1; }
+#wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input { display: inline-block; position: relative; z-index: 30; height: 24px; width: 24px; padding: 0 3px 0 24px; border: none; outline: none; box-sizing: border-box; background-color: rgba(255, 255, 255, 0); cursor: pointer; }
+#wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus { z-index: 10; color: #000; width: 200px; background-color: rgba(255, 255, 255, 0.9); outline: 2px solid transparent; }
+#wpadminbar #adminbarsearch .adminbar-button { display: none; }
+@media screen and (max-width: 782px) {
+	html { margin-top: 46px; }
+	#wpadminbar { height: 46px; min-width: 240px; }
+	#wpadminbar li#wp-admin-bar-search { display: none; }
+}
