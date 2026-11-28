@@ -35,8 +35,8 @@ const server = http.createServer( ( req, res ) => {
 await new Promise( ( ok ) => server.listen( 0, '127.0.0.1', ok ) );
 const base = `http://127.0.0.1:${ server.address().port }`;
 process.env.CR_BASE_URL = base;
-const { measurePage } = await import( './sweep.mjs' );
-const { runProblems } = await import( './report.mjs' );
+const { measurePage, CAP = null } = await import( './sweep.mjs' );
+const { runProblems, report } = await import( './report.mjs' );
 
 const results = [];
 const check = ( name, ok, detail ) => {
@@ -88,7 +88,32 @@ check( 'hover fill on the parent counts, and a theme fill under core text is the
 r = await sweepPage( 'focus.html', 1280, trackFocus );
 f = r.failures.filter( ( x ) => x.check === 'focus-visible' );
 check( 'a focus that paints nothing fails on screenshots; painted rings, one drawn on a card through :has(), pass and Tab moves on', f.length === 1 && /t-none/.test( f[ 0 ].selector ) && f[ 0 ].noVisibleChange && r.seen.filter( ( x ) => /t-ring|t-none/.test( x ) ).length >= 3, `${ brief( r.failures ) }; focused ${ r.seen.join( ', ' ) }` );
-check( 'a focus that paints nothing is a run problem', runProblems( { surfaces: [ 'front-end' ] }, [ r ] ).some( ( x ) => /paints nothing/.test( x ) ), runProblems( { surfaces: [ 'front-end' ] }, [ r ] ).join( '; ' ) );
+const paints = report( { surfaces: [ 'front-end' ], tags: [], routes: [], adminScreens: [], skipped: [] }, [ r ] );
+check( 'a focus that paints nothing is a blocking failure (exit 1), not a run problem', paints.exitCode === 1 && paints.counts?.theme >= 1 && ! paints.problems.length, `exit ${ paints.exitCode }; problems ${ paints.problems.join( '; ' ) }` );
+
+// 3b. 110 controls with a ring, then one whose focus paints nothing: Tab reaches the 111th.
+r = await sweepPage( 'many-controls.html', 1280 );
+f = r.failures.filter( ( x ) => x.check === 'focus-visible' );
+check( 'Tab reaches a 111th control whose focus paints nothing, past the old 110-stop cap', f.length === 1 && /t-last/.test( f[ 0 ].selector ) && ! ( r.cutoffs || [] ).length, `${ brief( r.failures ) }; ${ r.stats?.tabStops } stops; cutoffs ${ ( r.cutoffs || r.limits || [] ).join( '; ' ) }` );
+if ( CAP ) {
+	const saved = CAP.tab;
+	CAP.tab = 20;
+	r = await sweepPage( 'many-controls.html', 1280 );
+	CAP.tab = saved;
+}
+check( 'a Tab cap that cuts a page short is recorded and is a run problem (exit 2)', ( r.cutoffs || [] ).some( ( c ) => /Tab cap \(20\)/.test( c ) ) && runProblems( { surfaces: [ 'front-end' ] }, [ r ] ).some( ( x ) => /cut short/.test( x ) ), `cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }` );
+
+// 3c. A covered link whose parent's hover sets #777 on #888: :hover forced on the whole chain.
+r = await sweepPage( 'covered.html', 1280 );
+f = r.failures.filter( ( x ) => x.check === 'contrast:hover' && /t-covered/.test( x.selector ) );
+check( 'a covered link is hovered with its ancestors, so the parent\'s #777 on #888 fails, and the cover is named', f.length === 1 && f[ 0 ].ratio < 1.5 && f[ 0 ].owner === 'theme' && /t-cover-sheet/.test( ( r.covered || [] ).join( ' ' ) ), `${ brief( r.failures ) }; covered ${ ( r.covered || [] ).join( ', ' ) }` );
+
+// 4. Skip links parked off screen: not hovered alone; measured focused under the real pointer.
+r = await sweepPage( 'skip.html', 1280 );
+f = r.failures.filter( ( x ) => x.check === 'contrast:hover' && /t-skip/.test( x.selector ) );
+check( 'an off-screen skip link is not hovered alone over the resting background', ! f.length, brief( f ) );
+f = r.failures.filter( ( x ) => x.check === 'contrast:focus+hover' );
+check( 'skip links are measured focused under the pointer, against the fill they show: #222 on #000 fails, #eee passes', f.length === 1 && /t-skip-bad/.test( f[ 0 ].selector ) && f[ 0 ].owner === 'theme' && /t-skip-bad/.test( f[ 0 ].bgFrom || '' ), brief( r.failures ) );
 
 // 4. A toolbar the theme lays out in one unshrinking row: the field past the edge is the theme's.
 r = await sweepPage( 'layout.html', 1280 );
@@ -114,6 +139,20 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 }
 await browser.close();
 server.close();
+
+// 5c. Exit policy against a baseline of reviewed third-party failures.
+const meta = { surfaces: [ 'admin-screen' ], tags: [], routes: [], adminScreens: [], skipped: [], versions: { core: '7.2', 'plugin:wordpress-seo': '28.7' } };
+const fail = ( extra ) => ( { check: 'focus-visible', sc: '2.4.7', selector: '#wpseo a', owner: 'plugin:wordpress-seo', ...extra } );
+const adminRow = ( failures ) => ( { surface: 'admin-screen', route: 'wpseo_dashboard', width: 1280, mode: 'light', status: 200, failures } );
+const entry = { owner: 'plugin:wordpress-seo', version: '28.7', surface: 'admin-screen', screen: 'wpseo_dashboard', mode: 'light', check: 'focus-visible', selector: '#wpseo a', ratio: null };
+const exitOf = ( rows, entries, m = meta ) => report( m, rows, { entries } ).exitCode;
+check( 'a reviewed third-party failure in the baseline exits 0 and stays in the report', exitOf( [ adminRow( [ fail() ] ) ], [ entry ] ) === 0 && /reviewed/.test( report( meta, [ adminRow( [ fail() ] ) ], { entries: [ entry ] } ).markdown ), 'not exit 0' );
+check( 'a third-party failure missing from the baseline is new: exit 1', exitOf( [ adminRow( [ fail() ] ) ], [] ) === 1, 'not exit 1' );
+check( 'the same failure on another plugin version is new: exit 1', exitOf( [ adminRow( [ fail() ] ) ], [ entry ], { ...meta, versions: { 'plugin:wordpress-seo': '28.8' } } ) === 1, 'not exit 1' );
+check( 'a baselined contrast failure that got worse exits 1', exitOf( [ adminRow( [ fail( { check: 'contrast:hover', ratio: 2.1 } ) ] ) ], [ { ...entry, check: 'contrast:hover', ratio: 3.03 } ] ) === 1, 'not exit 1' );
+check( 'a failure with no owner exits 1', exitOf( [ adminRow( [ fail( { ownerUnresolved: true } ) ] ) ], [ entry ] ) === 1, 'not exit 1' );
+check( 'a theme-owned failure exits 1 whatever the baseline says', exitOf( [ adminRow( [ fail( { owner: 'theme' } ) ] ) ], [ { ...entry, owner: 'theme' } ] ) === 1, 'not exit 1' );
+check( 'reviewed failures plus a run problem exit 2', exitOf( [ adminRow( [ fail() ] ), { ...adminRow( [] ), route: 'plugins', status: 500 } ], [ entry ] ) === 2, 'not exit 2' );
 
 // 6. Incomplete runs.
 const row = ( extra ) => ( { surface: 'front-end', route: 'home', width: 390, mode: 'light', status: 200, failures: [], ...extra } );

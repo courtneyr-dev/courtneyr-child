@@ -1,9 +1,18 @@
-// Markdown report for `npm run sweep`. One row per unique failure: the same check on the same
-// selector in the same mode counts once, with the routes, widths and logins it showed up on.
+// Markdown report and exit code for `npm run sweep`. One row per unique failure: the same check on
+// the same selector in the same mode counts once, with the routes, widths and logins it showed up on.
+//
+// Each failure gets a status. `theme`: the theme owns it. `unresolved`: no owner could be found.
+// Third-party failures (core, a plugin, post content) are `reviewed` when an entry in the baseline
+// matches its owner and that owner's version, surface, screen, mode, check and selector, and its
+// ratio is no worse than the entry's; `worsened` when it is worse; `new` when no entry matches.
+// Exit 1 on any theme, unresolved, new or worsened failure; else 2 on a run problem; else 0.
+import fs from 'node:fs';
 import { round2 } from './contrast.mjs';
 
 const r2 = ( n ) => ( typeof n === 'number' ? round2( n ).toFixed( 2 ) : n ?? '' );
 const cell = ( s ) => String( s ?? '' ).replace( /\|/g, '\\|' ).replace( /\n/g, ' ' );
+
+const RANK = { theme: 0, unresolved: 1, worsened: 2, new: 3, reviewed: 4 };
 
 export function unique( results ) {
 	const map = new Map();
@@ -16,17 +25,59 @@ export function unique( results ) {
 			const u = map.get( key );
 			u.count++;
 			u.where.add( `${ row.route }@${ row.width }${ row.logged ? '+admin' : '' }` );
+			if ( f.status && ( ! u.status || RANK[ f.status ] < RANK[ u.status ] ) ) {
+				u.status = f.status;
+			}
 		}
 	}
 	return [ ...map.values() ].map( ( u ) => ( { ...u, where: [ ...u.where ] } ) );
 }
 
+// The reviewed third-party exceptions. A missing file is an empty baseline.
+export function loadBaseline( file ) {
+	if ( ! file || ! fs.existsSync( file ) ) {
+		return { entries: [] };
+	}
+	const data = JSON.parse( fs.readFileSync( file, 'utf8' ) );
+	return { ...data, entries: data.entries || [] };
+}
+
+export const baselineKey = ( x ) => [ x.owner, x.version ?? '', x.surface, x.screen, x.mode, x.check, x.selector ].join( '|' );
+
+// Status on every raw failure (see the top of this file); returns the baseline entries nothing
+// matched, so a fixed or moved failure shows up as a stale entry.
+export function classify( meta, results, baseline ) {
+	const entries = new Map( ( baseline?.entries || [] ).map( ( e ) => [ baselineKey( e ), e ] ) );
+	const used = new Set();
+	for ( const row of results ) {
+		for ( const f of row.failures || [] ) {
+			if ( f.owner === 'theme' ) {
+				f.status = 'theme';
+				continue;
+			}
+			if ( f.ownerUnresolved ) {
+				f.status = 'unresolved';
+				continue;
+			}
+			const key = baselineKey( { owner: f.owner, version: meta.versions?.[ f.owner ] ?? null, surface: row.surface, screen: row.route, mode: row.mode, check: f.check, selector: f.selector } );
+			const entry = entries.get( key );
+			if ( ! entry ) {
+				f.status = 'new';
+				continue;
+			}
+			used.add( key );
+			f.status = typeof entry.ratio === 'number' && typeof f.ratio === 'number' && round2( f.ratio ) < round2( entry.ratio ) ? 'worsened' : 'reviewed';
+		}
+	}
+	return [ ...entries.entries() ].filter( ( [ k ] ) => ! used.has( k ) ).map( ( [ , e ] ) => e );
+}
+
 // The status a page should answer with: 404 for the front end's 404 route, 200 everywhere else.
 const expectedStatus = ( row ) => ( row.surface.startsWith( 'front' ) && row.route === '404' ? 404 : 200 );
 
-// What makes a run incomplete or untrustworthy, whoever owns the page: no pages, a wanted surface
-// with no pages, a page that didn't load or answered with an unexpected status, and a focused
-// control that paints no change at all (screenshots match).
+// What makes the evidence incomplete, whoever owns the page: no pages, a wanted surface with no
+// pages, a page that didn't load or answered with an unexpected status, and a page a coverage cap
+// cut short. A focused control that paints nothing is a failure (SC 2.4.7) with an owner, not this.
 export function runProblems( meta, results ) {
 	const out = [];
 	const at = ( r ) => `${ r.surface } ${ r.route } ${ r.width } ${ r.mode }`;
@@ -44,26 +95,28 @@ export function runProblems( meta, results ) {
 		} else if ( r.status !== expectedStatus( r ) ) {
 			out.push( `${ at( r ) }: HTTP ${ r.status }, expected ${ expectedStatus( r ) }` );
 		}
-		for ( const f of r.failures || [] ) {
-			if ( f.noVisibleChange ) {
-				out.push( `${ at( r ) }: focus on \`${ f.selector }\` paints nothing (${ f.owner })` );
-			}
+		for ( const c of r.cutoffs || [] ) {
+			out.push( `${ at( r ) }: coverage cut short: ${ c }` );
 		}
 	}
 	return out;
 }
 
-export function report( meta, results ) {
+export function report( meta, results, baseline = { entries: [] } ) {
+	const stale = classify( meta, results, baseline );
 	const uniq = unique( results );
 	const errors = results.filter( ( r ) => r.error );
 	const problems = runProblems( meta, results );
-	const themeOwned = uniq.filter( ( u ) => u.owner === 'theme' ).length;
+	const counts = Object.fromEntries( Object.keys( RANK ).map( ( k ) => [ k, uniq.filter( ( u ) => u.status === k ).length ] ) );
+	const blocking = counts.theme + counts.unresolved + counts.new + counts.worsened;
+	const exitCode = blocking ? 1 : problems.length ? 2 : 0;
+	const themeOwned = counts.theme;
 	const lines = [];
 	lines.push( `# Contrast and WCAG 2.2 AA sweep: ${ meta.label }`, '' );
-	lines.push( `Target ${ meta.base }, theme commit \`${ meta.commit }\`, ${ meta.at }. axe tags: ${ meta.tags.join( ', ' ) }. ${ results.length } pages.`, '' );
-	lines.push( `**${ themeOwned } unique theme-owned failures.** ${ uniq.length - themeOwned } unique failures owned elsewhere. ${ errors.length } pages didn't load. ${ problems.length } run problems.`, '' );
+	lines.push( `Target ${ meta.base }, theme commit \`${ meta.commit }\`, active theme \`${ meta.theme ?? 'unknown' }\`, ${ meta.at }. Versions: ${ Object.entries( meta.versions || {} ).map( ( [ k, v ] ) => `${ k } ${ v }` ).join( ', ' ) || 'unknown' }. axe tags: ${ meta.tags.join( ', ' ) }. ${ results.length } pages.`, '' );
+	lines.push( `**Exit ${ exitCode }.** Unique failures: ${ counts.theme } theme-owned, ${ counts.unresolved } with no owner, ${ counts.new } new and ${ counts.worsened } worse third-party (exit 1 if any); ${ counts.reviewed } reviewed third-party in the baseline (listed, not blocking). ${ errors.length } pages didn't load. ${ problems.length } run problems (exit 2 if no failure blocks). ${ stale.length } baseline entries matched nothing.`, '' );
 	if ( problems.length ) {
-		lines.push( '## Run problems', '', 'Each one makes the sweep exit nonzero, whoever owns the page.', '' );
+		lines.push( '## Run problems', '', 'Each one means the evidence is incomplete, whoever owns the page.', '' );
 		problems.slice( 0, 200 ).forEach( ( x ) => lines.push( `- ${ cell( x ) }` ) );
 		if ( problems.length > 200 ) {
 			lines.push( `- and ${ problems.length - 200 } more in results.json` );
@@ -71,26 +124,26 @@ export function report( meta, results ) {
 		lines.push( '' );
 	}
 
-	// counts by surface, mode and owner
-	const counts = new Map();
+	// counts by surface, mode, owner and status
+	const bySurface = new Map();
 	for ( const u of uniq ) {
-		const k = `${ u.surface }|${ u.mode }|${ u.owner }`;
-		counts.set( k, ( counts.get( k ) || 0 ) + 1 );
+		const k = `${ u.surface }|${ u.mode }|${ u.owner }|${ u.status }`;
+		bySurface.set( k, ( bySurface.get( k ) || 0 ) + 1 );
 	}
-	lines.push( '## Unique failures by surface, mode and owner', '', '| Surface | Mode | Owner | Unique failures |', '| --- | --- | --- | --- |' );
-	[ ...counts.entries() ].sort().forEach( ( [ k, n ] ) => lines.push( `| ${ k.split( '|' ).join( ' | ' ) } | ${ n } |` ) );
-	if ( ! counts.size ) {
-		lines.push( '| (none) | | | 0 |' );
+	lines.push( '## Unique failures by surface, mode, owner and status', '', '| Surface | Mode | Owner | Status | Unique failures |', '| --- | --- | --- | --- | --- |' );
+	[ ...bySurface.entries() ].sort().forEach( ( [ k, n ] ) => lines.push( `| ${ k.split( '|' ).join( ' | ' ) } | ${ n } |` ) );
+	if ( ! bySurface.size ) {
+		lines.push( '| (none) | | | | 0 |' );
 	}
 	lines.push( '' );
 
 	const table = ( list ) => {
-		lines.push( '| Surface | Mode | Check | SC | Selector | Ratio | Needs | Colors | Set by | Seen on |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |' );
+		lines.push( '| Status | Surface | Mode | Check | SC | Selector | Ratio | Needs | Colors (background from) | Set by | Seen on |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |' );
 		for ( const u of list ) {
 			const at = ( x ) => `${ x.source || '' }${ x.line ? ':' + x.line : '' } \`${ ( x.selector || '' ).slice( 0, 70 ) }\` ${ x.value ? '= ' + x.value : '' }`;
 			const src = [ u.fgSource && at( u.fgSource ), u.bgSource && u.bgSource.owner !== 'user-agent' && `fill ${ at( u.bgSource ) }`, u.layoutSource && `layout ${ at( u.layoutSource ) }` ].filter( Boolean ).join( '; ' ) || u.note || '';
 			const where = u.where.slice( 0, 4 ).join( ', ' ) + ( u.where.length > 4 ? ` +${ u.where.length - 4 }` : '' );
-			lines.push( `| ${ u.surface } | ${ u.mode } | ${ u.check } | ${ u.sc || '' } | \`${ cell( u.selector ).slice( -110 ) }\` ${ cell( u.label || '' ).slice( 0, 30 ) } | ${ r2( u.ratio ) } | ${ u.required ?? '' } | ${ u.fg || '' } on ${ u.bg || '' } | ${ cell( src ) } | ${ cell( where ) } |` );
+			lines.push( `| ${ u.status || '' } | ${ u.surface } | ${ u.mode } | ${ u.check } | ${ u.sc || '' } | \`${ cell( u.selector ).slice( -110 ) }\` ${ cell( u.label || '' ).slice( 0, 30 ) } | ${ r2( u.ratio ) } | ${ u.required ?? '' } | ${ u.fg || '' } on ${ u.bg || '' }${ u.bgFrom ? ` (${ cell( u.bgFrom ).slice( 0, 70 ) })` : '' } | ${ cell( src ) } | ${ cell( where ) } |` );
 		}
 		lines.push( '' );
 	};
@@ -98,7 +151,7 @@ export function report( meta, results ) {
 	uniq.forEach( ( u ) => byOwner.set( u.owner, [ ...( byOwner.get( u.owner ) || [] ), u ] ) );
 	const order = [ 'theme', ...[ ...byOwner.keys() ].filter( ( o ) => o !== 'theme' ).sort() ];
 	for ( const owner of order ) {
-		const list = ( byOwner.get( owner ) || [] ).sort( ( a, b ) => ( a.surface + a.mode + a.check ).localeCompare( b.surface + b.mode + b.check ) );
+		const list = ( byOwner.get( owner ) || [] ).sort( ( a, b ) => RANK[ a.status ] - RANK[ b.status ] || ( a.surface + a.mode + a.check ).localeCompare( b.surface + b.mode + b.check ) );
 		lines.push( `## Owner: ${ owner } (${ list.length })`, '' );
 		if ( list.length ) {
 			table( list );
@@ -141,6 +194,15 @@ export function report( meta, results ) {
 	if ( ! limits.size ) {
 		lines.push( '| (none) | | |' );
 	}
+	const covered = results.filter( ( r ) => r.covered?.length ).slice( 0, 40 );
+	if ( covered.length ) {
+		lines.push( '', '### Covered controls', '', 'Hovered by forcing :hover on the control and its ancestors; the element on top is named.', '' );
+		covered.forEach( ( r ) => lines.push( `- ${ r.surface } ${ r.route } ${ r.width } ${ r.mode }: ${ cell( r.covered.slice( 0, 6 ).join( '; ' ) ) }${ r.covered.length > 6 ? ` and ${ r.covered.length - 6 } more` : '' }` ) );
+	}
+	if ( stale.length ) {
+		lines.push( '', '### Baseline entries that matched nothing', '', 'Fixed, moved or on a version this run did not see. Remove them from the baseline once confirmed.', '' );
+		stale.slice( 0, 60 ).forEach( ( e ) => lines.push( `- ${ e.owner } ${ e.version ?? '' } ${ e.surface } ${ e.screen } ${ e.mode } ${ e.check } \`${ cell( e.selector ).slice( -100 ) }\`` ) );
+	}
 	lines.push( '', `Routes swept: ${ meta.routes.map( ( r ) => `\`${ r.name }\` ${ r.path }${ r.aliases.length ? ` (also ${ r.aliases.join( ', ' ) })` : '' }` ).join( '; ' ) }.`, '' );
 	lines.push( `Admin screens: ${ meta.adminScreens.map( ( a ) => `\`${ a[ 0 ] }\` (${ a[ 2 ] })` ).join( ', ' ) }.`, '' );
 	if ( meta.skipped.length ) {
@@ -151,5 +213,5 @@ export function report( meta, results ) {
 		errors.forEach( ( e ) => lines.push( `- ${ e.surface } ${ e.route } ${ e.width } ${ e.mode }: ${ cell( e.error ) }` ) );
 		lines.push( '' );
 	}
-	return { markdown: lines.join( '\n' ), themeOwned, errors: errors.length, problems, uniq };
+	return { markdown: lines.join( '\n' ), themeOwned, counts, exitCode, errors: errors.length, problems, uniq, stale };
 }

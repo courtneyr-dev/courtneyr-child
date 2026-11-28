@@ -98,7 +98,8 @@
 	// Background behind `el`'s content, composited up the ancestor chain: { c, stops }. `c` ignores
 	// gradients; `stops` is each gradient color stop composited in place (worst case for ruled paper).
 	// `skipSelf` measures what sits outside the element (outlines, field borders). Returns null when
-	// a URL image, img, video or canvas sits behind the point ("needs review").
+	// a URL image, img, video or canvas sits behind the point ("needs review"). `from` names the box
+	// whose fill is nearest the text, or the page canvas when nothing fills.
 	function behind( el, skipSelf ) {
 		const layers = [];
 		let node = skipSelf ? el.parentElement : el;
@@ -117,7 +118,7 @@
 				}
 				const pc = parse( pcs.backgroundColor );
 				if ( pc && pc[ 3 ] > 0 ) {
-					layers.push( { c: [ pc[ 0 ], pc[ 1 ], pc[ 2 ], pc[ 3 ] * op ], grad: [] } );
+					layers.push( { c: [ pc[ 0 ], pc[ 1 ], pc[ 2 ], pc[ 3 ] * op ], grad: [], node, pseudo: p } );
 				}
 			}
 			const c = parse( cs.backgroundColor );
@@ -129,7 +130,7 @@
 				}
 				kind = 'none';
 			}
-			const layer = { c: c && c[ 3 ] > 0 ? [ c[ 0 ], c[ 1 ], c[ 2 ], c[ 3 ] * op ] : null, grad: kind === 'gradient' ? stopColors( cs ).map( ( g ) => [ g[ 0 ], g[ 1 ], g[ 2 ], g[ 3 ] * op ] ) : [] };
+			const layer = { c: c && c[ 3 ] > 0 ? [ c[ 0 ], c[ 1 ], c[ 2 ], c[ 3 ] * op ] : null, grad: kind === 'gradient' ? stopColors( cs ).map( ( g ) => [ g[ 0 ], g[ 1 ], g[ 2 ], g[ 3 ] * op ] ) : [], node };
 			if ( layer.c || layer.grad.length ) {
 				layers.push( layer );
 			}
@@ -171,7 +172,8 @@
 		const solid = ( c ) => [ c[ 0 ], c[ 1 ], c[ 2 ], 1 ];
 		const stops = [];
 		layers.forEach( ( l, k ) => l.grad.forEach( ( g ) => stops.push( solid( above( k, composite( g, below( k ) ) ) ) ) ) );
-		return { c: solid( below( 0 ) ), stops };
+		const nearest = layers.find( ( l ) => l.c );
+		return { c: solid( below( 0 ) ), stops, from: nearest ? selectorFor( nearest.node ) + ( nearest.pseudo || '' ) : 'page canvas' };
 	}
 	function opacityOf( el ) {
 		let o = 1;
@@ -293,6 +295,7 @@
 				selector: selectorFor( el ),
 				label: ( el.innerText || el.getAttribute( 'aria-label' ) || el.value || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ),
 				outer: outer && outer.c,
+				outerFrom: outer ? outer.from : null,
 				stops: outer ? outer.stops : [],
 				opacity: opacityOf( el ),
 				placeholder: el.getAttribute( 'placeholder' ) ? getComputedStyle( el, '::placeholder' ).color : null,
@@ -321,11 +324,13 @@
 				worst = Math.min( worst, ratio( f, composite( own, s ) ) );
 			}
 		}
-		return { ratio: ratio( f, bg ), worst, fg: hex( f ), bg: hex( bg ) };
+		return { ratio: ratio( f, bg ), worst, fg: hex( f ), bg: hex( bg ), bgFrom: own[ 3 ] > 0 ? 'the element (forced state)' : `${ info.outerFrom } (at rest)` };
 	}
 
 	// Where to put the real pointer to hover element `i`: a point on it, after scrolling it into view,
-	// that reaches it (nothing on top). { covered: true } when no sample point does.
+	// that reaches it (nothing on top). { offscreen } when no sample point lands in the viewport (a
+	// skip link parked at y -14000 until it is focused); { covered, by } when the points land on
+	// another element, named in `by`.
 	function hoverPoint( i ) {
 		const el = document.querySelector( `[data-cr-sweep-i="${ i }"]` );
 		if ( ! el ) {
@@ -333,18 +338,36 @@
 		}
 		el.scrollIntoView( { block: 'center', inline: 'nearest' } );
 		const r = el.getBoundingClientRect();
+		let by = null;
+		let inView = 0;
 		for ( const [ fx, fy ] of [ [ 0.5, 0.5 ], [ 0.2, 0.5 ], [ 0.8, 0.5 ] ] ) {
 			const x = r.left + r.width * fx;
 			const y = r.top + r.height * fy;
 			if ( x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ) {
 				continue;
 			}
+			inView++;
 			const hit = document.elementFromPoint( x, y );
 			if ( hit && ( hit === el || el.contains( hit ) ) ) {
 				return { x, y };
 			}
+			by = by || ( hit ? selectorFor( hit ) : null );
 		}
-		return { covered: true };
+		if ( ! inView ) {
+			return { offscreen: true, at: [ Math.round( r.left ), Math.round( r.top ) ] };
+		}
+		return { covered: true, by: by || 'nothing' };
+	}
+
+	// Element `i` and every ancestor get data-cr-sweep-h, so the sweep can force :hover on the whole
+	// chain, as a real pointer would, when something covers the element.
+	function markChain( i ) {
+		document.querySelectorAll( '[data-cr-sweep-h]' ).forEach( ( n ) => n.removeAttribute( 'data-cr-sweep-h' ) );
+		let k = 0;
+		for ( let n = document.querySelector( `[data-cr-sweep-i="${ i }"]` ); n && n.nodeType === 1; n = n.parentElement ) {
+			n.setAttribute( 'data-cr-sweep-h', String( k++ ) );
+		}
+		return k;
 	}
 
 	// Text contrast of element `i` as painted now, under the real pointer: its color over its own
@@ -373,7 +396,7 @@
 		if ( fill ) {
 			fill.setAttribute( 'data-cr-sweep-b', String( i ) );
 		}
-		return { ratio: ratio( f, b.c ), worst, fg: hex( f ), bg: hex( b.c ), bgMark: fill ? String( i ) : null };
+		return { ratio: ratio( f, b.c ), worst, fg: hex( f ), bg: hex( b.c ), bgFrom: b.from, bgMark: fill ? String( i ) : null };
 	}
 
 	function fieldChecks( info ) {
@@ -438,7 +461,8 @@
 		const own0 = outer0 ? composite( parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ], outer0.c ) : null;
 		if ( own0 && hasText( el ) && ! /^(INPUT|SELECT|TEXTAREA)$/.test( el.tagName ) ) {
 			const fg = parse( cs.color );
-			res.text = { ratio: ratio( [ fg[ 0 ], fg[ 1 ], fg[ 2 ], fg[ 3 ] * opacityOf( el ) ], own0 ), fg: hex( fg ), bg: hex( own0 ) };
+			const ownFill = parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ];
+			res.text = { ratio: ratio( [ fg[ 0 ], fg[ 1 ], fg[ 2 ], fg[ 3 ] * opacityOf( el ) ], own0 ), fg: hex( fg ), bg: hex( own0 ), bgFrom: ownFill[ 3 ] > 0 ? 'the element' : outer0.from };
 		}
 		const ind = [];
 		const painters = new Set();
@@ -579,5 +603,24 @@
 		}
 	}
 
-	window.__crSweep = { collect, stateRatio, hoverPoint, liveRatio, fieldChecks, focusState, markLayout, behind, selectorFor, mark, parse, hex, ratio };
+	// Who owns the markup around a marked element: core's chrome on every admin screen (toolbar, menu,
+	// footer, Screen Options), Yoast's or Post Kinds' containers. The same rule names axe failures.
+	function markupOwner( attr, value ) {
+		const el = document.querySelector( `[${ attr }="${ value }"]` );
+		if ( ! el ) {
+			return null;
+		}
+		if ( el.closest( '#wpadminbar, #adminmenumain, #wpfooter, #screen-meta, #screen-meta-links' ) ) {
+			return 'core';
+		}
+		if ( el.closest( '[class*="yoast"], [id*="yoast"], [class*="wpseo"], [id*="wpseo"]' ) ) {
+			return 'plugin:wordpress-seo';
+		}
+		if ( el.closest( '[class*="post-kinds"], [class*="pkiw"], [id*="pkiw"]' ) ) {
+			return 'plugin:post-kinds-for-indieweb';
+		}
+		return null;
+	}
+
+	window.__crSweep = { markupOwner, collect, stateRatio, hoverPoint, markChain, liveRatio, fieldChecks, focusState, markLayout, behind, selectorFor, mark, parse, hex, ratio };
 }() );

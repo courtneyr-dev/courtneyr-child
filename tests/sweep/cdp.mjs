@@ -9,7 +9,7 @@ export async function openCdp( page ) {
 	cdp.on( 'CSS.styleSheetAdded', ( { header } ) => sheets.set( header.styleSheetId, header ) );
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
-	return { cdp, sheets, ownerIds: new Map() };
+	return { cdp, sheets, ownerIds: new Map(), host: new URL( page.url() ).host };
 }
 
 // Document node of the page or of the editor canvas. Each DOM.getDocument call invalidates the
@@ -79,10 +79,15 @@ async function sheetOwner( session, styleSheetId ) {
 			return { owner: ownerOfInline( id ), source };
 		}
 	}
-	return { owner: ownerOfUrl( source ), source: source.replace( /^https?:\/\/[^/]+/, '' ).replace( /\?.*$/, '' ) };
+	return { owner: ownerOfUrl( source, session.host ), source: source.replace( /^https?:\/\/[^/]+/, '' ).replace( /\?.*$/, '' ) };
 }
 
-export function ownerOfUrl( url ) {
+// A sheet from another host (yoast.com's styles on a Yoast screen) is that host's: external content.
+export function ownerOfUrl( url, host ) {
+	const from = ( url.match( /^https?:\/\/([^/]+)/ ) || [] )[ 1 ];
+	if ( from && host && from !== host ) {
+		return `external:${ from }`;
+	}
 	let m = url.match( /\/wp-content\/themes\/([^/]+)\// );
 	if ( m ) {
 		return m[ 1 ] === 'courtneyr-child' ? 'theme' : `theme:${ m[ 1 ] }`;
