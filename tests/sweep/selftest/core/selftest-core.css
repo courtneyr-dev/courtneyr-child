@@ -11,7 +11,12 @@ html { margin-top: 32px; }
 #wpadminbar .quicklinks .ab-top-secondary > li { float: right; }
 #wpadminbar .quicklinks .ab-empty-item, #wpadminbar .quicklinks a { height: 32px; display: block; padding: 0 10px; color: #f0f0f1; }
 #wpadminbar .screen-reader-text { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-#wpadminbar .ab-sub-wrapper { display: none; }
+#wpadminbar ul, #wpadminbar ul li { position: relative; z-index: 99999; }
+#wpadminbar .menupop .ab-sub-wrapper { position: absolute; display: none; background: #2c3338; }
+#wpadminbar li.hover > .ab-sub-wrapper { display: block; }
+#wpadminbar .ab-top-menu > .menupop > .ab-sub-wrapper { min-width: 100%; }
+#wpadminbar .ab-top-secondary .menupop .ab-sub-wrapper { right: 0; left: auto; }
+#wpadminbar .quicklinks .menupop ul li { float: none; }
 #wpadminbar #wp-admin-bar-my-account.with-avatar > a img { width: auto; height: 20px; margin-left: 6px; vertical-align: middle; }
 #wpadminbar #wp-admin-bar-search .ab-item { padding: 0; }
 #wpadminbar #adminbarsearch { position: relative; height: 32px; padding: 0 2px; z-index: 1; }
@@ -22,4 +27,6 @@ html { margin-top: 32px; }
 	html { margin-top: 46px; }
 	#wpadminbar { height: 46px; min-width: 240px; }
 	#wpadminbar li#wp-admin-bar-search { display: none; }
+	#wp-toolbar > ul > li { display: none; }
+	#wpadminbar li#wp-admin-bar-wp-logo, #wpadminbar li#wp-admin-bar-site-name, #wpadminbar li#wp-admin-bar-site-editor, #wpadminbar li#wp-admin-bar-new-content, #wpadminbar li#wp-admin-bar-comments, #wpadminbar li#wp-admin-bar-my-account { display: block; }
 }

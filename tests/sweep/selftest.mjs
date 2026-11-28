@@ -55,12 +55,25 @@ async function sweepPage( file, width, before ) {
 	}
 	const res = await measurePage( page, { surface: 'front-end', route: file, path: `/${ file }`, logged: false, width, mode: 'light', status: response.status() } );
 	res.seen = await page.evaluate( () => window.__seen || [] );
+	// The site menu's dropdown with the list scrolled back to its start: open, and painted under the bar.
+	res.dropdown = await page.evaluate( () => {
+		const li = document.getElementById( 'wp-admin-bar-site-name' );
+		const w = li && li.querySelector( '.ab-sub-wrapper' );
+		if ( ! w ) {
+			return null;
+		}
+		li.parentElement.scrollLeft = 0;
+		li.classList.add( 'hover' );
+		const q = w.getBoundingClientRect();
+		const hit = document.elementFromPoint( q.left + Math.min( q.width / 2, 20 ), q.top + q.height / 2 );
+		return q.height > 0 && w.contains( hit ) ? 'visible' : `clipped (${ Math.round( q.height ) }px tall, ${ hit ? hit.id || hit.tagName : 'nothing' } at its middle)`;
+	} );
 	await context.close();
 	return res;
 }
 const trackFocus = () => {
 	window.__seen = [];
-	document.addEventListener( 'focusin', ( e ) => window.__seen.push( e.target.id || e.target.className ) );
+	document.addEventListener( 'focusin', ( e ) => window.__seen.push( e.target.id || e.target.closest( 'li[id]' )?.id || e.target.className ) );
 };
 
 // 1. A hover fill the theme sets on the link through a :hover on its parent.
@@ -87,6 +100,17 @@ for ( const width of [ 783, 1280 ] ) {
 	r = await sweepPage( 'admin-bar.html', width, trackFocus );
 	f = r.failures.filter( ( x ) => /^focus-(visible|obscured)$/.test( x.check ) && /wpadminbar|adminbar/.test( x.selector ) );
 	check( `admin.css keeps the toolbar search and My account in view with a long name at ${ width }px`, ! f.length && r.seen.includes( 'adminbar-search' ), `${ brief( f ) }; focused ${ r.seen.join( ', ' ) }` );
+}
+// 5b. Eight plugin links: every link stays reachable and in view when focused (core hides them at
+// 782px and below), and the site menu's dropdown still opens unclipped under the bar.
+for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
+	r = await sweepPage( 'admin-bar-populated.html', width, trackFocus );
+	f = r.failures.filter( ( x ) => /^focus-(visible|obscured)$/.test( x.check ) );
+	const links = [ ...new Set( r.seen.filter( ( x ) => /^wp-admin-bar-plugin-link-/.test( x ) ) ) ];
+	check( `admin.css keeps all eight plugin links in view when focused at ${ width }px`, ! f.length && links.length === ( width > 782 ? 8 : 0 ) && r.seen.includes( 'wp-admin-bar-my-account' ), `${ brief( f ) }; focused ${ r.seen.join( ', ' ) }` );
+	if ( width > 782 ) {
+		check( `the site menu's dropdown opens unclipped below the bar at ${ width }px`, r.dropdown === 'visible', `dropdown ${ r.dropdown }` );
+	}
 }
 await browser.close();
 server.close();
