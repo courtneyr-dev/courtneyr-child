@@ -21,11 +21,14 @@ Versions are pinned exactly in `composer.json` and `package.json`. The repo igno
 | `npm run lint:theme-json` | Validates `theme.json` and `styles/**/*.json` against the pinned schema in `tests/schemas/` | yes |
 | `npm run build:css:check` | Minifies every `assets/css/**/*.css` in memory with the pinned esbuild and fails on a parse error, a larger output, a lost `@font-face`, `@keyframes`, `@supports`, `@container` or `url()`, or a changed class-token set; writes nothing | yes |
 | `npm run lint:css-guardrails` | Fails when a sheet over 30 KiB is not in `tools/css-guardrails.baseline.json` or grows past its recorded size, when a selector list names two kinds (`.kind-watch, .kind-read`) beyond the baseline count, when `RUCSS_INLINE_HANDLES` names a `courtneyr-*` handle with no sheet, when a selector list has `:root:not([data-theme])` and no `[data-theme="system"]` beyond the baseline `dataThemeGaps` count, or when a new `assets/css/cr-*.css` is neither in that list nor in the baseline's `notInRucssHandles`. `--write-baseline` records today's state; review the diff by hand | yes |
-| `npm run lint` | Runs the three above; stops at the first failure | no |
+| `npm run lint:contrast` | Resolves the theme's color tokens in light, dark and dark-from-the-OS and fails when a token pair or a listed state rule (hover, focus, current item) misses WCAG 2.2 AA; see [Contrast sweep](#contrast-sweep) | yes |
+| `npm run lint` | Runs the lint gates above; stops at the first failure | no |
 | `npm run lint:php:baseline` | Rewrites the PHPCS baseline from the current results | no |
 | `npm run lint:css:baseline` | Rewrites the stylelint baseline from the current results | no |
 | `npm run evidence` | Loads eleven routes, saves screenshots and console errors, runs axe; fails on serious or critical violations | no |
 | `npm run captures` | Playwright screenshots of eleven routes at 390 and 1280 px, light and dark | no |
+| `npm run sweep` | WCAG 2.2 AA sweep of the front end (logged out and in), the post editor and Site Editor canvases, the editor chrome and plugin admin screens; needs a login | no |
+| `npm run sweep:diff` | Screenshots the logged-out front end at two commits and reports the pixel difference per page | no |
 
 ## Baseline policy
 
@@ -113,6 +116,75 @@ Runs `tests/playwright/captures.spec.mjs` in four projects, `390-light`, `390-da
 Dark and light mode set both the browser color scheme and the theme's `courtneyr-theme` localStorage value, which the no-flash script reads before first paint.
 
 `tests/output/` is gitignored.
+
+## Contrast sweep
+
+`npm run sweep` checks every surface a logged-in author sees against WCAG 2.2 AA and names who owns each failure. It needs a running site and an administrator login, so it stays out of CI. `npm run lint:contrast` is the part CI can run.
+
+```sh
+# A throwaway administrator on the local site; delete it afterwards.
+pass=$(openssl rand -hex 16)
+wp user create cr-sweep cr-sweep@example.invalid --role=administrator --user_pass="$pass"
+CR_BASE_URL=http://127.0.0.1:18837 CR_SWEEP_USER=cr-sweep CR_SWEEP_PASS="$pass" npm run sweep
+wp user delete cr-sweep --yes
+```
+
+The script never prints or writes the password. Like `evidence` and `captures`, it refuses a host that isn't local unless `CR_ALLOW_REMOTE=1`.
+
+### What it loads
+
+| Surface | Widths | Modes |
+| --- | --- | --- |
+| Front end, logged out, every route in `tests/routes.mjs` plus a Stream note, a blog post (`article` kind), a page, a kind archive with posts, search and a 404 | 390, 1280 | light, dark, dark from the OS (1280 only) |
+| The same routes logged in, with the admin bar | 390, 1280 | light, dark, dark from the OS (1280 only) |
+| Post editor canvas (newest post) and Site Editor canvas | 1280 | light, dark |
+| Post editor and Site Editor chrome around the canvas | 1280 | light, forced colors |
+| Dashboard, Posts, Plugins and every `?page=` screen in the admin menu | 1280 | light, forced colors |
+
+Dark sets `courtneyr-theme=dark` in `localStorage`, the value the header toggle writes. Dark from the OS clears it and sets the browser's color scheme, which `no-flash.js` turns into `data-theme="system"`. A route that resolves to no path is listed as skipped, and a route that returns 404 is skipped because the `404` route covers that template.
+
+### What it checks on each page
+
+- axe-core with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags. Inside the editor canvas, axe runs on the canvas document; on the chrome it skips the canvas.
+- Every visible link, button and field, up to 160 a page: text contrast when hovered and, for links, when visited. The script forces `:hover` and `:visited` through the Chrome DevTools Protocol, because `getComputedStyle` hides visited colors from page scripts.
+- Fields: placeholder contrast (SC 1.4.3) and a boundary of 3:1 from the field's own border or fill, or from a wrapper up to three levels out that hugs it, as the header search box does (SC 1.4.11).
+- Real Tab presses, up to 110 stops on the front end and 70 in the admin. At each stop: text contrast while focused; what changed to show focus (outline, box-shadow, underline, fill, border, text color) on the element or its tight wrapper, measured against the color next to it (3:1, SC 1.4.11); nothing changed, a zero-size element or one outside the viewport (SC 2.4.7); and whether a sticky bar covers all five sample points on it (SC 2.4.11). In forced colors, box-shadows don't paint, so only a system outline, border or fill counts.
+
+Backgrounds are composited up the ancestor chain. A gradient (the ruled-paper and grid backgrounds) adds each color stop as a candidate: a failure only against a stop goes to "needs review", as does text over a photo, video or other URL image. Text pushed out of its box with `text-indent`, as the masked wordmark does, is a logo and has no contrast requirement.
+
+### Owners
+
+For each failure the script asks DevTools which rule set the failing color, outline or border, with the state forced, and maps the stylesheet to an owner: `theme` for this theme, Ollie and `global-styles` (theme.json); `core` for `wp-includes` and `wp-admin`; `plugin:<slug>` for a plugin. A browser default counts as the theme's on the front end and in the canvas, and as the screen's owner in the admin. axe failures other than contrast take the owner of the markup: the admin bar is core's, Yoast and Post Kinds markup is the plugin's, and an admin screen is its plugin's.
+
+### Output and exit code
+
+`tests/output/sweep/<label>-<time>/` (`CR_SWEEP_LABEL`, `CR_SWEEP_OUT`) gets `results.json`, every page with its failures, and `report.md`: unique failures by surface, mode and owner, a table per owner with the selector, ratio, colors, the rule that set them (file, line, selector, value) and where it showed up, the needs-review counts, coverage and skipped routes. Exit 1 when a theme-owned failure remains, 2 when a page didn't load, else 0.
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `CR_SWEEP_SURFACES` | all | Comma list: `front-end`, `front-end-logged-in`, `post-editor-canvas`, `site-editor-canvas`, `editor-chrome`, `admin-screen` |
+| `CR_SWEEP_ROUTES` | all | Comma list of route names |
+| `CR_SWEEP_WORKERS` | 4 | Pages at a time. `php -S` needs `PHP_CLI_SERVER_WORKERS` at least this high |
+| `CR_SWEEP_EDIT_POST` | newest post | Post ID for the post editor |
+| `CR_SWEEP_THEME_DIR` | this repo | The checkout the site serves, for the commit recorded in the report when the scripts run from a copy |
+| `CR_STREAM_NOTE_PATH`, `CR_BLOG_POST_PATH`, `CR_PAGE_PATH`, `CR_KIND_WITH_POSTS_PATH`, `CR_SEARCH_PATH` | found through the REST API | Paths for the extra routes |
+
+A full run on the p36 fixture is 362 pages and takes about 25 minutes per core with three workers.
+
+### `npm run lint:contrast`
+
+`tests/lint/contrast-tokens.mjs` reads the tokens from `assets/css/tokens.css` in the three schemes and checks two lists: token pairs (ink, link, hover and visited link on the surface at 4.5:1, the focus halo at 3:1) and `RULES`, the state rules the sweep caught. A rule entry names a selector as written in a selector list; the check takes the last rule in the file that lists it and sets the property, so an override later in the file is what counts. A selector that no longer exists fails the run instead of skipping. When you fix a sweep failure that comes down to a token in a rule, add the rule to `RULES`.
+
+### `npm run sweep:diff`
+
+```sh
+npm run sweep:diff -- capture --ref before --out /tmp/diff   # at the old commit
+git checkout <new>                                             # in the checkout the site serves
+npm run sweep:diff -- capture --ref after --out /tmp/diff
+npm run sweep:diff -- compare --out /tmp/diff --a before --b after
+```
+
+Full-page screenshots of the logged-out routes at 390 and 1280 px, light and dark. The first capture writes `routes.json` and later ones reuse it, so both commits are shot on the same paths. `compare` writes `diff-<a>-<b>.md` and `.json`: changed pixels per screenshot (a channel moving more than 24 of 255), the page height before and after, and each band of changed rows with the regions it crosses (header, overlay, breadcrumbs, forms, main, footer). A JPEG per changed pair shows the changes in magenta. Delete the PNGs when you're done.
 
 ## Storybook
 

@@ -1,0 +1,185 @@
+// `npm run lint:contrast`: the colors the theme's own rules pick must meet WCAG 2.2 AA in light,
+// dark (the data-theme toggle) and dark from the OS setting.
+//
+// Tokens come from assets/css/tokens.css: the top-level :root blocks for light, the last
+// :root[data-theme="dark"] block and the @media (prefers-color-scheme: dark) block for the two
+// darks. A RULES entry names a selector exactly as it appears in a selector list; the check takes
+// the last rule in the file that lists it and sets the property, resolves its var() chain in each
+// scheme and measures it against the background token. A selector that is missing fails the run
+// rather than skipping, so a rename can't quietly drop a check.
+import { readFileSync } from 'node:fs';
+import { ratio, parseColor, composite, round2 } from '../sweep/contrast.mjs';
+
+const read = ( f ) => readFileSync( new URL( `../../${ f }`, import.meta.url ), 'utf8' ).replace( /\/\*[\s\S]*?\*\//g, '' );
+const tokensCss = read( 'assets/css/tokens.css' );
+
+function blockAt( css, open ) {
+	let depth = 0;
+	for ( let j = open; j < css.length; j++ ) {
+		if ( css[ j ] === '{' ) {
+			depth++;
+		} else if ( css[ j ] === '}' && --depth === 0 ) {
+			return css.slice( open + 1, j );
+		}
+	}
+	return '';
+}
+const decls = ( body ) => Object.fromEntries( [ ...body.matchAll( /(--[\w-]+)\s*:\s*([^;]+);/g ) ].map( ( m ) => [ m[ 1 ], m[ 2 ].trim() ] ) );
+
+function topLevelRoots( css ) {
+	const out = {};
+	let depth = 0;
+	for ( let i = 0; i < css.length; i++ ) {
+		if ( css[ i ] === '{' ) {
+			if ( depth === 0 && /(^|[\s}]):root\s*$/.test( css.slice( Math.max( 0, i - 40 ), i ).replace( /\s+$/, ' ' ).trimEnd() ) ) {
+				Object.assign( out, decls( blockAt( css, i ) ) );
+			}
+			depth++;
+		} else if ( css[ i ] === '}' ) {
+			depth--;
+		}
+	}
+	return out;
+}
+function lastBlock( css, re ) {
+	let m;
+	let last = null;
+	const g = new RegExp( re.source, 'g' );
+	while ( ( m = g.exec( css ) ) ) {
+		last = m;
+	}
+	return last ? blockAt( css, css.indexOf( '{', last.index ) ) : '';
+}
+
+const light = topLevelRoots( tokensCss );
+// admin.css keeps its own tokens on #wpadminbar; the bar is the same in every scheme.
+const adminCss = read( 'assets/css/admin.css' );
+const adminOpen = adminCss.match( /(^|\})\s*#wpadminbar\s*\{/ );
+const adminBar = adminOpen ? decls( blockAt( adminCss, adminOpen.index + adminOpen[ 0 ].length - 1 ) ) : {};
+const SCHEMES = {
+	light,
+	dark: { ...light, ...decls( lastBlock( tokensCss, /:root\[data-theme="dark"\]\s*\{/ ) ) },
+	// The first rule inside the media block: `:root:not([data-theme]), :root[data-theme="system"]`.
+	'dark-os': ( () => {
+		const media = tokensCss.indexOf( '{', tokensCss.search( /@media \(prefers-color-scheme: dark\)/ ) );
+		return { ...light, ...decls( blockAt( tokensCss, tokensCss.indexOf( '{', media + 1 ) ) ) };
+	} )(),
+};
+
+function resolve( value, tokens, depth = 0 ) {
+	if ( depth > 20 ) {
+		throw new Error( `var() loop at ${ value }` );
+	}
+	const m = value.match( /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/ );
+	if ( ! m ) {
+		return value.replace( /\s*!important$/, '' );
+	}
+	if ( tokens[ m[ 1 ] ] !== undefined ) {
+		return resolve( tokens[ m[ 1 ] ], tokens, depth + 1 );
+	}
+	if ( m[ 2 ] ) {
+		return resolve( m[ 2 ].trim(), tokens, depth + 1 );
+	}
+	throw new Error( `${ m[ 1 ] } is not defined` );
+}
+// The color inside a shorthand (`0 0 0 7px var(--cr-focus-halo)`, `2px solid var(--cr-ink)`).
+function colorPart( value ) {
+	const v = value.replace( /\s*!important$/, '' ).trim();
+	const m = v.match( /var\(\s*--[\w-]+\s*(?:,(?:[^()]|\([^()]*\))*)?\)|#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/i );
+	return m ? m[ 0 ] : v;
+}
+const color = ( value, tokens ) => {
+	const c = parseColor( resolve( colorPart( value ), tokens ) );
+	if ( ! c ) {
+		throw new Error( `can't read ${ value } as a color` );
+	}
+	return c;
+};
+
+// The last rule in `file` whose selector list holds `selector` and sets `prop`.
+function ruleValue( file, selector, prop ) {
+	const css = read( file );
+	const norm = ( s ) => s.replace( /\s+/g, ' ' ).trim();
+	let found = null;
+	for ( const m of css.matchAll( /([^{}]+)\{([^{}]*)\}/g ) ) {
+		const sels = m[ 1 ].split( ',' ).map( norm );
+		if ( ! sels.includes( norm( selector ) ) ) {
+			continue;
+		}
+		const d = [ ...m[ 2 ].matchAll( new RegExp( `(?:^|;)\\s*${ prop }\\s*:\\s*([^;]+)`, 'g' ) ) ].pop();
+		if ( d ) {
+			found = d[ 1 ].trim();
+		}
+	}
+	return found;
+}
+
+// Token pairs every scheme must hold.
+const PAIRS = [
+	[ '--cr-ink', '--cr-surface', 4.5, 'body text' ],
+	[ '--cr-link', '--cr-surface', 4.5, 'links' ],
+	[ '--cr-link-hover', '--cr-surface', 4.5, 'hovered and focused links' ],
+	[ '--cr-link-visited', '--cr-surface', 4.5, 'visited links' ],
+	[ '--cr-focus-halo', '--cr-surface', 3, 'the focus ring halo' ],
+	[ '--cr-band-link-hover', '--cr-surface', 4.5, 'hovered links in an ivory band' ],
+];
+
+// Theme rules that pick a color for a state; each was a sweep failure before its fix.
+export const RULES = [
+	// #391: header links hovered, focused or current turned marker orange, 2.38:1 on ivory.
+	{ file: 'assets/css/components.css', selector: '.site-header__nav .wp-block-navigation-item__content:hover', prop: 'color', against: '--cr-surface', min: 4.5, sc: '1.4.3' },
+	{ file: 'assets/css/components.css', selector: '.site-header__nav .wp-block-navigation-item__content:focus-visible', prop: 'color', against: '--cr-surface', min: 4.5, sc: '1.4.3' },
+	{ file: 'assets/css/components.css', selector: '.site-header__nav .current-menu-item .wp-block-navigation-item__content', prop: 'color', against: '--cr-surface', min: 4.5, sc: '1.4.3' },
+	// The header nav's blanket box-shadow: none stripped the ink halo from the menu button's ring (1.67:1).
+	{ file: 'assets/css/components.css', selector: '.site-header__nav :focus-visible', prop: 'box-shadow', against: '--cr-surface', min: 3, sc: '1.4.11' },
+	// Hard offset shadows and box-shadow: none replaced the halo on submit buttons, the 404 search
+	// button and the kind chip link (1.39:1 to 1.75:1).
+	{ file: 'assets/css/components.css', selector: 'body.single input[type="submit"]:focus-visible', prop: 'box-shadow', against: '--cr-surface', min: 3, sc: '1.4.11' },
+	{ file: 'assets/css/components.css', selector: 'body.single-post[class*="kind-"].single .single-post__kind a:focus-visible', prop: 'box-shadow', against: '--cr-surface', min: 3, sc: '1.4.11' },
+	{ file: 'assets/css/cr-404.css', selector: '.cr-404 .cr-404__search-card .wp-block-search__button:focus-visible', prop: 'box-shadow', against: '--cr-surface', min: 3, sc: '1.4.11' },
+	// Ollie's field rule won over this one and drew a 1px peach border, 1.75:1 on white. The dark
+	// schemes have their own, more specific :root[data-theme] rules in cr-zine.css.
+	{ file: 'assets/css/cr-zine.css', selector: '.pkiw-zine-export.pkiw-zine-export input[type="date"]', prop: 'border', against: '--cr-white', min: 3, sc: '1.4.11', schemes: [ 'light' ] },
+	// The admin bar search on the front end: 30% ivory measured 2.59:1 on the bar.
+	{ file: 'assets/css/admin.css', selector: '#wpadminbar #adminbarsearch input.adminbar-input', prop: 'border', against: '--cr-admin-chrome', min: 3, sc: '1.4.11', tokens: 'adminBar' },
+];
+
+const failures = [];
+let checks = 0;
+for ( const [ scheme, tokens ] of Object.entries( SCHEMES ) ) {
+	const bgOf = ( t ) => composite( color( `var(${ t })`, tokens ), [ 255, 255, 255, 1 ] );
+	for ( const [ fg, bg, min, what ] of PAIRS ) {
+		checks++;
+		const r = ratio( color( `var(${ fg })`, tokens ), bgOf( bg ) );
+		if ( r < min ) {
+			failures.push( `${ scheme }: ${ fg } on ${ bg } (${ what }) is ${ round2( r ) }:1, needs ${ min }:1` );
+		}
+	}
+	for ( const rule of RULES ) {
+		if ( rule.schemes && ! rule.schemes.includes( scheme ) ) {
+			continue;
+		}
+		checks++;
+		const t = rule.tokens === 'adminBar' ? { ...tokens, ...adminBar } : tokens;
+		const value = ruleValue( rule.file, rule.selector, rule.prop );
+		if ( ! value ) {
+			failures.push( `${ scheme }: no rule in ${ rule.file } lists \`${ rule.selector }\` with ${ rule.prop } (renamed? update RULES)` );
+			continue;
+		}
+		let r;
+		try {
+			r = ratio( color( value, t ), composite( color( `var(${ rule.against })`, t ), [ 255, 255, 255, 1 ] ) );
+		} catch ( error ) {
+			failures.push( `${ scheme }: \`${ rule.selector }\` ${ rule.prop }: ${ error.message }` );
+			continue;
+		}
+		if ( r < rule.min ) {
+			failures.push( `${ scheme }: \`${ rule.selector }\` ${ rule.prop }: ${ value } on ${ rule.against } is ${ round2( r ) }:1, needs ${ rule.min }:1 (SC ${ rule.sc })` );
+		}
+	}
+}
+if ( failures.length ) {
+	console.error( `contrast-tokens: ${ failures.length } of ${ checks } checks fail\n  ${ failures.join( '\n  ' ) }` );
+	process.exit( 1 );
+}
+console.log( `contrast-tokens: ${ checks } checks pass in light, dark and dark-os` );

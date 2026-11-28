@@ -1,0 +1,503 @@
+// In-page half of `npm run sweep`. Injected into each document (and the editor canvas iframe)
+// as a classic script; defines window.__crSweep. It measures, it never changes the page's
+// colors: the only writes are data-cr-sweep-* attributes and one style that turns off
+// transitions so a state is measured at its end value.
+( function () {
+	if ( window.__crSweep ) {
+		return;
+	}
+	const cache = new Map();
+	const ctx = document.createElement( 'canvas' ).getContext( '2d' );
+
+	function parse( value ) {
+		if ( ! value ) {
+			return null;
+		}
+		if ( cache.has( value ) ) {
+			return cache.get( value );
+		}
+		const v = value.trim().toLowerCase();
+		let out = null;
+		let m;
+		if ( v === 'transparent' ) {
+			out = [ 0, 0, 0, 0 ];
+		} else if ( ( m = v.match( /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/ ) ) ) {
+			const a = m[ 4 ] === undefined ? 1 : m[ 4 ].endsWith( '%' ) ? parseFloat( m[ 4 ] ) / 100 : parseFloat( m[ 4 ] );
+			out = [ +m[ 1 ], +m[ 2 ], +m[ 3 ], a ];
+		} else if ( ( m = v.match( /^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.e-]+%?))?\s*\)$/ ) ) ) {
+			const a = m[ 4 ] === undefined ? 1 : m[ 4 ].endsWith( '%' ) ? parseFloat( m[ 4 ] ) / 100 : parseFloat( m[ 4 ] );
+			out = [ +m[ 1 ] * 255, +m[ 2 ] * 255, +m[ 3 ] * 255, a ];
+		} else {
+			// oklch(), lab() and friends: let the canvas convert, opaque colors only.
+			ctx.clearRect( 0, 0, 1, 1 );
+			ctx.fillStyle = '#000';
+			ctx.fillStyle = v;
+			ctx.fillRect( 0, 0, 1, 1 );
+			const d = ctx.getImageData( 0, 0, 1, 1 ).data;
+			out = [ d[ 0 ], d[ 1 ], d[ 2 ], d[ 3 ] / 255 ];
+		}
+		cache.set( value, out );
+		return out;
+	}
+	function composite( top, bottom ) {
+		const a = top[ 3 ] + bottom[ 3 ] * ( 1 - top[ 3 ] );
+		if ( a === 0 ) {
+			return [ 0, 0, 0, 0 ];
+		}
+		const ch = ( i ) => ( top[ i ] * top[ 3 ] + bottom[ i ] * bottom[ 3 ] * ( 1 - top[ 3 ] ) ) / a;
+		return [ ch( 0 ), ch( 1 ), ch( 2 ), a ];
+	}
+	function lum( c ) {
+		const lin = ( x ) => {
+			const s = x / 255;
+			return s <= 0.04045 ? s / 12.92 : ( ( s + 0.055 ) / 1.055 ) ** 2.4;
+		};
+		return 0.2126 * lin( c[ 0 ] ) + 0.7152 * lin( c[ 1 ] ) + 0.0722 * lin( c[ 2 ] );
+	}
+	function ratio( fg, bg ) {
+		const f = fg[ 3 ] < 1 ? composite( fg, bg ) : fg;
+		const a = lum( f );
+		const b = lum( bg );
+		return ( Math.max( a, b ) + 0.05 ) / ( Math.min( a, b ) + 0.05 );
+	}
+	const hex = ( c ) => c ? '#' + c.slice( 0, 3 ).map( ( x ) => Math.round( x ).toString( 16 ).padStart( 2, '0' ) ).join( '' ) + ( c[ 3 ] < 1 ? '/' + c[ 3 ].toFixed( 2 ) : '' ) : null;
+
+	let canvasColor = null;
+	function canvas() {
+		if ( canvasColor ) {
+			return canvasColor;
+		}
+		const probe = document.createElement( 'div' );
+		probe.style.cssText = 'position:absolute;width:1px;height:1px;background:Canvas;';
+		document.documentElement.appendChild( probe );
+		canvasColor = parse( getComputedStyle( probe ).backgroundColor ) || [ 255, 255, 255, 1 ];
+		probe.remove();
+		return canvasColor;
+	}
+
+	// A background image is either a URL (photo, texture: can't measure), a gradient (ruled paper,
+	// grids: each color stop is a candidate background) or the theme's underline, a currentColor
+	// gradient a few px tall that never sits behind the text.
+	function imageKind( cs ) {
+		if ( ! cs.backgroundImage || cs.backgroundImage === 'none' ) {
+			return 'none';
+		}
+		if ( /url\(/.test( cs.backgroundImage ) ) {
+			return 'url';
+		}
+		const sizes = cs.backgroundSize.split( ',' ).map( ( x ) => x.trim().split( /\s+/ ) );
+		if ( /^linear-gradient\(/.test( cs.backgroundImage ) && sizes.every( ( [ , h ] ) => h && /px$/.test( h ) && parseFloat( h ) <= 4 ) ) {
+			return 'none';
+		}
+		return 'gradient';
+	}
+	function stopColors( cs ) {
+		return ( cs.backgroundImage.match( /(rgba?\([^)]*\)|color\([^)]*\))/g ) || [] ).map( parse ).filter( Boolean );
+	}
+
+	// Background behind `el`'s content, composited up the ancestor chain: { c, stops }. `c` ignores
+	// gradients; `stops` is each gradient color stop composited in place (worst case for ruled paper).
+	// `skipSelf` measures what sits outside the element (outlines, field borders). Returns null when
+	// a URL image, img, video or canvas sits behind the point ("needs review").
+	function behind( el, skipSelf ) {
+		const layers = [];
+		let node = skipSelf ? el.parentElement : el;
+		while ( node && node.nodeType === 1 ) {
+			const cs = getComputedStyle( node );
+			const op = opacityOf( node );
+			// A pseudo-element that covers the box under its content (torn paper, card fills).
+			for ( const p of [ '::after', '::before' ] ) {
+				const pcs = getComputedStyle( node, p );
+				const box = node.getBoundingClientRect();
+				if ( pcs.content === 'none' || pcs.content === 'normal' || pcs.position !== 'absolute' || parseInt( pcs.zIndex, 10 ) > 0 ) {
+					continue;
+				}
+				if ( parseFloat( pcs.width ) < box.width * 0.8 || parseFloat( pcs.height ) < box.height * 0.8 ) {
+					continue;
+				}
+				const pc = parse( pcs.backgroundColor );
+				if ( pc && pc[ 3 ] > 0 ) {
+					layers.push( { c: [ pc[ 0 ], pc[ 1 ], pc[ 2 ], pc[ 3 ] * op ], grad: [] } );
+				}
+			}
+			const c = parse( cs.backgroundColor );
+			let kind = imageKind( cs );
+			if ( kind === 'url' ) {
+				// A texture over an opaque fill reads as the fill; anything else is a picture.
+				if ( ! ( c && c[ 3 ] >= 1 ) ) {
+					return null;
+				}
+				kind = 'none';
+			}
+			const layer = { c: c && c[ 3 ] > 0 ? [ c[ 0 ], c[ 1 ], c[ 2 ], c[ 3 ] * op ] : null, grad: kind === 'gradient' ? stopColors( cs ).map( ( g ) => [ g[ 0 ], g[ 1 ], g[ 2 ], g[ 3 ] * op ] ) : [] };
+			if ( layer.c || layer.grad.length ) {
+				layers.push( layer );
+			}
+			if ( layer.c && layer.c[ 3 ] >= 1 ) {
+				break;
+			}
+			node = node.parentElement;
+		}
+		const r = el.getBoundingClientRect();
+		const x = Math.min( Math.max( r.left + Math.min( r.width / 2, 12 ), 0 ), innerWidth - 1 );
+		const y = Math.min( Math.max( r.top + r.height / 2, 0 ), innerHeight - 1 );
+		for ( const hit of document.elementsFromPoint( x, y ) ) {
+			if ( hit === el || el.contains( hit ) || hit.contains( el ) ) {
+				continue;
+			}
+			if ( /^(IMG|VIDEO|CANVAS|PICTURE|IFRAME)$/.test( hit.tagName ) || imageKind( getComputedStyle( hit ) ) === 'url' ) {
+				return null;
+			}
+		}
+		// layers[0] is nearest the text. Base: colors only. Stops: one gradient color swapped in.
+		const below = ( from ) => {
+			let out = canvas();
+			for ( let i = layers.length - 1; i >= from; i-- ) {
+				if ( layers[ i ].c ) {
+					out = composite( layers[ i ].c, out );
+				}
+			}
+			return out;
+		};
+		const above = ( upto, base ) => {
+			let out = base;
+			for ( let i = upto - 1; i >= 0; i-- ) {
+				if ( layers[ i ].c ) {
+					out = composite( layers[ i ].c, out );
+				}
+			}
+			return out;
+		};
+		const solid = ( c ) => [ c[ 0 ], c[ 1 ], c[ 2 ], 1 ];
+		const stops = [];
+		layers.forEach( ( l, k ) => l.grad.forEach( ( g ) => stops.push( solid( above( k, composite( g, below( k ) ) ) ) ) ) );
+		return { c: solid( below( 0 ) ), stops };
+	}
+	function opacityOf( el ) {
+		let o = 1;
+		for ( let n = el; n && n.nodeType === 1; n = n.parentElement ) {
+			o *= parseFloat( getComputedStyle( n ).opacity ) || 0;
+		}
+		return o;
+	}
+	function isLarge( cs ) {
+		const px = parseFloat( cs.fontSize );
+		return px >= 24 || ( px >= 18.66 && parseInt( cs.fontWeight, 10 ) >= 700 );
+	}
+	function visible( el ) {
+		const r = el.getBoundingClientRect();
+		if ( r.width < 1 || r.height < 1 ) {
+			return false;
+		}
+		const cs = getComputedStyle( el );
+		return cs.visibility !== 'hidden' && cs.display !== 'none' && opacityOf( el ) > 0.05 && ! el.closest( '[inert]' );
+	}
+	// Text a reader sees. A label pushed out of the box with text-indent (the masked wordmark) or
+	// shrunk to nothing is not visible text: logo text has no contrast requirement (SC 1.4.3).
+	function hasText( el ) {
+		if ( ! ( el.innerText || el.value || '' ).trim().length ) {
+			return false;
+		}
+		const cs = getComputedStyle( el );
+		const w = el.getBoundingClientRect().width;
+		const indent = cs.textIndent.endsWith( '%' ) ? ( parseFloat( cs.textIndent ) / 100 ) * w : parseFloat( cs.textIndent );
+		return ! ( Math.abs( indent ) >= w * 0.9 || parseFloat( cs.fontSize ) < 2 );
+	}
+	function selectorFor( el ) {
+		const part = ( n ) => {
+			if ( n.id && ! /^\d/.test( n.id ) ) {
+				return '#' + CSS.escape( n.id );
+			}
+			const cls = [ ...n.classList ].filter( ( c ) => ! /^(wp-container|wp-elements|is-layout|has-|cr-sweep)/.test( c ) ).slice( 0, 2 );
+			return n.tagName.toLowerCase() + cls.map( ( c ) => '.' + CSS.escape( c ) ).join( '' );
+		};
+		const parts = [];
+		for ( let n = el, depth = 0; n && n.nodeType === 1 && depth < 4; n = n.parentElement, depth++ ) {
+			parts.unshift( part( n ) );
+			if ( n.id && ! /^\d/.test( n.id ) ) {
+				break;
+			}
+		}
+		return parts.join( ' > ' );
+	}
+
+	const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="menuitem"], [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+	const SNAP = [ 'color', 'backgroundColor', 'outlineStyle', 'outlineWidth', 'outlineColor', 'outlineOffset', 'boxShadow', 'textDecorationLine', 'backgroundSize', 'borderTopColor', 'borderBottomColor', 'borderBottomWidth' ];
+	const snapOf = ( n, pseudo ) => {
+		const cs = getComputedStyle( n, pseudo || null );
+		const o = {};
+		SNAP.forEach( ( p ) => ( o[ p ] = cs[ p ] ) );
+		return o;
+	};
+
+	// The element plus up to three ancestors that wrap it tightly (within 48 px a side): where a
+	// search box draws its border or a :focus-within ring.
+	function boxChain( el ) {
+		const r = el.getBoundingClientRect();
+		const chain = [ el ];
+		for ( let n = el.parentElement, k = 0; n && k < 3; n = n.parentElement, k++ ) {
+			const q = n.getBoundingClientRect();
+			if ( r.left - q.left > 48 || q.right - r.right > 48 || r.top - q.top > 48 || q.bottom - r.bottom > 48 ) {
+				break;
+			}
+			chain.push( n );
+		}
+		return chain;
+	}
+
+	// The element and six ancestors: a card that draws the ring with :has(a:focus-visible).
+	function ancestors( el ) {
+		const out = [];
+		for ( let n = el; n && n.nodeType === 1 && out.length < 7; n = n.parentElement ) {
+			out.push( n );
+		}
+		return out;
+	}
+
+	function noTransitions() {
+		if ( document.getElementById( 'cr-sweep-no-motion' ) ) {
+			return;
+		}
+		const s = document.createElement( 'style' );
+		s.id = 'cr-sweep-no-motion';
+		s.textContent = '*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}';
+		document.head.appendChild( s );
+	}
+
+	// Every focusable, visible element gets data-cr-sweep-i in document order, with its resting styles.
+	function collect( cap ) {
+		noTransitions();
+		const out = [];
+		let i = 0;
+		for ( const el of document.querySelectorAll( FOCUSABLE ) ) {
+			if ( i >= cap ) {
+				break;
+			}
+			if ( ! visible( el ) ) {
+				continue;
+			}
+			el.setAttribute( 'data-cr-sweep-i', String( i ) );
+			const cs = getComputedStyle( el );
+			el.__crSnap = ancestors( el ).map( snapOf );
+			el.__crPseudo = [ '::before', '::after' ].map( ( p ) => snapOf( el, p ) );
+			const tag = el.tagName.toLowerCase();
+			const field = /^(input|select|textarea)$/.test( tag ) && ! /^(checkbox|radio|submit|button|reset|image|range|color|file)$/.test( el.type || '' );
+			const outer = behind( el, true );
+			out.push( {
+				i,
+				tag,
+				field,
+				link: tag === 'a',
+				text: hasText( el ) && ! field && ! ( tag === 'input' && ! /^(submit|button|reset)$/.test( el.type ) ),
+				large: isLarge( cs ),
+				selector: selectorFor( el ),
+				label: ( el.innerText || el.getAttribute( 'aria-label' ) || el.value || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ),
+				outer: outer && outer.c,
+				stops: outer ? outer.stops : [],
+				opacity: opacityOf( el ),
+				placeholder: el.getAttribute( 'placeholder' ) ? getComputedStyle( el, '::placeholder' ).color : null,
+			} );
+			i++;
+		}
+		return out;
+	}
+
+	// Ratio of an element's own text over its own background over what is behind it, given a
+	// computed style (from CDP for forced :hover/:visited). `worst` swaps in each gradient stop.
+	function stateRatio( info, style ) {
+		if ( ! info.outer ) {
+			return null;
+		}
+		const fg = parse( style.color );
+		if ( ! fg ) {
+			return null;
+		}
+		const own = parse( style.backgroundColor ) || [ 0, 0, 0, 0 ];
+		const f = [ fg[ 0 ], fg[ 1 ], fg[ 2 ], fg[ 3 ] * info.opacity ];
+		const bg = composite( own, info.outer );
+		let worst = ratio( f, bg );
+		if ( own[ 3 ] < 1 ) {
+			for ( const s of info.stops ) {
+				worst = Math.min( worst, ratio( f, composite( own, s ) ) );
+			}
+		}
+		return { ratio: ratio( f, bg ), worst, fg: hex( f ), bg: hex( bg ) };
+	}
+
+	function fieldChecks( info ) {
+		const el = document.querySelector( `[data-cr-sweep-i="${ info.i }"]` );
+		if ( ! el || ! info.outer ) {
+			return [];
+		}
+		const res = [];
+		const cs = getComputedStyle( el );
+		const own = composite( parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ], info.outer );
+		if ( info.placeholder && ! el.value ) {
+			const p = parse( info.placeholder );
+			const op = parseFloat( getComputedStyle( el, '::placeholder' ).opacity ) || 1;
+			const pc = [ p[ 0 ], p[ 1 ], p[ 2 ], p[ 3 ] * op ];
+			res.push( { check: 'placeholder', ratio: ratio( pc, own ), required: info.large ? 3 : 4.5, fg: hex( pc ), bg: hex( own ), sc: '1.4.3' } );
+		}
+		let best = 1;
+		let fg = null;
+		let bgc = info.outer;
+		for ( const n of boxChain( el ) ) {
+			const ncs = getComputedStyle( n );
+			const out = behind( n, true );
+			if ( ! out ) {
+				continue;
+			}
+			const fill = composite( parse( ncs.backgroundColor ) || [ 0, 0, 0, 0 ], out.c );
+			if ( ratio( fill, out.c ) > best ) {
+				best = ratio( fill, out.c );
+				fg = hex( fill );
+				bgc = out.c;
+			}
+			for ( const side of [ 'Top', 'Right', 'Bottom', 'Left' ] ) {
+				if ( parseFloat( ncs[ `border${ side }Width` ] ) >= 1 && ncs[ `border${ side }Style` ] !== 'none' ) {
+					const c = composite( parse( ncs[ `border${ side }Color` ] ), out.c );
+					if ( ratio( c, out.c ) > best ) {
+						best = ratio( c, out.c );
+						fg = hex( c );
+						bgc = out.c;
+					}
+				}
+			}
+		}
+		res.push( { check: 'field-boundary', ratio: best, required: 3, fg: fg || hex( own ), bg: hex( bgc ), sc: '1.4.11' } );
+		return res;
+	}
+
+	// The focused element after a real Tab press: text contrast in its focused state, what changed
+	// on it or its tight wrapper to show focus and that indicator's contrast against what is next
+	// to it, and whether something covers it (SC 2.4.11) or it sits outside the viewport.
+	function focusState( forcedColors ) {
+		const el = document.activeElement;
+		if ( ! el || el === document.body || el === document.documentElement ) {
+			return { none: true };
+		}
+		if ( el.tagName === 'IFRAME' ) {
+			return { iframe: true, selector: selectorFor( el ) };
+		}
+		const cs = getComputedStyle( el );
+		const r = el.getBoundingClientRect();
+		const res = { i: el.getAttribute( 'data-cr-sweep-i' ), selector: selectorFor( el ), label: ( el.innerText || el.getAttribute( 'aria-label' ) || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ), large: isLarge( cs ) };
+		const outer0 = behind( el, true );
+		const own0 = outer0 ? composite( parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ], outer0.c ) : null;
+		if ( own0 && hasText( el ) && ! /^(INPUT|SELECT|TEXTAREA)$/.test( el.tagName ) ) {
+			const fg = parse( cs.color );
+			res.text = { ratio: ratio( [ fg[ 0 ], fg[ 1 ], fg[ 2 ], fg[ 3 ] * opacityOf( el ) ], own0 ), fg: hex( fg ), bg: hex( own0 ) };
+		}
+		const ind = [];
+		const tight = boxChain( el ).length;
+		const chain = ancestors( el );
+		const snaps = el.__crSnap || [];
+		chain.forEach( ( n, k ) => {
+			const ncs = getComputedStyle( n );
+			const snap = snaps[ k ] || {};
+			const outer = behind( n, true );
+			const oc = outer && outer.c;
+			const own = oc ? composite( parse( ncs.backgroundColor ) || [ 0, 0, 0, 0 ], oc ) : null;
+			const changed = ( p ) => snap[ p ] !== undefined && ncs[ p ] !== snap[ p ];
+			const where = k ? `ancestor ${ k }` : 'element';
+			if ( k >= tight ) {
+				// Past the tight wrappers only a ring that appears on focus counts.
+				if ( ( changed( 'outlineStyle' ) || changed( 'outlineColor' ) || changed( 'outlineWidth' ) ) && ncs.outlineStyle !== 'none' && parseFloat( ncs.outlineWidth ) >= 1 && oc ) {
+					const c = parse( ncs.outlineColor );
+					ind.push( { kind: 'outline', where, color: hex( c ), ratio: ratio( c, oc ), against: hex( oc ) } );
+				}
+				return;
+			}
+			if ( ncs.outlineStyle !== 'none' && parseFloat( ncs.outlineWidth ) >= 1 && ( k === 0 || changed( 'outlineStyle' ) || changed( 'outlineColor' ) ) ) {
+				const c = parse( ncs.outlineColor );
+				const against = parseFloat( ncs.outlineOffset ) < 0 ? own : oc;
+				ind.push( { kind: 'outline', where, color: hex( c ), ratio: against ? ratio( c, against ) : null, against: hex( against ) } );
+			}
+			if ( ! forcedColors && ncs.boxShadow !== 'none' && changed( 'boxShadow' ) ) {
+				const cols = ( ncs.boxShadow.match( /(rgba?\([^)]+\)|color\([^)]+\))/g ) || [] ).map( parse ).filter( ( c ) => c && c[ 3 ] > 0 );
+				if ( cols.length && oc ) {
+					const best = cols.map( ( c ) => [ c, ratio( c, oc ) ] ).sort( ( x, y ) => y[ 1 ] - x[ 1 ] )[ 0 ];
+					ind.push( { kind: 'box-shadow', where, color: hex( best[ 0 ] ), ratio: best[ 1 ], against: hex( oc ) } );
+				}
+			}
+			if ( changed( 'backgroundColor' ) && own && oc ) {
+				ind.push( { kind: 'background', where, color: hex( own ), ratio: ratio( own, oc ), against: hex( oc ) } );
+			}
+			if ( ( changed( 'borderBottomColor' ) || changed( 'borderBottomWidth' ) ) && parseFloat( ncs.borderBottomWidth ) >= 1 && oc ) {
+				const c = parse( ncs.borderBottomColor );
+				ind.push( { kind: 'border', where, color: hex( c ), ratio: ratio( c, oc ), against: hex( oc ) } );
+			}
+			if ( k === 0 && own ) {
+				const underline = ( changed( 'textDecorationLine' ) && /underline/.test( ncs.textDecorationLine ) ) || ( changed( 'backgroundSize' ) && /linear-gradient/.test( ncs.backgroundImage ) );
+				if ( underline ) {
+					const c = parse( ncs.color );
+					ind.push( { kind: 'underline', where, color: hex( c ), ratio: ratio( c, own ), against: hex( own ) } );
+				}
+				if ( changed( 'color' ) ) {
+					// A text color change is judged by the new color against the background it sits on.
+					const c = parse( ncs.color );
+					const was = composite( parse( snap.color ), own );
+					ind.push( { kind: 'color-change', where, color: hex( c ), ratio: ratio( c, own ), against: hex( own ), stateChange: ratio( composite( c, own ), was ) } );
+				}
+			}
+		} );
+		// A ring drawn on the link's ::before or ::after (a link stretched over a whole card).
+		[ '::before', '::after' ].forEach( ( p, k ) => {
+			const pcs = getComputedStyle( el, p );
+			const snap = ( el.__crPseudo || [] )[ k ] || {};
+			if ( pcs.content === 'none' || pcs.content === 'normal' ) {
+				return;
+			}
+			const host = behind( el.offsetParent || el.parentElement || el, true );
+			if ( ! host ) {
+				return;
+			}
+			if ( pcs.outlineStyle !== 'none' && parseFloat( pcs.outlineWidth ) >= 1 && ( pcs.outlineStyle !== snap.outlineStyle || pcs.outlineColor !== snap.outlineColor ) ) {
+				const c = parse( pcs.outlineColor );
+				ind.push( { kind: 'outline', where: p, color: hex( c ), ratio: ratio( c, host.c ), against: hex( host.c ) } );
+			}
+			if ( ! forcedColors && pcs.boxShadow !== 'none' && pcs.boxShadow !== snap.boxShadow ) {
+				const cols = ( pcs.boxShadow.match( /(rgba?\([^)]+\)|color\([^)]+\))/g ) || [] ).map( parse ).filter( ( c ) => c && c[ 3 ] > 0 );
+				if ( cols.length ) {
+					const best = cols.map( ( c ) => [ c, ratio( c, host.c ) ] ).sort( ( x, y ) => y[ 1 ] - x[ 1 ] )[ 0 ];
+					ind.push( { kind: 'box-shadow', where: p, color: hex( best[ 0 ] ), ratio: best[ 1 ], against: hex( host.c ) } );
+				}
+			}
+		} );
+		res.indicators = ind;
+		const pts = [ [ 0.5, 0.5 ], [ 0.15, 0.2 ], [ 0.85, 0.2 ], [ 0.15, 0.8 ], [ 0.85, 0.8 ] ];
+		let inView = 0;
+		let reached = 0;
+		let coveredBy = null;
+		for ( const [ fx, fy ] of pts ) {
+			const x = r.left + r.width * fx;
+			const y = r.top + r.height * fy;
+			if ( x < 0 || y < 0 || x >= document.documentElement.clientWidth || y >= document.documentElement.clientHeight ) {
+				continue;
+			}
+			inView++;
+			const hit = document.elementFromPoint( x, y );
+			if ( hit && ( hit === el || el.contains( hit ) || hit.contains( el ) || ( el.labels && [ ...el.labels ].some( ( l ) => l.contains( hit ) ) ) ) ) {
+				reached++;
+			} else if ( hit && ! coveredBy ) {
+				coveredBy = selectorFor( hit );
+			}
+		}
+		res.clipped = r.width < 1 || r.height < 1;
+		res.offscreen = ! res.clipped && inView === 0;
+		res.obscured = ! res.clipped && inView > 0 && reached === 0;
+		res.coveredBy = coveredBy;
+		res.inAdminBar = !! el.closest( '#wpadminbar' );
+		return res;
+	}
+
+	function mark( selector, attr ) {
+		const el = document.querySelector( selector );
+		if ( el ) {
+			el.setAttribute( attr || 'data-cr-sweep-mark', '1' );
+		}
+		return !! el;
+	}
+
+	window.__crSweep = { collect, stateRatio, fieldChecks, focusState, behind, selectorFor, mark, parse, hex, ratio };
+}() );

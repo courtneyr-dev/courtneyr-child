@@ -50,6 +50,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run lint:dark-tokens
 
+      - name: theme colors for text, links and focus meet WCAG 2.2 AA in light and dark
+        if: ${{ !cancelled() }}
+        run: npm run lint:contrast
+
       - name: every stylesheet still minifies cleanly (tools/minify-css.mjs --check)
         if: ${{ !cancelled() }}
         run: npm run build:css:check

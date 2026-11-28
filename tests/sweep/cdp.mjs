@@ -1,0 +1,183 @@
+// Chrome DevTools Protocol half of `npm run sweep`: forces :hover and :visited on an element
+// (getComputedStyle hides :visited colors from page scripts) and finds which stylesheet set the
+// color or background that failed, so each failure gets an owner.
+const KEEP = [ 'color', 'background-color', 'opacity' ];
+
+export async function openCdp( page ) {
+	const cdp = await page.context().newCDPSession( page );
+	const sheets = new Map();
+	cdp.on( 'CSS.styleSheetAdded', ( { header } ) => sheets.set( header.styleSheetId, header ) );
+	await cdp.send( 'DOM.enable' );
+	await cdp.send( 'CSS.enable' );
+	return { cdp, sheets, ownerIds: new Map() };
+}
+
+// Document node of the page or of the editor canvas. Each DOM.getDocument call invalidates the
+// node ids handed out before it, so take one per lookup pass and query it for every attribute.
+export async function docNode( session, frameSelector ) {
+	const { cdp } = session;
+	const { root } = await cdp.send( 'DOM.getDocument', { depth: frameSelector ? -1 : 0, pierce: !! frameSelector } );
+	if ( ! frameSelector ) {
+		return root.nodeId;
+	}
+	const { nodeId } = await cdp.send( 'DOM.querySelector', { nodeId: root.nodeId, selector: frameSelector } );
+	const find = ( n ) => ( n.nodeId === nodeId ? n : ( n.children || [] ).map( find ).find( Boolean ) );
+	return find( root )?.contentDocument?.nodeId || null;
+}
+
+// Map of attribute value to nodeId for every element carrying `attr`.
+export async function markedNodes( session, docId, attr ) {
+	const out = new Map();
+	if ( ! docId ) {
+		return out;
+	}
+	const { nodeIds } = await session.cdp.send( 'DOM.querySelectorAll', { nodeId: docId, selector: `[${ attr }]` } );
+	for ( const nodeId of nodeIds ) {
+		const { attributes } = await session.cdp.send( 'DOM.getAttributes', { nodeId } );
+		out.set( attributes[ attributes.indexOf( attr ) + 1 ], nodeId );
+	}
+	return out;
+}
+
+export async function forcedStyle( session, nodeId, states ) {
+	const { cdp } = session;
+	await cdp.send( 'CSS.forcePseudoState', { nodeId, forcedPseudoClasses: states } );
+	const { computedStyle } = await cdp.send( 'CSS.getComputedStyleForNode', { nodeId } );
+	await cdp.send( 'CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] } );
+	const out = {};
+	for ( const { name, value } of computedStyle ) {
+		if ( KEEP.includes( name ) ) {
+			out[ name === 'background-color' ? 'backgroundColor' : name ] = value;
+		}
+	}
+	return out;
+}
+
+async function sheetOwner( session, styleSheetId ) {
+	const header = session.sheets.get( styleSheetId );
+	if ( ! header ) {
+		return { owner: 'unknown', source: styleSheetId };
+	}
+	if ( header.origin === 'user-agent' ) {
+		return { owner: 'user-agent', source: 'browser default' };
+	}
+	let source = header.sourceURL || '';
+	if ( header.isInline || ! source || source.startsWith( 'http' ) === false ) {
+		let id = session.ownerIds.get( header.ownerNode );
+		if ( id === undefined && header.ownerNode ) {
+			try {
+				const { node } = await session.cdp.send( 'DOM.describeNode', { backendNodeId: header.ownerNode } );
+				const attrs = node.attributes || [];
+				id = attrs[ attrs.indexOf( 'id' ) + 1 ] || '';
+			} catch {
+				id = '';
+			}
+			session.ownerIds.set( header.ownerNode, id );
+		}
+		if ( header.isInline ) {
+			source = `<style id="${ id || '' }">`;
+			return { owner: ownerOfInline( id ), source };
+		}
+	}
+	return { owner: ownerOfUrl( source ), source: source.replace( /^https?:\/\/[^/]+/, '' ).replace( /\?.*$/, '' ) };
+}
+
+export function ownerOfUrl( url ) {
+	let m = url.match( /\/wp-content\/themes\/([^/]+)\// );
+	if ( m ) {
+		return m[ 1 ] === 'courtneyr-child' ? 'theme' : `theme:${ m[ 1 ] }`;
+	}
+	m = url.match( /\/wp-content\/plugins\/([^/]+)\// );
+	if ( m ) {
+		return `plugin:${ m[ 1 ] }`;
+	}
+	if ( /\/wp-(includes|admin)\//.test( url ) ) {
+		return 'core';
+	}
+	return 'unknown';
+}
+
+// Inline <style> blocks carry the handle WordPress printed them for.
+export function ownerOfInline( id ) {
+	if ( ! id ) {
+		return 'unknown';
+	}
+	if ( /^global-styles-inline-css$/.test( id ) ) {
+		return 'theme';
+	}
+	if ( /^(courtneyr|cr-|ollie)/.test( id ) ) {
+		return id.startsWith( 'ollie' ) ? 'theme:ollie' : 'theme';
+	}
+	if ( /^(wp-|core-|admin-bar|dashicons|common|forms|buttons|edit|media|global-styles|classic-theme|block-)/.test( id ) ) {
+		return 'core';
+	}
+	if ( /yoast|wpseo/.test( id ) ) {
+		return 'plugin:wordpress-seo';
+	}
+	if ( /post-kinds|pkiw/.test( id ) ) {
+		return 'plugin:post-kinds-for-indieweb';
+	}
+	return `inline:${ id }`;
+}
+
+function winner( style, props ) {
+	if ( ! style ) {
+		return null;
+	}
+	let best = null;
+	for ( const p of style.cssProperties || [] ) {
+		if ( props.includes( p.name ) && p.parsedOk !== false && ! p.disabled && p.value ) {
+			if ( ! best || p.important || ! best.important ) {
+				best = { value: p.value, important: !! p.important };
+			}
+		}
+	}
+	return best;
+}
+
+// The declaration that wins for `prop` on a node, following inheritance for color.
+export async function declOwner( session, nodeId, prop, states = [] ) {
+	const { cdp } = session;
+	const props = {
+		'background-color': [ 'background-color', 'background' ],
+		'outline-color': [ 'outline-color', 'outline' ],
+		'outline-style': [ 'outline-style', 'outline' ],
+		'border-bottom-color': [ 'border-bottom-color', 'border-color', 'border-bottom', 'border' ],
+	}[ prop ] || [ prop ];
+	if ( states.length ) {
+		await cdp.send( 'CSS.forcePseudoState', { nodeId, forcedPseudoClasses: states } );
+	}
+	let res;
+	try {
+		res = await cdp.send( 'CSS.getMatchedStylesForNode', { nodeId } );
+	} finally {
+		if ( states.length ) {
+			await cdp.send( 'CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] } );
+		}
+	}
+	const levels = [ { inlineStyle: res.inlineStyle, matchedCSSRules: res.matchedCSSRules } ];
+	if ( prop === 'color' ) {
+		levels.push( ...( res.inherited || [] ) );
+	}
+	for ( let depth = 0; depth < levels.length; depth++ ) {
+		const level = levels[ depth ];
+		let best = null;
+		for ( const match of level.matchedCSSRules || [] ) {
+			const w = winner( match.rule.style, props );
+			if ( w && ( ! best || w.important || ! best.important ) ) {
+				best = { ...w, rule: match.rule };
+			}
+		}
+		const inline = winner( level.inlineStyle, props );
+		if ( inline && ( ! best || ! best.important || inline.important ) ) {
+			return { owner: 'inline-style', source: 'style attribute', value: inline.value, inherited: depth > 0 };
+		}
+		if ( best ) {
+			const where = best.rule.origin === 'user-agent' ? { owner: 'user-agent', source: 'browser default' } : await sheetOwner( session, best.rule.styleSheetId );
+			const selector = best.rule.selectorList?.text || '';
+			const line = best.rule.style?.range ? best.rule.style.range.startLine + 1 : null;
+			return { ...where, selector: selector.slice( 0, 160 ), line, value: best.value, inherited: depth > 0 };
+		}
+	}
+	return { owner: 'user-agent', source: 'initial value', value: null, inherited: true };
+}
