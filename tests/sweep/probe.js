@@ -224,6 +224,11 @@
 		return parts.join( ' > ' );
 	}
 
+	// An inactive control (disabled, aria-disabled, in a disabled fieldset) has no contrast
+	// requirement for its text or its boundary (SC 1.4.3, 1.4.11): the editor's Publish button
+	// before there is anything to publish.
+	const inactive = ( el ) => !! ( el.disabled || el.closest( '[aria-disabled="true"], fieldset:disabled' ) );
+
 	const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="menuitem"], [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 	const SNAP = [ 'color', 'backgroundColor', 'outlineStyle', 'outlineWidth', 'outlineColor', 'outlineOffset', 'boxShadow', 'textDecorationLine', 'backgroundSize', 'borderTopColor', 'borderBottomColor', 'borderBottomWidth' ];
 	const snapOf = ( n, pseudo ) => {
@@ -284,14 +289,14 @@
 			el.__crSnap = ancestors( el ).map( snapOf );
 			el.__crPseudo = [ '::before', '::after' ].map( ( p ) => snapOf( el, p ) );
 			const tag = el.tagName.toLowerCase();
-			const field = /^(input|select|textarea)$/.test( tag ) && ! /^(checkbox|radio|submit|button|reset|image|range|color|file)$/.test( el.type || '' );
+			const field = /^(input|select|textarea)$/.test( tag ) && ! /^(checkbox|radio|submit|button|reset|image|range|color|file)$/.test( el.type || '' ) && ! inactive( el );
 			const outer = behind( el, true );
 			out.push( {
 				i,
 				tag,
 				field,
 				link: tag === 'a',
-				text: hasText( el ) && ! field && ! ( tag === 'input' && ! /^(submit|button|reset)$/.test( el.type ) ),
+				text: hasText( el ) && ! field && ! inactive( el ) && ! ( tag === 'input' && ! /^(submit|button|reset)$/.test( el.type ) ),
 				large: isLarge( cs ),
 				selector: selectorFor( el ),
 				label: ( el.innerText || el.getAttribute( 'aria-label' ) || el.value || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ),
@@ -457,10 +462,10 @@
 		}
 		const cs = getComputedStyle( el );
 		const r = el.getBoundingClientRect();
-		const res = { i: el.getAttribute( 'data-cr-sweep-i' ), selector: selectorFor( el ), label: ( el.innerText || el.getAttribute( 'aria-label' ) || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ), large: isLarge( cs ) };
+		const res = { i: el.getAttribute( 'data-cr-sweep-i' ), selector: selectorFor( el ), label: ( el.innerText || el.getAttribute( 'aria-label' ) || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ), large: isLarge( cs ), inactive: inactive( el ) };
 		const outer0 = behind( el, true );
 		const own0 = outer0 ? composite( parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ], outer0.c ) : null;
-		if ( own0 && hasText( el ) && ! /^(INPUT|SELECT|TEXTAREA)$/.test( el.tagName ) ) {
+		if ( own0 && hasText( el ) && ! res.inactive && ! /^(INPUT|SELECT|TEXTAREA)$/.test( el.tagName ) ) {
 			const fg = parse( cs.color );
 			const ownFill = parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ];
 			res.text = { ratio: ratio( [ fg[ 0 ], fg[ 1 ], fg[ 2 ], fg[ 3 ] * opacityOf( el ) ], own0 ), fg: hex( fg ), bg: hex( own0 ), bgFrom: ownFill[ 3 ] > 0 ? 'the element' : outer0.from };

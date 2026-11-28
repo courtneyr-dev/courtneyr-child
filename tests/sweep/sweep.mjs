@@ -406,7 +406,7 @@ export async function measurePage( page, job ) {
 				res.review.push( { check: 'focus changes pixels but no measurable indicator', selector: s.selector } );
 			} else if ( ! forced ) {
 				const best = s.indicators.reduce( ( a, b ) => ( ( b.ratio || 0 ) > ( a.ratio || 0 ) ? b : a ) );
-				if ( best.ratio !== null && best.ratio < 3 ) {
+				if ( best.ratio !== null && best.ratio < 3 && ! s.inactive ) {
 					fails.push( { check: 'focus-indicator-contrast', sc: '1.4.11', ratio: best.ratio, required: 3, fg: best.color, bg: best.against, note: `${ best.kind } on ${ best.where }`, indicator: best.kind } );
 				}
 			}

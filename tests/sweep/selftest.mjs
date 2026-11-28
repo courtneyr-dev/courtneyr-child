@@ -108,6 +108,11 @@ r = await sweepPage( 'covered.html', 1280 );
 f = r.failures.filter( ( x ) => x.check === 'contrast:hover' && /t-covered/.test( x.selector ) );
 check( 'a covered link is hovered with its ancestors, so the parent\'s #777 on #888 fails, and the cover is named', f.length === 1 && f[ 0 ].ratio < 1.5 && f[ 0 ].owner === 'theme' && /t-cover-sheet/.test( ( r.covered || [] ).join( ' ' ) ), `${ brief( r.failures ) }; covered ${ ( r.covered || [] ).join( ', ' ) }` );
 
+// 3d. Pale text fails on an active button and is exempt on an aria-disabled one (SC 1.4.3).
+r = await sweepPage( 'inactive.html', 1280 );
+f = r.failures.filter( ( x ) => /^contrast:/.test( x.check ) );
+check( 'pale text fails on an active button and not on an aria-disabled one', f.some( ( x ) => /t-active/.test( x.selector ) ) && ! f.some( ( x ) => /t-off/.test( x.selector ) ), brief( f ) );
+
 // 4. Skip links parked off screen: not hovered alone; measured focused under the real pointer.
 r = await sweepPage( 'skip.html', 1280 );
 f = r.failures.filter( ( x ) => x.check === 'contrast:hover' && /t-skip/.test( x.selector ) );

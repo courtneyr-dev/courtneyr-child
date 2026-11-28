@@ -66,10 +66,12 @@ export function classify( meta, results, baseline ) {
 				continue;
 			}
 			used.add( key );
-			f.status = typeof entry.ratio === 'number' && typeof f.ratio === 'number' && round2( f.ratio ) < round2( entry.ratio ) ? 'worsened' : 'reviewed';
+			// Worse by more than the 0.01 two runs of the same page can differ by.
+			f.status = typeof entry.ratio === 'number' && typeof f.ratio === 'number' && f.ratio < entry.ratio - 0.01 ? 'worsened' : 'reviewed';
 		}
 	}
-	return [ ...entries.entries() ].filter( ( [ k ] ) => ! used.has( k ) ).map( ( [ , e ] ) => e );
+	// Entries for a core or plugin version this run didn't see (the other fixture's core) aren't stale.
+	return [ ...entries.entries() ].filter( ( [ k, e ] ) => ! used.has( k ) && ( meta.versions?.[ e.owner ] ?? null ) === ( e.version ?? null ) ).map( ( [ , e ] ) => e );
 }
 
 // The status a page should answer with: 404 for the front end's 404 route, 200 everywhere else.

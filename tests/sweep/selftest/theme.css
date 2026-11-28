@@ -45,3 +45,7 @@ body { margin: 0; padding: 48px 24px; background: #fff; color: #111; font: 16px/
 .t-many button { margin: 2px; border: 2px solid #111; background: #fff; color: #111; }
 .t-many button:focus { outline: 3px solid #111; outline-offset: 2px; }
 .t-many .t-last:focus { outline: none; }
+
+/* An inactive control's pale text has no contrast requirement (SC 1.4.3). */
+.t-inactive button { color: #ccc; background: #fff; border: 1px solid #ccc; }
+.t-inactive button:focus { outline: 3px solid #111; }
