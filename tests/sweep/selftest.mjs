@@ -74,7 +74,7 @@ check( 'hover fill on the parent counts, and a theme fill under core text is the
 // 3. A focus whose computed style changes but paints nothing; the buttons around it paint a ring.
 r = await sweepPage( 'focus.html', 1280, trackFocus );
 f = r.failures.filter( ( x ) => x.check === 'focus-visible' );
-check( 'a focus that paints nothing fails on screenshots; painted rings pass and Tab moves on', f.length === 1 && /t-none/.test( f[ 0 ].selector ) && f[ 0 ].noVisibleChange && r.seen.filter( ( x ) => /t-ring|t-none/.test( x ) ).length >= 3, `${ brief( r.failures ) }; focused ${ r.seen.join( ', ' ) }` );
+check( 'a focus that paints nothing fails on screenshots; painted rings, one drawn on a card through :has(), pass and Tab moves on', f.length === 1 && /t-none/.test( f[ 0 ].selector ) && f[ 0 ].noVisibleChange && r.seen.filter( ( x ) => /t-ring|t-none/.test( x ) ).length >= 3, `${ brief( r.failures ) }; focused ${ r.seen.join( ', ' ) }` );
 check( 'a focus that paints nothing is a run problem', runProblems( { surfaces: [ 'front-end' ] }, [ r ] ).some( ( x ) => /paints nothing/.test( x ) ), runProblems( { surfaces: [ 'front-end' ] }, [ r ] ).join( '; ' ) );
 
 // 4. A toolbar the theme lays out in one unshrinking row: the field past the edge is the theme's.

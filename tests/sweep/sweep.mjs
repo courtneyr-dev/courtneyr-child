@@ -433,7 +433,8 @@ async function attachOwners( session, res, canvasSurface, page ) {
 			// Focus outside the viewport or under a bar: the theme owns it when one of its rules lays
 			// out the element or an ancestor (the admin bar's single row pushed its search off screen).
 			let rule = null;
-			for ( let depth = 0; depth < 6 && ! rule && fail.fmark !== undefined; depth++ ) {
+			// Only the front end loads the theme's layout; an admin screen keeps its own owner.
+			for ( let depth = 0; depth < 6 && ! rule && fail.fmark !== undefined && res.surface.startsWith( 'front' ); depth++ ) {
 				const node = await nodeBy( session, docId, `[data-cr-sweep-l~="${ fail.fmark }:${ depth }"]` );
 				rule = node ? await themeLayoutRule( session, node ).catch( () => null ) : null;
 			}

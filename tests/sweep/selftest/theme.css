@@ -15,6 +15,12 @@ body { margin: 0; padding: 48px 24px; background: #fff; color: #111; font: 16px/
 .t-focus .t-ring:focus { outline: 3px solid #111; outline-offset: 2px; }
 .t-focus .t-none:focus { box-shadow: 0 0 0 0 #111; }
 
+/* A ring on the card, through :has(), far outside the link: that one paints. */
+.t-card-ring { margin-top: 24px; padding: 48px; border: 1px solid #111; }
+.t-card-ring a { color: #111; }
+.t-card-ring a:focus-visible { outline: none; }
+.t-card-ring:has(a:focus-visible) { outline: 3px solid #111; outline-offset: 4px; }
+
 /* A fixed bar laid out in one row that never shrinks, so its last field sits past the edge. */
 #wpadminbar.t-bar ul { display: flex; flex-wrap: nowrap; }
 #wpadminbar.t-bar li { flex-shrink: 0; }

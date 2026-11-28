@@ -209,7 +209,10 @@ export async function themeLayoutRule( session, nodeId ) {
 			continue;
 		}
 		const where = await sheetOwner( session, match.rule.styleSheetId );
-		if ( isThemeOwner( where.owner ) ) {
+		// theme.json's global styles set layout defaults on every page (`:where(body) { margin }`,
+		// flex gaps); they don't place the toolbar or the page's own boxes, so they don't count.
+		const selector = match.rule.selectorList?.text || '';
+		if ( isThemeOwner( where.owner ) && ! /global-styles/.test( where.source ) && ! /^(:where\()?(html|body)\b/.test( selector ) ) {
 			return { ...where, selector: ( match.rule.selectorList?.text || '' ).slice( 0, 160 ), line: match.rule.style?.range ? match.rule.style.range.startLine + 1 : null, value: `${ hit.name }: ${ hit.value }` };
 		}
 	}

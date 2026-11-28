@@ -441,6 +441,7 @@
 			res.text = { ratio: ratio( [ fg[ 0 ], fg[ 1 ], fg[ 2 ], fg[ 3 ] * opacityOf( el ) ], own0 ), fg: hex( fg ), bg: hex( own0 ) };
 		}
 		const ind = [];
+		const painters = new Set();
 		const tight = boxChain( el ).length;
 		const chain = ancestors( el );
 		const snaps = el.__crSnap || [];
@@ -452,12 +453,19 @@
 			const own = oc ? composite( parse( ncs.backgroundColor ) || [ 0, 0, 0, 0 ], oc ) : null;
 			const changed = ( p ) => snap[ p ] !== undefined && ncs[ p ] !== snap[ p ];
 			const where = k ? `ancestor ${ k }` : 'element';
+			const before = ind.length;
+			const done = () => {
+				if ( ind.length > before ) {
+					painters.add( n );
+				}
+			};
 			if ( k >= tight ) {
 				// Past the tight wrappers only a ring that appears on focus counts.
 				if ( ( changed( 'outlineStyle' ) || changed( 'outlineColor' ) || changed( 'outlineWidth' ) ) && ncs.outlineStyle !== 'none' && parseFloat( ncs.outlineWidth ) >= 1 && oc ) {
 					const c = parse( ncs.outlineColor );
 					ind.push( { kind: 'outline', where, color: hex( c ), ratio: ratio( c, oc ), against: hex( oc ) } );
 				}
+				done();
 				return;
 			}
 			if ( ncs.outlineStyle !== 'none' && parseFloat( ncs.outlineWidth ) >= 1 && ( k === 0 || changed( 'outlineStyle' ) || changed( 'outlineColor' ) ) ) {
@@ -492,6 +500,7 @@
 					ind.push( { kind: 'color-change', where, color: hex( c ), ratio: ratio( c, own ), against: hex( own ), stateChange: ratio( composite( c, own ), was ) } );
 				}
 			}
+			done();
 		} );
 		// A ring drawn on the link's ::before or ::after (a link stretched over a whole card).
 		[ '::before', '::after' ].forEach( ( p, k ) => {
@@ -507,12 +516,14 @@
 			if ( pcs.outlineStyle !== 'none' && parseFloat( pcs.outlineWidth ) >= 1 && ( pcs.outlineStyle !== snap.outlineStyle || pcs.outlineColor !== snap.outlineColor ) ) {
 				const c = parse( pcs.outlineColor );
 				ind.push( { kind: 'outline', where: p, color: hex( c ), ratio: ratio( c, host.c ), against: hex( host.c ) } );
+				painters.add( el.offsetParent || el.parentElement || el );
 			}
 			if ( ! forcedColors && pcs.boxShadow !== 'none' && pcs.boxShadow !== snap.boxShadow ) {
 				const cols = ( pcs.boxShadow.match( /(rgba?\([^)]+\)|color\([^)]+\))/g ) || [] ).map( parse ).filter( ( c ) => c && c[ 3 ] > 0 );
 				if ( cols.length ) {
 					const best = cols.map( ( c ) => [ c, ratio( c, host.c ) ] ).sort( ( x, y ) => y[ 1 ] - x[ 1 ] )[ 0 ];
 					ind.push( { kind: 'box-shadow', where: p, color: hex( best[ 0 ] ), ratio: best[ 1 ], against: hex( host.c ) } );
+					painters.add( el.offsetParent || el.parentElement || el );
 				}
 			}
 		} );
@@ -540,7 +551,14 @@
 		res.obscured = ! res.clipped && inView > 0 && reached === 0;
 		res.coveredBy = coveredBy;
 		res.inAdminBar = !! el.closest( '#wpadminbar' );
-		res.rect = { x: r.left, y: r.top, width: r.width, height: r.height };
+		// The element plus every box whose indicator changed (a card ringed through :has()): the area
+		// the sweep screenshots focused and blurred.
+		let [ x0, y0, x1, y1 ] = [ r.left, r.top, r.right, r.bottom ];
+		painters.forEach( ( n ) => {
+			const q = n.getBoundingClientRect();
+			[ x0, y0, x1, y1 ] = [ Math.min( x0, q.left ), Math.min( y0, q.top ), Math.max( x1, q.right ), Math.max( y1, q.bottom ) ];
+		} );
+		res.rect = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 		return res;
 	}
 
