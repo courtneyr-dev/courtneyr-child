@@ -142,6 +142,8 @@ export const RULES = [
 	{ file: 'assets/css/cr-zine.css', selector: '.pkiw-zine-export.pkiw-zine-export input[type="date"]', prop: 'border', against: '--cr-white', min: 3, sc: '1.4.11', schemes: [ 'light' ] },
 	// The admin bar search on the front end: 30% ivory measured 2.59:1 on the bar.
 	{ file: 'assets/css/admin.css', selector: '#wpadminbar #adminbarsearch input.adminbar-input', prop: 'border', against: '--cr-admin-chrome', min: 3, sc: '1.4.11', tokens: 'adminBar' },
+	// Its !important fill hides core's focus change, so the theme draws the ring.
+	{ file: 'assets/css/admin.css', selector: '#wpadminbar #adminbarsearch input.adminbar-input:focus', prop: 'outline', against: '--cr-admin-chrome', min: 3, sc: '1.4.11', tokens: 'adminBar' },
 ];
 
 const failures = [];
