@@ -2919,9 +2919,9 @@ body.home .wp-block-latest-posts__post-date {
 	text-decoration: none;
 }
 
+/* Ink on hover too: marker orange was 1.28:1 on the lavender card. */
 .related-post__title a:hover,
 .related-post__title a:focus-visible {
-	color: var(--cr-marker, var(--cr-ut-orange, #fb8500)) !important;
 	text-decoration: underline;
 	text-underline-offset: 0.18em;
 }
@@ -4414,6 +4414,16 @@ body.blog button[type="submit"] {
 	transition: box-shadow 0.15s ease, transform 0.1s ease, background-color 0.15s ease, color 0.15s ease;
 	-webkit-appearance: none;
 	appearance: none;
+}
+
+/* Keep the focus halo over the hard shadow (yellow alone: 1.67:1). */
+body.single input[type="submit"]:focus-visible,
+body.single button[type="submit"]:focus-visible,
+body.archive input[type="submit"]:focus-visible,
+body.archive button[type="submit"]:focus-visible,
+body.blog input[type="submit"]:focus-visible,
+body.blog button[type="submit"]:focus-visible {
+	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
 }
 body.single input[type="submit"]:hover,
 body.single button[type="submit"]:hover,
@@ -8458,4 +8468,9 @@ html {
    one and the word shifts when the web font swaps in (CLS 0.058 on mobile). */
 body.home #h-are-you-passionate-about em {
 	font-style: normal;
+}
+
+/* cr-post-kinds.css drops the chip link's halo (yellow alone: 1.39:1). */
+body.single-post[class*="kind-"].single .single-post__kind a:focus-visible {
+	box-shadow: 0 0 0 7px var(--cr-focus-halo);
 }
