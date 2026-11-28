@@ -154,7 +154,9 @@ Backgrounds are composited up the ancestor chain. A gradient (the ruled-paper an
 
 ### Owners
 
-For each failure the script asks DevTools which rule set the failing color, outline or border, with the state forced, and maps the stylesheet to an owner: `theme` for this theme, Ollie and `global-styles` (theme.json); `core` for `wp-includes` and `wp-admin`; `plugin:<slug>` for a plugin. A browser default counts as the theme's on the front end and in the canvas, and as the screen's owner in the admin. axe failures other than contrast take the owner of the markup: the admin bar is core's, Yoast and Post Kinds markup is the plugin's, and an admin screen is its plugin's.
+For each failure the script asks DevTools which rule set the failing color, outline or border, with the state forced, and maps the stylesheet to an owner: `theme` for this theme, Ollie and `global-styles` (theme.json); `core` for `wp-includes` and `wp-admin`; `plugin:<slug>` for a plugin. A browser default counts as the theme's on the front end and in the canvas, and as the screen's owner in the admin. axe failures other than contrast take the owner of the markup: the admin bar, admin menu, footer and Screen Options are core's on every screen, Yoast and Post Kinds markup is the plugin's, and the rest of an admin screen is its plugin's.
+
+The owner is the stylesheet that set the failing value, which isn't always the stylesheet that caused the failure. On the p36 fixture two admin-bar rows came out `core` while admin.css caused them: its single-row layout pushed My account off a 390 px screen, and its `!important` fill hid core's focus change on the bar's search field. Read the `core` rows on surfaces the theme restyles before filing them upstream.
 
 ### Output and exit code
 

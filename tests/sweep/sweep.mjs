@@ -146,7 +146,8 @@ async function runAxe( target, isCanvas ) {
 					if ( ! el ) {
 						return null;
 					}
-					if ( el.closest( '#wpadminbar' ) ) {
+					// Core chrome on every admin screen: menu, toolbar, footer, Screen Options.
+					if ( el.closest( '#wpadminbar, #adminmenumain, #wpfooter, #screen-meta, #screen-meta-links' ) ) {
 						return 'core';
 					}
 					if ( el.closest( '[class*="yoast"], [id*="yoast"], [class*="wpseo"], [id*="wpseo"]' ) ) {

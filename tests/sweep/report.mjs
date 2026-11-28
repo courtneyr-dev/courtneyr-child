@@ -48,7 +48,7 @@ export function report( meta, results ) {
 		for ( const u of list ) {
 			const src = u.fgSource ? `${ u.fgSource.source || '' }${ u.fgSource.line ? ':' + u.fgSource.line : '' } \`${ ( u.fgSource.selector || '' ).slice( 0, 70 ) }\` ${ u.fgSource.value ? '= ' + u.fgSource.value : '' }` : u.note || '';
 			const where = u.where.slice( 0, 4 ).join( ', ' ) + ( u.where.length > 4 ? ` +${ u.where.length - 4 }` : '' );
-			lines.push( `| ${ u.surface } | ${ u.mode } | ${ u.check } | ${ u.sc || '' } | \`${ cell( u.selector ).slice( 0, 90 ) }\` ${ cell( u.label || '' ).slice( 0, 30 ) } | ${ r2( u.ratio ) } | ${ u.required ?? '' } | ${ u.fg || '' } on ${ u.bg || '' } | ${ cell( src ) } | ${ cell( where ) } |` );
+			lines.push( `| ${ u.surface } | ${ u.mode } | ${ u.check } | ${ u.sc || '' } | \`${ cell( u.selector ).slice( -110 ) }\` ${ cell( u.label || '' ).slice( 0, 30 ) } | ${ r2( u.ratio ) } | ${ u.required ?? '' } | ${ u.fg || '' } on ${ u.bg || '' } | ${ cell( src ) } | ${ cell( where ) } |` );
 		}
 		lines.push( '' );
 	};
