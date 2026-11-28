@@ -96,23 +96,27 @@ const color = ( value, tokens ) => {
 	return c;
 };
 
-// The last rule in `file` whose selector list holds `selector` and sets `prop`.
-function ruleValue( file, selector, prop ) {
+// The last rule in `file` whose selector list holds `selector` and sets `prop`: its value and
+// its position among the file's rules.
+function lastRule( file, selector, prop ) {
 	const css = read( file );
 	const norm = ( s ) => s.replace( /\s+/g, ' ' ).trim();
 	let found = null;
+	let index = -1;
 	for ( const m of css.matchAll( /([^{}]+)\{([^{}]*)\}/g ) ) {
+		index++;
 		const sels = m[ 1 ].split( ',' ).map( norm );
 		if ( ! sels.includes( norm( selector ) ) ) {
 			continue;
 		}
 		const d = [ ...m[ 2 ].matchAll( new RegExp( `(?:^|;)\\s*${ prop }\\s*:\\s*([^;]+)`, 'g' ) ) ].pop();
 		if ( d ) {
-			found = d[ 1 ].trim();
+			found = { value: d[ 1 ].trim(), index };
 		}
 	}
 	return found;
 }
+const ruleValue = ( file, selector, prop ) => lastRule( file, selector, prop )?.value || null;
 
 // Token pairs every scheme must hold.
 const PAIRS = [
@@ -178,6 +182,17 @@ for ( const [ scheme, tokens ] of Object.entries( SCHEMES ) ) {
 		if ( r < rule.min ) {
 			failures.push( `${ scheme }: \`${ rule.selector }\` ${ rule.prop }: ${ value } on ${ rule.against } is ${ round2( r ) }:1, needs ${ rule.min }:1 (SC ${ rule.sc })` );
 		}
+	}
+}
+
+// A halo set on :focus-visible has to outlast the same selector's :hover rule, or a focused button
+// under the pointer loses it: the comment submit's hover shadow replaced its halo (1.67:1 left).
+for ( const rule of RULES.filter( ( x ) => x.prop === 'box-shadow' && x.selector.endsWith( ':focus-visible' ) ) ) {
+	checks++;
+	const focus = lastRule( rule.file, rule.selector, 'box-shadow' );
+	const hover = lastRule( rule.file, rule.selector.replace( /:focus-visible$/, ':hover' ), 'box-shadow' );
+	if ( focus && hover && hover.index > focus.index && ( /!important/.test( hover.value ) || ! /!important/.test( focus.value ) ) ) {
+		failures.push( `\`${ rule.selector }\`: a later :hover rule in ${ rule.file } sets box-shadow (${ hover.value }), so hover replaces the focus halo (SC ${ rule.sc })` );
 	}
 }
 if ( failures.length ) {

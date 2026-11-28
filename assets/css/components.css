@@ -4416,15 +4416,6 @@ body.blog button[type="submit"] {
 	appearance: none;
 }
 
-/* Keep the focus halo over the hard shadow (yellow alone: 1.67:1). */
-body.single input[type="submit"]:focus-visible,
-body.single button[type="submit"]:focus-visible,
-body.archive input[type="submit"]:focus-visible,
-body.archive button[type="submit"]:focus-visible,
-body.blog input[type="submit"]:focus-visible,
-body.blog button[type="submit"]:focus-visible {
-	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
-}
 body.single input[type="submit"]:hover,
 body.single button[type="submit"]:hover,
 body.archive input[type="submit"]:hover,
@@ -4435,6 +4426,17 @@ body.blog button[type="submit"]:hover {
 	color: var(--cr-cta-ink-hover, #8ecae6) !important;
 	box-shadow: 2px 2px 0 var(--cr-russian-violet, #241c4a) !important;
 	transform: translate(2px, 2px);
+}
+
+/* Keep the focus halo over the hard shadow (yellow alone: 1.67:1). After the
+   hover rule, so a hovered, focused button keeps it too. */
+body.single input[type="submit"]:focus-visible,
+body.single button[type="submit"]:focus-visible,
+body.archive input[type="submit"]:focus-visible,
+body.archive button[type="submit"]:focus-visible,
+body.blog input[type="submit"]:focus-visible,
+body.blog button[type="submit"]:focus-visible {
+	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
 }
 
 /* (5b) Comments — chat-bubble redesign inspired by nerdy.dev.
