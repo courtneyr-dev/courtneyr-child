@@ -7,7 +7,7 @@
 // the last rule in the file that lists it and sets the property, resolves its var() chain in each
 // scheme and measures it against the background token. A selector that is missing fails the run
 // rather than skipping, so a rename can't quietly drop a check.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ratio, parseColor, composite, round2 } from '../sweep/contrast.mjs';
 
 const read = ( f ) => readFileSync( new URL( `../../${ f }`, import.meta.url ), 'utf8' ).replace( /\/\*[\s\S]*?\*\//g, '' );
@@ -185,14 +185,112 @@ for ( const [ scheme, tokens ] of Object.entries( SCHEMES ) ) {
 	}
 }
 
-// A halo set on :focus-visible has to outlast the same selector's :hover rule, or a focused button
-// under the pointer loses it: the comment submit's hover shadow replaced its halo (1.67:1 left).
-for ( const rule of RULES.filter( ( x ) => x.prop === 'box-shadow' && x.selector.endsWith( ':focus-visible' ) ) ) {
-	checks++;
-	const focus = lastRule( rule.file, rule.selector, 'box-shadow' );
-	const hover = lastRule( rule.file, rule.selector.replace( /:focus-visible$/, ':hover' ), 'box-shadow' );
-	if ( focus && hover && hover.index > focus.index && ( /!important/.test( hover.value ) || ! /!important/.test( focus.value ) ) ) {
-		failures.push( `\`${ rule.selector }\`: a later :hover rule in ${ rule.file } sets box-shadow (${ hover.value }), so hover replaces the focus halo (SC ${ rule.sc })` );
+// A button whose resting or :hover rule draws a box-shadow (the theme's hard offset shadows) needs
+// its own :focus-visible halo that beats both, or a focused button, hovered or not, keeps the hard
+// shadow and shows the yellow ring alone: 1.67:1 on ivory (the comment, homepage, newsletter and
+// header search submits). Every theme sheet is scanned, so a new button with a hard shadow is
+// checked without a RULES entry. A rule wins on !important, then specificity, then file order.
+const splitList = ( s ) => s.split( /,(?![^()]*\))/ ).map( ( x ) => x.replace( /\s+/g, ' ' ).trim() ).filter( Boolean );
+function specificity( sel ) {
+	const add = ( x, y ) => x.map( ( v, k ) => v + y[ k ] );
+	let extra = [ 0, 0, 0 ];
+	let s = sel.replace( /:where\((?:[^()]|\([^()]*\))*\)/g, '' );
+	s = s.replace( /:(?:not|is|has)\(((?:[^()]|\([^()]*\))*)\)/g, ( _, inner ) => {
+		extra = add( extra, splitList( inner ).map( specificity ).sort( compareSpec ).pop() || [ 0, 0, 0 ] );
+		return '';
+	} );
+	const attrs = s.match( /\[[^\]]*\]/g ) || [];
+	s = s.replace( /\[[^\]]*\]/g, '' );
+	const ids = ( s.match( /#[\w-]+/g ) || [] ).length;
+	const classes = ( s.match( /\.[\w-]+|:(?!:)[\w-]+/g ) || [] ).length + attrs.length;
+	const types = ( s.match( /(?:^|[\s>+~])[a-z][\w-]*|::[\w-]+/gi ) || [] ).length;
+	return add( [ ids, classes, types ], extra );
+}
+function compareSpec( x, y ) {
+	return x[ 0 ] - y[ 0 ] || x[ 1 ] - y[ 1 ] || x[ 2 ] - y[ 2 ];
+}
+const important = ( v ) => /!important\s*$/.test( v );
+// Does declaration `a` (value, selector, index in its file) beat `b` for the same element?
+const beats = ( a, b ) => important( a.value ) !== important( b.value ) ? important( a.value ) : ( compareSpec( specificity( a.selector ), specificity( b.selector ) ) || a.index - b.index ) > 0;
+const BUTTON = /(\bbutton\b|\[type="?(submit|button|reset)"?\]|__button\b|\.wp-element-button|\.wp-block-button__link|\.cr-cta\b)/;
+function lastWithSelector( file, selector, prop ) {
+	const r = lastRule( file, selector, prop );
+	return r ? { ...r, selector } : null;
+}
+const sheets = readdirSync( new URL( '../../assets/css/', import.meta.url ) ).filter( ( f ) => f.endsWith( '.css' ) ).map( ( f ) => `assets/css/${ f }` );
+// The best ratio of any color in a shadow list against the surface: the halo layer is the one
+// that counts, whatever else the list holds.
+function shadowRatio( value, tokens ) {
+	const colors = value.match( /var\(\s*--[\w-]+\s*(?:,(?:[^()]|\([^()]*\))*)?\)|#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi ) || [];
+	return Math.max( 0, ...colors.map( ( c ) => {
+		try {
+			return ratio( color( c, tokens ), composite( color( 'var(--cr-surface)', tokens ), [ 255, 255, 255, 1 ] ) );
+		} catch {
+			return 0;
+		}
+	} ) );
+}
+for ( const file of sheets ) {
+	const shadowed = new Map();
+	// Custom properties a :focus-visible rule sets (cr-event-calendar.css folds
+	// `var(--cr-event-calendar-focus)` into each resting shadow and sets it to the halo on focus).
+	const focusVars = new Map();
+	for ( const m of read( file ).matchAll( /([^{}]+)\{([^{}]*)\}/g ) ) {
+		if ( /:focus-visible/.test( m[ 1 ] ) ) {
+			for ( const v of m[ 2 ].matchAll( /(?:^|;)\s*(--[\w-]+)\s*:\s*([^;]+)/g ) ) {
+				focusVars.set( v[ 1 ], v[ 2 ].trim() );
+			}
+		}
+		const d = m[ 2 ].match( /(?:^|;)\s*box-shadow\s*:\s*([^;]+)/ );
+		if ( ! d || /^none\b/.test( d[ 1 ].trim() ) ) {
+			continue;
+		}
+		for ( const sel of splitList( m[ 1 ] ) ) {
+			if ( ! BUTTON.test( sel ) ) {
+				continue;
+			}
+			let key = null;
+			if ( /:hover$/.test( sel ) ) {
+				key = sel.replace( /:hover$/, '' );
+			} else if ( important( d[ 1 ] ) && ! /:(hover|focus|focus-visible|focus-within|active|disabled|checked)\b/.test( sel ) ) {
+				// A resting !important shadow beats the global :focus-visible halo, hovered or not.
+				key = sel;
+			}
+			if ( key ) {
+				shadowed.set( key, [ ...( shadowed.get( key ) || [] ), d[ 1 ].trim() ] );
+			}
+		}
+	}
+	for ( const [ sel, values ] of shadowed ) {
+		checks++;
+		const composed = values.map( ( v ) => ( v.match( /var\(\s*(--[\w-]+)/g ) || [] ).map( ( x ) => x.replace( /^var\(\s*/, '' ) ).find( ( name ) => focusVars.has( name ) ) );
+		if ( composed.every( Boolean ) ) {
+			for ( const [ scheme, tokens ] of Object.entries( SCHEMES ) ) {
+				for ( const name of new Set( composed ) ) {
+					const best = shadowRatio( focusVars.get( name ), tokens );
+					if ( best < 3 ) {
+						failures.push( `${ scheme }: \`${ sel }\` (${ file }) takes its focus halo from ${ name } (${ focusVars.get( name ) }), ${ round2( best ) }:1 on --cr-surface, needs 3:1 (SC 1.4.11)` );
+					}
+				}
+			}
+			continue;
+		}
+		const focus = lastWithSelector( file, `${ sel }:focus-visible`, 'box-shadow' );
+		if ( ! focus ) {
+			failures.push( `\`${ sel }\` (${ file }): its hover or resting box-shadow covers the global focus halo and no \`${ sel }:focus-visible\` rule sets one (SC 1.4.11)` );
+			continue;
+		}
+		for ( const rival of [ lastWithSelector( file, sel, 'box-shadow' ), lastWithSelector( file, `${ sel }:hover`, 'box-shadow' ) ].filter( Boolean ) ) {
+			if ( ! beats( focus, rival ) ) {
+				failures.push( `\`${ focus.selector }\` (${ file }): \`${ rival.selector }\` sets box-shadow (${ rival.value }) and wins, so a focused button${ /:hover$/.test( rival.selector ) ? ' under the pointer' : '' } loses the halo (SC 1.4.11)` );
+			}
+		}
+		for ( const [ scheme, tokens ] of Object.entries( SCHEMES ) ) {
+			const best = shadowRatio( focus.value, tokens );
+			if ( best < 3 ) {
+				failures.push( `${ scheme }: \`${ focus.selector }\` (${ file }) box-shadow ${ focus.value } is ${ round2( best ) }:1 on --cr-surface, needs 3:1 (SC 1.4.11)` );
+			}
+		}
 	}
 }
 // A band rule that colors every link on :hover or :visited outranks a Button block's own colors

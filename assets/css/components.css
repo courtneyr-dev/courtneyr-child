@@ -2374,13 +2374,9 @@ body.home input[type="text"]:focus,
 	box-shadow: 4px 4px 0 var(--cr-russian-violet, #241c4a);
 }
 
-/* Newsletter form submit buttons — match the design-system cr-cta.
-   v0.4.24: Chrome's `background: var(--token)` shorthand with a
-   custom-property doesn't decompose to background-color longhand for
-   <input type="submit">, leaving the UA-default transparent winning.
-   Same gotcha for `border: var(--token)`. Fix: use longhand properties
-   (background-color, border-width/style/color, padding-x/y) with
-   !important so the cascade is unambiguous. */
+/* Newsletter submit buttons as the cr-cta. Longhands with !important:
+   `background: var(--token)` left <input type="submit"> transparent in
+   Chrome (v0.4.24), and `border: var(--token)` did the same. */
 body.home input[type="submit"],
 body.home button[type="submit"],
 .homepage input[type="submit"],
@@ -4429,8 +4425,14 @@ body.blog button[type="submit"]:hover {
 	transform: translate(2px, 2px);
 }
 
-/* Keep the focus halo over the hard shadow (yellow alone: 1.67:1). After the
-   hover rule, so a hovered, focused button keeps it too. */
+/* Keep the focus halo over the hard shadows (yellow alone: 1.67:1). After
+   the hover rules, so a hovered, focused button keeps it too; the newsletter
+   submit's comes after its own. */
+.site-header__search-form .wp-block-search__button:focus-visible,
+body.home input[type="submit"]:focus-visible,
+body.home button[type="submit"]:focus-visible,
+.homepage input[type="submit"]:focus-visible,
+.homepage button[type="submit"]:focus-visible,
 body.single input[type="submit"]:focus-visible,
 body.single button[type="submit"]:focus-visible,
 body.archive input[type="submit"]:focus-visible,
@@ -7413,10 +7415,8 @@ body.page-newsletter input[type="url"]:focus,
 	box-shadow: 4px 4px 0 var(--cr-russian-violet, #241c4a);
 }
 
-/* Subscribe button — colorful CTA matching the homepage form.
-   Use longhand props (the Chrome shorthand-with-token gotcha noted
-   at L1709) and !important so the cascade is unambiguous against
-   the Newsletter Plugin's own button styles. */
+/* Subscribe button as on the homepage form: longhands and !important,
+   for the same reason, against the Newsletter Plugin's own styles. */
 body.page-newsletter input[type="submit"],
 body.page-newsletter button[type="submit"],
 .cr-newsletter-form-wrap input[type="submit"],
@@ -7466,6 +7466,7 @@ body.page-newsletter button[type="submit"]:focus-visible,
 .cr-newsletter-form-wrap button[type="submit"]:focus-visible {
 	outline: 3px solid var(--cr-selective-yellow, #ffb703);
 	outline-offset: 2px;
+	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
 }
 
 /* Newsletter Plugin sometimes wraps the form in white/transparent

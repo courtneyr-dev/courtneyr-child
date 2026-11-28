@@ -435,6 +435,9 @@
 .cr-contact .cr-contact__postcard .wsf-button:focus-visible {
 	outline: 3px solid var(--cr-focus-ring, currentColor);
 	outline-offset: 3px;
+
+	/* The hard shadow outranks the global halo, so the yellow ring stood alone. */
+	box-shadow: 0 0 0 7px var(--cr-focus-halo);
 }
 
 /* Desktop: two-column postcard grid */
