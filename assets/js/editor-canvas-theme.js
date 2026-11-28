@@ -2,7 +2,7 @@
  * Editor canvas appearance (0.7.46, G-07): the iframed canvas is its own
  * document, so mirror <html data-theme> from the admin document into it (and
  * keep it mirrored) so the page previews in the scheme readers with the same
- * preference get. Admin chrome stays admin.css's business.
+ * preference get. The admin chrome keeps core's light scheme.
  */
 ( function () {
 	function sync() {

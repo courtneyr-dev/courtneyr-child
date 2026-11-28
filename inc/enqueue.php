@@ -1012,35 +1012,17 @@ function enqueue_site_ux(): void {
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_site_ux' );
 
 
-/**
- * Re-skin the wp-admin chrome in the courtneyr.dev palette (v0.5.21).
- *
- * The admin runs on its own CSS and doesn't see tokens.css or
- * components.css. assets/css/admin.css inlines the design tokens as
- * fallbacks and overrides the stable wp-admin selectors (top bar,
- * sidebar, buttons, links, list tables, notices, postboxes).
- *
- * Loaded on every admin page via admin_enqueue_scripts. The block
- * editor canvas is intentionally NOT restyled here — the theme's
- * own CSS handles editor canvas; this stylesheet only touches the
- * admin chrome around it.
+/*
+ * wp-admin keeps core's light scheme (audit ticket 06): the theme no longer
+ * re-skins admin screens, so the editor chrome and plugin screens get core's
+ * tested contrast and forced-colors behavior. admin.css now holds only the
+ * admin bar's rules and loads on the front end below.
  */
-function enqueue_admin_styles(): void {
-	wp_enqueue_style(
-		'courtneyr-admin',
-		COURTNEYR_CHILD_URI . '/assets/css/admin.css',
-		array(),
-		COURTNEYR_CHILD_VERSION
-	);
-}
-add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_styles' );
 
 /**
- * Also load admin.css on the FRONT-END when the admin bar (v0.5.26)
- * is showing (logged-in user viewing the public site). Without this,
- * the WP admin bar at the top of front-end pages renders in default
- * gray/blue and clashes with the courtneyr.dev brand palette. Same
- * stylesheet drives both contexts.
+ * Load admin.css on the front end when the admin bar (v0.5.26) is
+ * showing (logged-in user viewing the public site), so the bar matches
+ * the courtneyr.dev palette. Every rule in it is scoped to #wpadminbar.
  */
 function enqueue_admin_bar_styles_frontend(): void {
 	if ( ! is_admin_bar_showing() ) {
