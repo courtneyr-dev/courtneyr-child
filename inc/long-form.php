@@ -7,9 +7,9 @@
  * section style (styles/sections/long-form.json). The section style sets core's
  * Paragraph `textIndent` support, so paragraphs after the first in a run indent
  * by the `lg` spacing token and a paragraph after a heading, image or list does
- * not. The template adds core's Time to Read block, which this file shows only
- * where the post is mostly prose. Nothing here touches a post that hasn't
- * opted in.
+ * not. The template adds core's Time to Read block, marked with MARKER, which
+ * this file shows only where the post is mostly prose. Nothing here touches a
+ * post that hasn't opted in, or any other Time to Read block.
  *
  * @package CourtneyrChild
  */
@@ -24,6 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const TEMPLATE = 'long-form-article';
 const HANDLE   = 'courtneyr-long-form-editor';
+
+/**
+ * Class that marks the Time to Read block the Long-form article template owns.
+ * Every other Time to Read block is core's, untouched, in the editor and on
+ * the front end.
+ */
+const MARKER = 'cr-long-form-time';
 
 /**
  * Post Kinds slugs that are prose. A post with no kind counts as prose too.
@@ -108,36 +115,73 @@ function strip_non_prose( string $html ): string {
 }
 
 /**
- * Reading text from parsed blocks: the markup of prose blocks, at any depth,
- * and classic content without code, figures and tables.
+ * The published synced pattern a `core/block` reference renders, as core's
+ * Pattern block resolves it, or null when it renders nothing.
  *
- * @param array<int, array<string, mixed>> $blocks Parsed blocks.
- * @return string
+ * @param int $ref Pattern post ID.
+ * @return \WP_Post|null
  */
-function prose_text( array $blocks ): string {
-	$text = '';
-	foreach ( $blocks as $block ) {
-		$name = $block['blockName'] ?? null;
-		if ( null === $name ) {
-			$text .= ' ' . strip_non_prose( (string) ( $block['innerHTML'] ?? '' ) );
-		} elseif ( in_array( $name, PROSE_BLOCKS, true ) ) {
-			$text .= ' ' . (string) ( $block['innerHTML'] ?? '' );
-		}
-		if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
-			$text .= ' ' . prose_text( $block['innerBlocks'] );
-		}
+function synced_pattern( int $ref ): ?\WP_Post {
+	$pattern = $ref > 0 ? get_post( $ref ) : null;
+	if ( ! $pattern instanceof \WP_Post || 'wp_block' !== $pattern->post_type || 'publish' !== $pattern->post_status || '' !== $pattern->post_password ) {
+		return null;
 	}
-	return $text;
+	return $pattern;
 }
 
 /**
- * Words of prose in post content.
+ * Reading text from parsed blocks: the prose (prose blocks at any depth, and
+ * classic content without code, figures and tables) and all the text, with
+ * each synced pattern replaced by its own blocks.
  *
- * @param string $content Raw post content.
- * @return int
+ * @param array<int, array<string, mixed>> $blocks Parsed blocks.
+ * @param array<int, int>                  $seen   Pattern IDs already being read, so a pattern that contains itself stops.
+ * @return array{0: string, 1: string} Prose markup, all markup.
  */
-function prose_words( string $content ): int {
-	return count_words( prose_text( parse_blocks( $content ) ) );
+function reading_texts( array $blocks, array $seen = array() ): array {
+	$prose = '';
+	$all   = '';
+	foreach ( $blocks as $block ) {
+		$name       = $block['blockName'] ?? null;
+		$html       = (string) ( $block['innerHTML'] ?? '' );
+		$inner      = ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ? $block['innerBlocks'] : array();
+		$inner_seen = $seen;
+		if ( 'core/block' === $name ) {
+			$ref        = (int) ( $block['attrs']['ref'] ?? 0 );
+			$pattern    = in_array( $ref, $seen, true ) ? null : synced_pattern( $ref );
+			$inner      = $pattern ? parse_blocks( $pattern->post_content ) : array();
+			$inner_seen = array_merge( $seen, array( $ref ) );
+		} elseif ( null === $name || 'core/freeform' === $name ) {
+			$all   .= ' ' . $html;
+			$prose .= ' ' . strip_non_prose( $html );
+		} else {
+			$all   .= ' ' . $html;
+			$prose .= in_array( $name, PROSE_BLOCKS, true ) ? ' ' . $html : '';
+		}
+		if ( $inner ) {
+			list( $inner_prose, $inner_all ) = reading_texts( $inner, $inner_seen );
+			$prose                          .= ' ' . $inner_prose;
+			$all                            .= ' ' . $inner_all;
+		}
+	}
+	return array( $prose, $all );
+}
+
+/**
+ * What a post gives a reader: its prose with shortcodes rendered, the words in
+ * that prose, and the words in all its text.
+ *
+ * @param \WP_Post $post Post.
+ * @return array{text: string, prose: int, total: int}
+ */
+function reading( \WP_Post $post ): array {
+	list( $prose, $all ) = reading_texts( parse_blocks( $post->post_content ) );
+	$text                = do_shortcode( $prose );
+	return array(
+		'text'  => $text,
+		'prose' => count_words( $text ),
+		'total' => count_words( $all ),
+	);
 }
 
 /**
@@ -166,113 +210,111 @@ function is_prose_type( \WP_Post $post ): bool {
 }
 
 /**
- * Whether Time to Read shows for a post.
+ * Whether reading() is long and prose-heavy enough for Time to Read: at least
+ * MIN_MINUTES of prose at the block's speed, and prose at least
+ * MIN_PROSE_SHARE of all the words.
  *
- * It shows for a prose kind and format, when the prose alone reads for at least
- * MIN_MINUTES at the block's speed and is at least MIN_PROSE_SHARE of the words
- * core counts, so the estimate core prints is mostly reading time.
+ * @param array{text: string, prose: int, total: int} $reading From reading().
+ * @param float                                       $rate    Words per minute.
+ * @return bool
+ */
+function passes( array $reading, float $rate ): bool {
+	$rate = $rate > 0 ? $rate : DEFAULT_RATE;
+	return $reading['prose'] >= MIN_MINUTES * $rate && $reading['total'] > 0 && $reading['prose'] >= MIN_PROSE_SHARE * $reading['total'];
+}
+
+/**
+ * Whether Time to Read shows for a post: a prose kind and format that passes().
  *
  * @param \WP_Post $post Post.
  * @param float    $rate Words per minute.
  * @return bool
  */
 function shows_time_to_read( \WP_Post $post, float $rate ): bool {
-	if ( ! is_prose_type( $post ) ) {
-		return false;
-	}
-	$rate  = $rate > 0 ? $rate : DEFAULT_RATE;
-	$prose = prose_words( $post->post_content );
-	if ( $prose < MIN_MINUTES * $rate ) {
-		return false;
-	}
-	$total = count_words( $post->post_content );
-	return $total > 0 && $prose >= MIN_PROSE_SHARE * $total;
+	return is_prose_type( $post ) && passes( reading( $post ), $rate );
 }
 
 /**
- * The pages of a split post, set aside while Time to Read counts the whole post.
+ * Whether a Time to Read block is the one the Long-form article template owns.
  *
- * @var array{pages: mixed, page: mixed}|null
+ * @param array<string, mixed> $attributes Block attributes.
+ * @return bool
  */
-$GLOBALS['courtneyr_child_long_form_pages'] = null;
-
-/**
- * Before Time to Read renders on a split post, hand core the whole post.
- *
- * The block counts `get_the_content()`, which on a post split with
- * `<!--nextpage-->` is the current page only. The editor counts the whole
- * post, so page 2 would print a shorter time than the editor shows.
- *
- * @param string|null          $pre   Short-circuit output.
- * @param array<string, mixed> $block Parsed block.
- * @return string|null
- */
-function whole_post_for_split( $pre, array $block ) {
-	if ( null !== $pre || 'core/post-time-to-read' !== ( $block['blockName'] ?? '' ) || ! is_active_theme() ) {
-		return $pre;
-	}
-	global $multipage, $pages, $page;
-	$post = get_post();
-	if ( empty( $multipage ) || ! $post instanceof \WP_Post ) {
-		return $pre;
-	}
-	$GLOBALS['courtneyr_child_long_form_pages'] = array(
-		'pages' => $pages,
-		'page'  => $page,
-	);
-	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored in time_to_read_output().
-	$pages = array( implode( ' ', (array) $pages ) );
-	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored in time_to_read_output().
-	$page = 1;
-	return $pre;
-}
-add_filter( 'pre_render_block', __NAMESPACE__ . '\\whole_post_for_split', 10, 2 );
-
-/**
- * Put back the pages whole_post_for_split() set aside.
- *
- * @return void
- */
-function restore_pages(): void {
-	$saved = $GLOBALS['courtneyr_child_long_form_pages'];
-	if ( ! is_array( $saved ) ) {
-		return;
-	}
-	// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring what whole_post_for_split() replaced.
-	$GLOBALS['pages'] = $saved['pages'];
-	$GLOBALS['page']  = $saved['page'];
-	// phpcs:enable
-	$GLOBALS['courtneyr_child_long_form_pages'] = null;
+function is_marked( array $attributes ): bool {
+	return in_array( MARKER, explode( ' ', (string) ( $attributes['className'] ?? '' ) ), true );
 }
 
 /**
- * Time to Read output: empty unless the post is mostly prose, and labelled for
- * screen readers, since "3–5 minutes" beside a date says nothing on its own.
+ * Render a Time to Read block: core's, untouched, unless it carries MARKER.
  *
- * @param string    $content  Rendered block.
- * @param array     $block    Parsed block.
- * @param \WP_Block $instance Block instance.
+ * The marked block prints nothing unless the post is mostly prose. When it
+ * prints, core counts the prose alone, so the estimate matches the gate and
+ * code doesn't lengthen it, and counts the whole post, so page 2 of a post
+ * split with `<!--nextpage-->` prints what page 1 and the editor print. Core
+ * counts `get_the_content()`, which reads the `$pages` global; the prose
+ * replaces it for core's callback only and is put back however that ends.
+ * The output gets a screen-reader label, since "3–5 minutes" beside a date
+ * says nothing on its own.
+ *
+ * @param callable  $core       Core's render callback.
+ * @param array     $attributes Block attributes.
+ * @param string    $content    Block content.
+ * @param \WP_Block $block      Block instance.
  * @return string
  */
-function time_to_read_output( $content, $block, $instance ) {
-	restore_pages();
-	if ( ! is_active_theme() || '' === (string) $content ) {
-		return $content;
+function render_time_to_read( callable $core, array $attributes, string $content, \WP_Block $block ): string {
+	if ( ! is_active_theme() || ! is_marked( $attributes ) ) {
+		return (string) $core( $attributes, $content, $block );
 	}
-	$post_id = (int) ( $instance->context['postId'] ?? 0 );
+	$post_id = (int) ( $block->context['postId'] ?? 0 );
 	$post    = $post_id ? get_post( $post_id ) : null;
-	$rate    = (float) ( $block['attrs']['averageReadingSpeed'] ?? DEFAULT_RATE );
-	if ( ! $post instanceof \WP_Post || ! shows_time_to_read( $post, $rate ) ) {
+	if ( ! $post instanceof \WP_Post || ! is_prose_type( $post ) ) {
 		return '';
 	}
-	$open = strpos( (string) $content, '>' );
+	$reading = reading( $post );
+	if ( ! passes( $reading, (float) ( $attributes['averageReadingSpeed'] ?? DEFAULT_RATE ) ) ) {
+		return '';
+	}
+
+	global $pages, $page;
+	$saved_pages = $pages;
+	$saved_page  = $page;
+	// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- put back in finally, below.
+	$pages = array( $reading['text'] );
+	$page  = 1;
+	try {
+		$html = (string) $core( $attributes, $content, $block );
+	} finally {
+		$pages = $saved_pages;
+		$page  = $saved_page;
+	}
+	// phpcs:enable
+
+	$open = strpos( $html, '>' );
 	if ( false === $open ) {
-		return $content;
+		return $html;
 	}
 	$label = '<span class="screen-reader-text">' . esc_html__( 'Estimated reading time:', 'courtneyr-child' ) . ' </span>';
-	return substr_replace( (string) $content, $label, $open + 1, 0 );
+	return substr_replace( $html, $label, $open + 1, 0 );
 }
-add_filter( 'render_block_core/post-time-to-read', __NAMESPACE__ . '\\time_to_read_output', 10, 3 );
+
+/**
+ * Route core's Time to Read render callback through render_time_to_read().
+ *
+ * @param array  $args Block type arguments.
+ * @param string $name Block type name.
+ * @return array
+ */
+function wrap_time_to_read( $args, $name ): array {
+	$args = (array) $args;
+	if ( 'core/post-time-to-read' !== $name || ! isset( $args['render_callback'] ) || ! is_callable( $args['render_callback'] ) ) {
+		return $args;
+	}
+	$core                    = $args['render_callback'];
+	$args['render_callback'] = static fn( $attributes, $content, $block ) => render_time_to_read( $core, (array) $attributes, (string) $content, $block );
+	return $args;
+}
+add_filter( 'register_block_type_args', __NAMESPACE__ . '\\wrap_time_to_read', 10, 2 );
 
 /**
  * Editor rules for the post editor's default "post only" view of a post that
@@ -343,6 +385,7 @@ function editor_data(): array {
 	$tax = get_taxonomy( 'kind' );
 	return array(
 		'template'      => TEMPLATE,
+		'marker'        => MARKER,
 		'bodyClass'     => 'cr-long-form',
 		'proseKindIds'  => $ids,
 		'kindRestBase'  => $tax && ! empty( $tax->show_in_rest ) ? ( $tax->rest_base ? $tax->rest_base : 'kind' ) : '',
@@ -351,6 +394,7 @@ function editor_data(): array {
 		'minMinutes'    => MIN_MINUTES,
 		'minProseShare' => MIN_PROSE_SHARE,
 		'defaultRate'   => DEFAULT_RATE,
+		'shortcodeTags' => array_keys( (array) ( $GLOBALS['shortcode_tags'] ?? array() ) ),
 	);
 }
 
@@ -366,7 +410,7 @@ function enqueue_editor(): void {
 	wp_register_script(
 		HANDLE,
 		COURTNEYR_CHILD_URI . '/assets/js/long-form-editor.js',
-		array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-data', 'wp-block-editor', 'wp-block-serialization-default-parser', 'wp-wordcount', 'wp-i18n' ),
+		array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-data', 'wp-block-editor', 'wp-components', 'wp-block-serialization-default-parser', 'wp-wordcount', 'wp-i18n' ),
 		COURTNEYR_CHILD_VERSION,
 		array( 'in_footer' => true )
 	);

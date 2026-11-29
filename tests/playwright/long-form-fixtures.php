@@ -22,6 +22,8 @@ $posts = array(
 	'long-form-fixture-note'  => array( 'Long-form fixture, note', $body, 'note', 'long-form-article' ),
 	'long-form-fixture-split' => array( 'Long-form fixture, split', $body . "<!-- wp:nextpage -->\n<!--nextpage-->\n<!-- /wp:nextpage -->\n\n" . lf_p( 'Page two lead. ' . lf_words( 40 ) ) . lf_p( 'Page two next. ' . lf_words( 40 ) ), 'article', 'long-form-article' ),
 	'long-form-fixture-plain' => array( 'Long-form fixture, not opted in', $body, 'article', '' ),
+	// The section style on a Group with Row (flex, no wrap) layout, on the default template.
+	'long-form-fixture-row'   => array( 'Long-form fixture, Row group', "<!-- wp:group {\"className\":\"is-style-long-form\",\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\"}} -->\n<div class=\"wp-block-group is-style-long-form\">" . lf_p( $unbroken ) . "</div>\n<!-- /wp:group -->\n\n" . lf_p( 'After the row. ' . lf_words( 30 ) ), 'article', '' ),
 );
 $i = 0;
 foreach ( $posts as $slug => list( $title, $content, $kind, $template ) ) {

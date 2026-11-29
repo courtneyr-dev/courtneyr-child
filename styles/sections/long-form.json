@@ -13,7 +13,7 @@
 				"typography": {
 					"textIndent": "var:preset|spacing|lg"
 				},
-				"css": "overflow-wrap: break-word;"
+				"css": "overflow-wrap: anywhere;"
 			}
 		}
 	}

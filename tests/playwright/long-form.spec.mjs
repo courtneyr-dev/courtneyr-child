@@ -3,7 +3,7 @@
 // textIndent support and core's Time to Read, gated to mostly-prose posts.
 // Needs the fixture posts long-form-fixture, -short, -note, -split (all on the Long-form article
 // template) and -plain (default template), with the content tests/playwright/long-form-fixtures.php
-// writes (`wp eval-file`). The editor tests log in with CR_WP_USER and CR_WP_PASS and save nothing.
+// writes (`wp eval-file`), and -row (a Row-layout Group with the section style, default template). The editor tests log in with CR_WP_USER and CR_WP_PASS and save nothing.
 import { test, expect } from '@playwright/test';
 
 const PATH = {
@@ -12,6 +12,7 @@ const PATH = {
 	note: '/long-form-fixture-note/',
 	split: '/long-form-fixture-split/',
 	plain: '/long-form-fixture-plain/',
+	row: '/long-form-fixture-row/',
 };
 const INDENT = '24px'; // --wp--preset--spacing--lg, 1.5rem.
 
@@ -87,7 +88,7 @@ test( 'indent: a paragraph after a paragraph indents by the lg token; the leadin
 	const second = page.locator( '.wp-block-post-content p', { hasText: 'Second paragraph' } );
 	expect( Math.round( await firstLineInset( second ) ) ).toBe( 24 );
 	expect( Math.round( await firstLineInset( page.locator( '.wp-block-post-content p', { hasText: 'Leading paragraph' } ) ) ) ).toBe( 0 );
-	expect( await second.evaluate( ( p ) => getComputedStyle( p ).overflowWrap ) ).toBe( 'break-word' );
+	expect( await second.evaluate( ( p ) => getComputedStyle( p ).overflowWrap ) ).toBe( 'anywhere' );
 } );
 
 test( 'indent: in right-to-left text the indent is at the start (right) edge', async ( { page }, info ) => {
@@ -103,19 +104,33 @@ for ( const width of [ 640, 320 ] ) {
 	test( `reflow: long unbroken text at ${ width } px (${ 1280 / width * 100 }% zoom of 1280) scrolls no page sideways`, async ( { page }, info ) => {
 		test.skip( info.project.use.viewport.width !== 1280, 'one run per width' );
 		await page.setViewportSize( { width, height: 800 } );
-		for ( const path of [ PATH.long, PATH.plain ] ) {
+		// The page's scroll width alone misses text clipped inside a container, so each opted-in
+		// paragraph's box must also sit inside its container's, with nothing scrolled inside it.
+		for ( const path of [ PATH.long, PATH.row, PATH.plain ] ) {
 			await open( page, path, info.project.use.colorScheme );
 			const sizes = await page.evaluate( () => {
 				const p = [ ...document.querySelectorAll( '.wp-block-post-content p' ) ].find( ( e ) => e.textContent.startsWith( 'Unbroken' ) );
-				return { page: [ document.documentElement.scrollWidth, document.documentElement.clientWidth ], paragraph: [ p.scrollWidth, p.clientWidth, p.getBoundingClientRect().right ] };
+				const box = p.getBoundingClientRect();
+				const parent = p.parentElement.getBoundingClientRect();
+				return {
+					page: [ document.documentElement.scrollWidth, document.documentElement.clientWidth ],
+					scroll: [ p.scrollWidth, p.clientWidth ],
+					edges: { left: box.left, right: box.right, parentLeft: parent.left, parentRight: parent.right },
+					container: p.parentElement.className,
+				};
 			} );
 			expect( sizes.page[ 0 ], `${ path } page scrollWidth vs clientWidth` ).toBeLessThanOrEqual( sizes.page[ 1 ] );
 			if ( path === PATH.plain ) {
 				// Not opted in: unchanged. Its unbroken word still runs past the paragraph and the page clips it.
 				continue;
 			}
-			expect( sizes.paragraph[ 0 ], `${ path } paragraph scrollWidth vs clientWidth: the word wraps instead of being clipped` ).toBeLessThanOrEqual( sizes.paragraph[ 1 ] );
-			expect( sizes.paragraph[ 2 ], `${ path } paragraph right edge` ).toBeLessThanOrEqual( width );
+			if ( path === PATH.row ) {
+				expect( sizes.container, 'the Row fixture paragraph sits in the opted-in flex Group' ).toMatch( /is-style-long-form.*is-layout-flex|is-layout-flex.*is-style-long-form/ );
+			}
+			expect( sizes.scroll[ 0 ], `${ path } paragraph scrollWidth vs clientWidth: the word wraps instead of being clipped` ).toBeLessThanOrEqual( sizes.scroll[ 1 ] );
+			expect( sizes.edges.right, `${ path } paragraph right edge vs its container (${ sizes.container })` ).toBeLessThanOrEqual( sizes.edges.parentRight + 0.5 );
+			expect( sizes.edges.left, `${ path } paragraph left edge vs its container` ).toBeGreaterThanOrEqual( sizes.edges.parentLeft - 0.5 );
+			expect( sizes.edges.right, `${ path } paragraph right edge vs the viewport` ).toBeLessThanOrEqual( width );
 		}
 	} );
 }
@@ -213,7 +228,7 @@ test.describe( 'editor', () => {
 		await login( page );
 		const canvas = await editorFor( page, 'long-form-fixture' );
 		await expect.poll( () => canvasIndents( canvas ) ).toEqual( front );
-		expect( await canvas.locator( '.wp-block-post-content p', { hasText: 'Unbroken' } ).first().evaluate( ( p ) => getComputedStyle( p ).overflowWrap ) ).toBe( 'break-word' );
+		expect( await canvas.locator( '.wp-block-post-content p', { hasText: 'Unbroken' } ).first().evaluate( ( p ) => getComputedStyle( p ).overflowWrap ) ).toBe( 'anywhere' );
 		await showTemplate( page, true );
 		await expect.poll( () => canvasIndents( canvas ) ).toEqual( front );
 		await expect( canvas.locator( '.wp-block-post-time-to-read' ) ).toHaveText( frontTime );
@@ -230,6 +245,55 @@ test.describe( 'editor', () => {
 			await expect( canvas.locator( '.wp-block-post-time-to-read' ), slug ).toHaveText( '' );
 			await showTemplate( page, false );
 		}
+	} );
+
+	test( 'editor: a Time to Read block the author inserts is core\'s, untouched, where the template\'s is hidden', async ( { page }, info ) => {
+		test.skip( info.project.name !== '1280-light', 'editor runs once' );
+		page.on( 'dialog', ( dialog ) => dialog.accept() ); // Leave without saving the inserted blocks.
+		await login( page );
+		const canvas = await editorFor( page, 'long-form-fixture-short' );
+		await showTemplate( page, true );
+		await expect( canvas.locator( '.wp-block-post-time-to-read.cr-time-to-read-hidden' ) ).toHaveCount( 1 );
+		await page.evaluate( () => {
+			const { createBlock } = window.wp.blocks;
+			const editor = window.wp.data.select( 'core/block-editor' );
+			const root = editor.getBlocksByName( 'core/post-content' )[ 0 ];
+			window.wp.data.dispatch( 'core/block-editor' ).insertBlocks(
+				[ createBlock( 'core/post-time-to-read' ), createBlock( 'core/post-time-to-read', { displayMode: 'words' } ) ],
+				0,
+				root
+			);
+		} );
+		const inserted = canvas.locator( '.wp-block-post-content .wp-block-post-time-to-read' );
+		await expect( inserted ).toHaveCount( 2 );
+		await expect( inserted.nth( 0 ) ).toHaveText( /^\d+–\d+ minutes$/ );
+		await expect( inserted.nth( 1 ) ).toHaveText( /^\d+ words$/ );
+		await expect( canvas.locator( '.wp-block-post-content .cr-time-to-read-hidden' ) ).toHaveCount( 0 );
+		await showTemplate( page, false );
+	} );
+
+	test( 'editor: the gate reads Classic blocks and keeps code out of the estimate, as the server does', async ( { page }, info ) => {
+		test.skip( info.project.name !== '1280-light', 'editor runs once' );
+		await login( page );
+		await editorFor( page, 'long-form-fixture' );
+		const result = await page.evaluate( () => {
+			const gate = window.courtneyrLongFormGate;
+			const words = ( n, w = 'reading' ) => Array( n ).fill( w ).join( ' ' );
+			const para = ( t ) => `<!-- wp:paragraph -->\n<p>${ t }</p>\n<!-- /wp:paragraph -->\n\n`;
+			const code = `<!-- wp:code -->\n<pre class="wp-block-code"><code>${ words( 300, 'token' ) }</code></pre>\n<!-- /wp:code -->\n\n`;
+			const freeform = `<!-- wp:freeform -->\n<p>${ words( 400 ) }</p>\n<!-- /wp:freeform -->`;
+			const plain = gate.reading( para( words( 378 ) ) );
+			const withCode = gate.reading( para( words( 378 ) ) + code );
+			return {
+				freeform: gate.showsTimeToRead( freeform, 'post', 'standard', [], 189 ),
+				plain: gate.displayString( plain.prose, { displayAsRange: true, averageReadingSpeed: 189 } ),
+				withCode: gate.displayString( withCode.prose, { displayAsRange: true, averageReadingSpeed: 189 } ),
+				shows: gate.showsTimeToRead( para( words( 378 ) ) + code, 'post', 'standard', [], 189 ),
+				unmarked: gate.isMarked( { className: 'single-post__reading-time' } ),
+				marked: gate.isMarked( { className: 'single-post__reading-time cr-long-form-time' } ),
+			};
+		} );
+		expect( result ).toEqual( { freeform: true, plain: '2–3 minutes', withCode: '2–3 minutes', shows: true, unmarked: false, marked: true } );
 	} );
 
 	test( 'editor: a post on the default template gets no indent in the canvas', async ( { page }, info ) => {

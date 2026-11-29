@@ -102,10 +102,30 @@ function render_as_single( WP_Post $post, string $markup, int $page = 1 ): strin
 	return $html;
 }
 
-/** The Time to Read block alone, in a post's context. */
-function time_to_read( WP_Post $post, int $page = 1, string $attrs = '' ): string {
-	$markup = '' === $attrs ? '<!-- wp:post-time-to-read /-->' : '<!-- wp:post-time-to-read ' . $attrs . ' /-->';
-	return trim( render_as_single( $post, $markup, $page ) );
+const MARKED = 'single-post__reading-time cr-long-form-time';
+
+/** The template's (marked) Time to Read block alone, in a post's context; $attrs adds attributes. */
+function time_to_read( WP_Post $post, int $page = 1, array $attrs = array() ): string {
+	$attrs['className'] = MARKED;
+	return trim( render_as_single( $post, '<!-- wp:post-time-to-read ' . wp_json_encode( $attrs ) . ' /-->', $page ) );
+}
+
+/** An unmarked Time to Read block, as an author would insert one, in a post's context. */
+function core_time_to_read( WP_Post $post, array $attrs = array() ): string {
+	$markup = $attrs ? '<!-- wp:post-time-to-read ' . wp_json_encode( $attrs ) . ' /-->' : '<!-- wp:post-time-to-read /-->';
+	return trim( render_as_single( $post, $markup ) );
+}
+
+/** Run $fn with core's own Time to Read render callback in place of the theme's wrapper. */
+function with_core_callback( callable $fn ) {
+	$type    = WP_Block_Type_Registry::get_instance()->get_registered( 'core/post-time-to-read' );
+	$wrapper = $type->render_callback;
+	$type->render_callback = 'render_block_core_post_time_to_read';
+	try {
+		return $fn();
+	} finally {
+		$type->render_callback = $wrapper;
+	}
 }
 
 /** Block style variation CSS printed so far. */
@@ -137,7 +157,7 @@ $expected = str_replace(
 	),
 	array(
 		'"className":"single-post__content wp-block-post-content is-style-long-form",',
-		"\t\t\t<!-- wp:post-date {\"format\":\"F j, Y\",\"className\":\"single-post__date cr-dt-published\"} /-->\n\t\t\t<!-- wp:post-time-to-read {\"className\":\"single-post__reading-time\"} /-->\n",
+		"\t\t\t<!-- wp:post-date {\"format\":\"F j, Y\",\"className\":\"single-post__date cr-dt-published\"} /-->\n\t\t\t<!-- wp:post-time-to-read {\"className\":\"single-post__reading-time cr-long-form-time\"} /-->\n",
 	),
 	$single
 );
@@ -152,7 +172,7 @@ $group = do_blocks( '<!-- wp:group {"className":"is-style-long-form"} --><div cl
 check( (bool) preg_match( '/is-style-long-form--([\w-]+)/', $group, $m ), 'an opted-in Group gets a per-instance variation class' );
 $css = variation_css();
 check( isset( $m[1] ) && str_contains( $css, '.is-style-long-form--' . $m[1] . ' .wp-block-paragraph + .wp-block-paragraph){text-indent: var(--wp--preset--spacing--lg);}' ), 'its CSS indents only a paragraph that follows a paragraph, by --wp--preset--spacing--lg' );
-check( isset( $m[1] ) && str_contains( $css, '.is-style-long-form--' . $m[1] . ' p){overflow-wrap: break-word;}' ), 'its paragraphs wrap a long unbroken word instead of overflowing' );
+check( isset( $m[1] ) && str_contains( $css, '.is-style-long-form--' . $m[1] . ' p){overflow-wrap: anywhere;}' ), 'its paragraphs wrap a long unbroken word anywhere, so even a flex (Row) item can shrink' );
 check( str_contains( wp_get_global_stylesheet( array( 'variables' ) ), '--wp--preset--spacing--lg: 1.5rem' ), 'the lg spacing token is 1.5rem, the theme list indent' );
 check( ! str_contains( wp_get_global_stylesheet(), 'text-indent' ), 'the global stylesheet sets no text-indent, so pages that do not opt in get none' );
 
@@ -176,7 +196,7 @@ check( str_contains( $ttr, 'wp-block-post-time-to-read' ) && str_contains( $ttr,
 check( str_contains( $ttr, '<span class="screen-reader-text">Estimated reading time: </span>' ), 'it carries a screen-reader label' );
 check( '' !== time_to_read( $untyped ), 'a 400-word post with no kind shows it' );
 check( '' === time_to_read( $short ), 'a 300-word Article (under two minutes at 189 wpm) hides it' );
-check( '' !== time_to_read( $short, 1, '{"averageReadingSpeed":140}' ), 'the minimum follows the block speed: 300 words show at 140 wpm' );
+check( '' !== time_to_read( $short, 1, array( 'averageReadingSpeed' => 140 ) ), 'the minimum follows the block speed: 300 words show at 140 wpm' );
 check( '' === time_to_read( $note ), 'a Note hides it' );
 check( '' === time_to_read( $photo ), 'a Photo hides it' );
 check( '' === time_to_read( $chat ), 'the chat format hides it' );
@@ -204,16 +224,10 @@ check( str_contains( $html, 'single-post__reading-time' ), 'the template shows T
 check( str_contains( variation_css(), ' .wp-block-paragraph + .wp-block-paragraph){text-indent: var(--wp--preset--spacing--lg);}' ), 'the template prints the indent rule' );
 
 // A post that hasn't opted in: single.html renders the same with or without this file's filters.
-$plain       = make_post( $long_prose, 'article' );
-$with        = render_as_single( $plain, $single );
-$priority_a  = has_filter( 'pre_render_block', 'Courtneyr\\Child\\LongForm\\whole_post_for_split' );
-$priority_b  = has_filter( 'render_block_core/post-time-to-read', 'Courtneyr\\Child\\LongForm\\time_to_read_output' );
-remove_filter( 'pre_render_block', 'Courtneyr\\Child\\LongForm\\whole_post_for_split', 10 );
-remove_filter( 'render_block_core/post-time-to-read', 'Courtneyr\\Child\\LongForm\\time_to_read_output', 10 );
-$without = render_as_single( $plain, $single );
-add_filter( 'pre_render_block', 'Courtneyr\\Child\\LongForm\\whole_post_for_split', 10, 2 );
-add_filter( 'render_block_core/post-time-to-read', 'Courtneyr\\Child\\LongForm\\time_to_read_output', 10, 3 );
-check( false !== $priority_a && false !== $priority_b, 'the filters were registered' );
+$plain   = make_post( $long_prose, 'article' );
+$with    = render_as_single( $plain, $single );
+$without = with_core_callback( static fn() => render_as_single( $plain, $single ) );
+check( false !== has_filter( 'register_block_type_args', 'Courtneyr\\Child\\LongForm\\wrap_time_to_read' ) && 'render_block_core_post_time_to_read' !== WP_Block_Type_Registry::get_instance()->get_registered( 'core/post-time-to-read' )->render_callback, 'the Time to Read render callback is wrapped' );
 $numbers = static fn( string $html ): string => (string) preg_replace( '/\\d+/', '0', $html );
 check( $numbers( $with ) === $numbers( $without ), 'single.html on a post that has not opted in is identical with and without the treatment filters (counters such as modal-1 normalized)' );
 check( ! str_contains( $with, 'is-style-long-form' ) && ! str_contains( $with, 'post-time-to-read' ), 'it carries no section style and no Time to Read' );
@@ -221,8 +235,89 @@ check( ! str_contains( $with, 'is-style-long-form' ) && ! str_contains( $with, '
 // Query Loop cards: no indent and no reading time leak into excerpts.
 $loop = render_as_single( $opted, '<!-- wp:query {"query":{"search":"' . $opted->post_title . '","postType":"post","perPage":1,"inherit":false,"sticky":"exclude"}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:post-excerpt /--><!-- /wp:post-template --></div><!-- /wp:query -->' );
 check( str_contains( $loop, 'post-' . $opted->ID . ' ' ) && str_contains( $loop, 'wp-block-post-excerpt' ) && ! str_contains( $loop, 'is-style-long-form' ) && ! str_contains( $loop, 'time-to-read' ), 'a Query Loop card for an opted-in post has no section style and no reading time' );
-$loop_ttr = render_as_single( $note, '<!-- wp:query {"query":{"search":"' . $note->post_title . '","postType":"post","perPage":1,"inherit":false,"sticky":"exclude"}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:post-time-to-read /--><!-- /wp:post-template --></div><!-- /wp:query -->' );
-check( str_contains( $loop_ttr, 'post-' . $note->ID . ' ' ) && ! str_contains( $loop_ttr, 'wp-block-post-time-to-read' ), 'Time to Read placed in a Query Loop follows the gate per row' );
+$loop_ttr = render_as_single( $note, '<!-- wp:query {"query":{"search":"' . $note->post_title . '","postType":"post","perPage":1,"inherit":false,"sticky":"exclude"}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:post-time-to-read {"className":"' . MARKED . '"} /--><!-- /wp:post-template --></div><!-- /wp:query -->' );
+check( str_contains( $loop_ttr, 'post-' . $note->ID . ' ' ) && ! str_contains( $loop_ttr, 'wp-block-post-time-to-read' ), 'the marked Time to Read placed in a Query Loop follows the gate per row' );
+
+// Finding 1: only the marked block is the theme's. Every other Time to Read block is core's, untouched.
+$hundred = make_post( para( words( 100 ) ) );
+$core_hundred = core_time_to_read( $hundred );
+check( str_contains( $core_hundred, '1–2 minutes' ) && ! str_contains( $core_hundred, 'screen-reader-text' ), 'an unmarked Time to Read on a 100-word post keeps core\'s "1–2 minutes", with no theme label' );
+check( $core_hundred === with_core_callback( static fn() => core_time_to_read( $hundred ) ), 'that output is byte-identical to core\'s own callback' );
+$core_words = core_time_to_read( $article, array( 'displayMode' => 'words' ) );
+check( str_contains( $core_words, '>400 words<' ) && ! str_contains( $core_words, 'Estimated reading time' ), 'an unmarked Word Count block prints core\'s "400 words", with no reading-time label' );
+check( '' !== core_time_to_read( $note ) && '' === time_to_read( $note ), 'an unmarked block shows on a Note, where the marked block hides' );
+$rows = array();
+for ( $i = 0; $i < 20; $i++ ) {
+	$rows[] = make_post( para( words( 30 + $i ) ), 0 === $i % 2 ? 'note' : 'article' );
+}
+$loop20  = '<!-- wp:query {"query":{"postType":"post","perPage":20,"inherit":false,"sticky":"exclude","include":[' . implode( ',', wp_list_pluck( $rows, 'ID' ) ) . '],"orderBy":"include"}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:post-time-to-read /--><!-- /wp:post-template --></div><!-- /wp:query -->';
+$parses  = 0;
+$counter = static function ( $class ) use ( &$parses ) {
+	++$parses;
+	return $class;
+};
+add_filter( 'block_parser_class', $counter );
+$parses     = 0;
+$theme_loop = render_as_single( $rows[0], $loop20 );
+$theme_n    = $parses;
+$parses     = 0;
+render_as_single( $rows[0], str_replace( '<!-- wp:post-time-to-read /-->', '', $loop20 ) );
+$bare_n     = $parses;
+remove_filter( 'block_parser_class', $counter );
+$core_loop = with_core_callback( static fn() => render_as_single( $rows[0], $loop20 ) );
+check( 20 === substr_count( $core_loop, 'wp-block-post-time-to-read' ) && $theme_loop === $core_loop, 'a 20-row Query Loop of unmarked Time to Read blocks renders exactly as core does (20 rows, no labels)' );
+check( $theme_n === $bare_n, "and parses no more blocks than the same loop without Time to Read ({$theme_n} parses, {$bare_n} without); core's callback parses none" );
+
+// Finding 3: the gate reads Classic blocks, synced patterns and rendered shortcodes, and the estimate counts the prose it gates on.
+$freeform = make_post( "<!-- wp:freeform -->\n<p>" . words( 400 ) . "</p>\n<!-- /wp:freeform -->", 'article' );
+check( '' !== time_to_read( $freeform ), 'a Classic block (core/freeform) with 400 words shows it' );
+$pattern_id = (int) wp_insert_post( array( 'post_type' => 'wp_block', 'post_status' => 'publish', 'post_title' => 'Long-form pattern fixture', 'post_content' => $long_prose ) );
+$synced     = make_post( '<!-- wp:block {"ref":' . $pattern_id . '} /-->', 'article' );
+check( str_contains( time_to_read( $synced ), '2–3 minutes' ), 'a synced pattern with 400 words shows it, counting the pattern (2–3 minutes)' );
+$draft_id = (int) wp_insert_post( array( 'post_type' => 'wp_block', 'post_status' => 'draft', 'post_title' => 'Long-form draft pattern', 'post_content' => $long_prose ) );
+check( '' === time_to_read( make_post( '<!-- wp:block {"ref":' . $draft_id . '} /-->', 'article' ) ), 'a draft synced pattern renders nothing, so it counts nothing' );
+$half_id = (int) wp_insert_post( array( 'post_type' => 'wp_block', 'post_status' => 'publish', 'post_title' => 'Long-form half pattern', 'post_content' => para( words( 200 ) ) ) );
+check( '' !== time_to_read( make_post( str_repeat( '<!-- wp:block {"ref":' . $half_id . '} /-->', 2 ), 'article' ) ), 'one 200-word pattern placed twice counts twice (400 words shows it)' );
+$loop_id = (int) wp_insert_post( array( 'post_type' => 'wp_block', 'post_status' => 'publish', 'post_title' => 'Long-form looping pattern', 'post_content' => 'x' ) );
+wp_update_post( array( 'ID' => $loop_id, 'post_content' => $long_prose . '<!-- wp:block {"ref":' . $loop_id . '} /-->' ) );
+$looping = make_post( '<!-- wp:block {"ref":' . $loop_id . '} /-->', 'article' );
+check( str_contains( time_to_read( $looping ), '2–3 minutes' ), 'a pattern that contains itself is read once and stops (400 words, 2–3 minutes)' );
+add_shortcode( 'cr_lf_nothing', '__return_empty_string' );
+$silent = make_post( para( '[cr_lf_nothing]' . words( 400 ) . '[/cr_lf_nothing]' ), 'article' );
+check( '' === time_to_read( $silent ), 'a shortcode whose source has 400 words but renders none hides it' );
+$boundary      = make_post( para( words( 378 ) ), 'article' );
+$boundary_code = make_post( para( words( 378 ) ) . "<!-- wp:code -->\n<pre class=\"wp-block-code\"><code>" . words( 300, 'token' ) . "</code></pre>\n<!-- /wp:code -->\n\n", 'article' );
+$plain_est     = time_to_read( $boundary );
+check( str_contains( $plain_est, '2–3 minutes' ) && $plain_est === time_to_read( $boundary_code ), "at the 378-word boundary, 300 code tokens leave the estimate at the prose's 2–3 minutes" );
+check( str_contains( time_to_read( $boundary_code, 1, array( 'displayMode' => 'words' ) ), '378 words' ), 'the marked block in Word Count mode prints the prose count, 378 words' );
+
+// Finding 4: the page globals are swapped only inside core's callback, and put back however it ends.
+$short_circuit = static fn( $pre, $block ) => 'core/post-time-to-read' === $block['blockName'] ? '<div>short-circuited</div>' : $pre;
+$GLOBALS['post'] = $split;
+setup_postdata( $split );
+$GLOBALS['page'] = 2;
+add_filter( 'pre_render_block', $short_circuit, 11, 2 );
+$cut = do_blocks( '<!-- wp:post-time-to-read {"className":"' . MARKED . '"} /-->' );
+remove_filter( 'pre_render_block', $short_circuit, 11 );
+$page_after  = (int) $GLOBALS['page'];
+$pages_after = count( (array) $GLOBALS['pages'] );
+check( str_contains( $cut, 'short-circuited' ) && 2 === $page_after && 2 === $pages_after, "a priority-11 pre_render_block short-circuit leaves page 2's \$page and both \$pages (page {$page_after} of {$pages_after})" );
+$throw = static function ( $text, $original ) {
+	if ( '%1$s–%2$s minutes' === $original ) {
+		throw new RuntimeException( 'mid-render' );
+	}
+	return $text;
+};
+add_filter( 'gettext_with_context', $throw, 10, 2 );
+$thrown = '';
+try {
+	do_blocks( '<!-- wp:post-time-to-read {"className":"' . MARKED . '"} /-->' );
+} catch ( RuntimeException $e ) {
+	$thrown = $e->getMessage();
+}
+remove_filter( 'gettext_with_context', $throw, 10 );
+check( 'mid-render' === $thrown && 2 === (int) $GLOBALS['page'] && 2 === count( (array) $GLOBALS['pages'] ), 'when core\'s callback throws, the globals are back to page 2 of 2' );
+wp_reset_postdata();
 
 // Pages and attachments never get the reading time.
 $page_id = (int) wp_insert_post(
@@ -247,10 +342,11 @@ check( '' === time_to_read( get_post( $attachment ) ), 'an attachment hides Time
 // Another theme on the network keeps core's output untouched.
 if ( is_multisite() && get_site( 2 ) ) {
 	switch_to_blog( 2 );
-	$other = trim( do_blocks( '<!-- wp:post-time-to-read /-->' ) );
-	$fn    = 'Courtneyr\\Child\\LongForm\\time_to_read_output';
-	$block = new WP_Block( array( 'blockName' => 'core/post-time-to-read', 'attrs' => array() ), array( 'postId' => $note->ID ) );
-	check( 'twentytwentyfive' === get_option( 'stylesheet' ) && '<div class="x">1 minute</div>' === $fn( '<div class="x">1 minute</div>', array( 'attrs' => array() ), $block ), 'site 2, on another theme, keeps core output that the gate would hide here' );
+	$fn    = 'Courtneyr\\Child\\LongForm\\render_time_to_read';
+	$attrs = array( 'className' => MARKED );
+	$block = new WP_Block( array( 'blockName' => 'core/post-time-to-read', 'attrs' => $attrs ), array( 'postId' => $note->ID ) );
+	$core  = static fn() => '<div class="x">1 minute</div>';
+	check( 'twentytwentyfive' === get_option( 'stylesheet' ) && '<div class="x">1 minute</div>' === $fn( $core, $attrs, '', $block ), 'site 2, on another theme, keeps core output for the marked block that the gate would hide here' );
 	restore_current_blog();
 } else {
 	echo "note not a multisite: the other-theme check runs in CI\n";

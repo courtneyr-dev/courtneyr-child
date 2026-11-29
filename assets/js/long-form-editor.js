@@ -11,9 +11,20 @@
 	var el = wp.element.createElement;
 	var useSelect = wp.data.useSelect;
 	var useBlockProps = wp.blockEditor.useBlockProps;
+	var InspectorControls = wp.blockEditor.InspectorControls;
+	var PanelBody = wp.components.PanelBody;
+	var ToggleControl = wp.components.ToggleControl;
 	var parse = wp.blockSerializationDefaultParser.parse;
 	var count = wp.wordcount.count;
 	var __ = wp.i18n.__;
+	var _x = wp.i18n._x;
+	var _n = wp.i18n._n;
+	var sprintf = wp.i18n.sprintf;
+
+	// Only the Time to Read block the Long-form article template owns; every other one is core's.
+	function isMarked( attributes ) {
+		return ( ( attributes && attributes.className ) || '' ).split( ' ' ).indexOf( config.marker ) !== -1;
+	}
 
 	function stripNonProse( html ) {
 		( config.nonProseTags || [] ).forEach( function ( tag ) {
@@ -23,23 +34,58 @@
 		return html;
 	}
 
-	function proseText( blocks ) {
-		var text = '';
+	// The server counts what a shortcode renders; the editor can't render one, so a
+	// registered shortcode and what it encloses count as nothing here.
+	function stripShortcodes( html ) {
+		( config.shortcodeTags || [] ).forEach( function ( tag ) {
+			var name = tag.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+			html = html
+				.replace( new RegExp( '\\[' + name + '(?=[\\s\\]/])[^\\]]*\\][\\s\\S]*?\\[\\/' + name + '\\]', 'g' ), ' ' )
+				.replace( new RegExp( '\\[' + name + '(?=[\\s\\]/])[^\\]]*\\]', 'g' ), ' ' );
+		} );
+		return html;
+	}
+
+	// Prose and all text, as inc/long-form.php reading_texts() builds them. getPattern( ref )
+	// returns a published synced pattern's content, or null.
+	function readingTexts( blocks, getPattern, seen ) {
+		var out = { prose: '', all: '' };
+		seen = seen || [];
 		( blocks || [] ).forEach( function ( block ) {
-			if ( ! block.blockName ) {
-				text += ' ' + stripNonProse( block.innerHTML || '' );
-			} else if ( config.proseBlocks.indexOf( block.blockName ) !== -1 ) {
-				text += ' ' + ( block.innerHTML || '' );
+			var name = block.blockName;
+			var html = block.innerHTML || '';
+			var inner = block.innerBlocks || [];
+			var innerSeen = seen;
+			var ref;
+			var pattern;
+			var nested;
+			if ( name === 'core/block' ) {
+				ref = parseInt( ( block.attrs && block.attrs.ref ) || 0, 10 );
+				pattern = ref > 0 && seen.indexOf( ref ) === -1 && getPattern ? getPattern( ref ) : null;
+				inner = typeof pattern === 'string' ? parse( pattern ) : [];
+				innerSeen = seen.concat( [ ref ] );
+			} else if ( ! name || name === 'core/freeform' ) {
+				out.all += ' ' + html;
+				out.prose += ' ' + stripNonProse( html );
+			} else {
+				out.all += ' ' + html;
+				out.prose += config.proseBlocks.indexOf( name ) !== -1 ? ' ' + html : '';
 			}
-			if ( block.innerBlocks && block.innerBlocks.length ) {
-				text += ' ' + proseText( block.innerBlocks );
+			if ( inner.length ) {
+				nested = readingTexts( inner, getPattern, innerSeen );
+				out.prose += ' ' + nested.prose;
+				out.all += ' ' + nested.all;
 			}
 		} );
-		return text;
+		return out;
+	}
+
+	function proseText( blocks, getPattern ) {
+		return stripShortcodes( readingTexts( blocks, getPattern ).prose );
 	}
 
 	function wordType() {
-		var type = wp.i18n._x( 'words', 'Word count type. Do not translate!' );
+		var type = _x( 'words', 'Word count type. Do not translate!' );
 		return type === 'characters_excluding_spaces' || type === 'characters_including_spaces' ? type : 'words';
 	}
 
@@ -56,22 +102,58 @@
 		} );
 	}
 
-	function showsTimeToRead( content, postType, format, kindIds, rate ) {
+	// Prose words and all words, as inc/long-form.php reading() counts them.
+	function reading( content, getPattern ) {
 		var type = wordType();
-		var prose;
-		var total;
-		if ( ! isProseType( postType, format, kindIds ) ) {
-			return false;
-		}
-		rate = rate > 0 ? rate : config.defaultRate;
-		prose = count( proseText( parse( content || '' ) ), type );
-		if ( prose < config.minMinutes * rate ) {
-			return false;
-		}
-		total = count( content || '', type );
-		return total > 0 && prose >= config.minProseShare * total;
+		var texts = readingTexts( parse( content || '' ), getPattern );
+		return { prose: count( stripShortcodes( texts.prose ), type ), total: count( texts.all, type ) };
 	}
 
+	function passes( words, rate ) {
+		rate = rate > 0 ? rate : config.defaultRate;
+		return words.prose >= config.minMinutes * rate && words.total > 0 && words.prose >= config.minProseShare * words.total;
+	}
+
+	function showsTimeToRead( content, postType, format, kindIds, rate, getPattern ) {
+		return isProseType( postType, format, kindIds ) && passes( reading( content, getPattern ), rate );
+	}
+
+	// Core's Time to Read wording, from the prose count, as the server prints it.
+	function displayString( words, attributes ) {
+		var rate = attributes.averageReadingSpeed > 0 ? attributes.averageReadingSpeed : config.defaultRate;
+		var min;
+		var max;
+		if ( attributes.displayMode === 'words' ) {
+			return wordType() === 'words'
+				? sprintf( _n( '%s word', '%s words', words ), words.toLocaleString() )
+				: sprintf( _n( '%s character', '%s characters', words ), words.toLocaleString() );
+		}
+		if ( attributes.displayAsRange !== false ) {
+			max = Math.max( 1, Math.round( ( words / rate ) * 1.2 ) );
+			min = Math.max( 1, Math.round( ( words / rate ) * 0.8 ) );
+			return sprintf( _x( '%1$s–%2$s minutes', 'Range of minutes to read' ), min, min === max ? max + 1 : max );
+		}
+		min = Math.max( 1, Math.round( words / rate ) );
+		return sprintf( _n( '%s minute', '%s minutes', min ), min );
+	}
+
+	function patternGetter( select ) {
+		var core = select( 'core' );
+		return function ( ref ) {
+			var record = core.getEntityRecord( 'postType', 'wp_block', ref );
+			var content;
+			if ( ! record || record.status !== 'publish' || record.password ) {
+				return null;
+			}
+			content = core.getEditedEntityRecord( 'postType', 'wp_block', ref ).content;
+			content = typeof content === 'function' ? content( core.getEditedEntityRecord( 'postType', 'wp_block', ref ) ) : content;
+			content = content && typeof content === 'object' ? content.raw : content;
+			return typeof content === 'string' ? content : null;
+		};
+	}
+
+	// null while the post loads, -1 when hidden, else the prose word count. A number, so
+	// useSelect compares results by value.
 	function useGate( context, rate ) {
 		return useSelect(
 			function ( select ) {
@@ -80,6 +162,8 @@
 				var editor = select( 'core/editor' );
 				var record;
 				var content;
+				var getPattern;
+				var words;
 				if ( ! postId || ! postType ) {
 					return null;
 				}
@@ -95,13 +179,9 @@
 						content = content.raw;
 					}
 				}
-				return showsTimeToRead(
-					typeof content === 'string' ? content : '',
-					postType,
-					record.format,
-					config.kindRestBase ? record[ config.kindRestBase ] : [],
-					rate
-				);
+				getPattern = patternGetter( select );
+				words = reading( typeof content === 'string' ? content : '', getPattern );
+				return isProseType( postType, record.format, config.kindRestBase ? record[ config.kindRestBase ] : [] ) && passes( words, rate ) ? words.prose : -1;
 			},
 			[ context && context.postId, context && context.postType, rate ]
 		);
@@ -123,14 +203,45 @@
 		);
 	}
 
+	// Shown: the prose estimate the front end prints, with core's range setting.
+	function Shown( props ) {
+		var attributes = props.attributes || {};
+		var blockProps = useBlockProps();
+		return el(
+			wp.element.Fragment,
+			null,
+			attributes.displayMode === 'words'
+				? null
+				: el(
+						InspectorControls,
+						null,
+						el(
+							PanelBody,
+							{ title: __( 'Settings' ) },
+							el( ToggleControl, {
+								label: __( 'Display as range' ),
+								checked: attributes.displayAsRange !== false,
+								onChange: function () {
+									props.setAttributes( { displayAsRange: attributes.displayAsRange === false } );
+								},
+							} )
+						)
+				  ),
+			el( 'div', blockProps, displayString( props.prose, attributes ) )
+		);
+	}
+
 	function Gated( props ) {
 		var gate = useGate( props.context, ( props.attributes && props.attributes.averageReadingSpeed ) || config.defaultRate );
-		return gate === false ? el( Hidden, props ) : el( props.BlockEdit, props.blockProps );
+		if ( gate === null ) {
+			return el( props.BlockEdit, props.blockProps );
+		}
+		return gate >= 0 ? el( Shown, Object.assign( {}, props, { prose: gate } ) ) : el( Hidden, props );
 	}
 
 	var withGate = wp.compose.createHigherOrderComponent( function ( BlockEdit ) {
 		return function ( props ) {
-			if ( props.name !== 'core/post-time-to-read' ) {
+			if ( props.name !== 'core/post-time-to-read' || ! isMarked( props.attributes ) ) {
 				return el( BlockEdit, props );
 			}
 			return el( Gated, {
@@ -138,6 +249,7 @@
 				blockProps: props,
 				context: props.context,
 				attributes: props.attributes,
+				setAttributes: props.setAttributes,
 				isSelected: props.isSelected,
 			} );
 		};
@@ -163,5 +275,5 @@
 	}
 	wp.data.subscribe( syncBodyClass );
 
-	window.courtneyrLongFormGate = { proseText: proseText, showsTimeToRead: showsTimeToRead };
+	window.courtneyrLongFormGate = { isMarked: isMarked, proseText: proseText, reading: reading, showsTimeToRead: showsTimeToRead, displayString: displayString };
 } )( window.wp, window.courtneyrLongForm );
