@@ -130,6 +130,11 @@ jobs:
           echo "$total test files, $checks passing checks, $failed failed, skipped or empty"
           [ "$total" -gt 0 ] && [ "$checks" -gt 0 ] && [ "$failed" -eq 0 ]
 
+      - name: tests/js/long-form-editor.test.mjs
+        working-directory: theme
+        # The editor's Time to Read gate against this core's shortcode, wordcount and parser scripts.
+        run: node tests/js/long-form-editor.test.mjs
+
   minimums:
     name: Read declared minimums
     runs-on: ubuntu-24.04

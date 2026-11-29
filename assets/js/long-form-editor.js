@@ -79,7 +79,10 @@
 	// match when the callback returns ''.)
 	function stripShortcodes( html ) {
 		( config.shortcodeTags || [] ).forEach( function ( tag ) {
-			html = html.replace( wp.shortcode.regexp( tag ), function ( match, left ) {
+			// wp.shortcode.regexp() puts the tag into the pattern as written, and a
+			// registered name may hold regular-expression characters, such as `(`.
+			var escaped = String( tag ).replace( /[.*+?^${}()|[\]\\\/]/g, '\\$&' );
+			html = html.replace( wp.shortcode.regexp( escaped ), function ( match, left ) {
 				var right = arguments[ 7 ];
 				return left === '[' && right === ']' ? match.slice( 1, -1 ) : left + right;
 			} );
