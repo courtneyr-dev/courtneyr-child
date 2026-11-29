@@ -55,6 +55,23 @@ async function sweepPage( file, width, before ) {
 	}
 	const res = await measurePage( page, { surface: 'front-end', route: file, path: `/${ file }`, logged: false, width, mode: 'light', status: response.status() } );
 	res.seen = await page.evaluate( () => window.__seen || [] );
+	// The last plugin link's submenu, opened after Tab has brought that link into view: it opens
+	// inside the viewport and starts within its trigger's span.
+	res.lastMenu = await page.evaluate( () => {
+		const li = document.getElementById( 'wp-admin-bar-plugin-link-8' );
+		const w = li && li.querySelector( '.ab-sub-wrapper' );
+		if ( ! w || li.getBoundingClientRect().width === 0 ) {
+			return null;
+		}
+		li.querySelector( 'a' ).focus();
+		li.classList.add( 'hover' );
+		const t = li.getBoundingClientRect();
+		const q = w.getBoundingClientRect();
+		li.classList.remove( 'hover' );
+		const inView = q.left >= 0 && q.right <= window.innerWidth + 1 && q.height > 0;
+		const anchored = q.left >= t.left - 1 && q.left <= t.right + 1;
+		return inView && anchored ? 'anchored' : `trigger ${ Math.round( t.left ) }-${ Math.round( t.right ) }, submenu ${ Math.round( q.left ) }-${ Math.round( q.right ) }`;
+	} );
 	// The site menu's dropdown with the list scrolled back to its start: open, and painted under the bar.
 	res.dropdown = await page.evaluate( () => {
 		const li = document.getElementById( 'wp-admin-bar-site-name' );
@@ -88,6 +105,10 @@ check( 'hover fill on the parent counts, and a theme fill under core text is the
 r = await sweepPage( 'focus.html', 1280, trackFocus );
 f = r.failures.filter( ( x ) => x.check === 'focus-visible' );
 check( 'a focus that paints nothing fails on screenshots; painted rings, one drawn on a card through :has(), pass and Tab moves on', f.length === 1 && /t-none/.test( f[ 0 ].selector ) && f[ 0 ].noVisibleChange && r.seen.filter( ( x ) => /t-ring|t-none/.test( x ) ).length >= 3, `${ brief( r.failures ) }; focused ${ r.seen.join( ', ' ) }` );
+r = await sweepPage( 'same-label.html', 1280, trackFocus );
+f = r.failures.filter( ( x ) => x.check === 'focus-visible' );
+check( 'two controls with the same selector and label don\'t end the Tab scan: the third, which paints nothing, fails', f.length === 1 && /t-none/.test( f[ 0 ].selector ), `${ brief( r.failures ) }; focused ${ r.seen.join( ', ' ) }` );
+r = await sweepPage( 'focus.html', 1280, trackFocus );
 const paints = report( { surfaces: [ 'front-end' ], tags: [], routes: [], adminScreens: [], skipped: [] }, [ r ] );
 check( 'a focus that paints nothing is a blocking failure (exit 1), not a run problem', paints.exitCode === 1 && paints.counts?.theme >= 1 && ! paints.problems.length, `exit ${ paints.exitCode }; problems ${ paints.problems.join( '; ' ) }` );
 
@@ -140,6 +161,7 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	check( `admin.css keeps all eight plugin links in view when focused at ${ width }px`, ! f.length && links.length === ( width > 782 ? 8 : 0 ) && r.seen.includes( 'wp-admin-bar-my-account' ), `${ brief( f ) }; focused ${ r.seen.join( ', ' ) }` );
 	if ( width > 782 ) {
 		check( `the site menu's dropdown opens unclipped below the bar at ${ width }px`, r.dropdown === 'visible', `dropdown ${ r.dropdown }` );
+		check( `the last plugin link's submenu opens in view under its link at ${ width }px`, r.lastMenu === 'anchored', `last submenu ${ r.lastMenu }` );
 	}
 }
 await browser.close();
@@ -157,6 +179,8 @@ check( 'the same failure on another plugin version is new: exit 1', exitOf( [ ad
 check( 'a baselined contrast failure that got worse exits 1', exitOf( [ adminRow( [ fail( { check: 'contrast:hover', ratio: 2.1 } ) ] ) ], [ { ...entry, check: 'contrast:hover', ratio: 3.03 } ] ) === 1, 'not exit 1' );
 check( 'a failure with no owner exits 1', exitOf( [ adminRow( [ fail( { ownerUnresolved: true } ) ] ) ], [ entry ] ) === 1, 'not exit 1' );
 check( 'a theme-owned failure exits 1 whatever the baseline says', exitOf( [ adminRow( [ fail( { owner: 'theme' } ) ] ) ], [ { ...entry, owner: 'theme' } ] ) === 1, 'not exit 1' );
+check( 'editor chrome and admin screens in OS dark mode match their light entries: core has no admin dark scheme', exitOf( [ { ...adminRow( [ fail() ] ), mode: 'dark-os' } ], [ entry ] ) === 0, 'not exit 0' );
+check( 'a front-end failure in OS dark mode doesn\'t match a light entry', exitOf( [ { ...adminRow( [ fail() ] ), surface: 'front-end', mode: 'dark-os' } ], [ { ...entry, surface: 'front-end' } ], { ...meta, surfaces: [ 'front-end' ] } ) === 1, 'not exit 1' );
 check( 'reviewed failures plus a run problem exit 2', exitOf( [ adminRow( [ fail() ] ), { ...adminRow( [] ), route: 'plugins', status: 500 } ], [ entry ] ) === 2, 'not exit 2' );
 
 // 5d. baseline.mjs admits a third-party failure only from a page that loaded none of the theme's CSS.
@@ -170,12 +194,12 @@ check( 'reviewed failures plus a run problem exit 2', exitOf( [ adminRow( [ fail
 		fs.writeFileSync( path.join( dir, name ), JSON.stringify( data ) );
 		return path.join( dir, name );
 	};
-	const withFile = write( 'with.json', run( 'courtneyr-child', [ page( 'clean', [ fail() ], [ 'x' ] ), page( 'dirty', [ fail() ], [ 'x' ] ), page( 'mine', [ fail( { owner: 'theme' } ) ], [ 'x' ] ) ] ) );
-	const withoutFile = write( 'without.json', run( 'courtneyr-child', [ page( 'clean', [ fail() ], [] ), page( 'dirty', [ fail() ], [ '/wp-content/themes/courtneyr-child/assets/css/admin.css' ] ), page( 'mine', [ fail( { owner: 'theme' } ) ], [] ) ] ) );
+	const withFile = write( 'with.json', run( 'courtneyr-child', [ page( 'clean', [ fail() ], [ 'x' ] ), page( 'dirty', [ fail() ], [ 'x' ] ), page( 'mine', [ fail( { owner: 'theme' } ) ], [ 'x' ] ), page( 'dimmed', [ fail( { check: 'contrast:hover', ratio: 2.23 } ) ], [ 'x' ] ) ] ) );
+	const withoutFile = write( 'without.json', run( 'courtneyr-child', [ page( 'clean', [ fail() ], [] ), page( 'dirty', [ fail() ], [ '/wp-content/themes/courtneyr-child/assets/css/admin.css' ] ), page( 'mine', [ fail( { owner: 'theme' } ) ], [] ), page( 'dimmed', [ fail( { check: 'contrast:hover', ratio: 4.48 } ) ], [] ) ] ) );
 	const out = path.join( dir, 'baseline.json' );
 	const b = spawnSync( process.execPath, [ path.join( here, 'baseline.mjs' ), '--with', withFile, '--without', withoutFile, '--write', out ], { encoding: 'utf8' } );
 	const got = fs.existsSync( out ) ? JSON.parse( fs.readFileSync( out, 'utf8' ) ).entries.map( ( e ) => e.screen ) : [];
-	check( 'baseline.mjs admits a failure reproduced on a page with none of the theme\'s CSS, and not one from a page with some or a theme-owned one', b.status === 0 && got.join() === 'clean', `exit ${ b.status }; admitted ${ got.join( ', ' ) || 'none' }; ${ ( b.stdout + b.stderr ).trim().slice( 0, 200 ) }` );
+	check( 'baseline.mjs admits a failure reproduced on a page with none of the theme\'s CSS, and not one from a page with some, a theme-owned one, or one the theme makes worse (2.23:1 styled, 4.48:1 clean)', b.status === 0 && got.join() === 'clean', `exit ${ b.status }; admitted ${ got.join( ', ' ) || 'none' }; ${ ( b.stdout + b.stderr ).trim().slice( 0, 200 ) }` );
 }
 
 // 6. Incomplete runs.

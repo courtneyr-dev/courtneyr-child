@@ -130,31 +130,25 @@
 
 	/* Eight plugin links ran the primary list past the edge: at 783px a
 	   focused link sat at 808-937px or under My account (WCAG 2.4.11). The
-	   list keeps its natural width up to the bar less 20rem (room for the
-	   avatar, a short name and the 200px search), then scrolls sideways.
-	   Chrome leaves a link that shows a sliver unscrolled on focus; the
-	   scroll padding counts that as hidden, so the whole link scrolls into
-	   view. A toolbar that fits, long display name included, lays out as
-	   before. Its items drop
-	   position: relative so their dropdowns hang from the bar instead of
-	   the scrolling list, which would clip them; min-width: 100% would
-	   then mean the whole bar, so it goes too. */
+	   list keeps its natural width while it fits; past that each item gives
+	   up width and its label ends in an ellipsis, down to 2.5rem, so every
+	   link stays on screen. The full label stays in the markup. Items keep
+	   core's position: relative, so a submenu opens under its own link. */
 	#wpadminbar > #wp-toolbar > #wp-admin-bar-root-default {
-		position: static;
-		max-width: calc(100% - 20rem);
-		scroll-padding-inline: 6rem;
-		overflow-x: auto;
-		overflow-y: hidden;
-		overscroll-behavior-x: contain;
-		scrollbar-width: none;
-	}
-
-	#wpadminbar > #wp-toolbar > #wp-admin-bar-root-default > li {
-		position: static;
-	}
-
-	#wpadminbar > #wp-toolbar > #wp-admin-bar-root-default > .menupop > .ab-sub-wrapper {
+		flex-shrink: 1;
 		min-width: 0;
+	}
+
+	#wpadminbar #wp-toolbar > #wp-admin-bar-root-default > li {
+		flex-shrink: 1;
+		min-width: 2.5rem;
+	}
+
+	#wpadminbar #wp-toolbar > #wp-admin-bar-root-default > li > .ab-item {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 }
 

@@ -4,8 +4,9 @@
 //
 // Front end (logged out and logged in with the admin bar) at 390 and 1280 px in light, dark (the
 // data-theme toggle) and dark from the OS setting; the post editor and Site Editor canvases in light
-// and dark; the editor chrome and each plugin's admin screens in core's light scheme and in forced
-// colors. Each page gets axe (WCAG 2.0/2.1/2.2 A and AA tags) and measured contrast of links,
+// and dark; the editor chrome (List View open) and each plugin's admin screens in core's light
+// scheme, in OS dark mode (core has no admin dark scheme, so it must stay light) and in forced
+// colors, failing any wp-admin page that loads the theme's admin.css. Each page gets axe (WCAG 2.0/2.1/2.2 A and AA tags) and measured contrast of links,
 // buttons and fields at rest, hovered (the real pointer), visited and focused (by real Tab presses),
 // plus field boundaries, placeholders, focus indicators, focus that paints nothing (screenshots
 // before and after) and focus hidden under sticky bars.
@@ -229,6 +230,11 @@ export async function measurePage( page, job ) {
 		await dismissEditorModals( page );
 		const frame = await frameOf( page );
 		await page.waitForTimeout( 800 );
+		if ( job.surface === 'editor-chrome' ) {
+			// List View is where main's admin.css left near-white labels on a white panel in OS dark mode.
+			await page.evaluate( () => window.wp?.data?.dispatch( 'core/editor' )?.setIsListViewOpened?.( true ) ).catch( () => {} );
+			res.listView = !! ( await page.waitForSelector( '.editor-list-view-sidebar, .block-editor-list-view-tree', { timeout: 10000 } ).catch( () => null ) );
+		}
 		if ( canvasSurface ) {
 			target = frame;
 			res.canvasTheme = await frame.evaluate( () => document.documentElement.getAttribute( 'data-theme' ) );
@@ -253,6 +259,9 @@ export async function measurePage( page, job ) {
 	res.stats.interactive = items.length;
 	res.limits = [];
 	res.cutoffs = [];
+	if ( job.surface === 'editor-chrome' && ! res.listView ) {
+		res.cutoffs.push( 'List View did not open, so its labels were not measured' );
+	}
 	if ( items.length >= CAP.collect ) {
 		res.cutoffs.push( `collect cap (${ CAP.collect }) hit: controls past it were not measured` );
 	}
@@ -380,7 +389,7 @@ export async function measurePage( page, job ) {
 				}
 				continue;
 			}
-			const key = s.selector + '|' + s.label;
+			const key = s.fid;
 			if ( key === first ) {
 				cycled = true;
 				break;
@@ -458,6 +467,10 @@ export async function measurePage( page, job ) {
 	await attachOwners( session, res, canvasSurface, page );
 	// What of this theme's CSS the page loaded: the baseline admits a failure only from a page with none.
 	res.themeSheets = await themeSheets( session ).catch( () => null );
+	// wp-admin keeps core's scheme (audit ticket 06): the theme's admin.css must stay out of it.
+	if ( /^(editor-chrome|admin-screen)$/.test( job.surface ) && ( res.themeSheets || [] ).some( ( x ) => /assets\/css\/admin(\.min)?\.css/.test( x ) ) ) {
+		res.failures.push( { check: 'theme-admin-css', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin"]', note: 'the theme\'s admin.css loads in wp-admin, where it can repaint core\'s chrome' } );
+	}
 	await session.cdp.detach().catch( () => {} );
 	// Block client ids change on every load; the baseline needs a selector that doesn't.
 	res.failures.forEach( ( f ) => {
@@ -656,7 +669,7 @@ async function main() {
 				jobs.push( { surface: `${ name }-canvas`, route: name, path: p, logged: true, width: 1280, mode, editor: true } );
 			}
 		}
-		for ( const mode of [ 'light', 'forced-colors' ] ) {
+		for ( const mode of [ 'light', 'dark-os', 'forced-colors' ] ) {
 			if ( want( 'editor-chrome' ) ) {
 				jobs.push( { surface: 'editor-chrome', route: name, path: p, logged: true, width: 1280, mode, editor: true } );
 			}
@@ -668,7 +681,7 @@ async function main() {
 		adminScreens.push( [ slug, `/wp-admin/${ href.replace( /^.*wp-admin\//, '' ) }`, owner ] );
 	}
 	for ( const [ name, p, owner ] of adminScreens ) {
-		for ( const mode of [ 'light', 'forced-colors' ] ) {
+		for ( const mode of [ 'light', 'dark-os', 'forced-colors' ] ) {
 			if ( want( 'admin-screen' ) ) {
 				jobs.push( { surface: 'admin-screen', route: name, path: p, logged: true, width: 1280, mode, screenOwner: owner } );
 			}

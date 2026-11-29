@@ -64,6 +64,14 @@ for ( const run of withRuns ) {
 			left.push( `${ e.owner } ${ e.version ?? '' } ${ e.surface } ${ e.screen } ${ e.mode } ${ e.check } ${ e.selector }` );
 			continue;
 		}
+		// The theme made it worse (an opacity, a background behind core's color): the styled ratio is
+		// the theme's failure, so it stays out; an admitted entry keeps the clean run's ratio.
+		const cleanRatio = by.seen.get( key ).ratio;
+		if ( typeof e.ratio === 'number' && typeof cleanRatio === 'number' && e.ratio < cleanRatio - 0.01 ) {
+			left.push( `${ e.owner } ${ e.version ?? '' } ${ e.surface } ${ e.screen } ${ e.mode } ${ e.check } ${ e.selector } (worse with the theme: ${ e.ratio } styled, ${ cleanRatio } clean)` );
+			continue;
+		}
+		e.ratio = cleanRatio ?? e.ratio;
 		delete e.status;
 		const how = by.run.meta.theme === 'courtneyr-child' ? 'courtneyr-child active, its stylesheets dequeued' : `${ by.run.meta.theme } active`;
 		merged.set( key, { ...e, reproduced: `${ how }; ${ by.run.meta.base }, core ${ by.run.meta.versions?.core ?? '?' }, ${ String( by.run.meta.at ).slice( 0, 10 ) }` } );
@@ -71,7 +79,7 @@ for ( const run of withRuns ) {
 	}
 }
 const entries = [ ...merged.values() ].sort( ( x, y ) => baselineKey( x ).localeCompare( baselineKey( y ) ) );
-console.log( `baseline: ${ admitted.size } admitted (reproduced on pages with none of this theme's CSS), ${ left.length } left out (not reproduced), ${ entries.length } entries in all` );
+console.log( `baseline: ${ admitted.size } admitted (reproduced on pages with none of this theme's CSS), ${ left.length } left out (not reproduced, or worse with the theme), ${ entries.length } entries in all` );
 left.forEach( ( x ) => console.log( `  left out: ${ x }` ) );
 if ( ! args.includes( '--dry-run' ) ) {
 	fs.writeFileSync( file, JSON.stringify( { note: 'Reviewed third-party sweep failures. Each one reproduced on a page with none of this theme\'s CSS; written by tests/sweep/baseline.mjs. A new core or plugin version needs a fresh review.', entries }, null, '\t' ) + '\n' );

@@ -462,7 +462,13 @@
 		}
 		const cs = getComputedStyle( el );
 		const r = el.getBoundingClientRect();
-		const res = { i: el.getAttribute( 'data-cr-sweep-i' ), selector: selectorFor( el ), label: ( el.innerText || el.getAttribute( 'aria-label' ) || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ), large: isLarge( cs ), inactive: inactive( el ) };
+		// Each focused element gets its own id once, so two controls with the same selector and label
+		// stay two stops and a return to the first is a real cycle.
+		if ( ! el.__crFid ) {
+			window.__crFidNext = ( window.__crFidNext || 0 ) + 1;
+			el.__crFid = window.__crFidNext;
+		}
+		const res = { fid: el.__crFid, i: el.getAttribute( 'data-cr-sweep-i' ), selector: selectorFor( el ), label: ( el.innerText || el.getAttribute( 'aria-label' ) || '' ).trim().replace( /\s+/g, ' ' ).slice( 0, 60 ), large: isLarge( cs ), inactive: inactive( el ) };
 		const outer0 = behind( el, true );
 		const own0 = outer0 ? composite( parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ], outer0.c ) : null;
 		if ( own0 && hasText( el ) && ! res.inactive && ! /^(INPUT|SELECT|TEXTAREA)$/.test( el.tagName ) ) {
