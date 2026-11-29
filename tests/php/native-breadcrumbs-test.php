@@ -48,6 +48,7 @@ $_SERVER['REQUEST_URI'] = (string) ( parse_url( $url, PHP_URL_PATH ) ?: '/' );
 $_SERVER['SERVER_NAME'] = (string) parse_url( $url, PHP_URL_HOST );
 define( 'WP_USE_THEMES', false );
 require $site . '/wp-load.php';
+require __DIR__ . '/lib/html-dom.php';
 
 $failures = array();
 
@@ -169,17 +170,17 @@ function render_loose( int $id, string $markup ): string {
 
 /** The page's breadcrumb landmarks. */
 function trails( string $html ): array {
-	$doc = \Dom\HTMLDocument::createFromString( '<!doctype html><body>' . $html, LIBXML_NOERROR );
-	return array_values( array_filter( iterator_to_array( $doc->querySelectorAll( 'nav' ) ), static fn( $nav ) => 1 === preg_match( '/breadcrumb/i', (string) $nav->getAttribute( 'aria-label' ) ) ) );
+	$doc = cr_html_parse( $html );
+	return array_values( array_filter( cr_html_all( $doc, 'nav' ), static fn( $nav ) => 1 === preg_match( '/breadcrumb/i', (string) cr_html_attr( $nav, 'aria-label' ) ) ) );
 }
 
 /** One trail as [ [ text, href|null, aria-current|null ], ... ]. */
-function items( \Dom\Element $nav ): array {
+function items( object $nav ): array {
 	$rows = array();
-	foreach ( $nav->querySelectorAll( 'li' ) as $li ) {
-		$link    = $li->querySelector( 'a' );
-		$current = $li->querySelector( '[aria-current]' );
-		$rows[]  = array( trim( $li->textContent ), $link ? $link->getAttribute( 'href' ) : null, $current ? $current->getAttribute( 'aria-current' ) : null );
+	foreach ( cr_html_all( $nav, 'li' ) as $li ) {
+		$link    = cr_html_one( $li, 'a' );
+		$current = cr_html_one( $li, '[aria-current]' );
+		$rows[]  = array( trim( $li->textContent ), $link ? cr_html_attr( $link, 'href' ) : null, $current ? cr_html_attr( $current, 'aria-current' ) : null );
 	}
 	return $rows;
 }
@@ -190,12 +191,12 @@ function shown( string $title ): string {
 }
 
 /** Whether a landmark is core's block or the theme's Yoast wrapper. */
-function is_native( \Dom\Element $nav ): bool {
-	return str_contains( (string) $nav->getAttribute( 'class' ), 'wp-block-breadcrumbs' );
+function is_native( object $nav ): bool {
+	return str_contains( (string) cr_html_attr( $nav, 'class' ), 'wp-block-breadcrumbs' );
 }
 
 /** Check a page carries one landmark, from the expected source. */
-function one_landmark( string $html, string $what, ?bool $native = null ): ?\Dom\Element {
+function one_landmark( string $html, string $what, ?bool $native = null ): ?object {
 	$navs = trails( $html );
 	check( 1 === count( $navs ), "$what: exactly one breadcrumb landmark (found " . count( $navs ) . ')' );
 	if ( null !== $native && $navs ) {
@@ -226,8 +227,8 @@ function check_stream_page( int $id, string $what, string $stream_label, ?string
 	$expected = stream_expected( $id, $stream_label, $stream_url );
 	$got      = items( $nav );
 	check( $expected === $got, "$what: trail reads " . implode( ' / ', array_column( $expected, 0 ) ) . ( $expected === $got ? '' : '; got ' . wp_json_encode( $got ) ) );
-	check( 1 === count( iterator_to_array( $nav->querySelectorAll( '[aria-current]' ) ) ), "$what: aria-current sits on the title only" );
-	check( ! preg_match( '/href=""/', $nav->outerHTML ), "$what: no empty href" );
+	check( 1 === count( cr_html_all( $nav, '[aria-current]' ) ), "$what: aria-current sits on the title only" );
+	check( ! preg_match( '/href=""/', cr_html_outer( $nav ) ), "$what: no empty href" );
 }
 
 $marked = '<!-- wp:breadcrumbs {"className":"cr-single-breadcrumbs cr-page-trail","fontSize":"small"} /-->';
@@ -258,8 +259,8 @@ $photo = entry( 'A photo', 'photo', 'stream' );
 foreach ( array( 'note' => $note, 'photo' => $photo ) as $kind => $id ) {
 	check_stream_page( $id, $kind, $stream_label, $stream_url );
 	$nav = trails( render_single( $id ) )[0] ?? null;
-	check( $nav && '' !== trim( (string) $nav->getAttribute( 'aria-label' ) ), "$kind: the landmark has an accessible name" );
-	check( $nav && null === $nav->querySelector( 'img, script' ), "$kind: the Stream page title prints as text, not markup" );
+	check( $nav && '' !== trim( (string) cr_html_attr( $nav, 'aria-label' ) ), "$kind: the landmark has an accessible name" );
+	check( $nav && null === cr_html_one( $nav, 'img, script' ), "$kind: the Stream page title prints as text, not markup" );
 }
 
 // A Blog post: Yoast's trail with Yoast, core's own trail without; one either way.
@@ -437,7 +438,7 @@ check( $pattern && $front && items( $pattern[0] ) === items( $front[0] ), 'patte
 // R2-4. Editor parity: an unmarked block draws core's trail in the editor and on the front end alike.
 // The editor's ServerSideRender drops className, so the block renderer only ever sees unmarked blocks.
 $body_note = entry( 'A note with breadcrumbs in its body', 'note', 'stream', array( 'post_content' => '<!-- wp:paragraph --><p>Body.</p><!-- /wp:paragraph --><!-- wp:breadcrumbs /-->' ) );
-$body_navs = array_values( array_filter( trails( render_single( $body_note ) ), static fn( $nav ) => null !== $nav->closest( '.wp-block-post-content' ) ) );
+$body_navs = array_values( array_filter( trails( render_single( $body_note ) ), static fn( $nav ) => null !== cr_html_closest( $nav, '.wp-block-post-content' ) ) );
 check( 1 === count( $body_navs ) && is_native( $body_navs[0] ), 'note with an unmarked Breadcrumbs block in its body: the body block draws a trail' );
 $admin = get_user_by( 'login', get_super_admins()[0] ?? '' );
 wp_set_current_user( $admin ? $admin->ID : 1 );
@@ -454,7 +455,7 @@ check( 200 === $response->get_status() && $editor && $body_navs && items( $edito
 // R3-1. A Query Loop row never claims the page trail, wherever the loop sits.
 /** The landmarks inside Query Loop rows. */
 function row_trails( string $html ): array {
-	return array_values( array_filter( trails( $html ), static fn( $nav ) => null !== $nav->closest( '.wp-block-post-template' ) ) );
+	return array_values( array_filter( trails( $html ), static fn( $nav ) => null !== cr_html_closest( $nav, '.wp-block-post-template' ) ) );
 }
 $all_loop   = '<!-- wp:query {"queryId":11,"query":{"perPage":100,"postType":"post","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:post-title {"level":1} /-->' . $marked . '<!-- /wp:post-template --></div><!-- /wp:query -->';
 $loop_first = str_replace( $tpl_block, $all_loop . "\n" . $tpl_block, $template );
@@ -477,9 +478,9 @@ $GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_title' => '<a hr
 clean_post_cache( $linked );
 $linked_nav = one_landmark( render_single( $linked ), 'note whose title holds a link', true );
 if ( $linked_nav ) {
-	$last = $linked_nav->querySelector( 'li:last-child' );
-	check( $last && null === $last->querySelector( 'a' ) && 'Linked title' === trim( $last->textContent ), 'note whose title holds a link: the current item is the plain text "Linked title"' );
-	check( 1 === count( iterator_to_array( $linked_nav->querySelectorAll( '[aria-current]' ) ) ), 'note whose title holds a link: one aria-current in the trail' );
+	$last = cr_html_one( $linked_nav, 'li:last-child' );
+	check( $last && null === cr_html_one( $last, 'a' ) && 'Linked title' === trim( $last->textContent ), 'note whose title holds a link: the current item is the plain text "Linked title"' );
+	check( 1 === count( cr_html_all( $linked_nav, '[aria-current]' ) ), 'note whose title holds a link: one aria-current in the trail' );
 }
 
 // R3-3. Attachment pages keep main's behavior: no trail from the marked block or the title.

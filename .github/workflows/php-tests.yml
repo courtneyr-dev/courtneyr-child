@@ -114,6 +114,7 @@ jobs:
               printf '%s\n' "$output" | grep '^SKIP'
               failed=$((failed + 1))
             fi
+            echo "$test: $(printf '%s\n' "$output" | grep -c '^ok') ok"
           done
           echo "$total test files, $failed failed or skipped"
           [ "$total" -gt 0 ] && [ "$failed" -eq 0 ]
@@ -247,6 +248,7 @@ jobs:
               printf '%s\n' "$output" | grep '^SKIP'
               failed=$((failed + 1))
             fi
+            echo "$test: $(printf '%s\n' "$output" | grep -c '^ok') ok"
           done
           echo "$total test files, $failed failed or skipped"
           [ "$total" -gt 0 ] && [ "$failed" -eq 0 ]
