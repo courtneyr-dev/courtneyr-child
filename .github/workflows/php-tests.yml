@@ -101,32 +101,47 @@ jobs:
         run: |
           export CR_WP_CORE="$RUNNER_TEMP/wordpress" WP_CORE_DIR="$RUNNER_TEMP/wordpress"
           export MF2_AUTOLOAD="$RUNNER_TEMP/mf2/vendor/autoload.php" MF2_PARSER_FILE="$RUNNER_TEMP/mf2/vendor/mf2/mf2/Mf2/Parser.php"
+          # A passing check prints a line starting "ok" or "PASS". A file that
+          # prints neither ran no checks, so it fails like a skip.
           failed=0
           total=0
+          checks=0
           for test in tests/php/*-test.php; do
             total=$((total + 1))
-            if ! output=$(php "$test" 2>&1); then
-              echo "::error file=$test::exited nonzero"
+            status=0
+            output=$(php "$test" 2>&1) || status=$?
+            passed=$(printf '%s\n' "$output" | grep -cE '^(ok|PASS)([^[:alnum:]_]|$)' || true)
+            checks=$((checks + passed))
+            if [ "$status" -ne 0 ]; then
+              echo "::error file=$test::exited $status"
               printf '%s\n' "$output"
               failed=$((failed + 1))
             elif printf '%s\n' "$output" | grep -q '^SKIP'; then
               echo "::error file=$test::skipped a check"
               printf '%s\n' "$output" | grep '^SKIP'
               failed=$((failed + 1))
+            elif [ "$passed" -eq 0 ]; then
+              echo "::error file=$test::reported no passing checks (no line starting ok or PASS)"
+              printf '%s\n' "$output"
+              failed=$((failed + 1))
             fi
-            echo "$test: $(printf '%s\n' "$output" | grep -c '^ok') ok"
+            echo "$test: $passed passed"
           done
-          echo "$total test files, $failed failed or skipped"
-          [ "$total" -gt 0 ] && [ "$failed" -eq 0 ]
+          echo "$total test files, $checks passing checks, $failed failed, skipped or empty"
+          [ "$total" -gt 0 ] && [ "$checks" -gt 0 ] && [ "$failed" -eq 0 ]
 
   minimums:
     name: Read declared minimums
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       php: ${{ steps.read.outputs.php }}
       wp: ${{ steps.read.outputs.wp }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Read Requires PHP and Requires at least from style.css
         id: read
         run: |
@@ -144,6 +159,8 @@ jobs:
     name: Minimum runtime (PHP ${{ needs.minimums.outputs.php }}, WP ${{ needs.minimums.outputs.wp }})
     needs: minimums
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     # The same tests on style.css's Requires PHP and Requires at least.
     # WP_VERSION here overrides the workflow-level pin for this job only.
     env:
@@ -155,6 +172,7 @@ jobs:
         with:
           path: theme
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/checkout@v7
         with:
@@ -162,6 +180,7 @@ jobs:
           ref: develop
           path: post-kinds-for-indieweb
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -189,12 +208,15 @@ jobs:
 
       - name: Confirm WordPress is the declared minimum
         run: |
+          # shellcheck disable=SC2016 # $wp_version is PHP, not shell
           installed=$(php -r 'include getenv("RUNNER_TEMP") . "/wordpress/wp-includes/version.php"; echo $wp_version;')
           echo "Running WordPress $installed, declared minimum $MIN_WP"
-          case "$installed" in
-            "$MIN_WP" | "$MIN_WP".*) ;;
-            *) echo "::error::WordPress $installed is not the declared minimum $MIN_WP"; exit 1 ;;
-          esac
+          # WordPress names X.Y.0 "X.Y"; compare both as X.Y.Z so 7.1.4 is not 7.1.
+          normalize() { case "$1" in *.*.*) echo "$1" ;; *) echo "$1.0" ;; esac; }
+          if [ "$(normalize "$installed")" != "$(normalize "$MIN_WP")" ]; then
+            echo "::error::WordPress $installed is not the declared minimum $MIN_WP"
+            exit 1
+          fi
 
       - name: SQLite multisite running the theme and Post Kinds, for navigation-overlay-menu-test.php and the breadcrumb and adjacency tests
         run: |
@@ -235,20 +257,31 @@ jobs:
         run: |
           export CR_WP_CORE="$RUNNER_TEMP/wordpress" WP_CORE_DIR="$RUNNER_TEMP/wordpress"
           export MF2_AUTOLOAD="$RUNNER_TEMP/mf2/vendor/autoload.php" MF2_PARSER_FILE="$RUNNER_TEMP/mf2/vendor/mf2/mf2/Mf2/Parser.php"
+          # A passing check prints a line starting "ok" or "PASS". A file that
+          # prints neither ran no checks, so it fails like a skip.
           failed=0
           total=0
+          checks=0
           for test in tests/php/*-test.php; do
             total=$((total + 1))
-            if ! output=$(php "$test" 2>&1); then
-              echo "::error file=$test::exited nonzero"
+            status=0
+            output=$(php "$test" 2>&1) || status=$?
+            passed=$(printf '%s\n' "$output" | grep -cE '^(ok|PASS)([^[:alnum:]_]|$)' || true)
+            checks=$((checks + passed))
+            if [ "$status" -ne 0 ]; then
+              echo "::error file=$test::exited $status"
               printf '%s\n' "$output"
               failed=$((failed + 1))
             elif printf '%s\n' "$output" | grep -q '^SKIP'; then
               echo "::error file=$test::skipped a check"
               printf '%s\n' "$output" | grep '^SKIP'
               failed=$((failed + 1))
+            elif [ "$passed" -eq 0 ]; then
+              echo "::error file=$test::reported no passing checks (no line starting ok or PASS)"
+              printf '%s\n' "$output"
+              failed=$((failed + 1))
             fi
-            echo "$test: $(printf '%s\n' "$output" | grep -c '^ok') ok"
+            echo "$test: $passed passed"
           done
-          echo "$total test files, $failed failed or skipped"
-          [ "$total" -gt 0 ] && [ "$failed" -eq 0 ]
+          echo "$total test files, $checks passing checks, $failed failed, skipped or empty"
+          [ "$total" -gt 0 ] && [ "$checks" -gt 0 ] && [ "$failed" -eq 0 ]
