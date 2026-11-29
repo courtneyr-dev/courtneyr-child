@@ -25,6 +25,7 @@ $_SERVER['REQUEST_URI'] = (string) ( parse_url( $url, PHP_URL_PATH ) ?: '/' );
 $_SERVER['SERVER_NAME'] = $_SERVER['HTTP_HOST'];
 define( 'WP_USE_THEMES', false );
 require $site . '/wp-load.php';
+require __DIR__ . '/lib/html-dom.php';
 
 $failures = array();
 
@@ -86,16 +87,16 @@ function header_with( int $ref ): string {
 /** Rendered header part: [ header items, overlay items ] as link texts. */
 function rendered_header(): array {
 	$html  = do_blocks( '<!-- wp:template-part {"slug":"header","theme":"courtneyr-child","tagName":"header"} /-->' );
-	$doc   = \Dom\HTMLDocument::createFromString( '<!doctype html><body>' . $html, LIBXML_NOERROR );
+	$doc   = cr_html_parse( $html );
 	$texts = static fn( iterable $nodes ) => array_values( array_map( static fn( $n ) => trim( $n->textContent ), iterator_to_array( $nodes ) ) );
-	$items = array_filter( iterator_to_array( $doc->querySelectorAll( '.site-header__nav .wp-block-navigation-item__content' ) ), static fn( $n ) => null === $n->closest( '.cr-nav-overlay' ) );
-	return array( $texts( $items ), $texts( $doc->querySelectorAll( '.cr-nav-overlay__nav .wp-block-navigation-item__content' ) ) );
+	$items = array_filter( cr_html_all( $doc, '.site-header__nav .wp-block-navigation-item__content' ), static fn( $n ) => null === cr_html_closest( $n, '.cr-nav-overlay' ) );
+	return array( $texts( $items ), $texts( cr_html_all( $doc, '.cr-nav-overlay__nav .wp-block-navigation-item__content' ) ) );
 }
 
 /** Link texts a lone block renders. */
 function rendered_items( string $markup ): array {
-	$doc = \Dom\HTMLDocument::createFromString( '<!doctype html><body>' . do_blocks( $markup ), LIBXML_NOERROR );
-	return array_values( array_map( static fn( $n ) => trim( $n->textContent ), iterator_to_array( $doc->querySelectorAll( '.wp-block-navigation-item__content' ) ) ) );
+	$doc = cr_html_parse( do_blocks( $markup ) );
+	return array_values( array_map( static fn( $n ) => trim( $n->textContent ), cr_html_all( $doc, '.wp-block-navigation-item__content' ) ) );
 }
 
 /** The fallback endpoint's answer: [ status, menu id ]. */

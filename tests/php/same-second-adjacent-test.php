@@ -28,6 +28,7 @@ $_SERVER['REQUEST_URI'] = (string) ( parse_url( $url, PHP_URL_PATH ) ?: '/' );
 $_SERVER['SERVER_NAME'] = (string) parse_url( $url, PHP_URL_HOST );
 define( 'WP_USE_THEMES', false );
 require $site . '/wp-load.php';
+require __DIR__ . '/lib/html-dom.php';
 
 $failures = array();
 
@@ -74,9 +75,9 @@ function adjacent_links( int $id ): array {
 	$wp_the_query                 = $wp_query;
 	$_wp_current_template_id      = get_stylesheet() . '//single';
 	$_wp_current_template_content = (string) file_get_contents( dirname( __DIR__, 2 ) . '/templates/single.html' );
-	$doc                          = \Dom\HTMLDocument::createFromString( '<!doctype html><body>' . get_the_block_template_html(), LIBXML_NOERROR );
+	$doc                          = cr_html_parse( get_the_block_template_html() );
 	wp_reset_postdata();
-	$href = static fn( string $selector ) => $doc->querySelector( $selector )?->getAttribute( 'href' );
+	$href = static fn( string $selector ) => ( $node = cr_html_one( $doc, $selector ) ) ? cr_html_attr( $node, 'href' ) : null;
 	return array( $href( '.cr-post-nav .post-navigation-link-previous a' ), $href( '.cr-post-nav .post-navigation-link-next a' ) );
 }
 
