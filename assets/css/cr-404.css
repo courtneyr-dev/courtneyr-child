@@ -289,6 +289,11 @@
 	margin: 0;
 	font-size: 15px;
 }
+/* The hard shadow replaced the focus ring's ink halo: selective yellow alone
+   is 1.75:1 on the white card (WCAG 1.4.11 wants 3:1). */
+.cr-404 .cr-404__search-card .wp-block-search__button:focus-visible {
+	box-shadow: 0 0 0 7px var(--cr-focus-halo);
+}
 
 /* =============================================================================
    CTA buttons — comic tilt

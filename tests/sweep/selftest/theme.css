@@ -1,0 +1,51 @@
+/* Self-test fixtures for `npm run sweep:selftest`. Served under the theme's URL, so the sweep
+   counts every rule here as the theme's. Each rule makes one failure the sweep must catch. */
+body { margin: 0; padding: 48px 24px; background: #fff; color: #111; font: 16px/1.5 sans-serif; }
+
+/* Hover fill on the link, from a :hover on its parent: 1.37:1 under the pointer. */
+.t-item a { color: #222; }
+.t-item:hover > a { background: #3a3a3a; }
+
+/* Hover fill on the parent; the text color comes from core.css. */
+.t-card { padding: 4px; }
+.t-card:hover { background: #3a3a3a; }
+
+/* A focus change that paints nothing: a zero-size shadow. */
+.t-focus button { outline: none; border: 2px solid #111; background: #fff; color: #111; padding: 6px 12px; }
+.t-focus .t-ring:focus { outline: 3px solid #111; outline-offset: 2px; }
+.t-focus .t-none:focus { box-shadow: 0 0 0 0 #111; }
+
+/* A ring on the card, through :has(), far outside the link: that one paints. */
+.t-card-ring { margin-top: 24px; padding: 48px; border: 1px solid #111; }
+.t-card-ring a { color: #111; }
+.t-card-ring a:focus-visible { outline: none; }
+.t-card-ring:has(a:focus-visible) { outline: 3px solid #111; outline-offset: 4px; }
+
+/* A fixed bar laid out in one row that never shrinks, so its last field sits past the edge. */
+#wpadminbar.t-bar ul { display: flex; flex-wrap: nowrap; }
+#wpadminbar.t-bar li { flex-shrink: 0; }
+
+/* A link something else covers, whose parent's hover sets #777 on #888 (1.24:1): hovering the link
+   alone, over the resting white, would pass. */
+.t-cover-wrap { position: relative; margin-top: 24px; }
+.t-cover-parent a { color: #111; }
+.t-cover-parent:hover { background: #888; }
+.t-cover-parent:hover a { color: #777; }
+.t-cover-sheet { position: absolute; inset: 0; }
+
+/* Skip links parked off screen until focused. Hovered alone over the resting white the first would
+   fail and the second pass; focused and hovered, as a reader meets them, the first passes and the
+   second fails at 1.32:1. */
+.t-skip a { position: absolute; top: -9999px; left: 8px; padding: 8px; }
+.t-skip a:focus { top: 8px; background: #000; color: #fff; }
+.t-skip .t-skip-ok:hover { color: #eee; }
+.t-skip .t-skip-bad:hover { color: #222; }
+
+/* Plain buttons with a painted ring, then one whose focus paints nothing. */
+.t-many button { margin: 2px; border: 2px solid #111; background: #fff; color: #111; }
+.t-many button:focus { outline: 3px solid #111; outline-offset: 2px; }
+.t-many .t-last:focus { outline: none; }
+
+/* An inactive control's pale text has no contrast requirement (SC 1.4.3). */
+.t-inactive button { color: #ccc; background: #fff; border: 1px solid #ccc; }
+.t-inactive button:focus { outline: 3px solid #111; }

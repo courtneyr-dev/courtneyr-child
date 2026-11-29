@@ -186,9 +186,9 @@
   --cr-archive-badge-ink:  var(--cr-light-gray);
   --cr-archive-badge-edge: var(--cr-russian-violet);
   /* 0.7.46 (R-40): links inside a homepage / accent band. Light: ink (cerulean
-     fails on the blue band); dark: the regular link tokens. */
+     fails on the blue band, which no hover rule covers); dark: link tokens. */
   --cr-band-link: var(--cr-ink);
-  --cr-band-link-hover: var(--cr-ut-orange-dark, #b85f00);
+  --cr-band-link-hover: var(--cr-cerulean);
   --cr-band-link-visited: var(--cr-russian-violet-soft, #3d2f6e);
 
   /* Code */
@@ -1098,7 +1098,7 @@ main, nav, header, footer, article, section, aside, hgroup {
     --cr-link-hover: var(--cr-russian-violet);
     --cr-link-visited: #5a4a8a;
     --cr-band-link: var(--cr-ink);
-    --cr-band-link-hover: var(--cr-ut-orange-dark, #b85f00);
+    --cr-band-link-hover: var(--cr-cerulean);
     --cr-band-link-visited: var(--cr-russian-violet-soft, #3d2f6e);
     --cr-rule: var(--cr-paper-rule);
     --cr-border: rgba(36, 28, 74, 0.12);

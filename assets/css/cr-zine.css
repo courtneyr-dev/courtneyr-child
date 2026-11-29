@@ -110,7 +110,9 @@
 	background: transparent;
 }
 
-.pkiw-zine-export input[type="date"] {
+/* Doubled class: Ollie's field rule (0,2,1) came later and set a 1px peach
+   border, 1.75:1 on white (WCAG 1.4.11 wants 3:1). */
+.pkiw-zine-export.pkiw-zine-export input[type="date"] {
 	box-sizing: border-box;
 	min-block-size: 44px;
 	max-inline-size: 12rem;
@@ -123,7 +125,7 @@
 	font-size: max(var(--cr-text-floor), var(--cr-text-sm));
 }
 
-.pkiw-zine-export [aria-invalid="true"] {
+.pkiw-zine-export.pkiw-zine-export [aria-invalid="true"] {
 	border-width: 3px;
 }
 

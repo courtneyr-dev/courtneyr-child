@@ -1965,10 +1965,11 @@ ul.relsyn li {
 	align-items: center;
 }
 
+/* Ink, not marker orange (2.38:1 on ivory, #391); the underline marks state. */
 .site-header__nav .wp-block-navigation-item__content:hover,
 .site-header__nav .wp-block-navigation-item__content:focus-visible,
 .site-header__nav .current-menu-item .wp-block-navigation-item__content {
-	color: var(--cr-marker, #ffb703);
+	color: var(--cr-ink);
 	background-size: 100% 2px;
 	/* WP core underlines .current-menu-item > a; suppress it so only the theme's
 	   single gradient underline shows (consistent across all current nav items). */
@@ -2062,21 +2063,10 @@ figure.wp-block-post-featured-image.single-post__featured {
 	filter: none !important;
 }
 
-/* The Navigation overlay part renders inside .site-header__nav, so the rule
-   above also strips the ink halo from its focus ring, leaving selective
-   yellow at 1.67:1 on ivory (WCAG 1.4.11 wants 3:1). Forced colors drop the
-   shadow and keep the system outline. */
-.site-header__nav .cr-nav-overlay :focus-visible {
+/* The rule above strips the focus ring's ink halo, leaving yellow at 1.67:1
+   on ivory (WCAG 1.4.11). Forced colors keep the system outline. */
+.site-header__nav :focus-visible {
 	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
-}
-
-/* The header's hover, focus and current-item rule turns link text marker
-   orange, 2.38:1 on the overlay's ivory (WCAG 1.4.3 wants 4.5:1). In the
-   overlay the text stays ink; the full underline still marks the state. */
-.site-header__nav .cr-nav-overlay .wp-block-navigation-item__content:hover,
-.site-header__nav .cr-nav-overlay .wp-block-navigation-item__content:focus-visible,
-.site-header__nav .cr-nav-overlay .current-menu-item .wp-block-navigation-item__content {
-	color: var(--cr-ink);
 }
 
 /* Bump nav text presence — the wp:navigation fontSize=medium is
@@ -2206,12 +2196,13 @@ section.alignfull,
 	color: var(--cr-band-link, var(--cr-ink, #241c4a));
 }
 
-:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:visited {
+/* Buttons keep their own colors (band link colors were 1.02:1 on a CTA). */
+:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:visited:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
 	color: var(--cr-band-link-visited, var(--cr-russian-violet-soft, #3d2f6e));
 }
 
-:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:hover {
-	color: var(--cr-band-link-hover, var(--cr-ut-orange-dark, #b85f00));
+:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
+	color: var(--cr-band-link-hover, var(--cr-cerulean, #126782));
 	text-decoration: underline;
 	text-underline-offset: 0.18em;
 }
@@ -2351,8 +2342,9 @@ body.home .has-primary-accent-background-color {
 	text-decoration-thickness: 1px;
 }
 
-:where(body.home .has-tertiary-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a:hover {
-	color: var(--cr-band-link-hover, var(--cr-ut-orange-dark, #b85f00));
+/* Buttons keep their own hover colors, as in the band rule above (2.45:1 on an ivory band). */
+:where(body.home .has-tertiary-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
+	color: var(--cr-band-link-hover, var(--cr-cerulean, #126782));
 }
 
 /* (4) Newsletter form fields — readable across light/dark, zine framing */
@@ -2382,13 +2374,9 @@ body.home input[type="text"]:focus,
 	box-shadow: 4px 4px 0 var(--cr-russian-violet, #241c4a);
 }
 
-/* Newsletter form submit buttons — match the design-system cr-cta.
-   v0.4.24: Chrome's `background: var(--token)` shorthand with a
-   custom-property doesn't decompose to background-color longhand for
-   <input type="submit">, leaving the UA-default transparent winning.
-   Same gotcha for `border: var(--token)`. Fix: use longhand properties
-   (background-color, border-width/style/color, padding-x/y) with
-   !important so the cascade is unambiguous. */
+/* Newsletter submit buttons as the cr-cta. Longhands with !important:
+   `background: var(--token)` left <input type="submit"> transparent in
+   Chrome (v0.4.24), and `border: var(--token)` did the same. */
 body.home input[type="submit"],
 body.home button[type="submit"],
 .homepage input[type="submit"],
@@ -2928,9 +2916,9 @@ body.home .wp-block-latest-posts__post-date {
 	text-decoration: none;
 }
 
+/* Ink on hover too: marker orange was 1.28:1 on the lavender card. */
 .related-post__title a:hover,
 .related-post__title a:focus-visible {
-	color: var(--cr-marker, var(--cr-ut-orange, #fb8500)) !important;
 	text-decoration: underline;
 	text-underline-offset: 0.18em;
 }
@@ -4424,6 +4412,7 @@ body.blog button[type="submit"] {
 	-webkit-appearance: none;
 	appearance: none;
 }
+
 body.single input[type="submit"]:hover,
 body.single button[type="submit"]:hover,
 body.archive input[type="submit"]:hover,
@@ -4434,6 +4423,23 @@ body.blog button[type="submit"]:hover {
 	color: var(--cr-cta-ink-hover, #8ecae6) !important;
 	box-shadow: 2px 2px 0 var(--cr-russian-violet, #241c4a) !important;
 	transform: translate(2px, 2px);
+}
+
+/* Keep the focus halo over the hard shadows (yellow alone: 1.67:1). After
+   the hover rules, so a hovered, focused button keeps it too; the newsletter
+   submit's comes after its own. */
+.site-header__search-form .wp-block-search__button:focus-visible,
+body.home input[type="submit"]:focus-visible,
+body.home button[type="submit"]:focus-visible,
+.homepage input[type="submit"]:focus-visible,
+.homepage button[type="submit"]:focus-visible,
+body.single input[type="submit"]:focus-visible,
+body.single button[type="submit"]:focus-visible,
+body.archive input[type="submit"]:focus-visible,
+body.archive button[type="submit"]:focus-visible,
+body.blog input[type="submit"]:focus-visible,
+body.blog button[type="submit"]:focus-visible {
+	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
 }
 
 /* (5b) Comments — chat-bubble redesign inspired by nerdy.dev.
@@ -7409,10 +7415,8 @@ body.page-newsletter input[type="url"]:focus,
 	box-shadow: 4px 4px 0 var(--cr-russian-violet, #241c4a);
 }
 
-/* Subscribe button — colorful CTA matching the homepage form.
-   Use longhand props (the Chrome shorthand-with-token gotcha noted
-   at L1709) and !important so the cascade is unambiguous against
-   the Newsletter Plugin's own button styles. */
+/* Subscribe button as on the homepage form: longhands and !important,
+   for the same reason, against the Newsletter Plugin's own styles. */
 body.page-newsletter input[type="submit"],
 body.page-newsletter button[type="submit"],
 .cr-newsletter-form-wrap input[type="submit"],
@@ -7462,6 +7466,7 @@ body.page-newsletter button[type="submit"]:focus-visible,
 .cr-newsletter-form-wrap button[type="submit"]:focus-visible {
 	outline: 3px solid var(--cr-selective-yellow, #ffb703);
 	outline-offset: 2px;
+	box-shadow: 0 0 0 7px var(--cr-focus-halo) !important;
 }
 
 /* Newsletter Plugin sometimes wraps the form in white/transparent
@@ -8467,4 +8472,9 @@ html {
    one and the word shifts when the web font swaps in (CLS 0.058 on mobile). */
 body.home #h-are-you-passionate-about em {
 	font-style: normal;
+}
+
+/* cr-post-kinds.css drops the chip link's halo (yellow alone: 1.39:1). */
+body.single-post[class*="kind-"].single .single-post__kind a:focus-visible {
+	box-shadow: 0 0 0 7px var(--cr-focus-halo);
 }

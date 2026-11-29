@@ -21,11 +21,15 @@ Versions are pinned exactly in `composer.json` and `package.json`. The repo igno
 | `npm run lint:theme-json` | Validates `theme.json` and `styles/**/*.json` against the pinned schema in `tests/schemas/` | yes |
 | `npm run build:css:check` | Minifies every `assets/css/**/*.css` in memory with the pinned esbuild and fails on a parse error, a larger output, a lost `@font-face`, `@keyframes`, `@supports`, `@container` or `url()`, or a changed class-token set; writes nothing | yes |
 | `npm run lint:css-guardrails` | Fails when a sheet over 30 KiB is not in `tools/css-guardrails.baseline.json` or grows past its recorded size, when a selector list names two kinds (`.kind-watch, .kind-read`) beyond the baseline count, when `RUCSS_INLINE_HANDLES` names a `courtneyr-*` handle with no sheet, when a selector list has `:root:not([data-theme])` and no `[data-theme="system"]` beyond the baseline `dataThemeGaps` count, or when a new `assets/css/cr-*.css` is neither in that list nor in the baseline's `notInRucssHandles`. `--write-baseline` records today's state; review the diff by hand | yes |
-| `npm run lint` | Runs the three above; stops at the first failure | no |
+| `npm run lint:contrast` | Resolves the theme's color tokens in light, dark and dark-from-the-OS and fails when a token pair or a listed state rule (hover, focus, current item) misses WCAG 2.2 AA; see [Contrast sweep](#contrast-sweep) | yes |
+| `npm run lint` | Runs the lint gates above; stops at the first failure | no |
 | `npm run lint:php:baseline` | Rewrites the PHPCS baseline from the current results | no |
 | `npm run lint:css:baseline` | Rewrites the stylelint baseline from the current results | no |
 | `npm run evidence` | Loads eleven routes, saves screenshots and console errors, runs axe; fails on serious or critical violations | no |
 | `npm run captures` | Playwright screenshots of eleven routes at 390 and 1280 px, light and dark | no |
+| `npm run sweep` | WCAG 2.2 AA sweep of the front end (logged out and in), the post editor and Site Editor canvases, the editor chrome and plugin admin screens; needs a login | no |
+| `npm run sweep:diff` | Screenshots the logged-out front end at two commits and reports the pixel difference per page | no |
+| `npm run sweep:selftest` | Runs the sweep against static pages built to fail, so a check that stops catching its case fails; see [Self-test](#self-test) | yes |
 
 ## Baseline policy
 
@@ -113,6 +117,115 @@ Runs `tests/playwright/captures.spec.mjs` in four projects, `390-light`, `390-da
 Dark and light mode set both the browser color scheme and the theme's `courtneyr-theme` localStorage value, which the no-flash script reads before first paint.
 
 `tests/output/` is gitignored.
+
+## Contrast sweep
+
+`npm run sweep` checks every surface a logged-in author sees against WCAG 2.2 AA and names who owns each failure. It needs a running site and an administrator login, so it stays out of CI. `npm run lint:contrast` is the part CI can run.
+
+```sh
+# A throwaway administrator on the local site; delete it afterwards.
+pass=$(openssl rand -hex 16)
+wp user create cr-sweep cr-sweep@example.invalid --role=administrator --user_pass="$pass"
+CR_BASE_URL=http://127.0.0.1:18837 CR_SWEEP_USER=cr-sweep CR_SWEEP_PASS="$pass" npm run sweep
+wp user delete cr-sweep --yes
+```
+
+The script never prints or writes the password. Like `evidence` and `captures`, it refuses a host that isn't local unless `CR_ALLOW_REMOTE=1`.
+
+### What it loads
+
+| Surface | Widths | Modes |
+| --- | --- | --- |
+| Front end, logged out, every route in `tests/routes.mjs` plus a Stream note, a blog post (`article` kind), a page, a kind archive with posts, search and a 404 | 390, 1280 | light, dark, dark from the OS (1280 only) |
+| The same routes logged in, with the admin bar | 390, 1280 | light, dark, dark from the OS (1280 only) |
+| Post editor canvas (newest post) and Site Editor canvas | 1280 | light, dark, dark from the OS |
+| Post editor and Site Editor chrome around the canvas, List View open | 1280 | light, dark from the OS setting, forced colors |
+| Dashboard, Posts, Plugins and every `?page=` screen in the admin menu | 1280 | light, dark from the OS setting, forced colors |
+
+Dark sets `courtneyr-theme=dark` in `localStorage`, the value the header toggle writes. Dark from the OS clears it and sets the browser's color scheme, which `no-flash.js` turns into `data-theme="system"`. A route that resolves to no path is listed as skipped, and a route that returns 404 is skipped because the `404` route covers that template.
+
+### What it checks on each page
+
+- axe-core with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags. Inside the editor canvas, axe runs on the canvas document; on the chrome it skips the canvas.
+- Every visible link, button and field: text contrast when hovered and, for links, when visited. Hover uses the real pointer: the script scrolls the element into view, moves the mouse onto it and reads the text color and every fill behind it while the pointer rests there, so a `:hover` fill on the link or on a parent counts. When something covers the element, the script names the element on top and forces `:hover` through the Chrome DevTools Protocol on the element and every ancestor, as the pointer would, then measures the same way. A control parked outside the viewport (a skip link at y -14000) isn't hovered alone, since its hover colors only ever show over its focused fill: the Tab pass measures it focused, with the real pointer on it, as `contrast:focus+hover`. `:visited`, which `getComputedStyle` hides from page scripts, is forced through DevTools on the element and measured over the background behind it at rest. Every contrast row names the box whose fill it measured. An inactive control (disabled, `aria-disabled="true"`, inside a disabled fieldset) has no contrast requirement for its text, boundary or focus indicator (SC 1.4.3, 1.4.11), so only the paints-nothing check applies to it.
+- Fields: placeholder contrast (SC 1.4.3) and a boundary of 3:1 from the field's own border or fill, or from a wrapper up to three levels out that hugs it, as the header search box does (SC 1.4.11).
+- Real Tab presses until focus leaves the page or comes back to the first stop. At each stop: text contrast while focused; what changed to show focus (outline, box-shadow, underline, fill, border, text color) on the element or its tight wrapper, measured against the color next to it (3:1, SC 1.4.11); a zero-size element or one outside the viewport (SC 2.4.7); and whether a sticky bar covers all five sample points on it (SC 2.4.11). It also screenshots the element and 12 px around it focused and blurred: identical pixels fail SC 2.4.7 as "nothing changes on focus" whatever the computed styles say, as a zero-size shadow or a transparent outline does. In forced colors, box-shadows don't paint, so only a system outline, border or fill counts. The editor canvases get no Tab traversal, because focus there belongs to the block editor. Core has no admin dark scheme, so in OS dark mode the editor chrome and admin screens must still show core's light colors: their failures match the light-mode baseline entries, and any wp-admin page that loads the theme's `admin.css` fails as `theme-admin-css` (main's `admin.css` painted the editor dark there and left List View labels at 1.05:1). Tab stops are told apart by element, not selector and label, so two identical controls count twice.
+- Caps on controls per page and Tab presses per page (1,500 each, `CR_SWEEP_COLLECT_CAP`, `CR_SWEEP_TAB_CAP`) are safety nets, not sampling: a page that reaches one is cut short and the run exits 2.
+
+Backgrounds are composited up the ancestor chain. A gradient (the ruled-paper and grid backgrounds) adds each color stop as a candidate: a failure only against a stop goes to "needs review", as does text over a photo, video or other URL image. Text pushed out of its box with `text-indent`, as the masked wordmark does, is a logo and has no contrast requirement.
+
+### Owners
+
+For each failure the script asks DevTools which rule set the failing color, outline or border, with the state forced (hover owners are read while the real pointer still rests on the element), and maps the stylesheet to an owner: `theme` for this theme, Ollie and `global-styles` (theme.json); `core` for `wp-includes` and `wp-admin`; `plugin:<slug>` for a plugin. A browser default counts as the theme's on the front end and in the canvas, and as the screen's owner in the admin. axe failures other than contrast take the owner of the markup: the admin bar, admin menu, footer and Screen Options are core's on every screen, Yoast and Post Kinds markup is the plugin's, and the rest of an admin screen is its plugin's. A stylesheet from another host is `external:<host>`. On a surface the theme doesn't style, a color no stylesheet can be named for (CSS-in-JS, an inline `<style>` with no handle, a lookup that failed) takes the owner of the markup by the same rule, and has no owner when the markup rule doesn't apply either.
+
+A contrast pair is the theme's when the theme set either side: the text color, or the fill behind it on the element or the nearest ancestor with one. A focus outside the viewport or under a bar is the theme's when a theme rule sets a layout property (display, position, flex, width, margin, overflow, white-space and the like) on the focused element or one of its five nearest ancestors; the report names that rule. Only then does an admin-bar row fall back to `core`. On the p36 fixture this is how admin.css's single-row toolbar, which pushed the search off screen beside a long display name, shows up as the theme's.
+
+### Output and exit code
+
+`tests/output/sweep/<label>-<time>/` (`CR_SWEEP_LABEL`, `CR_SWEEP_OUT`) gets `results.json`, every page with its failures, and `report.md`: the exit code and why, run problems, unique failures by surface, mode, owner and status, a table per owner with the status, selector, ratio, colors and the box the background came from, the rules that set them (text, fill and layout: file, line, selector, value) and where it showed up, the needs-review counts, coverage, coverage limits (hovers forced because something covered the element and what covered it, off-screen controls focus never showed, the canvases' skipped Tab traversal), baseline entries that matched nothing, and skipped routes. The header records the active theme and the core and plugin versions.
+
+Each failure gets a status:
+
+- `theme`: the theme owns it.
+- `unresolved`: no owner could be found.
+- `reviewed`: a third-party failure (core, a plugin, external content, post content) that matches an entry in `tests/sweep/third-party-baseline.json` on owner, that owner's version, surface, screen (route or admin page), mode, check and selector, with a ratio no worse than the entry's.
+- `worsened`: as `reviewed`, but the ratio is now more than 0.01 lower than the entry's (two runs of the same page differ by up to that).
+- `new`: a third-party failure no entry matches, including one whose core or plugin version changed since the review.
+
+Exit 1 on any `theme`, `unresolved`, `new` or `worsened` failure. Otherwise exit 2 when the evidence is incomplete: no pages ran, a selected surface ran no pages, a page didn't load, a page answered with a status other than 200 (404 for the `404` route), or a cap cut a page short. Otherwise 0, with `reviewed` failures still listed in the report. A focus that paints nothing is a failure (SC 2.4.7) with an owner and a status, not a run problem. An unknown name in `CR_SWEEP_ROUTES` or `CR_SWEEP_SURFACES` stops the run before it starts, with exit 2.
+
+### Third-party baseline
+
+`tests/sweep/third-party-baseline.json` holds the reviewed third-party failures. An entry gets in only when the same failure shows up with the theme's styles excluded from that screen. The sweep records, per page, every stylesheet from this theme or Ollie it loaded (`themeSheets` in `results.json`: their URLs, inline blocks for their handles, and `global-styles` for theme.json), and only a page with none counts as a reproduction.
+
+Two ways to get such pages. Another theme active excludes everything, but changes what the Site Editor shows. This theme active with its stylesheets dequeued (a temporary mu-plugin that deregisters every style under `/themes/courtneyr-child/` or `/themes/ollie/` and calls `remove_editor_styles()`) keeps the content, for the editor chrome and wp-admin; a screen that still prints theme.json's global styles doesn't count.
+
+```sh
+CR_SWEEP_OUT=/tmp/with npm run sweep                                   # this theme, styled
+CR_SWEEP_SURFACES=editor-chrome,admin-screen CR_SWEEP_OUT=/tmp/dropped npm run sweep   # with the mu-plugin
+wp theme activate twentytwentyfive
+CR_SWEEP_OUT=/tmp/other npm run sweep
+wp theme activate courtneyr-child
+node tests/sweep/baseline.mjs --with /tmp/with/results.json --without /tmp/dropped/results.json --without /tmp/other/results.json
+```
+
+`baseline.mjs` admits each third-party failure that a `--without` run of the same site (one per core is fine; runs pair by `CR_BASE_URL`) shows on a clean page, prints every one it leaves out, and merges the admitted entries into the file with the run that reproduced them. It never admits a theme-owned failure, one with no owner, or one whose styled ratio is worse than the clean run's (the theme made it worse; the entry keeps the clean ratio). Run it on a disposable fixture, never a site anyone uses, since the steps above switch themes; run `--dry-run` first and read what it admits and leaves out, then write and review the diff by hand before committing it. A core or plugin update turns its entries' failures `new` until they are reviewed again; drop entries the report lists as matching nothing once you've confirmed the failure is gone.
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `CR_SWEEP_SURFACES` | all | Comma list: `front-end`, `front-end-logged-in`, `post-editor-canvas`, `site-editor-canvas`, `editor-chrome`, `admin-screen` |
+| `CR_SWEEP_ROUTES` | all | Comma list of route names |
+| `CR_SWEEP_WORKERS` | 4 | Pages at a time. `php -S` needs `PHP_CLI_SERVER_WORKERS` at least this high |
+| `CR_SWEEP_EDIT_POST` | newest post | Post ID for the post editor |
+| `CR_SWEEP_THEME_DIR` | this repo | The checkout the site serves, for the commit recorded in the report when the scripts run from a copy |
+| `CR_SWEEP_BASELINE` | `tests/sweep/third-party-baseline.json` | The reviewed third-party failures |
+| `CR_SWEEP_COLLECT_CAP`, `CR_SWEEP_TAB_CAP` | 1500 | Controls measured and Tab presses per page before the page counts as cut short |
+| `CR_STREAM_NOTE_PATH`, `CR_BLOG_POST_PATH`, `CR_PAGE_PATH`, `CR_KIND_WITH_POSTS_PATH`, `CR_SEARCH_PATH` | found through the REST API | Paths for the extra routes |
+
+A full run on the p36 fixture is 364 pages per core; both cores at once, three workers each, take about 20 minutes. No page there reaches a cap.
+
+### Self-test
+
+`npm run sweep:selftest` needs no WordPress. It serves the pages in `tests/sweep/selftest/` from a local server that maps `/wp-content/themes/courtneyr-child/` to this repo and `/wp-includes/` to `selftest/core/`, so owners resolve as on a real site, and runs them through the sweep's own page measurement. Each page carries a failure the sweep must report: a hover fill from a parent's `:hover` (1.37:1 under the pointer), a theme fill under core's text color, a focus that paints nothing, 110 controls with a ring and then a 111th whose focus paints nothing, a covered link whose parent's `:hover` sets #777 on #888, a skip link whose hover color fails only over its focused fill (next to one that would fail only over the resting page), and a toolbar the theme lays out past the edge. A low Tab cap on the 111-control page must be recorded as a cut and a run problem. The admin-bar page loads the theme's real `tokens.css` and `admin.css` with a 75-character display name and must come out with every toolbar stop in view at 783 and 1280 px. A second admin-bar page adds eight plugin links: at 781, 782, 783, 1024 and 1280 px each one must be in view when focused (core hides them at 782 px and below), the site menu's dropdown must open below the bar, and the last link's submenu must open in view under that link. Two buttons with the same selector and label followed by one whose focus paints nothing must still reach and fail the third. It also checks the exit policy against a baseline (reviewed, new, another plugin version, worse ratio, no owner, theme-owned, run problem, OS dark mode on admin screens matching light entries but not on the front end), that `baseline.mjs` refuses a failure the theme makes worse than the clean run, the run-problem rules, the misspelled-route stop and that `sweep:diff` fails on an incomplete capture or two empty ones and passes a complete pair. Exit 1 when any case misses. CI runs it in the Lint workflow's `Sweep self-test` job, with the Chromium build of the exactly pinned `@playwright/test`.
+
+### `npm run lint:contrast`
+
+`tests/lint/contrast-tokens.mjs` reads the tokens from `assets/css/tokens.css` in the three schemes and checks two lists: token pairs (ink, link, hover and visited link on the surface at 4.5:1, the focus halo at 3:1) and `RULES`, the state rules the sweep caught. A rule entry names a selector as written in a selector list; the check takes the last rule in the file that lists it and sets the property, so an override later in the file is what counts. A selector that no longer exists fails the run instead of skipping. When you fix a sweep failure that comes down to a token in a rule, add the rule to `RULES`.
+
+Two cascade checks run with it. The first scans every sheet in `assets/css/` for a button (`button`, `[type="submit"]`, `__button`, `.wp-element-button`, `.wp-block-button__link`, `.cr-cta`) whose `:hover` rule sets `box-shadow`, or whose resting rule sets one with `!important`. Either shadow covers the global `:focus-visible` halo, so the button needs its own `:focus-visible` rule whose `box-shadow` beats both on `!important`, then specificity, then file order, with a color at 3:1 on `--cr-surface` in all three schemes. Without one, a focused button, hovered or not, shows the yellow ring alone: 1.67:1 on ivory on the comment, homepage, newsletter and header search submits. A shadow that folds in a custom property a `:focus-visible` rule in the same sheet sets (`var(--cr-event-calendar-focus)`) counts as its halo. A band rule in `components.css` that colors every link on `:hover` or `:visited` fails unless it leaves out `.wp-element-button`, `.wp-block-button__link` and `.cr-cta`, because its specificity beats a Button block's own colors (2.45:1 in light, 1.02:1 in dark on the homepage).
+
+### `npm run sweep:diff`
+
+```sh
+npm run sweep:diff -- capture --ref before --out /tmp/diff   # at the old commit
+git checkout <new>                                             # in the checkout the site serves
+npm run sweep:diff -- capture --ref after --out /tmp/diff
+npm run sweep:diff -- compare --out /tmp/diff --a before --b after
+```
+
+Full-page screenshots of the logged-out routes at 390 and 1280 px, light and dark. The first capture writes `routes.json` and later ones reuse it, so both commits are shot on the same paths. `compare` writes `diff-<a>-<b>.md` and `.json`: changed pixels per screenshot (a channel moving more than 24 of 255), the page height before and after, and each band of changed rows with the regions it crosses (header, overlay, breadcrumbs, forms, main, footer). A JPEG per changed pair shows the changes in magenta. Delete the PNGs when you're done.
+
+`compare` checks both manifests against the matrix `routes.json` sets, every route at both widths in both modes, and exits 1 when `routes.json` is missing or empty, a manifest is missing, or an expected screenshot is missing, errored or answered with the wrong status in either capture. Two empty captures fail rather than pass.
 
 ## Storybook
 
