@@ -44,6 +44,10 @@ export function loadBaseline( file ) {
 
 const ADMIN_SURFACES = [ 'editor-chrome', 'admin-screen' ];
 
+// Core has no admin dark scheme, so OS dark mode on the editor chrome and admin screens is light
+// mode for the baseline; the sweep checks separately that admin.css stays out of wp-admin.
+export const baselineMode = ( surface, mode ) => ( mode === 'dark-os' && ADMIN_SURFACES.includes( surface ) ? 'light' : mode );
+
 export const baselineKey = ( x ) => [ x.owner, x.version ?? '', x.surface, x.screen, x.mode, x.check, x.selector ].join( '|' );
 
 // Status on every raw failure (see the top of this file); returns the baseline entries nothing
@@ -61,10 +65,7 @@ export function classify( meta, results, baseline ) {
 				f.status = 'unresolved';
 				continue;
 			}
-			// Core has no admin dark scheme, so OS dark mode on the editor chrome and admin screens is
-			// light mode; the sweep checks admin.css stays out of wp-admin separately.
-			const mode = row.mode === 'dark-os' && ADMIN_SURFACES.includes( row.surface ) ? 'light' : row.mode;
-			const key = baselineKey( { owner: f.owner, version: meta.versions?.[ f.owner ] ?? null, surface: row.surface, screen: row.route, mode, check: f.check, selector: f.selector } );
+			const key = baselineKey( { owner: f.owner, version: meta.versions?.[ f.owner ] ?? null, surface: row.surface, screen: row.route, mode: baselineMode( row.surface, row.mode ), check: f.check, selector: f.selector } );
 			const entry = entries.get( key );
 			if ( ! entry ) {
 				f.status = 'new';

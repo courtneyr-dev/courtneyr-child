@@ -35,7 +35,7 @@ const server = http.createServer( ( req, res ) => {
 await new Promise( ( ok ) => server.listen( 0, '127.0.0.1', ok ) );
 const base = `http://127.0.0.1:${ server.address().port }`;
 process.env.CR_BASE_URL = base;
-const { measurePage, CAP = null } = await import( './sweep.mjs' );
+const { measurePage, normalizeSelector, CAP = null } = await import( './sweep.mjs' );
 const { runProblems, report } = await import( './report.mjs' );
 
 const results = [];
@@ -200,6 +200,16 @@ check( 'reviewed failures plus a run problem exit 2', exitOf( [ adminRow( [ fail
 	const b = spawnSync( process.execPath, [ path.join( here, 'baseline.mjs' ), '--with', withFile, '--without', withoutFile, '--write', out ], { encoding: 'utf8' } );
 	const got = fs.existsSync( out ) ? JSON.parse( fs.readFileSync( out, 'utf8' ) ).entries.map( ( e ) => e.screen ) : [];
 	check( 'baseline.mjs admits a failure reproduced on a page with none of the theme\'s CSS, and not one from a page with some, a theme-owned one, or one the theme makes worse (2.23:1 styled, 4.48:1 clean)', b.status === 0 && got.join() === 'clean', `exit ${ b.status }; admitted ${ got.join( ', ' ) || 'none' }; ${ ( b.stdout + b.stderr ).trim().slice( 0, 200 ) }` );
+}
+
+// 5e. Ids that change on every load don't change a baseline key.
+{
+	const pairs = [
+		[ '#headlessui-dialog-panel-\\:r6\\: > a', '#headlessui-dialog-panel-\\:rb\\: > a' ],
+		[ '#list-view-0-block-f9f7bec9-ed09-4ee2-ab87-4a68c6361863 > td', '#list-view-0-block-5397a6c9-8c2e-418c-bd93-5e8fee74cb5d > td' ],
+		[ '#block-f9f7bec9-ed09-4ee2-ab87-4a68c6361863 p', '#block-5397a6c9-8c2e-418c-bd93-5e8fee74cb5d p' ],
+	];
+	check( 'React useId values and block UUIDs in a selector normalize to one baseline key', pairs.every( ( [ x, y ] ) => normalizeSelector( x ) === normalizeSelector( y ) && normalizeSelector( x ) !== x ), pairs.map( ( [ x, y ] ) => `${ normalizeSelector( x ) } vs ${ normalizeSelector( y ) }` ).join( '; ' ) );
 }
 
 // 6. Incomplete runs.

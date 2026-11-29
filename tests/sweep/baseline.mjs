@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { baselineKey, classify, loadBaseline } from './report.mjs';
+import { baselineKey, baselineMode, classify, loadBaseline } from './report.mjs';
 
 const here = path.dirname( fileURLToPath( import.meta.url ) );
 const args = process.argv.slice( 2 );
@@ -39,7 +39,7 @@ function failures( run, onlyClean ) {
 			continue;
 		}
 		for ( const f of row.failures || [] ) {
-			const e = { owner: f.owner, version: run.meta.versions?.[ f.owner ] ?? null, surface: row.surface, screen: row.route, mode: row.mode, check: f.check, selector: f.selector, ratio: typeof f.ratio === 'number' ? Math.round( f.ratio * 100 ) / 100 : null, status: f.status };
+			const e = { owner: f.owner, version: run.meta.versions?.[ f.owner ] ?? null, surface: row.surface, screen: row.route, mode: baselineMode( row.surface, row.mode ), check: f.check, selector: f.selector, ratio: typeof f.ratio === 'number' ? Math.round( f.ratio * 100 ) / 100 : null, status: f.status };
 			const key = baselineKey( e );
 			const seen = out.get( key );
 			if ( ! seen || ( e.ratio !== null && ( seen.ratio === null || e.ratio < seen.ratio ) ) ) {

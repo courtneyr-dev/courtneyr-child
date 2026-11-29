@@ -221,6 +221,15 @@ async function focusPaints( page, rect ) {
 	}
 }
 
+// Block client ids (also inside List View row ids) and React useId values (`:r6:`, escaped
+// `\\:r6\\:`) change on every load, so the baseline keys on a selector with them replaced.
+export function normalizeSelector( selector ) {
+	return String( selector || '' )
+		.replace( /#block-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '[id^="block-"]' )
+		.replace( /\\:r[0-9a-z]+\\:/g, '\\:r*\\:' )
+		.replace( /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '*' );
+}
+
 export async function measurePage( page, job ) {
 	const res = { ...job, failures: [], review: [], stats: {} };
 	const canvasSurface = /canvas$/.test( job.surface );
@@ -474,7 +483,7 @@ export async function measurePage( page, job ) {
 	await session.cdp.detach().catch( () => {} );
 	// Block client ids change on every load; the baseline needs a selector that doesn't.
 	res.failures.forEach( ( f ) => {
-		f.selector = String( f.selector || '' ).replace( /#block-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '[id^="block-"]' );
+		f.selector = normalizeSelector( f.selector );
 	} );
 	return res;
 }
