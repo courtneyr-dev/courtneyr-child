@@ -14,6 +14,7 @@
 	var InspectorControls = wp.blockEditor.InspectorControls;
 	var PanelBody = wp.components.PanelBody;
 	var ToggleControl = wp.components.ToggleControl;
+	var VisuallyHidden = wp.components.VisuallyHidden;
 	var parse = wp.blockSerializationDefaultParser.parse;
 	var count = wp.wordcount.count;
 	var __ = wp.i18n.__;
@@ -26,22 +27,62 @@
 		return ( ( attributes && attributes.className ) || '' ).split( ' ' ).indexOf( config.marker ) !== -1;
 	}
 
+	// Drop each nonProseTags element with its whole balanced subtree, as inc/long-form.php
+	// strip_non_prose() does: a figure inside a figure goes with its caption, and an element
+	// left open runs to the end.
 	function stripNonProse( html ) {
-		( config.nonProseTags || [] ).forEach( function ( tag ) {
-			var pattern = new RegExp( '<' + tag + '\\b[\\s\\S]*?(</' + tag + '>|$)', 'gi' );
-			html = html.replace( pattern, ' ' );
+		var tags = ( config.nonProseTags || [] ).map( function ( tag ) {
+			return tag.toLowerCase();
 		} );
-		return html;
+		var token = /<(\/?)([a-zA-Z0-9-]+)[^>]*(>|$)/g;
+		var out = '';
+		var at = 0;
+		var open = null;
+		var depth = 0;
+		var match;
+		var name;
+		var close;
+		var selfClosing;
+		while ( ( match = token.exec( html ) ) ) {
+			name = match[ 2 ].toLowerCase();
+			close = match[ 1 ] === '/';
+			selfClosing = ! close && match[ 3 ] === '>' && match[ 0 ].charAt( match[ 0 ].length - 2 ) === '/';
+			if ( open === null ) {
+				if ( close || tags.indexOf( name ) === -1 ) {
+					continue;
+				}
+				out += html.slice( at, match.index ) + ' ';
+				at = token.lastIndex;
+				if ( ! selfClosing ) {
+					open = name;
+					depth = 1;
+				}
+			} else if ( name === open && ! selfClosing ) {
+				depth += close ? -1 : 1;
+				if ( depth === 0 ) {
+					open = null;
+					at = token.lastIndex;
+				}
+			}
+		}
+		return open === null ? out + html.slice( at ) : out;
 	}
 
-	// The server counts what a shortcode renders; the editor can't render one, so a
-	// registered shortcode and what it encloses count as nothing here.
+	// The server strips registered shortcodes, and what they enclose, with strip_shortcodes()
+	// before counting, and runs no handler. The editor has no handlers either: it strips by
+	// bracket syntax, with core's shortcode parser, the tags the server had registered when
+	// the editor loaded (config.shortcodeTags). A tag the server registers only after that,
+	// on the front end alone, is stripped there and counted here as the text it is.
+	// The match groups are those of PHP's get_shortcode_regex(); like strip_shortcode_tag(),
+	// keep only the escape brackets, so `[[tag]]` reads as `[tag]`. (wp.shortcode.replace()
+	// can't remove a tag: the legacy shortcode script, loaded in the editor too, keeps the
+	// match when the callback returns ''.)
 	function stripShortcodes( html ) {
 		( config.shortcodeTags || [] ).forEach( function ( tag ) {
-			var name = tag.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-			html = html
-				.replace( new RegExp( '\\[' + name + '(?=[\\s\\]/])[^\\]]*\\][\\s\\S]*?\\[\\/' + name + '\\]', 'g' ), ' ' )
-				.replace( new RegExp( '\\[' + name + '(?=[\\s\\]/])[^\\]]*\\]', 'g' ), ' ' );
+			html = html.replace( wp.shortcode.regexp( tag ), function ( match, left ) {
+				var right = arguments[ 7 ];
+				return left === '[' && right === ']' ? match.slice( 1, -1 ) : left + right;
+			} );
 		} );
 		return html;
 	}
@@ -102,11 +143,12 @@
 		} );
 	}
 
-	// Prose words and all words, as inc/long-form.php reading() counts them.
+	// Prose words and all words, as inc/long-form.php reading() counts them: shortcodes
+	// stripped from both.
 	function reading( content, getPattern ) {
 		var type = wordType();
 		var texts = readingTexts( parse( content || '' ), getPattern );
-		return { prose: count( stripShortcodes( texts.prose ), type ), total: count( texts.all, type ) };
+		return { prose: count( stripShortcodes( texts.prose ), type ), total: count( stripShortcodes( texts.all ), type ) };
 	}
 
 	function passes( words, rate ) {
@@ -203,10 +245,12 @@
 		);
 	}
 
-	// Shown: the prose estimate the front end prints, with core's range setting.
+	// Shown: the prose estimate the front end prints, with its screen-reader label and core's
+	// range setting. Toggling the range announces the new estimate.
 	function Shown( props ) {
 		var attributes = props.attributes || {};
 		var blockProps = useBlockProps();
+		var label = __( 'Estimated reading time:', 'courtneyr-child' );
 		return el(
 			wp.element.Fragment,
 			null,
@@ -222,12 +266,14 @@
 								label: __( 'Display as range' ),
 								checked: attributes.displayAsRange !== false,
 								onChange: function () {
-									props.setAttributes( { displayAsRange: attributes.displayAsRange === false } );
+									var next = Object.assign( {}, attributes, { displayAsRange: attributes.displayAsRange === false } );
+									props.setAttributes( { displayAsRange: next.displayAsRange } );
+									wp.a11y.speak( label + ' ' + displayString( props.prose, next ), 'polite' );
 								},
 							} )
 						)
 				  ),
-			el( 'div', blockProps, displayString( props.prose, attributes ) )
+			el( 'div', blockProps, el( VisuallyHidden, { as: 'span' }, label + ' ' ), displayString( props.prose, attributes ) )
 		);
 	}
 

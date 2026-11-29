@@ -268,7 +268,7 @@ $core_loop = with_core_callback( static fn() => render_as_single( $rows[0], $loo
 check( 20 === substr_count( $core_loop, 'wp-block-post-time-to-read' ) && $theme_loop === $core_loop, 'a 20-row Query Loop of unmarked Time to Read blocks renders exactly as core does (20 rows, no labels)' );
 check( $theme_n === $bare_n, "and parses no more blocks than the same loop without Time to Read ({$theme_n} parses, {$bare_n} without); core's callback parses none" );
 
-// Finding 3: the gate reads Classic blocks, synced patterns and rendered shortcodes, and the estimate counts the prose it gates on.
+// Finding 3: the gate reads Classic blocks, synced patterns and shortcodes, and the estimate counts the prose it gates on.
 $freeform = make_post( "<!-- wp:freeform -->\n<p>" . words( 400 ) . "</p>\n<!-- /wp:freeform -->", 'article' );
 check( '' !== time_to_read( $freeform ), 'a Classic block (core/freeform) with 400 words shows it' );
 $pattern_id = (int) wp_insert_post( array( 'post_type' => 'wp_block', 'post_status' => 'publish', 'post_title' => 'Long-form pattern fixture', 'post_content' => $long_prose ) );
@@ -318,6 +318,54 @@ try {
 remove_filter( 'gettext_with_context', $throw, 10 );
 check( 'mid-render' === $thrown && 2 === (int) $GLOBALS['page'] && 2 === count( (array) $GLOBALS['pages'] ), 'when core\'s callback throws, the globals are back to page 2 of 2' );
 wp_reset_postdata();
+
+// Review round 2, finding 1: a speed of 0, below 0 or not a number falls back to 189 wpm in the gate and in core's callback alike.
+$default_est = time_to_read( $article );
+foreach ( array( 0, -5, 'fast' ) as $speed ) {
+	try {
+		$est = time_to_read( $article, 1, array( 'averageReadingSpeed' => $speed ) );
+	} catch ( Throwable $e ) {
+		$est = get_class( $e ) . ': ' . $e->getMessage();
+	}
+	check( $default_est === $est, 'averageReadingSpeed ' . var_export( $speed, true ) . " prints the 189 wpm estimate, no error (got: {$est})" );
+}
+
+// Round 2, finding 2: registered shortcodes are stripped from both counts and no handler runs.
+$handler_calls = 0;
+add_shortcode(
+	'cr_lf_count',
+	static function () use ( &$handler_calls ) {
+		++$handler_calls;
+		return '';
+	}
+);
+add_shortcode( 'cr_lf_words', static fn() => words( 400, 'rendered' ) );
+add_shortcode( 'cr_lf_table', static fn() => '<table><tr><td>' . words( 400, 'cell' ) . '</td></tr></table>' );
+$handler_calls = 0;
+time_to_read( make_post( para( '[cr_lf_count]' . words( 400 ) ), 'article' ) );
+check( 0 === $handler_calls, "counting a post runs no shortcode handler ({$handler_calls} calls)" );
+$shortcode_block = static fn( string $code ): string => "<!-- wp:shortcode -->\n{$code}\n<!-- /wp:shortcode -->\n\n";
+$denominator     = make_post( para( words( 380 ) ) . $shortcode_block( '[cr_lf_nothing]' . words( 400, 'source' ) . '[/cr_lf_nothing]' ), 'article' );
+check( '' !== time_to_read( $denominator ), 'a Shortcode block whose 400 source words render nothing adds nothing to the total (380 prose words show)' );
+$table_post = make_post( para( words( 300 ) . ' [cr_lf_table]' ), 'article' );
+check( '' === time_to_read( $table_post ), 'a table a shortcode would print is not prose (300 prose words stay hidden)' );
+$as_block   = time_to_read( make_post( para( words( 400 ) ) . $shortcode_block( '[cr_lf_words]' ), 'article' ) );
+$as_classic = time_to_read( make_post( para( words( 400 ) ) . "<!-- wp:freeform -->\n<p>[cr_lf_words]</p>\n<!-- /wp:freeform -->", 'article' ) );
+check( str_contains( $as_block, '2–3 minutes' ) && $as_block === $as_classic, "a Shortcode block and the same shortcode in a Classic block count alike (block: {$as_block}; classic: {$as_classic})" );
+
+// Round 2, finding 3: a password-protected post shows its form, not a reading time, until the password is entered.
+$protected = make_post( $long_prose, 'article' );
+wp_update_post( array( 'ID' => $protected->ID, 'post_password' => 'cr-lf-secret' ) );
+$protected = get_post( $protected->ID );
+check( post_password_required( $protected ) && '' === time_to_read( $protected ), 'a 400-word Article behind a password, without the password cookie, hides Time to Read' );
+
+// Round 2, finding 4: a non-prose element is dropped with its whole subtree, nested or not.
+$figure = make_post( "<!-- wp:freeform -->\n<figure><figure><img src=\"x.png\" alt=\"\"></figure><figcaption>" . words( 400, 'caption' ) . '</figcaption></figure><p>' . words( 300 ) . "</p>\n<!-- /wp:freeform -->", 'article' );
+check( '' === time_to_read( $figure ), 'a Classic figure nested in a figure takes its 400-word caption with it (300 prose words stay hidden)' );
+$table = make_post( '<table><tr><td><table><tr><td>x</td></tr></table>' . words( 400, 'cell' ) . '</td></tr></table><p>' . words( 300 ) . '</p>', 'article' );
+check( '' === time_to_read( $table ), 'classic content drops a nested table whole (300 prose words stay hidden)' );
+$svg = make_post( '<svg viewBox="0 0 1 1"/><p>' . words( 400 ) . '</p>', 'article' );
+check( '' !== time_to_read( $svg ), 'a self-closing svg drops only itself (400 prose words show)' );
 
 // Pages and attachments never get the reading time.
 $page_id = (int) wp_insert_post(

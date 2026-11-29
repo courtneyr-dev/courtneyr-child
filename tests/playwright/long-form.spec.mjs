@@ -224,7 +224,8 @@ test.describe( 'editor', () => {
 		test.skip( info.project.name !== '1280-light', 'editor runs once' );
 		await open( page, PATH.long );
 		const front = ( await indents( page ) ).map( ( [ , indent ] ) => indent );
-		const frontTime = ( await page.locator( '.wp-block-post-time-to-read' ).innerText() ).replace( 'Estimated reading time:', '' ).trim();
+		// Label and estimate, as a screen reader reads them.
+		const frontTime = ( await page.locator( '.wp-block-post-time-to-read' ).textContent() ).replace( /\s+/g, ' ' ).trim();
 		await login( page );
 		const canvas = await editorFor( page, 'long-form-fixture' );
 		await expect.poll( () => canvasIndents( canvas ) ).toEqual( front );
@@ -294,6 +295,66 @@ test.describe( 'editor', () => {
 			};
 		} );
 		expect( result ).toEqual( { freeform: true, plain: '2–3 minutes', withCode: '2–3 minutes', shows: true, unmarked: false, marked: true } );
+	} );
+
+	test( 'editor: shortcodes, Shortcode blocks and nested figures count as the server counts them', async ( { page }, info ) => {
+		test.skip( info.project.name !== '1280-light', 'editor runs once' );
+		await login( page );
+		await editorFor( page, 'long-form-fixture' );
+		const result = await page.evaluate( () => {
+			const gate = window.courtneyrLongFormGate;
+			const words = ( n, w = 'reading' ) => Array( n ).fill( w ).join( ' ' );
+			const para = ( t ) => `<!-- wp:paragraph -->\n<p>${ t }</p>\n<!-- /wp:paragraph -->\n\n`;
+			const shortcode = ( t ) => `<!-- wp:shortcode -->\n${ t }\n<!-- /wp:shortcode -->\n\n`;
+			const freeform = ( t ) => `<!-- wp:freeform -->\n${ t }\n<!-- /wp:freeform -->`;
+			const denominator = para( words( 380 ) ) + shortcode( `[caption]${ words( 400, 'source' ) }[/caption]` );
+			return {
+				// A registered shortcode, and what it encloses, adds nothing to either count.
+				denominator: gate.reading( denominator ),
+				denominatorShows: gate.showsTimeToRead( denominator, 'post', 'standard', [], 189 ),
+				// A Shortcode block and the same shortcode in a Classic block count alike.
+				block: gate.reading( para( words( 400 ) ) + shortcode( '[caption]a caption[/caption]' ) ),
+				classic: gate.reading( para( words( 400 ) ) + freeform( '<p>[caption]a caption[/caption]</p>' ) ),
+				// A figure nested in a figure takes its caption with it.
+				figure: gate.reading( freeform( `<figure><figure><img src="x.png" alt=""></figure><figcaption>${ words( 400, 'caption' ) }</figcaption></figure><p>${ words( 300 ) }</p>` ) ).prose,
+				table: gate.reading( `<table><tr><td><table><tr><td>x</td></tr></table>${ words( 400, 'cell' ) }</td></tr></table><p>${ words( 300 ) }</p>` ).prose,
+				svg: gate.reading( `<svg viewBox="0 0 1 1"/><p>${ words( 400 ) }</p>` ).prose,
+			};
+		} );
+		expect( result ).toEqual( {
+			denominator: { prose: 380, total: 380 },
+			denominatorShows: true,
+			block: { prose: 400, total: 400 },
+			classic: { prose: 400, total: 400 },
+			figure: 300,
+			table: 300,
+			svg: 400,
+		} );
+	} );
+
+	test( 'editor: the reading time carries the front end label and announces a range toggle', async ( { page }, info ) => {
+		test.skip( info.project.name !== '1280-light', 'editor runs once' );
+		page.on( 'dialog', ( dialog ) => dialog.accept() ); // Leave without saving the inserted block.
+		await login( page );
+		const canvas = await editorFor( page, 'long-form-fixture' );
+		// The welcome guide is a modal over the inspector.
+		await page.evaluate( () => window.wp.data.dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false ) );
+		await page.keyboard.press( 'Escape' );
+		await page.locator( '.components-modal__screen-overlay' ).waitFor( { state: 'detached' } );
+		// The template's block is locked in the post editor, so place a marked block in the post, as a Query Loop row would carry one.
+		await page.evaluate( () => {
+			const block = window.wp.blocks.createBlock( 'core/post-time-to-read', { className: 'cr-long-form-time' } );
+			window.wp.data.dispatch( 'core/block-editor' ).insertBlocks( [ block ], 0 );
+			window.wp.data.dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+			window.wp.data.dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
+		} );
+		const time = canvas.locator( '.wp-block-post-content .wp-block-post-time-to-read' ).first();
+		await expect( time ).toHaveText( /^Estimated reading time: \d+–\d+ minutes$/ );
+		await expect( time.locator( '.components-visually-hidden' ) ).toHaveText( 'Estimated reading time: ' );
+		await page.locator( '.block-editor-block-inspector' ).getByLabel( 'Display as range' ).click();
+		await expect( time ).toHaveText( /^Estimated reading time: \d+ minutes?$/ );
+		const announced = ( await time.textContent() ).replace( /\s+/g, ' ' ).trim();
+		await expect( page.locator( '#a11y-speak-polite' ) ).toHaveText( announced );
 	} );
 
 	test( 'editor: a post on the default template gets no indent in the canvas', async ( { page }, info ) => {

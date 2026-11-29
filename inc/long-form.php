@@ -94,24 +94,72 @@ function count_words( string $text ): int {
 }
 
 /**
- * Drop the elements in NON_PROSE_ELEMENTS, with their content, from markup.
+ * The NON_PROSE_ELEMENTS tag that starts at $lt in $html, or null for any other
+ * tag or text: its name, whether it closes, where it ends and whether it
+ * closes itself.
+ *
+ * @param string $html Markup.
+ * @param int    $lt   Offset of a `<`.
+ * @return array{0: string, 1: bool, 2: int, 3: bool}|null
+ */
+function non_prose_tag( string $html, int $lt ): ?array {
+	$close = '/' === ( $html[ $lt + 1 ] ?? '' );
+	$from  = $lt + ( $close ? 2 : 1 );
+	$name  = strtolower( substr( $html, $from, strspn( $html, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', $from ) ) );
+	if ( ! in_array( $name, NON_PROSE_ELEMENTS, true ) ) {
+		return null;
+	}
+	$gt = strpos( $html, '>', $from );
+	return array( $name, $close, false === $gt ? strlen( $html ) : $gt + 1, ! $close && false !== $gt && '/' === $html[ $gt - 1 ] );
+}
+
+/**
+ * Drop the elements in NON_PROSE_ELEMENTS, each with its whole balanced
+ * subtree, from markup: a figure inside a figure goes with its caption, and an
+ * element left open runs to the end. long-form-editor.js stripNonProse() is
+ * the same scan.
  *
  * @param string $html Classic content.
  * @return string
  */
 function strip_non_prose( string $html ): string {
-	foreach ( NON_PROSE_ELEMENTS as $tag ) {
-		$open  = '<' . $tag;
-		$close = '</' . $tag . '>';
-		$at    = stripos( $html, $open );
-		while ( false !== $at ) {
-			$end  = stripos( $html, $close, $at );
-			$end  = false === $end ? strlen( $html ) : $end + strlen( $close );
-			$html = substr( $html, 0, $at ) . ' ' . substr( $html, $end );
-			$at   = stripos( $html, $open, $at );
+	$out = '';
+	$at  = 0;
+	$lt  = strpos( $html, '<' );
+	while ( false !== $lt ) {
+		$tag = non_prose_tag( $html, $lt );
+		if ( null === $tag || $tag[1] ) {
+			$lt = strpos( $html, '<', $lt + 1 );
+			continue;
 		}
+		$out .= substr( $html, $at, $lt - $at ) . ' ';
+		$at   = $tag[3] ? $tag[2] : element_end( $html, $lt, $tag[0] );
+		$lt   = strpos( $html, '<', $at );
 	}
-	return $html;
+	return $out . substr( $html, $at );
+}
+
+/**
+ * Where the $name element opened at $lt ends, counting nested $name elements.
+ *
+ * @param string $html Markup.
+ * @param int    $lt   Offset of the opening tag.
+ * @param string $name Tag name.
+ * @return int Offset after its closing tag, or the end of $html.
+ */
+function element_end( string $html, int $lt, string $name ): int {
+	$depth = 0;
+	while ( false !== $lt ) {
+		$tag = non_prose_tag( $html, $lt );
+		if ( null !== $tag && $name === $tag[0] && ! $tag[3] ) {
+			$depth += $tag[1] ? -1 : 1;
+			if ( 0 === $depth ) {
+				return $tag[2];
+			}
+		}
+		$lt = strpos( $html, '<', $lt + 1 );
+	}
+	return strlen( $html );
 }
 
 /**
@@ -168,19 +216,23 @@ function reading_texts( array $blocks, array $seen = array() ): array {
 }
 
 /**
- * What a post gives a reader: its prose with shortcodes rendered, the words in
- * that prose, and the words in all its text.
+ * What a post gives a reader: its prose markup, the words in that prose, and
+ * the words in all its text. Registered shortcodes, and what they enclose,
+ * are stripped from both counts with strip_shortcodes(), so no shortcode
+ * handler runs to count a post, a Shortcode block and a shortcode typed into
+ * a Classic block count alike (as nothing), and markup a shortcode would print
+ * never counts as prose. long-form-editor.js reading() strips the same tags.
  *
  * @param \WP_Post $post Post.
  * @return array{text: string, prose: int, total: int}
  */
 function reading( \WP_Post $post ): array {
 	list( $prose, $all ) = reading_texts( parse_blocks( $post->post_content ) );
-	$text                = do_shortcode( $prose );
+	$text                = strip_shortcodes( $prose );
 	return array(
 		'text'  => $text,
 		'prose' => count_words( $text ),
-		'total' => count_words( $all ),
+		'total' => count_words( strip_shortcodes( $all ) ),
 	);
 }
 
@@ -210,6 +262,17 @@ function is_prose_type( \WP_Post $post ): bool {
 }
 
 /**
+ * A Time to Read `averageReadingSpeed` as a usable rate: a positive number,
+ * else core's default. Core divides by the attribute, so 0 or text would throw.
+ *
+ * @param mixed $speed Attribute value.
+ * @return float Words per minute.
+ */
+function reading_rate( $speed ): float {
+	return is_numeric( $speed ) && (float) $speed > 0 ? (float) $speed : (float) DEFAULT_RATE;
+}
+
+/**
  * Whether reading() is long and prose-heavy enough for Time to Read: at least
  * MIN_MINUTES of prose at the block's speed, and prose at least
  * MIN_PROSE_SHARE of all the words.
@@ -219,7 +282,7 @@ function is_prose_type( \WP_Post $post ): bool {
  * @return bool
  */
 function passes( array $reading, float $rate ): bool {
-	$rate = $rate > 0 ? $rate : DEFAULT_RATE;
+	$rate = reading_rate( $rate );
 	return $reading['prose'] >= MIN_MINUTES * $rate && $reading['total'] > 0 && $reading['prose'] >= MIN_PROSE_SHARE * $reading['total'];
 }
 
@@ -268,11 +331,14 @@ function render_time_to_read( callable $core, array $attributes, string $content
 	}
 	$post_id = (int) ( $block->context['postId'] ?? 0 );
 	$post    = $post_id ? get_post( $post_id ) : null;
-	if ( ! $post instanceof \WP_Post || ! is_prose_type( $post ) ) {
+	// A protected post shows only its password form until the reader enters the password.
+	if ( ! $post instanceof \WP_Post || post_password_required( $post ) || ! is_prose_type( $post ) ) {
 		return '';
 	}
-	$reading = reading( $post );
-	if ( ! passes( $reading, (float) ( $attributes['averageReadingSpeed'] ?? DEFAULT_RATE ) ) ) {
+	// One rate for the gate and for core's callback, which divides by it.
+	$attributes['averageReadingSpeed'] = reading_rate( $attributes['averageReadingSpeed'] ?? DEFAULT_RATE );
+	$reading                           = reading( $post );
+	if ( ! passes( $reading, $attributes['averageReadingSpeed'] ) ) {
 		return '';
 	}
 
@@ -410,7 +476,7 @@ function enqueue_editor(): void {
 	wp_register_script(
 		HANDLE,
 		COURTNEYR_CHILD_URI . '/assets/js/long-form-editor.js',
-		array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-data', 'wp-block-editor', 'wp-components', 'wp-block-serialization-default-parser', 'wp-wordcount', 'wp-i18n' ),
+		array( 'wp-hooks', 'wp-compose', 'wp-element', 'wp-data', 'wp-block-editor', 'wp-components', 'wp-block-serialization-default-parser', 'wp-wordcount', 'wp-i18n', 'wp-shortcode', 'wp-a11y' ),
 		COURTNEYR_CHILD_VERSION,
 		array( 'in_footer' => true )
 	);
