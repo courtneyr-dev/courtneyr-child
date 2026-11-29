@@ -1182,6 +1182,23 @@
 			}
 		}
 	},
+	"customTemplates": [
+		{
+			"name": "page-no-title",
+			"title": "Page (Full Width, No Title)",
+			"postTypes": [ "page", "ollie_pattern", "post" ]
+		},
+		{
+			"name": "page-with-sidebar",
+			"title": "Page (With Sidebar)",
+			"postTypes": [ "post", "page" ]
+		},
+		{
+			"name": "long-form-article",
+			"title": "Long-form article",
+			"postTypes": [ "post" ]
+		}
+	],
 	"templateParts": [
 		{
 			"name": "header",
