@@ -304,7 +304,9 @@ function entry_notecard( string $html, array $block, $instance ): string {
 	$card .= \Courtneyr\Child\QuoteNote\pin_svg();
 	$card .= '<div class="cr-note cr-note--book">' . \Courtneyr\Child\QuoteNote\mark() . $quote;
 	if ( $has_cite ) {
-		$card .= '<cite class="pkiw-quote-entry__cite" id="' . esc_attr( $cite_id ) . '">' . without_tab_stops( $cite ) . '</cite>';
+		$allowed_html = wp_kses_allowed_html( 'post' );
+		unset( $allowed_html['a'] );
+		$card .= '<cite class="pkiw-quote-entry__cite" id="' . esc_attr( $cite_id ) . '">' . wp_kses( without_tab_stops( $cite ), $allowed_html ) . '</cite>';
 	}
 	$card .= '<a class="u-url pkiw-quote-entry__link" href="' . esc_url( $href ) . '" aria-labelledby="' . esc_attr( $text_id . ( $has_cite ? ' ' . $cite_id : '' ) ) . '"></a>';
 	$card .= substr( $html, $link_end + 4, $entry_end - $link_end - 4 );
