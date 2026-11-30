@@ -155,8 +155,8 @@
 
 /* Browse all: three term lists as pill rows. Core's Terms List markup. */
 .cr-browse-all {
-	margin-block-start: var(--wp--preset--spacing--x-large, 4rem);
-	padding-block-start: var(--wp--preset--spacing--large, 2.5rem);
+	margin-block-start: 4rem;
+	padding-block-start: 2.5rem;
 	border-block-start: 3px solid var(--cr-ink, #241c4a);
 }
 .cr-browse-all__title { margin-block: 0 1rem; }

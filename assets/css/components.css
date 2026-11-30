@@ -1408,7 +1408,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
    ============================================================ */
 
 .site-footer {
-	margin-top: var(--wp--preset--spacing--xx-large);
+	margin-top: unset;
 }
 
 .site-footer__brand .wp-block-site-title a {
@@ -1421,13 +1421,13 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	opacity: 0.85;
-	margin-block: var(--wp--preset--spacing--small);
+	margin-block: unset;
 }
 
 /* Social icon row */
 .site-footer__social.wp-block-social-links {
-	gap: var(--wp--preset--spacing--small);
-	row-gap: var(--wp--preset--spacing--small);
+	gap: unset;
+	row-gap: unset;
 }
 
 /* Custom-service icon polish — these come through as service="chain"
@@ -1453,7 +1453,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 
 .site-footer__colophon {
 	opacity: 0.75;
-	margin-top: var(--wp--preset--spacing--medium);
+	margin-top: unset;
 }
 
 .site-footer__colophon a {
@@ -1631,7 +1631,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 .single-post__title {
 	font-size: var(--wp--preset--font-size--xxxl);
 	line-height: 1.15;
-	margin-bottom: var(--wp--preset--spacing--small);
+	margin-bottom: unset;
 }
 
 .single-post__byline {
@@ -1667,11 +1667,11 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 
 /* Comments — main-accent background distinguishes from peach tertiary tags */
 .single-post__comments-wrapper {
-	margin-top: var(--wp--preset--spacing--x-large);
+	margin-top: unset;
 }
 
 .single-post__comments-title {
-	margin-bottom: var(--wp--preset--spacing--small);
+	margin-bottom: unset;
 }
 
 .single-post__comment-item {
@@ -1687,7 +1687,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 
 .related-posts__heading {
 	font-size: var(--wp--preset--font-size--xl);
-	margin-bottom: var(--wp--preset--spacing--medium);
+	margin-bottom: unset;
 }
 
 /* Outer item — horizontal flex with vertical-center alignment so the
@@ -8327,7 +8327,7 @@ figure.wp-block-image.is-style-overlay-caption figcaption {
 		display: flex !important;
 		flex-wrap: wrap !important;
 		flex-direction: row !important;
-		gap: var(--wp--preset--spacing--small) !important;
+		gap: unset !important;
 		align-items: center !important;
 	}
 	.site-header__nav .wp-block-navigation__responsive-container .wp-block-navigation-item,

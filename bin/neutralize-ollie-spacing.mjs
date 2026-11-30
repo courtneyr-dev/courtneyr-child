@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+// Keep today's spacing where this theme's own markup names one of Ollie's old spacing slugs.
+//
+// Until wave 1 of the design-system audit, theme.json didn't define Ollie's spacing slugs (small,
+// medium, large, x-large, xx-large), so every block attribute naming one compiled to an undefined
+// custom property. A declaration with an undefined var() is invalid at computed-value time and acts
+// as `unset`: padding and margin render 0, and a flex or grid gap renders `normal`. theme.json now
+// defines those slugs again (Ollie's patterns need them), which would move every such block.
+// Courtney's call (2026-11-29): keep the spacing as it renders today.
+//
+// This codemod rewrites each reference to the value that renders the same. In templates/, parts/
+// and patterns/:
+//   - style.spacing.padding and style.spacing.margin: "0", in the block comment and in the saved
+//     inline style (`padding-top:var(--wp--preset--spacing--small)` -> `padding-top:0`), so the
+//     editor's block validation still matches.
+//   - style.spacing.blockGap: "unset" (the editor doesn't serialize gap into the saved HTML).
+// In assets/css/*.css: a var() with a fallback becomes its fallback (what rendered); a declaration
+// with a bare var() becomes `unset`.
+// Ollie's own styles keep rendering as they did, too:
+//   - theme.json sets the six Ollie block-style paths that use these slugs to "unset" (same path,
+//     same selector, so the cascade is unchanged).
+//   - theme.json styles.css gets a generated copy of every rule in Ollie's style.css and
+//     assets/styles/core-*.css that uses one of these slugs, with each declaration set to `unset` and
+//     each selector prefixed with `html ` so it outranks Ollie's by one element (0,0,1). Needs Ollie at
+//     $OLLIE_DIR or ../ollie; WooCommerce's sheet is skipped (no WooCommerce on courtneyr.dev).
+//
+// Deterministic and idempotent: files and matches are processed in sorted order, and a second run
+// changes nothing. Usage: node bin/neutralize-ollie-spacing.mjs [--check]
+//   --check  exits 1 if any reference is left, changing nothing.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..' );
+const SLUGS = [ 'small', 'medium', 'large', 'x-large', 'xx-large' ];
+const SLUG = `(?:${ SLUGS.join( '|' ) })`;
+const check = process.argv.includes( '--check' );
+
+function files( dir, exts ) {
+	const abs = path.join( root, dir );
+	if ( ! fs.existsSync( abs ) ) {
+		return [];
+	}
+	return fs.readdirSync( abs, { withFileTypes: true } ).flatMap( ( e ) => {
+		const rel = path.join( dir, e.name );
+		if ( e.isDirectory() ) {
+			return files( rel, exts );
+		}
+		return exts.some( ( x ) => e.name.endsWith( x ) ) ? [ rel ] : [];
+	} ).sort();
+}
+
+const counts = { padding: 0, margin: 0, blockGap: 0, inlineStyle: 0, files: 0 };
+const comment = new RegExp( `(<!--\\s+wp:[a-z0-9/-]+\\s+)(\\{[\\s\\S]*?\\})(\\s+/?-->)`, 'g' );
+
+// Rewrite inside one spacing key's value (a string or an object of sides).
+function rewriteKey( attrs, key, replacement ) {
+	const re = new RegExp( `("${ key }"\\s*:\\s*)(\\{[^{}]*\\}|"[^"]*")`, 'g' );
+	return attrs.replace( re, ( m, head, value ) => head + value.replace( new RegExp( `"var:preset\\|spacing\\|${ SLUG }"`, 'g' ), () => {
+		counts[ key ]++;
+		return `"${ replacement }"`;
+	} ) );
+}
+
+let left = 0;
+for ( const rel of [ ...files( 'templates', [ '.html' ] ), ...files( 'parts', [ '.html' ] ), ...files( 'patterns', [ '.php' ] ) ] ) {
+	const file = path.join( root, rel );
+	const before = fs.readFileSync( file, 'utf8' );
+	let after = before.replace( comment, ( m, open, attrs, close ) => {
+		let a = rewriteKey( attrs, 'padding', '0' );
+		a = rewriteKey( a, 'margin', '0' );
+		a = rewriteKey( a, 'blockGap', 'unset' );
+		return open + a + close;
+	} );
+	// Saved inline styles of static blocks: every padding or margin declaration, longhand or
+	// shorthand (`padding:0 var(--wp--preset--spacing--medium)`). On main any undefined var() made
+	// the whole declaration render 0, so each one becomes 0.
+	after = after.replace( /((?:padding|margin)(?:-(?:top|right|bottom|left))?\s*:\s*)([^;"]*)/g, ( m, prop, value ) => prop + value.replace( new RegExp( `var\\(--wp--preset--spacing--${ SLUG }\\)`, 'g' ), () => {
+		counts.inlineStyle++;
+		return '0';
+	} ) );
+	const remaining = ( after.match( new RegExp( `var:preset\\|spacing\\|${ SLUG }"|--wp--preset--spacing--${ SLUG }\\)`, 'g' ) ) || [] ).length;
+	if ( remaining ) {
+		left += remaining;
+		console.log( `LEFT ${ rel }: ${ remaining } reference(s) outside padding, margin and blockGap` );
+	}
+	if ( after !== before ) {
+		counts.files++;
+		if ( ! check ) {
+			fs.writeFileSync( file, after );
+		}
+	}
+}
+
+// ---- assets/css: this theme's own var() references.
+counts.cssFallback = 0;
+counts.cssUnset = 0;
+for ( const rel of files( 'assets/css', [ '.css' ] ).filter( ( f ) => ! f.endsWith( '.min.css' ) ) ) {
+	const file = path.join( root, rel );
+	const before = fs.readFileSync( file, 'utf8' );
+	let after = before.replace( new RegExp( `var\\(\\s*--wp--preset--spacing--${ SLUG }\\s*,\\s*([^()]+?)\\s*\\)`, 'g' ), ( m, fallback ) => {
+		counts.cssFallback++;
+		return fallback;
+	} );
+	after = after.replace( new RegExp( `(?<=[;{]\\s*[a-z-]+\\s*:\\s*)(?=\\S)([^;{}]*var\\(\\s*--wp--preset--spacing--${ SLUG }\\s*\\)[^;{}]*?)(\\s*!important)?(?=\\s*[;}])`, 'g' ), ( m, value, imp ) => {
+		counts.cssUnset++;
+		return `unset${ imp || '' }`;
+	} );
+	if ( after !== before ) {
+		counts.files++;
+		if ( ! check ) {
+			fs.writeFileSync( file, after );
+		}
+	}
+}
+
+// ---- theme.json: Ollie's block-style paths and Ollie's stylesheets.
+const ollieDir = process.env.OLLIE_DIR ? path.resolve( process.env.OLLIE_DIR ) : path.resolve( root, '..', 'ollie' );
+if ( ! fs.existsSync( path.join( ollieDir, 'style.css' ) ) ) {
+	console.log( `FAIL Ollie not found at ${ ollieDir }. Set OLLIE_DIR to an unzipped Ollie.` );
+	process.exit( 1 );
+}
+const bare = new RegExp( `var\\(\\s*--wp--preset--spacing--${ SLUG }\\s*\\)` );
+function parityRules( css ) {
+	css = css.replace( /\/\*[\s\S]*?\*\//g, '' );
+	const out = [];
+	let i = 0;
+	const media = [];
+	while ( i < css.length ) {
+		const open = css.indexOf( '{', i );
+		const close = css.indexOf( '}', i );
+		if ( close !== -1 && ( open === -1 || close < open ) ) {
+			media.pop();
+			i = close + 1;
+			continue;
+		}
+		if ( open === -1 ) {
+			break;
+		}
+		const prelude = css.slice( i, open ).trim();
+		if ( prelude.startsWith( '@' ) ) {
+			media.push( prelude );
+			i = open + 1;
+			continue;
+		}
+		const end = css.indexOf( '}', open );
+		const decls = css.slice( open + 1, end ).split( ';' ).map( ( d ) => d.trim() ).filter( ( d ) => bare.test( d ) );
+		if ( decls.length ) {
+			const selector = prelude.split( ',' ).map( ( sel ) => `html ${ sel.trim() }` ).join( ', ' );
+			const body = decls.map( ( d ) => `${ d.slice( 0, d.indexOf( ':' ) ).trim() }: unset${ /!important\s*$/.test( d ) ? ' !important' : '' }` ).join( '; ' );
+			let rule = `${ selector } { ${ body }; }`;
+			for ( const m of [ ...media ].reverse() ) {
+				rule = `${ m } { ${ rule } }`;
+			}
+			out.push( rule );
+		}
+		i = end + 1;
+	}
+	return out;
+}
+const sheets = [ path.join( ollieDir, 'style.css' ), ...fs.readdirSync( path.join( ollieDir, 'assets', 'styles' ) ).filter( ( f ) => /^core-.*\.css$/.test( f ) ).sort().map( ( f ) => path.join( ollieDir, 'assets', 'styles', f ) ) ];
+const parity = sheets.flatMap( ( f ) => parityRules( fs.readFileSync( f, 'utf8' ) ) );
+counts.ollieRules = parity.length;
+const themeFile = path.join( root, 'theme.json' );
+const themeBefore = fs.readFileSync( themeFile, 'utf8' );
+const theme = JSON.parse( themeBefore );
+let themeAfter = themeBefore;
+const cssValue = JSON.stringify( `/* Generated by bin/neutralize-ollie-spacing.mjs: Ollie's spacing rules render as they did before the slugs were restored. */ ${ parity.join( ' ' ) }` );
+if ( theme.styles.css !== JSON.parse( cssValue ) ) {
+	themeAfter = theme.styles.css === undefined
+		? themeAfter.replace( /\n\t"styles": \{\n/, `\n\t"styles": {\n\t\t"css": ${ cssValue },\n` )
+		: themeAfter.replace( /\n\t\t"css": "(?:[^"\\]|\\.)*",\n/, `\n\t\t"css": ${ cssValue },\n` );
+}
+// Ollie theme.json block styles that use the slugs, at paths this theme leaves unset.
+const blockPaths = {
+	'core/comments-title': '{\n\t\t\t\t"spacing": {\n\t\t\t\t\t"margin": {\n\t\t\t\t\t\t"bottom": "unset"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}',
+	'core/list-item': '{\n\t\t\t\t"spacing": {\n\t\t\t\t\t"margin": {\n\t\t\t\t\t\t"bottom": "unset"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}',
+	'core/paragraph': '{\n\t\t\t\t"css": "&.has-background { padding: unset; }"\n\t\t\t}',
+};
+for ( const [ name, body ] of Object.entries( blockPaths ) ) {
+	if ( ! theme.styles.blocks[ name ] ) {
+		const at = themeAfter.indexOf( '\n\t\t"blocks": {\n', themeAfter.indexOf( '\n\t"styles": {\n' ) ) + '\n\t\t"blocks": {\n'.length;
+		themeAfter = `${ themeAfter.slice( 0, at ) }\t\t\t"${ name }": ${ body },\n${ themeAfter.slice( at ) }`;
+		counts.ollieRules++;
+	}
+}
+if ( ! theme.styles.blocks[ 'core/preformatted' ]?.spacing ) {
+	themeAfter = themeAfter.replace( /(\n\t\t\t"core\/preformatted": \{\n)/, '$1\t\t\t\t"spacing": {\n\t\t\t\t\t"padding": {\n\t\t\t\t\t\t"top": "unset",\n\t\t\t\t\t\t"right": "unset",\n\t\t\t\t\t\t"bottom": "unset",\n\t\t\t\t\t\t"left": "unset"\n\t\t\t\t\t}\n\t\t\t\t},\n' );
+	counts.ollieRules++;
+}
+if ( theme.styles.blocks[ 'core/quote' ]?.spacing?.padding && ! theme.styles.blocks[ 'core/quote' ].spacing.padding.right ) {
+	themeAfter = themeAfter.replace( /(\n\t\t\t"core\/quote": \{[\s\S]*?"left": "var:preset\|spacing\|lg")\n/, '$1,\n\t\t\t\t\t\t"right": "unset"\n' );
+	counts.ollieRules++;
+}
+if ( themeAfter !== themeBefore ) {
+	JSON.parse( themeAfter );
+	counts.files++;
+	if ( ! check ) {
+		fs.writeFileSync( themeFile, themeAfter );
+	}
+}
+
+console.log( `${ check ? 'would change' : 'changed' } ${ counts.files } files: padding ${ counts.padding }, margin ${ counts.margin }, blockGap ${ counts.blockGap } in block attributes; ${ counts.inlineStyle } saved inline declarations; CSS ${ counts.cssFallback } fallbacks, ${ counts.cssUnset } unset; Ollie parity ${ counts.ollieRules } rules.` );
+if ( check && ( counts.files || left ) ) {
+	process.exit( 1 );
+}
+if ( left ) {
+	process.exit( 1 );
+}
