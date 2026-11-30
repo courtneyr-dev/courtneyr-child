@@ -99,10 +99,24 @@ foreach ( $want as $file ) {
 	if ( ! is_file( WP_PLUGIN_DIR . '/' . $file ) ) {
 		throw new RuntimeException( "fixture plugin missing: $file" );
 	}
-	$r = activate_plugin( $file );
-	if ( is_wp_error( $r ) ) {
-		throw new RuntimeException( "$file didn't activate: " . $r->get_error_message() );
+}
+// Passes until nothing more activates: a plugin's Requires Plugins (Outpost needs IndieAuth and
+// Micropub) must be active first.
+$pending = $want;
+$errors = array();
+do {
+	$before = count( $pending );
+	foreach ( $pending as $k => $file ) {
+		$r = activate_plugin( $file );
+		if ( is_wp_error( $r ) ) {
+			$errors[ $file ] = wp_strip_all_tags( $r->get_error_message() );
+		} else {
+			unset( $pending[ $k ], $errors[ $file ] );
+		}
 	}
+} while ( $pending && count( $pending ) < $before );
+if ( $pending ) {
+	throw new RuntimeException( 'did not activate: ' . wp_json_encode( $errors ) );
 }
 // The sweep's admin: the modern color scheme, as on the ds-admin fixture.
 $id = wp_insert_user( array( 'user_login' => 'cr-sweep-admin', 'user_email' => 'cr-sweep-admin@example.invalid', 'display_name' => 'Sweep Admin', 'role' => 'administrator', 'user_pass' => ${ JSON.stringify( pass ) } ) );
