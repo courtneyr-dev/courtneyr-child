@@ -6,7 +6,7 @@
 // per-view gap ratchet. Review the file before committing it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { recordGaps, staleEntries } from './lib/ratchet.mjs';
+import { recordGaps, staleEntries, idleEntries } from './lib/ratchet.mjs';
 
 const dir = process.argv[ 2 ];
 const gapsFile = process.argv.includes( '--record-gaps' ) ? process.argv[ process.argv.indexOf( '--record-gaps' ) + 1 ] : null;
@@ -38,7 +38,9 @@ const p = runs[ 0 ].provenance;
 // A full matrix that no longer needs a gap entry in a view it recorded means the gap is fixed or moved.
 const gapsPath = path.join( path.dirname( new URL( import.meta.url ).pathname ), 'baseline-gaps.json' );
 const fullMatrix = runs.length === expected && runs.every( ( r ) => r.selection === 'all' );
-const stale = fullMatrix && fs.existsSync( gapsPath ) ? staleEntries( JSON.parse( fs.readFileSync( gapsPath, 'utf8' ) ).entries, results ) : [];
+const gapEntries = fullMatrix && fs.existsSync( gapsPath ) ? JSON.parse( fs.readFileSync( gapsPath, 'utf8' ) ).entries : [];
+const stale = staleEntries( gapEntries, results );
+const idle = idleEntries( gapEntries, results );
 const pass = runs.length === expected && ! failed.length && ! problems.length && ! stale.length;
 
 lines.push( `**${ pass ? 'pass' : 'FAIL' }**: ${ results.length } pairs from ${ runs.length } of ${ expected } shards (${ runs[ 0 ].selection }), ${ results.length - failed.length - quarantined.length } passed, ${ quarantined.length } quarantined, ${ failed.length } failed.`, '' );
@@ -64,6 +66,7 @@ if ( quarantined.length ) {
 	for ( const r of quarantined ) lines.push( `| ${ r.subject } | ${ r.viewport } ${ r.scheme } | ${ r.allowed.filter( ( a ) => a.entry.startsWith( 'quarantine-' ) ).map( ( a ) => `${ a.scope } ${ a.property || a.kind }` ).join( ', ' ) } |` );
 	lines.push( '' );
 }
+if ( idle.length ) lines.push( `Pixel share or region entries under their bar this run (not stale; listed for review): ${ idle.length }.`, '' );
 if ( stale.length ) lines.push( `## Stale gap entries (${ stale.length }): delete them or re-record`, '', ...stale.map( ( e ) => `- ${ e.id } (${ e.staleViews.join( ', ' ) })` ), '' );
 
 if ( gapsFile ) {

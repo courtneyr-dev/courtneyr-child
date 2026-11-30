@@ -12,7 +12,7 @@ import { comparePixels } from '../lib/pixels.mjs';
 import { propertyMatches } from '../lib/compare.mjs';
 import { allowed, loadAllowlist } from '../lib/allowlist.mjs';
 import os from 'node:os';
-import { recordGaps, staleEntries } from '../lib/ratchet.mjs';
+import { recordGaps, staleEntries, idleEntries } from '../lib/ratchet.mjs';
 import { changedSelection } from '../lib/select.mjs';
 import { settleFonts } from '../lib/capture.mjs';
 
@@ -132,4 +132,11 @@ test( 'D2: a recorded missing key (unpaired) matches itself in its view, and not
 	assert.equal( allowed( entries, 'search', { ...unpaired, front: 2 }, 'desktop light' ), null );
 	assert.equal( allowed( entries, 'search', { ...unpaired, kind: 'ambiguous' }, 'desktop light' ), null );
 	assert.equal( allowed( entries, 'search', unpaired, 'pixel7 light' ), null );
+} );
+
+test( 'D2: a share or region under its bar in one run is idle, not stale; an exact difference that is gone is stale', () => {
+	const entries = recordGaps( [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [ { scope: 'pixel', key: 'root', kind: 'region', value: 140 }, { scope: 'style', key: 'root', kind: 'style', property: 'color', editor: 'x', front: 'y' } ], allowed: [] } ], { sha: 'abc', date: '2026-11-30' } );
+	const clean = [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [], allowed: [] } ];
+	assert.deepEqual( staleEntries( entries, clean ).map( ( e ) => e.property ), [ 'color' ] );
+	assert.deepEqual( idleEntries( entries, clean ).map( ( e ) => e.kind ), [ 'region' ] );
 } );

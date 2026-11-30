@@ -202,9 +202,18 @@ const scaled = ( rects, dpr ) => rects.map( ( r ) => ( { x: r.x * dpr, y: r.y * 
 // Repeat probe + screenshot until two consecutive results are identical.
 async function stable( frame, locate, args, dpr, side ) {
 	const deadline = Date.now() + 30000;
+	let keysDeadline = 0;
 	for ( ;; ) {
 		const probe = await frame.evaluate( stampAndProbe, args );
-		if ( probe.rootFound ) break;
+		// Wait for the root, then give every configured key up to 15 s to appear (a block that loads its
+		// data after mount, such as Post Terms in the editor). A key still missing after that is reported.
+		if ( probe.rootFound ) {
+			if ( Object.values( probe.nodes ).every( ( n ) => n.count > 0 ) ) break;
+			keysDeadline ||= Date.now() + 15000;
+			if ( Date.now() > keysDeadline ) break;
+			await new Promise( ( r ) => setTimeout( r, 250 ) );
+			continue;
+		}
 		if ( Date.now() > deadline ) {
 			const err = new Error( `${ side }: subject root ${ args.root }: ${ probe.rootCandidates || 0 } innermost matches in ${ args.container } after 30 s (need 1)` );
 			err.parity = { scope: 'render', key: 'root', kind: 'root-count', side, count: probe.rootCandidates || 0 };
