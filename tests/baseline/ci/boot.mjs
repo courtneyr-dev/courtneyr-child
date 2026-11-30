@@ -123,6 +123,10 @@ const blueprint = {
 	preferredVersions: { php: LOCK.php, wp: LOCK.wordpress },
 	features: { networking: false },
 	steps: [
+		// WP-cron's core auto-update replaced 7.2-RC3 with a newer nightly about 40 s after boot,
+		// mid-capture (core asset URLs changed from ?ver=7.2-RC3 to ?ver=7.2-RC3-65804). No
+		// updater and no cron keep the site at the pinned build for the whole run.
+		{ step: 'defineWpConfigConsts', consts: { AUTOMATIC_UPDATER_DISABLED: true, WP_AUTO_UPDATE_CORE: false, DISABLE_WP_CRON: true } },
 		{ step: 'activateTheme', themeFolderName: 'courtneyr-child' },
 		...Object.values( LOCK.repos ).filter( ( r ) => r.mount.includes( '/plugins/' ) ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
 		{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child baseline' } },
@@ -134,9 +138,7 @@ const bp = path.join( work, 'blueprint.json' );
 fs.writeFileSync( bp, JSON.stringify( blueprint, null, '\t' ) );
 
 const bin = path.join( HERE, 'node_modules', '.bin', 'wp-playground-cli' );
-// One request worker: with several, Playground occasionally answered a request with another
-// page's HTML (the posts index) under the capture's parallel load, and returned 503s.
-const cli = [ 'server', `--port=${ port }`, '--workers=1', `--php=${ LOCK.php }`, `--wp=${ LOCK.wordpress }`, `--blueprint=${ bp }`,
+const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK.wordpress }`, `--blueprint=${ bp }`,
 	`--mount=${ theme }:/wordpress/wp-content/themes/courtneyr-child`,
 	`--mount=${ tool }:/wordpress/baseline-tool`,
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,
