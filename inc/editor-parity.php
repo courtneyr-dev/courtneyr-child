@@ -137,8 +137,9 @@ function formats( ?\WP_Post $post = null ): array {
 
 	if ( isset( $base['aside'] ) && function_exists( '\Courtneyr\Child\AsideScrap\scrap_style' ) ) {
 		$style = '';
-		if ( $post instanceof \WP_Post && preg_match( '/style="([^"]*)"/', \Courtneyr\Child\AsideScrap\scrap_style( \Courtneyr\Child\Stamps\seed( (string) $post->ID, $post->post_title ) ), $m ) ) {
-			$style = $m[1];
+		if ( $post instanceof \WP_Post ) {
+			// scrap_style() returns the whole attribute: style="…".
+			$style = trim( substr( \Courtneyr\Child\AsideScrap\scrap_style( \Courtneyr\Child\Stamps\seed( (string) $post->ID, $post->post_title ) ), 6 ), '"' );
 		}
 		$base['aside']['kinds']    = \Courtneyr\Child\AsideScrap\TEXT_KINDS;
 		$base['aside']['wrappers'] = array(
