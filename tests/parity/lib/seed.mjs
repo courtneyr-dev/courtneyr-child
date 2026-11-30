@@ -1,0 +1,48 @@
+// Seed one published post per subject over REST, from block markup the block editor itself builds and
+// serializes. Each post's format and kind are set explicitly and read back; a subject whose stored
+// values differ from what it asked for is refused.
+export async function seed( browser, url, storageState, subjects ) {
+	const ctx = await browser.newContext( { storageState } );
+	ctx.setDefaultTimeout( 120000 );
+	const page = await ctx.newPage();
+	try {
+		await page.goto( `${ url }/wp-admin/post-new.php` );
+		await page.waitForFunction( () => window.wp?.blocks?.getBlockTypes?.().length > 50 && window.wp?.apiFetch );
+		const payload = subjects.map( ( s ) => ( { id: s.id, slug: s.slug, markup: s.markup, block: s.block, attributes: s.attributes, inner: s.inner, wrap: s.wrap, format: s.format, postKind: s.postKind } ) );
+		return await page.evaluate( async ( list ) => {
+			const kinds = await wp.apiFetch( { path: '/wp/v2/kind?per_page=100&hide_empty=false&_fields=id,slug' } );
+			const cats = await wp.apiFetch( { path: '/wp/v2/categories?per_page=100&_fields=id,slug' } );
+			const catIds = cats.filter( ( c ) => [ 'wordpress', 'accessibility', 'indieweb' ].includes( c.slug ) ).map( ( c ) => c.id );
+			const build = ( [ name, attrs, inner ] ) => wp.blocks.createBlock( name, attrs || {}, ( inner || [] ).map( build ) );
+			const out = {};
+			for ( const s of list ) {
+				try {
+					let blocks;
+					if ( s.markup ) {
+						blocks = wp.blocks.parse( s.markup );
+					} else {
+						if ( ! wp.blocks.getBlockType( s.block ) ) throw new Error( `block ${ s.block } is not registered` );
+						let b = build( [ s.block, s.attributes, s.inner ] );
+						if ( s.wrap ) b = wp.blocks.createBlock( s.wrap[ 0 ], s.wrap[ 1 ] || {}, [ b ] );
+						blocks = [ b ];
+					}
+					const group = wp.blocks.createBlock( 'core/group', { className: 'parity-subject', layout: { type: 'constrained' } }, blocks );
+					const content = wp.blocks.serialize( [ group ] );
+					const kind = kinds.find( ( k ) => k.slug === s.postKind );
+					if ( s.postKind && ! kind ) throw new Error( `kind term ${ s.postKind } does not exist` );
+					const post = await wp.apiFetch( { path: '/wp/v2/posts', method: 'POST', data: { title: s.id, slug: s.slug, status: 'publish', content, format: s.format, categories: catIds, ...( kind ? { kind: [ kind.id ] } : {} ) } } );
+					const back = await wp.apiFetch( { path: `/wp/v2/posts/${ post.id }?context=edit&_fields=id,format,kind,link` } );
+					const storedKind = kinds.find( ( k ) => k.id === ( back.kind || [] )[ 0 ] )?.slug || '';
+					const entry = { id: back.id, link: back.link, format: back.format, kind: storedKind };
+					if ( back.format !== s.format || storedKind !== ( s.postKind || '' ) ) entry.error = `seeded format/kind ${ back.format }/${ storedKind }, asked for ${ s.format }/${ s.postKind }`;
+					out[ s.id ] = entry;
+				} catch ( e ) {
+					out[ s.id ] = { error: `seed: ${ e.message }` };
+				}
+			}
+			return out;
+		}, payload );
+	} finally {
+		await ctx.close();
+	}
+}

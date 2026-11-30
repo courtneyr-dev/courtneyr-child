@@ -1,0 +1,17 @@
+{
+	"$comment": "Each entry permits one known editor-vs-front difference. It names both observed values, so a change to either side resurfaces it. An expired entry fails the run until someone reviews it. Fields: id, scope (context | style | pixel), subject (id or *), key, property or class, editor, front, owner, reason, date, expires.",
+	"entries": [
+		{
+			"id": "core-is-dark-theme-body-class",
+			"scope": "context",
+			"subject": "*",
+			"class": "is-dark-theme",
+			"editor": "present",
+			"front": "absent",
+			"owner": "courtneyr-dev",
+			"reason": "Core adds is-dark-theme to the editor iframe body when the canvas background is dark (block-editor useDarkThemeBodyClassName). The front never prints it. Theme CSS must not key on it; core block-library CSS does.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30"
+		}
+	]
+}

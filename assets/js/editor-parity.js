@@ -101,6 +101,202 @@
 		};
 	};
 
+	// The levels the front prints from the post-content block down to the element
+	// that holds the post's blocks: post-content, then the format's wrappers (the
+	// aside scrap) when they apply to the kind, then Post Kinds' h-entry and its
+	// content element. The canvas root plays the last level; the rest become real
+	// elements around it, so descendant and child selectors match as on the front.
+	api.planFor = function ( kindSlug, formatSlug, data ) {
+		var format = data && data.formats ? data.formats[ formatSlug || 'standard' ] : null;
+		var entry = kindSlug && data && data.entries ? data.entries[ kindSlug ] : null;
+		var levels = [ { className: ( ( data && data.postContent ) || [] ).join( ' ' ), style: '' } ];
+
+		if ( format && Array.isArray( format.wrappers ) && format.wrappers.length && Array.isArray( format.kinds ) && format.kinds.indexOf( kindSlug || '' ) !== -1 ) {
+			format.wrappers.forEach( function ( wrapper ) {
+				levels.push( { className: wrapper.className || '', style: wrapper.style || '' } );
+			} );
+		}
+		if ( entry ) {
+			levels.push( { className: ( entry.root || [] ).join( ' ' ), style: '' } );
+			if ( entry.content ) {
+				levels.push( { className: entry.content, style: '' } );
+			}
+		}
+
+		return {
+			bodyClasses: format && Array.isArray( format.classes ) ? format.classes.slice() : [],
+			wrappers: levels.slice( 0, -1 ),
+			rootClasses: levels[ levels.length - 1 ].className.split( ' ' ).filter( Boolean ),
+		};
+	};
+
+	api.isLayoutClass = function ( className ) {
+		return /^(is-layout-|wp-block-post-content|has-global-padding$)/.test( className );
+	};
+
+	api.signature = function ( plan ) {
+		return JSON.stringify( plan.wrappers );
+	};
+
+	var WRAP = 'crEditorParityWrap';
+
+	function outerOf( body ) {
+		var i;
+		for ( i = 0; i < body.children.length; i++ ) {
+			if ( body.children[ i ].dataset && body.children[ i ].dataset[ WRAP ] !== undefined ) {
+				return body.children[ i ];
+			}
+		}
+		return null;
+	}
+
+	function listOf( value ) {
+		return ( value || '' ).split( ' ' ).filter( Boolean );
+	}
+
+	function setClasses( el, add, remove, key ) {
+		var before = listOf( el.dataset[ key ] );
+		var next = [];
+		before.forEach( function ( c ) {
+			if ( add.indexOf( c ) === -1 && el.classList.contains( c ) ) {
+				el.classList.remove( c );
+			}
+		} );
+		add.forEach( function ( c ) {
+			if ( ! el.classList.contains( c ) ) {
+				el.classList.add( c );
+				next.push( c );
+			} else if ( before.indexOf( c ) !== -1 ) {
+				next.push( c );
+			}
+		} );
+		remove.forEach( function ( c ) {
+			if ( el.classList.contains( c ) ) {
+				el.classList.remove( c );
+			}
+		} );
+		if ( el.dataset[ key ] !== next.join( ' ' ) ) {
+			el.dataset[ key ] = next.join( ' ' );
+		}
+	}
+
+	// Put the canvas back as React rendered it: root a direct child of body, with
+	// the classes this script moved or added undone.
+	api.unwrap = function ( doc ) {
+		var body = doc && doc.body;
+		var outer = body ? outerOf( body ) : null;
+		var root = doc ? doc.querySelector( '[data-cr-editor-parity-root]' ) : null;
+		if ( outer && root && outer.contains( root ) ) {
+			Node.prototype.insertBefore.call( body, root, outer );
+		}
+		if ( outer ) {
+			Node.prototype.removeChild.call( body, outer );
+		}
+		if ( root ) {
+			setClasses( root, [], [], 'crEditorParityRoot' );
+			listOf( root.dataset.crEditorParityMoved ).forEach( function ( c ) {
+				if ( ! root.classList.contains( c ) ) {
+					root.classList.add( c );
+				}
+			} );
+			delete root.dataset.crEditorParityMoved;
+			delete root.dataset.crEditorParityRoot;
+		}
+	};
+
+	// React keeps calling insertBefore and removeChild on body with the root as the
+	// reference node. While the root sits inside the wrappers, point those calls at
+	// the outer wrapper, or unwrap first, so React's view of body stays true.
+	function shim( body ) {
+		var insertBefore;
+		var removeChild;
+		var replaceChild;
+		if ( body.crEditorParityShim ) {
+			return;
+		}
+		body.crEditorParityShim = true;
+		insertBefore = body.insertBefore;
+		removeChild = body.removeChild;
+		replaceChild = body.replaceChild;
+		function inside( node ) {
+			var outer = outerOf( body );
+			return outer && node && node !== outer && node.parentNode !== body && outer.contains( node ) ? outer : null;
+		}
+		body.insertBefore = function ( node, ref ) {
+			return insertBefore.call( body, node, inside( ref ) || ref );
+		};
+		body.removeChild = function ( node ) {
+			if ( inside( node ) ) {
+				api.unwrap( body.ownerDocument );
+			}
+			return removeChild.call( body, node );
+		};
+		body.replaceChild = function ( node, old ) {
+			if ( inside( old ) ) {
+				api.unwrap( body.ownerDocument );
+			}
+			return replaceChild.call( body, node, old );
+		};
+	}
+
+	// Make the canvas match plan. Writes nothing when it already does, so a
+	// MutationObserver that calls it back settles.
+	api.syncCanvas = function ( doc, root, plan ) {
+		var body = doc.body;
+		var outer = outerOf( body );
+		var sig = api.signature( plan );
+		var moved;
+		var inner;
+		if ( ! plan.wrappers.length ) {
+			if ( outer ) {
+				api.unwrap( doc );
+			}
+			if ( root.dataset.crEditorParityRoot === undefined ) {
+				root.dataset.crEditorParityRoot = '';
+			}
+			setClasses( root, plan.rootClasses, [], 'crEditorParityRoot' );
+			return;
+		}
+		if ( outer && ( outer.dataset[ WRAP ] !== sig || ! outer.contains( root ) ) ) {
+			api.unwrap( doc );
+			outer = null;
+		}
+		moved = listOf( root.dataset.crEditorParityMoved );
+		Array.prototype.forEach.call( root.classList, function ( c ) {
+			if ( api.isLayoutClass( c ) && moved.indexOf( c ) === -1 ) {
+				moved.push( c );
+			}
+		} );
+		if ( ! outer ) {
+			plan.wrappers.forEach( function ( level, i ) {
+				var el = doc.createElement( 'div' );
+				el.className = level.className;
+				if ( level.style ) {
+					el.setAttribute( 'style', level.style );
+				}
+				if ( 0 === i ) {
+					el.dataset[ WRAP ] = sig;
+					outer = el;
+				} else {
+					inner.appendChild( el );
+				}
+				inner = el;
+			} );
+			shim( body );
+			Node.prototype.insertBefore.call( body, outer, root );
+			inner.appendChild( root );
+		}
+		moved.forEach( function ( c ) {
+			if ( ! outer.classList.contains( c ) ) {
+				outer.classList.add( c );
+			}
+		} );
+		if ( root.dataset.crEditorParityMoved !== moved.join( ' ' ) ) {
+			root.dataset.crEditorParityMoved = moved.join( ' ' );
+		}
+		setClasses( root, plan.rootClasses, moved, 'crEditorParityRoot' );
+	};
+
 	if ( typeof module !== 'undefined' && module.exports ) {
 		module.exports = api;
 		return;
@@ -148,27 +344,81 @@
 			}
 		}
 
+		// The post editor showing the post alone: its canvas root stands in for the
+		// single template's post-content block. Template previews and the Site
+		// Editor keep their own structure and only get the body classes.
+		function postOnlyFormat( select ) {
+			var editor = select( 'core/editor' );
+			if ( ! editor || ! editor.getCurrentPostType || editor.getCurrentPostType() !== 'post' ) {
+				return null;
+			}
+			if ( editor.getRenderingMode && editor.getRenderingMode() !== 'post-only' ) {
+				return null;
+			}
+			return editor.getEditedPostAttribute( 'format' ) || 'standard';
+		}
+
+		var observed = null;
+		var observer = null;
+
+		function watch( doc, canvasRoot ) {
+			if ( ! root.MutationObserver ) {
+				return;
+			}
+			if ( ! observer ) {
+				observer = new root.MutationObserver( sync );
+			}
+			if ( observed !== canvasRoot ) {
+				observer.disconnect();
+				observer.observe( doc.body, { childList: true, attributes: true, attributeFilter: [ 'class' ] } );
+				if ( canvasRoot ) {
+					observer.observe( canvasRoot, { attributes: true, attributeFilter: [ 'class' ] } );
+				}
+				observed = canvasRoot;
+			}
+		}
+
 		function sync() {
 			var iframe;
+			var doc;
 			var body;
 			var slug;
+			var format;
+			var plan;
 			var wanted;
 			var classString;
+			var canvasRoot;
 
 			try {
 				iframe = root.document.querySelector( 'iframe[name="editor-canvas"]' );
-				body = iframe && iframe.contentDocument ? iframe.contentDocument.body : null;
+				doc = iframe && iframe.contentDocument ? iframe.contentDocument : null;
+				body = doc ? doc.body : null;
 				slug = currentKindSlug( wp.data.select );
-				wanted = api.classesFor( slug, data.kinds );
+				format = postOnlyFormat( wp.data.select );
+				plan = null === format ? null : api.planFor( slug, format, data );
+				wanted = api.classesFor( slug, data.kinds ).concat( plan ? plan.bodyClasses : [] ).filter( function ( c, i, all ) {
+					return all.indexOf( c ) === i;
+				} );
 				classString = wanted.join( ' ' );
 
-				if ( body && body === lastBody && classString === lastClasses ) {
-					return;
+				if ( ! ( body && body === lastBody && classString === lastClasses && wanted.every( function ( c ) {
+					return body.classList.contains( c );
+				} ) ) ) {
+					api.syncClasses( body, wanted );
+					lastBody = body;
+					lastClasses = classString;
 				}
 
-				api.syncClasses( body, wanted );
-				lastBody = body;
-				lastClasses = classString;
+				if ( ! doc || ! body ) {
+					return;
+				}
+				canvasRoot = doc.querySelector( '[data-cr-editor-parity-root]' ) || doc.querySelector( 'body > .is-root-container.wp-block-post-content' );
+				if ( plan && canvasRoot ) {
+					api.syncCanvas( doc, canvasRoot, plan );
+				} else if ( canvasRoot ) {
+					api.unwrap( doc );
+				}
+				watch( doc, canvasRoot );
 			} catch ( e ) {}
 		}
 
