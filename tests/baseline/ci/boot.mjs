@@ -134,7 +134,9 @@ const bp = path.join( work, 'blueprint.json' );
 fs.writeFileSync( bp, JSON.stringify( blueprint, null, '\t' ) );
 
 const bin = path.join( HERE, 'node_modules', '.bin', 'wp-playground-cli' );
-const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK.wordpress }`, `--blueprint=${ bp }`,
+// One request worker: with several, Playground occasionally answered a request with another
+// page's HTML (the posts index) under the capture's parallel load, and returned 503s.
+const cli = [ 'server', `--port=${ port }`, '--workers=1', `--php=${ LOCK.php }`, `--wp=${ LOCK.wordpress }`, `--blueprint=${ bp }`,
 	`--mount=${ theme }:/wordpress/wp-content/themes/courtneyr-child`,
 	`--mount=${ tool }:/wordpress/baseline-tool`,
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,

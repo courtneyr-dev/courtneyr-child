@@ -297,8 +297,18 @@ async function fingerprint( { browser, base, routes, views, schemes, auths, them
 	const assets = new Map();
 	const origin = new URL( base ).origin;
 	for ( const r of routes ) {
-		const p = await fetchText( base + r.path );
-		parts.html[ r.name ] = `${ p.status } ${ sha1( volatile( p.text ) ) }`;
+		// Two consecutive fetches must agree, so a response the server misrouted under load can't
+		// become part of the fingerprint.
+		let html = null;
+		for ( let i = 1; i <= BUSY_TRIES; i++ ) {
+			const p = await fetchText( base + r.path );
+			const h = `${ p.status } ${ sha1( volatile( p.text ) ) }`;
+			if ( h === html ) {
+				break;
+			}
+			html = h;
+		}
+		parts.html[ r.name ] = html;
 		for ( let attempt = 1; ; attempt++ ) {
 			const ctx = await newContext( browser, { base, view: '1280x800', scheme: 'light', auth: 'out', fontCache } );
 			const page = await ctx.newPage();
