@@ -3,7 +3,10 @@
 // page baseline (tests/baseline/ci/boot.mjs, PR #406): same CLI pin, pinned WordPress and PHP, no
 // network, no cron, "Ready!" as the readiness signal.
 //
-//   node tests/sweep/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file>
+//   node tests/sweep/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--variant no-admin-dark]
+//
+// --variant no-admin-dark unhooks the theme's admin dark mode (its scheme script and admin-dark.css)
+// with an mu-plugin, so a control run shows what a screen does without this branch's dark CSS.
 //
 // Throws, and so fails the job, when a pinned theme or plugin is missing, fails its hash, doesn't
 // activate, or Playground doesn't come up. Leaves the server running; kill <work>/server.pid.
@@ -27,6 +30,10 @@ const theme = path.resolve( opt( 'theme' ) );
 const work = path.resolve( opt( 'work' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
+const variant = args.includes( '--variant' ) ? opt( 'variant' ) : 'branch';
+if ( ! [ 'branch', 'no-admin-dark' ].includes( variant ) ) {
+	throw new Error( `unknown --variant ${ variant }` );
+}
 if ( ! fs.existsSync( path.join( theme, 'style.css' ) ) ) {
 	throw new Error( `No child theme at ${ theme } (style.css missing)` );
 }
@@ -106,6 +113,18 @@ if ( is_wp_error( $id ) ) { throw new RuntimeException( $id->get_error_message()
 update_user_meta( $id, 'admin_color', 'modern' );
 wp_mkdir_p( WPMU_PLUGIN_DIR );
 file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-offline.php', "<?php\\nadd_filter( 'pre_wp_mail', '__return_true' );\\n" );
+if ( ${ JSON.stringify( variant ) } === 'no-admin-dark' ) {
+	file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-no-admin-dark.php', <<<'MU'
+<?php
+// Control run: the theme's admin dark mode unhooked (inc/enqueue.php), so no scheme attribute,
+// no body.cr-admin-dark and no admin-dark.css.
+add_action( 'after_setup_theme', static function () {
+	remove_action( 'admin_head', 'Courtneyr\\Child\\Enqueue\\print_admin_scheme_script', 2 );
+	remove_action( 'admin_enqueue_scripts', 'Courtneyr\\Child\\Enqueue\\enqueue_admin_dark_mode', 100 );
+}, 20 );
+MU
+	);
+}
 wp_cache_flush();
 $active = array();
 foreach ( get_plugins() as $file => $data ) { if ( is_plugin_active( $file ) ) { $active[ $file ] = $data['Version']; } }
@@ -117,6 +136,7 @@ file_put_contents( '/wordpress/sweep-out/provenance.json', wp_json_encode( array
 	'php' => PHP_VERSION,
 	'theme' => wp_get_theme()->get( 'Version' ),
 	'plugins' => $active,
+	'variant' => ${ JSON.stringify( variant ) },
 ) ) );
 `;
 const blueprint = {

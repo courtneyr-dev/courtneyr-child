@@ -2,5 +2,8 @@
 	{ "screen": "/wp-admin/admin.php?page=post-kinds-indieweb-import", "selector": "#toplevel_page_newsletter_main_index > a.menu-top", "mode": "dark" },
 	{ "screen": "/wp-admin/admin.php?page=post-kinds-for-indieweb-in-block-themes", "selector": ".post-kinds-indieweb-settings > nav.nav-tab-wrapper > a.nav-tab.nav-tab-active", "mode": "dark" },
 	{ "screen": "/wp-admin/admin.php?page=post-kinds-indieweb-import", "selector": "div.import-source-card.unavailable > div.source-actions > a.button", "mode": "dark" },
-	{ "screen": "/wp-admin/admin.php?page=post-kinds-indieweb-import", "selector": "#wp-admin-bar-wp-logo > a.ab-item", "mode": "dark" }
+	{ "screen": "/wp-admin/admin.php?page=post-kinds-indieweb-import", "selector": "#wp-admin-bar-wp-logo > a.ab-item", "mode": "dark" },
+	{ "screen": "/wp-admin/admin.php?page=post-kinds-for-indieweb-in-block-themes", "selector": "#toplevel_page_indieweb > a.menu-top", "mode": "dark" },
+	{ "screen": "/wp-admin/admin.php?page=post-kinds-for-indieweb-in-block-themes", "selector": "#toplevel_page_podlove_settings_handle > a.menu-top", "mode": "dark" },
+	{ "screen": "/wp-admin/admin.php?page=post-kinds-for-indieweb-in-block-themes", "selector": "#collapse-button", "mode": "dark" }
 ]

@@ -28,7 +28,8 @@ if ( ! set ) {
 export function shardScreens( screens, i, n ) {
 	return screens.filter( ( _, k ) => k % Number( n ) === Number( i ) );
 }
-const expected = shard === undefined ? set.screens : shardScreens( set.screens, shard, shards );
+const screens = set.screens || CONF.sets[ set.screensFrom ].screens;
+const expected = shard === undefined ? screens : shardScreens( screens, shard, shards );
 const problems = [];
 const banned = expected.filter( ( s ) => s in CONF.unavailable );
 for ( const s of banned ) {

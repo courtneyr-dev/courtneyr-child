@@ -2,8 +2,9 @@
 # (tests/sweep/ci, on the published-baseline boot from PR #406), sweeps the admin screen sets in
 # tests/sweep/ci/screens.json with tests/sweep/sweep.mjs, and uploads results.json, report.md and
 # logs (no screenshots). Fails when the fixture doesn't boot, a screen of a set isn't swept or
-# doesn't answer 200, the sweep's evidence is incomplete (exit 2), or a failure is theme-owned or
-# has no owner. Third-party failures are reported, not gated. Not a required check.
+# doesn't answer 200 (coverage.mjs), or gate.mjs fails: a theme-owned failure, an unowned failure
+# not in the reviewed baseline-gaps.json, or a run problem. Third-party failures are compared with
+# the baseline and reported, not gated. Not a required check.
 name: Admin sweep
 
 on:
@@ -12,7 +13,7 @@ on:
       sets:
         description: Comma list of sets from tests/sweep/ci/screens.json
         required: true
-        default: rerun-84,post-kinds-dark
+        default: rerun-84,post-kinds-dark,control-no-admin-dark
   push:
     branches: [ feat/admin-dark-mode ]
     paths:
@@ -38,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: m
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark' }}
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark' }}
         run: |
           matrix=$(node -e '
             const c = require("./tests/sweep/ci/screens.json");
@@ -46,8 +47,8 @@ jobs:
             for (const s of process.env.SETS.split(",")) {
               const set = c.sets[s];
               if (!set) { console.error(`unknown set ${s}`); process.exit(1); }
-              const n = Math.max(1, Math.ceil(set.screens.length / 14));
-              for (let i = 0; i < n; i++) out.push({ set: s, shard: i, shards: n });
+              const n = Math.max(1, Math.ceil((set.screens || c.sets[set.screensFrom].screens).length / 14));
+              for (let i = 0; i < n; i++) out.push({ set: s, shard: i, shards: n, variant: set.variant || "branch" });
             }
             console.log(JSON.stringify({ include: out }));')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -77,10 +78,12 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1 axe-core@4.14.0
           npx playwright install --with-deps chromium
       - name: Boot the fixture
+        env:
+          VARIANT: ${{ matrix.variant }}
         run: |
           openssl rand -hex 16 > "$WORK/pass"
           echo "::add-mask::$(cat "$WORK/pass")"
-          node tests/sweep/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$WORK" --port 9400 --admin-pass-file "$WORK/pass"
+          node tests/sweep/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$WORK" --port 9400 --admin-pass-file "$WORK/pass" --variant "$VARIANT"
           cat "$WORK/provenance.json"
       - name: Sweep
         id: sweep
@@ -90,8 +93,9 @@ jobs:
           SHARDS: ${{ matrix.shards }}
         run: |
           read -r mode re < <(node -e '
-            const s = require("./tests/sweep/ci/screens.json").sets[process.env.SET];
-            const mine = s.screens.filter((_, k) => k % +process.env.SHARDS === +process.env.SHARD);
+            const c = require("./tests/sweep/ci/screens.json");
+            const s = c.sets[process.env.SET];
+            const mine = (s.screens || c.sets[s.screensFrom].screens).filter((_, k) => k % +process.env.SHARDS === +process.env.SHARD);
             const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             console.log(s.mode, "^(?:" + mine.map(esc).join("|") + ")$");')
           echo "mode $mode, screens $re"
@@ -116,27 +120,18 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ matrix.shards }}
         run: node tests/sweep/ci/coverage.mjs --set "$SET" --shard "$SHARD" --shards "$SHARDS" --summary "$OUT/coverage.json" "$OUT/results.json"
-      - name: Verdict
+      - name: Gate
         if: always() && steps.sweep.outcome == 'success'
         env:
-          CODE: ${{ steps.sweep.outputs.exit }}
-        run: |
-          line=$(grep -E '^sweep: unique failures' "$OUT/sweep.log" || true)
-          echo "$line"
-          [ -n "$line" ] || { echo "the sweep printed no totals"; exit 1; }
-          [ "$CODE" != 2 ] || { echo "incomplete evidence (sweep exit 2)"; exit 1; }
-          theme=$(echo "$line" | sed -E 's/.*failures ([0-9]+) theme-owned, ([0-9]+) with no owner.*/\1 \2/')
-          read -r t n <<< "$theme"
-          [ "$t" = 0 ] && [ "$n" = 0 ] || { echo "$t theme-owned and $n unowned failures"; exit 1; }
-          p=$(echo "$line" | sed -E 's/.*; ([0-9]+) run problems.*/\1/')
-          [ "$p" = 0 ] || { echo "$p run problems: the evidence is incomplete (see report.md)"; exit 1; }
+          SET: ${{ matrix.set }}
+        run: node tests/sweep/ci/gate.mjs --set "$SET" "$OUT/results.json"
       - name: Keep the boot log
         if: always()
         run: |
           cp "$WORK/boot.log" "$OUT/" 2>/dev/null || true
           cp "$WORK/provenance.json" "$OUT/" 2>/dev/null || true
           for f in "$WORK"/server.pid; do kill "$(cat "$f")" 2>/dev/null || true; done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: sweep-${{ matrix.set }}-${{ matrix.shard }}
@@ -153,22 +148,25 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: sweep-*
           path: ${{ runner.temp }}/shards
-      - name: Coverage and totals per set
+      - name: Install the gate's imports
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1 axe-core@4.14.0
+      - name: Coverage, baseline rows gone, and candidate rows per set
         shell: bash
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark' }}
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark' }}
         run: |
           mkdir -p "$RUNNER_TEMP/summary"
           code=0
           for s in ${SETS//,/ }; do
             node tests/sweep/ci/coverage.mjs --set "$s" --summary "$RUNNER_TEMP/summary/$s.json" "$RUNNER_TEMP"/shards/sweep-"$s"-*/results.json | tee -a "$GITHUB_STEP_SUMMARY" || code=1
+            node tests/sweep/ci/gate.mjs --set "$s" --gone --write "$RUNNER_TEMP/summary/$s.rows.json" "$RUNNER_TEMP"/shards/sweep-"$s"-*/results.json | tee -a "$GITHUB_STEP_SUMMARY" || code=1
           done
           exit $code
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: summary

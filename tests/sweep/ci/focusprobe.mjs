@@ -2,8 +2,8 @@
 // "nothing changes on focus" or a low focus-indicator ratio. For each target: Tab (real key
 // presses, so :focus-visible holds) until the element has focus, then read its outline, and at the
 // middle of each side, half the outline's width beyond its offset, the pixel focused, the pixel
-// blurred (the painted background) and the element on top there. Runs with the pointer where the
-// sweep parks it (0, bottom), and parked over the content instead.
+// blurred (the painted background) and the element on top there. Runs with the pointer parked
+// off the page, as the sweep parks it, and over the content.
 //
 //   CR_BASE_URL=... CR_SWEEP_USER=... CR_SWEEP_PASS=... node tests/sweep/ci/focusprobe.mjs <targets.json> <out.json>
 //
@@ -70,14 +70,15 @@ const compare = ( on, off, pts, clip ) => decoder.evaluate( async ( [ a, b, p, k
 const out = [];
 let missed = 0;
 for ( const t of targets ) {
-	for ( const park of [ 'sweep', 'content' ] ) {
+	for ( const park of [ 'off', 'content' ] ) {
 		const ctx = await browser.newContext( { viewport: { width: 1280, height: 900 }, colorScheme: t.mode === 'light' ? 'light' : 'dark', reducedMotion: 'reduce', storageState: state } );
 		await ctx.addInitScript( ( m ) => localStorage.setItem( 'courtneyr-theme', m ), t.mode === 'light' ? 'light' : 'dark' );
 		const page = await ctx.newPage();
 		await page.goto( BASE + t.screen, { waitUntil: 'load' } );
 		await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
 		await page.waitForTimeout( 400 );
-		await page.mouse.move( park === 'sweep' ? 0 : 1279, park === 'sweep' ? 899 : 450 );
+		await page.mouse.move( park === 'off' ? -1 : 1279, park === 'off' ? -1 : 450 );
+		await page.waitForTimeout( 400 );
 		let hit = false;
 		for ( let i = 0; i < 600 && ! hit; i++ ) {
 			await page.keyboard.press( 'Tab' );
@@ -105,6 +106,9 @@ for ( const t of targets ) {
 				background: cs.backgroundColor,
 				color: cs.color,
 				scheme: document.documentElement.dataset.crAdminScheme || null,
+				scrollY: window.scrollY,
+				menuPosition: document.getElementById( 'adminmenuwrap' ) ? getComputedStyle( document.getElementById( 'adminmenuwrap' ) ).position : null,
+				menuTop: document.getElementById( 'adminmenuwrap' )?.getBoundingClientRect().top ?? null,
 				darkBody: document.body.classList.contains( 'cr-admin-dark' ),
 			};
 		} );
@@ -118,6 +122,12 @@ for ( const t of targets ) {
 			const n = document.elementFromPoint( px, py );
 			return n ? `${ n.tagName.toLowerCase() }${ n.id ? '#' + n.id : '' }${ n.classList.length ? '.' + [ ...n.classList ].slice( 0, 2 ).join( '.' ) : '' }` : null;
 		} ), pts );
+		// Where the element is when the screenshot is taken: core's sticky-menu script repositions
+		// #adminmenuwrap on scroll, after the focus scrolled the page.
+		row.rectAtShot = await page.evaluate( () => {
+			const r = document.activeElement.getBoundingClientRect();
+			return { x: r.x, y: r.y, w: r.width, h: r.height, scrollY: window.scrollY };
+		} );
 		const shotOn = await page.screenshot( { animations: 'disabled', caret: 'hide' } );
 		await page.evaluate( () => {
 			window.__probe = document.activeElement;
@@ -147,7 +157,7 @@ for ( const t of targets ) {
 }
 fs.writeFileSync( outFile, JSON.stringify( out, null, '\t' ) );
 for ( const r of out ) {
-	console.log( `${ r.screen } ${ r.selector } pointer@${ r.park }: ${ r.focused ? `changed ${ r.changedPixels } px, outline ${ r.info.outline.join( ' ' ) }, bg ${ r.info.background }, hovered ${ r.info.hovered }; ring ${ r.ring.map( ( s ) => `${ s.side } ${ s.focusedPixel } on ${ s.paintedBehind } (${ s.ringVsBehind }:1, declared ${ s.declaredVsBehind }:1, top ${ s.onTop })` ).join( '; ' ) }` : 'NEVER FOCUSED' }` );
+	console.log( `${ r.screen } ${ r.selector } pointer@${ r.park }: ${ r.focused ? `rect ${ JSON.stringify( r.info.rect ) } then ${ JSON.stringify( r.rectAtShot ) }, menu ${ r.info.menuPosition } top ${ r.info.menuTop }, changed ${ r.changedPixels } px, outline ${ r.info.outline.join( ' ' ) }, bg ${ r.info.background }, hovered ${ r.info.hovered }; ring ${ r.ring.map( ( s ) => `${ s.side } ${ s.focusedPixel } on ${ s.paintedBehind } (${ s.ringVsBehind }:1, declared ${ s.declaredVsBehind }:1, top ${ s.onTop })` ).join( '; ' ) }` : 'NEVER FOCUSED' }` );
 }
 await browser.close();
 process.exit( missed ? 1 : 0 );
