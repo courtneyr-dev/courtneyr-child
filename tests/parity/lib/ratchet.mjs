@@ -8,7 +8,10 @@ const UNRECORDABLE = ( f ) => f.scope === 'run' || f.kind === 'font-failed';
 
 const what = ( f ) => f.property || f.class || f.kind;
 
-export function recordGaps( results, { sha, date, expires = '2027-03-31' } ) {
+// Several attempts of one matrix go in together: a share or region keeps the highest value any attempt
+// measured in a view, and an exact difference whose values disagree between attempts is pushed onto
+// `conflicts` (it would fail one of them), not overwritten.
+export function recordGaps( results, { sha, date, expires = '2027-03-31', conflicts = [] } ) {
 	const byKey = new Map();
 	for ( const r of results ) {
 		const items = [ ...r.failures, ...( r.allowed || [] ).filter( ( a ) => String( a.entry ).startsWith( 'gap-' ) ) ];
@@ -37,7 +40,10 @@ export function recordGaps( results, { sha, date, expires = '2027-03-31' } ) {
 			if ( f.scope === 'pixel' && VALUE_KINDS.has( f.kind ) ) {
 				entry.views[ view ] = { max: Math.max( entry.views[ view ]?.max ?? 0, f.value ) };
 			} else {
-				entry.views[ view ] = { editor: f.editor, front: f.front, ...( f.count !== undefined ? { count: f.count } : {} ) };
+				const v = { editor: f.editor, front: f.front, ...( f.count !== undefined ? { count: f.count } : {} ) };
+				const had = entry.views[ view ];
+				if ( had && JSON.stringify( had ) !== JSON.stringify( v ) ) conflicts.push( { id: entry.id, view, values: [ had, v ] } );
+				else entry.views[ view ] = v;
 			}
 		}
 	}
