@@ -4,6 +4,7 @@
 //   node tests/baseline/baseline.mjs capture --build <label> [--routes a,b] [--views 1280x800,...]
 //        [--schemes light,dark,system-dark] [--auth out,in] [--theme-dir <checkout the site serves>]
 //   node tests/baseline/baseline.mjs diff <buildA> <buildB> [--ledger <file>] [--out <report.md>]
+//        [--noise <repeat build>] [--strict-lab] [--routes a,b]
 //
 // Config (environment):
 //   CR_BASE_URL                  local site (tests/routes.mjs refuses a remote host)
@@ -22,7 +23,8 @@
 // numbers, not field data). Per route, logged out: the <head> HTML and the microformats class
 // inventory; per single, its feed item. Per build: the site feed and the privacy assertion from
 // privacy.json, which exits 1 when a private check-in string reaches the single, /stream/ or /feed/.
-// Animations off, locale en-US, timezone UTC, fonts loaded first. Outputs that exist are skipped,
+// Animations off, locale en-US, timezone UTC, font-display: optional read as swap so fonts always
+// load, and fonts ready before the first screenshot. Outputs that exist are skipped,
 // so a stopped run resumes.
 //
 // diff: per route and view, whole-page pixel diff with the largest connected changed region. A
@@ -30,9 +32,12 @@
 // flicker boxes (2500 px² each at most) are ignored, and a comparison whose largest region is 2
 // pixels or fewer counts as specks; both are listed, neither fails. Computed-style diffs (lengths
 // within 0.5px count as equal), outline and name diffs, byte deltas, new console errors, feed, head
-// and microformats diffs, with numeric suffixes on identifiers (able_player_88) read as N. Lab LCP
-// and CLS per route on the median of its captures: LCP fails past +250 ms and +25%, CLS past
-// +0.02. Writes report.md and report.json under <dir>/diffs/<A>--<B>/. Exits 1 when any
+// and microformats diffs, with numeric suffixes on identifiers (able_player_88) and nonces read as
+// N. When <buildA>-repeat exists (a second capture of A) or --noise names one, regions of at most
+// 2500 px² that differ between A and that repeat are masked: some text runs render differently
+// from run to run. Lab LCP and CLS per route on the median of its captures: CLS fails past +0.02;
+// LCP past +250 ms and +25% is listed but fails only with --strict-lab, because identical builds
+// moved up to 2.7x when the machine was busy. Writes report.md and report.json under <dir>/diffs/<A>--<B>/. Exits 1 when any
 // difference has no matching ledger row, 2 on bad input.
 //
 // Ledger rows (intended-changes.json, an array): { route, view, kind, target, before, after, reason,
@@ -276,6 +281,21 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject ) 
 			} ).observe( { type: 'layout-shift', buffered: true } );
 		} catch {}
 	}, scheme === 'light' ? 'light' : scheme === 'dark' ? 'dark' : 'system' );
+	// font-display: optional drops a font that misses its ~100 ms window, so a cold context against
+	// a busy local server renders some text runs in the fallback font on some runs only. Swap
+	// (padded to the same byte count) plus document.fonts.ready always ends with the font loaded.
+	await ctx.route( ( u ) => u.origin === new URL( base ).origin, async ( route ) => {
+		const req = route.request();
+		if ( req.resourceType() !== 'document' || req.frame() !== req.frame().page()?.mainFrame() ) {
+			return route.continue();
+		}
+		const res = await route.fetch( { maxRedirects: 0 } );
+		const type = res.headers()[ 'content-type' ] || '';
+		if ( ! type.includes( 'text/html' ) ) {
+			return route.fulfill( { response: res } );
+		}
+		return route.fulfill( { response: res, body: ( await res.text() ).replace( /font-display:\s*optional/g, ( m ) => 'font-display:swap'.padEnd( m.length, ' ' ) ) } );
+	} );
 	const page = await ctx.newPage();
 	const errors = [];
 	page.on( 'console', ( m ) => m.type() === 'error' && errors.push( m.text().replace( /([?&]ver=)[^\s"'&)]+/g, '$1*' ) ) );
@@ -413,11 +433,15 @@ export async function capture( opts ) {
 			admin = createAdmin();
 			state = await login( browser, base, admin.pass );
 		}
+		const feedFile = path.join( root, '_site', 'feed.xml' );
+		if ( ! fs.existsSync( feedFile ) ) {
+			const site = await fetchText( `${ base }/feed/` );
+			fs.mkdirSync( path.dirname( feedFile ), { recursive: true } );
+			fs.writeFileSync( feedFile, site.text.replace( /<lastBuildDate>.*?<\/lastBuildDate>/, '' ) );
+		}
 		if ( privacy ) {
 			const p = await privacyCheck( browser, base, state );
 			writeJson( path.join( root, '_site', 'privacy.json' ), p );
-			const site = await fetchText( `${ base }/feed/` );
-			fs.writeFileSync( path.join( root, '_site', 'feed.xml' ), site.text.replace( /<lastBuildDate>.*?<\/lastBuildDate>/, '' ) );
 			if ( ! p.ok ) {
 				console.error( `PRIVACY FAILURE in build ${ build }: ${ JSON.stringify( p.results.filter( ( r ) => r.leaks.length || ! r.present ) ) }` );
 				process.exitCode = 1;
@@ -596,7 +620,8 @@ function writeCrop( file, d ) {
 
 // Plugins number elements per request or at random (Able Player's able_player_88, modalTitle-29388).
 // The fixture's database is shared by every build, so post and attachment IDs match anyway.
-export const stableIds = ( s ) => String( s ?? '' ).replace( /\b([A-Za-z][\w-]*?[-_])\d{2,}\b/g, '$1N' );
+// WordPress nonces (the admin bar's logout link) change with every login.
+export const stableIds = ( s ) => String( s ?? '' ).replace( /\b([A-Za-z][\w-]*?[-_])\d{2,}\b/g, '$1N' ).replace( /(_wpnonce(?:=|%3D))[0-9a-f]{10}/gi, '$1N' );
 
 const lengths = ( v ) => ( /^-?[\d.]+px( -?[\d.]+px)*$/.test( v ) ? v.split( ' ' ).map( parseFloat ) : null );
 function sameValue( a, b ) {
@@ -672,14 +697,14 @@ export function loadLedger( file ) {
 	return rows;
 }
 
-function listKeys( root ) {
+function listKeys( root, only = null ) {
 	const out = new Map();
 	if ( ! fs.existsSync( root ) ) {
 		return out;
 	}
 	for ( const route of fs.readdirSync( root ) ) {
 		const rdir = path.join( root, route );
-		if ( route.startsWith( '_' ) || ! fs.statSync( rdir ).isDirectory() ) {
+		if ( route.startsWith( '_' ) || ! fs.statSync( rdir ).isDirectory() || ( only && ! only.includes( route ) ) ) {
 			continue;
 		}
 		for ( const f of fs.readdirSync( rdir ) ) {
@@ -691,13 +716,17 @@ function listKeys( root ) {
 	return out;
 }
 
-export function diff( { dir, a, b, ledger = [], cropLimit = 150, log = console.log } ) {
+export function diff( { dir, a, b, ledger = [], noise = null, strictLab = false, routes = null, cropLimit = 150, log = console.log } ) {
 	const rootA = path.join( dir, a );
+	// Repeat mask: regions that already differ between A and a second capture of the same build.
+	const noiseBuild = noise || ( fs.existsSync( path.join( dir, `${ a }-repeat` ) ) && a !== b && b !== `${ a }-repeat` ? `${ a }-repeat` : null );
+	const keysN = noiseBuild ? listKeys( path.join( dir, noiseBuild ), routes ) : new Map();
+	let masked = 0;
 	const rootB = path.join( dir, b );
 	const outDir = path.join( dir, 'diffs', `${ a }--${ b }` );
 	fs.mkdirSync( path.join( outDir, 'crops' ), { recursive: true } );
-	const keysA = listKeys( rootA );
-	const keysB = listKeys( rootB );
+	const keysA = listKeys( rootA, routes );
+	const keysB = listKeys( rootB, routes );
 	if ( ! keysA.size || ! keysB.size ) {
 		throw new Error( `Nothing to compare: ${ a } has ${ keysA.size } captures, ${ b } has ${ keysB.size }.` );
 	}
@@ -728,6 +757,13 @@ export function diff( { dir, a, b, ledger = [], cropLimit = 150, log = console.l
 		const pngB = keysB.get( k ).replace( /\.json$/, '.png' );
 		const flick = [ ...( ja.flicker || [] ), ...( jb.flicker || [] ) ];
 		const ignore = flick.filter( ( f ) => area( f ) <= FLICKER_MAX_AREA );
+		if ( keysN.has( k ) ) {
+			const nb = keysN.get( k ).replace( /\.json$/, '.png' );
+			const nd = pixelDiff( fs.readFileSync( pngA ), fs.readFileSync( nb ), ignore );
+			const small = nd.boxes.filter( ( x ) => area( x ) <= FLICKER_MAX_AREA );
+			masked += small.length ? 1 : 0;
+			ignore.push( ...small );
+		}
 		const pd = pixelDiff( fs.readFileSync( pngA ), fs.readFileSync( pngB ), ignore );
 		pixelStats.push( { ...base, ignored: ignore, unstable: flick.some( ( f ) => area( f ) > FLICKER_MAX_AREA ), changed: pd.changed, share: pd.share, regions: pd.regions, largest: pd.largest, sizeA: pd.sizeA, sizeB: pd.sizeB } );
 		if ( pd.changed && pd.largest.pixels <= SPECK_PIXELS ) {
@@ -789,15 +825,14 @@ export function diff( { dir, a, b, ledger = [], cropLimit = 150, log = console.l
 		const [ la, lb, ca, cb ] = [ 'lcpA', 'lcpB', 'clsA', 'clsB' ].map( ( k ) => median( rows.map( ( p ) => p[ k ] ) ) );
 		labMedians.push( { route, lcpA: la, lcpB: lb, clsA: ca, clsB: cb, n: rows.length } );
 		if ( la != null && lb != null && lb - la > LCP_FLOOR_MS && lb > la * ( 1 + LCP_FLOOR_SHARE ) ) {
-			push( base, 'lcp', 'lab', String( Math.round( la ) ), String( Math.round( lb ) ) );
+			push( base, 'lcp', 'lab', String( Math.round( la ) ), String( Math.round( lb ) ), { advisory: ! strictLab } );
 		}
 		if ( ( cb ?? 0 ) - ( ca ?? 0 ) > CLS_FLOOR ) {
 			push( base, 'cls', 'lab', String( ca ), String( cb ) );
 		}
 	}
 	// Per route, logged out: head, microformats, feed item.
-	const routes = [ ...new Set( allKeys.map( ( k ) => k.split( '/' )[ 0 ] ) ) ];
-	for ( const route of routes ) {
+	for ( const route of new Set( allKeys.map( ( k ) => k.split( '/' )[ 0 ] ) ) ) {
 		const pa = readJson( path.join( rootA, route, '_page.json' ), null );
 		const pb = readJson( path.join( rootB, route, '_page.json' ), null );
 		const base = { route, path: '', view: '*', scheme: '*', auth: 'out' };
@@ -813,11 +848,14 @@ export function diff( { dir, a, b, ledger = [], cropLimit = 150, log = console.l
 		}
 	}
 	// Site feed and privacy, per build.
-	const feedA = fs.existsSync( path.join( rootA, '_site', 'feed.xml' ) ) ? fs.readFileSync( path.join( rootA, '_site', 'feed.xml' ), 'utf8' ) : '';
-	const feedB = fs.existsSync( path.join( rootB, '_site', 'feed.xml' ) ) ? fs.readFileSync( path.join( rootB, '_site', 'feed.xml' ), 'utf8' ) : '';
+	const feedA = fs.existsSync( path.join( rootA, '_site', 'feed.xml' ) ) ? fs.readFileSync( path.join( rootA, '_site', 'feed.xml' ), 'utf8' ) : null;
+	const feedB = fs.existsSync( path.join( rootB, '_site', 'feed.xml' ) ) ? fs.readFileSync( path.join( rootB, '_site', 'feed.xml' ), 'utf8' ) : null;
 	const items = ( x ) => [ ...stableIds( x ).matchAll( /<item>[\s\S]*?<\/item>/g ) ].flatMap( ( m ) => m[ 0 ].replace( />\s*</g, '>\n<' ).split( '\n' ).map( ( l ) => l.trim() ) ).filter( Boolean );
-	const fd = lineDiff( items( feedA ), items( feedB ) );
 	const siteBase = { route: '_site', path: '/feed/', view: '*', scheme: '*', auth: 'out' };
+	if ( ( feedA === null ) !== ( feedB === null ) ) {
+		push( siteBase, 'missing', 'feed.xml', feedA === null ? 'missing' : 'captured', feedB === null ? 'missing' : 'captured' );
+	}
+	const fd = feedA !== null && feedB !== null ? lineDiff( items( feedA ), items( feedB ) ) : { removed: [], added: [] };
 	fd.removed.forEach( ( l ) => push( siteBase, 'feed', l, l, '' ) );
 	fd.added.forEach( ( l ) => push( siteBase, 'feed', l, '', l ) );
 	for ( const [ label, root ] of [ [ a, rootA ], [ b, rootB ] ] ) {
@@ -831,8 +869,8 @@ export function diff( { dir, a, b, ledger = [], cropLimit = 150, log = console.l
 		const row = ledger.findIndex( ( r ) => matchRow( r, d ) );
 		d.approved = row > -1 ? row : null;
 	}
-	const unmatched = diffs.filter( ( d ) => d.approved === null );
-	const report = { a, b, at: new Date().toISOString(), compared: allKeys.length, manifests: { [ a ]: readJson( path.join( rootA, 'manifest.json' ), null ), [ b ]: readJson( path.join( rootB, 'manifest.json' ), null ) }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, specks, labMedians, perf };
+	const unmatched = diffs.filter( ( d ) => d.approved === null && ! d.advisory );
+	const report = { a, b, noise: noiseBuild, masked, strictLab, at: new Date().toISOString(), compared: allKeys.length, manifests: { [ a ]: readJson( path.join( rootA, 'manifest.json' ), null ), [ b ]: readJson( path.join( rootB, 'manifest.json' ), null ) }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, specks, labMedians, perf };
 	writeJson( path.join( outDir, 'report.json' ), report );
 	const md = renderMarkdown( report, unmatched );
 	fs.writeFileSync( path.join( outDir, 'report.md' ), md );
@@ -854,7 +892,7 @@ const cell = ( s, n = 90 ) => String( s ?? '' ).replace( /\|/g, '\\|' ).replace(
 function renderMarkdown( r, unmatched ) {
 	const m = r.manifests;
 	const lines = [ `# Published-page diff: ${ r.a } vs ${ r.b }`, '' ];
-	lines.push( `${ r.compared } captures compared on ${ r.at.slice( 0, 10 ) }. ${ r.diffs.length } differences, ${ unmatched.length } without a ledger row.`, '' );
+	lines.push( `${ r.compared } captures compared on ${ r.at.slice( 0, 10 ) }. ${ r.diffs.length } differences, ${ unmatched.length } without a ledger row${ r.strictLab ? '' : ' (lab LCP is advisory and never counts)' }. ${ r.noise ? `Repeat mask from ${ r.noise }: ${ r.masked } comparisons had small regions that already differ between ${ r.a } and ${ r.noise }, masked.` : 'No repeat mask.' }`, '' );
 	lines.push( '| Build | Theme SHA | Theme version | Chromium |', '| --- | --- | --- | --- |' );
 	for ( const k of [ r.a, r.b ] ) {
 		lines.push( `| ${ k } | ${ m[ k ]?.theme?.sha ?? 'n/a' } | ${ m[ k ]?.theme?.version ?? 'n/a' } | ${ m[ k ]?.chromium ?? 'n/a' } |` );
@@ -950,7 +988,7 @@ async function main() {
 		await capture( { base: BASE_URL, dir, build, routes: all.filter( ( r ) => names.includes( r.name ) ), views: list( 'views', Object.keys( VIEWS ) ), schemes: list( 'schemes', SCHEMES ), auths: list( 'auth', AUTHS ), themeDir: opt( 'theme-dir' ), privacy: ! args.includes( '--no-privacy' ) } );
 	} else if ( args[ 0 ] === 'diff' && args[ 1 ] && args[ 2 ] ) {
 		const ledger = loadLedger( opt( 'ledger', path.join( here, 'intended-changes.json' ) ) );
-		const { unmatched, md } = diff( { dir, a: args[ 1 ], b: args[ 2 ], ledger } );
+		const { unmatched, md } = diff( { dir, a: args[ 1 ], b: args[ 2 ], ledger, noise: opt( 'noise' ), strictLab: args.includes( '--strict-lab' ), routes: opt( 'routes' ) ? opt( 'routes' ).split( ',' ) : null } );
 		if ( opt( 'out' ) ) {
 			fs.writeFileSync( opt( 'out' ), md );
 		}
