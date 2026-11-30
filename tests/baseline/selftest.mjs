@@ -1,111 +1,351 @@
-// `npm run baseline:selftest`: proves baseline.mjs catches the faults it claims to. A local server
-// returns selftest/post.html and its feeds; each fault is served as its own build, captured with
-// baseline.mjs's own capture() at 1280x800 and 320x800 in light and dark, then diffed by running
-// the CLI. Each fault must exit 1 with the expected kinds, two captures of the same build must exit
-// 0, a ledger row must approve exactly what it names, and a row without approved_by must be refused.
-// No WordPress needed. Exit 1 on a miss.
+// `npm run baseline:selftest`: proves baseline.mjs catches what it claims to. A local server returns
+// one fixture page, a private page, a stream page and a feed; each case is served as its own build,
+// captured with capture(), then diffed by running the CLI. Every case from the PR #406 review (Sol,
+// round 1) is here, built the way Sol built it so only the signal under test changes, with the exit
+// code it must produce. No WordPress needed. Exit 1 on a miss.
+//
+//   node tests/baseline/selftest.mjs [--impl <folder holding another baseline.mjs>]
+//
+// --impl runs the same cases against another copy of the tool (for example the one at 7d55b7b)
+// and prints what it returned, so a fix can be shown failing before and passing after.
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { capture } from './baseline.mjs';
 
-const here = path.dirname( fileURLToPath( import.meta.url ) );
-const page = fs.readFileSync( path.join( here, 'selftest', 'post.html' ), 'utf8' );
-const item = ( body ) => `<item><title>Baseline self-test post</title><link>http://127.0.0.1/post/</link><guid isPermaLink="false">st-1</guid><description><![CDATA[${ body }]]></description></item>`;
-const feed = ( body ) => `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Self-test</title>${ item( body ) }</channel></rss>`;
-const FEED_BODY = '<p>A paragraph with <a href="/elsewhere/">a link</a> in it.</p>';
+const here = fs.realpathSync( path.dirname( fileURLToPath( import.meta.url ) ) );
+const implArg = process.argv.indexOf( '--impl' );
+const impl = implArg > -1 ? fs.realpathSync( process.argv[ implArg + 1 ] ) : here;
+const legacy = impl !== here;
+const { capture } = await import( path.join( impl, 'baseline.mjs' ) );
+const font = fs.readFileSync( path.join( here, '..', '..', 'assets', 'fonts', 'barlow-400.woff2' ) );
+const MARKER = 'Zephyrine Selftest Marker';
+const TITLE = 'Baseline self-test post';
+const PRIVATE_TITLE = 'Private check-in';
+const privacySpec = { single: '/private/', stream: '/stream/', feed: '/feed/', title: PRIVATE_TITLE, strings: { venue: MARKER } };
+if ( legacy ) {
+	// The older tool reads its spec from its own folder, in its own shape.
+	fs.writeFileSync( path.join( impl, 'privacy.json' ), JSON.stringify( { slug: 'private', title: PRIVATE_TITLE, surfaces: [ '/private/', '/stream/', '/feed/' ], strings: { venue: MARKER } } ) );
+}
 
-// Each build is the page (and feed body) the server returns while it is current.
-const BUILDS = {
-	base: { html: page, feed: FEED_BODY },
-	padding: { html: page.replace( '<article class="card"><h3>Second', '<article class="card" style="padding:18px"><h3>Second' ), feed: FEED_BODY },
-	color: { html: page.replace( '<a href="/elsewhere/">', '<a href="/elsewhere/" style="color:#b3261e">' ), feed: FEED_BODY },
-	heading: { html: page.replace( '<h2>Closing section</h2>', '' ), feed: FEED_BODY },
-	feed: { html: page, feed: '<p>A paragraph with <a href="/elsewhere/">a changed link</a> in it.</p>' },
-};
-let current = 'base';
-const server = http.createServer( ( req, res ) => {
-	const url = new URL( req.url, 'http://x' );
-	const b = BUILDS[ current ];
-	if ( url.pathname === '/feed/' || url.searchParams.get( 'feed' ) === 'rss2' ) {
-		res.writeHead( 200, { 'content-type': 'application/rss+xml' } ).end( feed( b.feed ) );
-	} else if ( url.pathname === '/post/' ) {
-		res.writeHead( 200, { 'content-type': 'text/html' } ).end( b.html );
-	} else {
-		res.writeHead( 404 ).end( 'not found' );
+// ---------------------------------------------------------------- the fixture site
+
+// Styles and scripts sit in <body>, so a CSS or script change shows only in the signal a case
+// tests, not in the <head> diff.
+const PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${ TITLE }</title>
+<meta property="og:url" content="http://127.0.0.1/notes/release-41/">
+</head>
+<body>
+<script>
+	( function () {
+		var pref = 'light';
+		try { pref = localStorage.getItem( 'courtneyr-theme' ) || 'light'; } catch ( e ) {}
+		document.documentElement.setAttribute( 'data-theme', pref  );
+	}() );
+</script>
+<style>
+	@font-face { font-family: 'SelftestFont'; src: url(/font.woff2) format('woff2'); font-display: swap    ; }
+	:root { --bg: #fff; --fg: #1a1a1a; --link: #0b57d0; --card: #f2f2f2; }
+	[data-theme="dark"] { --bg: #111; --fg: #eee; --link: #8ab4f8; --card: #222; }
+	body { margin: 0; padding-top: 100px; font: 16px/1.5 'SelftestFont', serif; background: var(--bg); color: var(--fg); }
+	header, footer, main { padding: 16px; }
+	a { color: var(--link); }
+	a:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+	.stage { position: absolute; left: 0; top: 0; width: 300px; height: 80px; }
+	#icon { position: absolute; left: 10px; top: 10px; width: 48px; height: 48px; border: 1px solid #333; background: #4a90d9; }
+	#block { position: absolute; left: 190px; top: 10px; width: 20px; height: 20px; background: #2e7d32; }
+	.lede { color: #757575; font-size: 14px; }
+	.cards { display: grid; gap: 12px; }
+	.card { background: var(--card); padding: 16px; border-radius: 4px; }
+	.rail { width: 240px; overflow-x: auto  ; }
+	.rail > div { width: 550px; height: 20px; background: linear-gradient(90deg, #999, #ddd); }
+	.dots { border-top: 1px dotted #000; width: 300px; margin: 16px 0; }
+	.pair { display: flex; flex-direction: column; }
+</style>
+<div class="stage"><div id="icon"></div><div id="block"></div></div>
+<header><nav aria-label="Primary"><a href="/">Home</a> <a href="/stream/">Stream</a></nav></header>
+<main class="h-entry">
+	<h1 class="p-name">${ TITLE }</h1>
+	<data class="u-url" value="/canonical/"></data><data class="u-syndication" value="/other/"></data>
+	<p class="lede">The latest notes are <a href="/notes/release-41/" aria-label="Notes for release-41">here</a>.</p>
+	<p class="e-content">A paragraph with <a href="/elsewhere/">a link</a> and a <a class="cta" href="/cta/">call to action</a>.</p>
+	<div class="dots"></div>
+	<div class="rail"><div></div></div>
+	<div class="pair"><h2 style="order:1">Related cards</h2><h2 style="order:2">More reading</h2></div>
+	<div class="cards">
+		<article class="card"><h3>First card</h3><p>Card text.</p></article>
+		<article class="card"><h3>Second card</h3><p>Card text.</p></article>
+	</div>
+	<h2>Closing section</h2>
+	<p>Last words.</p>
+</main>
+<footer><p>Footer</p></footer>
+<script src="/a.js"></script>
+<script src="/b.js"></script>
+</body>
+</html>`;
+const PRIVATE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${ PRIVATE_TITLE }</title></head><body><main><h1>${ PRIVATE_TITLE }</h1><p>Somewhere private.</p></main></body></html>`;
+const STREAM = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Stream</title></head><body><main><ul><li><a href="/private/">${ PRIVATE_TITLE }</a></li><li><a href="/post/">${ TITLE }</a></li></ul></main></body></html>`;
+const ITEMS = [
+	{ guid: 'st-1', title: TITLE, link: '/post/', description: '<p>A paragraph with a link.</p>' },
+	{ guid: 'st-2', title: PRIVATE_TITLE, link: '/private/', description: '<p>Somewhere private.</p>' },
+];
+const feedXml = ( items ) => `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Self-test</title>${ items.map( ( i ) => `<item><title>${ i.title }</title><link>http://127.0.0.1${ i.link }</link><guid isPermaLink="false">${ i.guid }</guid><description><![CDATA[${ i.description }]]></description></item>` ).join( '' ) }</channel></rss>`;
+const rep = ( ...pairs ) => ( s ) => {
+	for ( let i = 0; i < pairs.length; i += 2 ) {
+		if ( ! s.includes( pairs[ i ] ) ) {
+			throw new Error( `fixture edit didn't apply: ${ pairs[ i ] }` );
+		}
+		s = s.split( pairs[ i ] ).join( pairs[ i + 1 ] );
 	}
+	return s;
+};
+
+const VARIANTS = {
+	base: {},
+	padding: { page: rep( '<article class="card"><h3>Second', '<article class="card" style="padding:18px"><h3>Second' ) },
+	color: { page: rep( '<a href="/elsewhere/">', '<a href="/elsewhere/" style="color:#b3261e">' ) },
+	heading: { page: rep( '<h2>Closing section</h2>', '' ) },
+	feed: { items: ( it ) => [ { ...it[ 0 ], description: '<p>A paragraph with a changed link.</p>' }, it[ 1 ] ] },
+	'mask-change': { page: rep( 'background: #4a90d9; }', 'background: #f5a623; }' ) },
+	'two-regions': { page: rep( 'background: #4a90d9; }', 'background: #f5a623; }', 'background: #2e7d32; }', 'background: #c62828; }' ) },
+	// Equal-length declarations, so only font-display differs.
+	'font-optional': { page: rep( 'font-display: swap    ;', 'font-display: optional;' ), fontDelay: 1000 },
+	'font-404': { font404: true },
+	'scroll-hidden': { page: rep( '.rail { width: 240px; overflow-x: auto  ; }', '.rail { width: 240px; overflow-x: hidden; }' ) },
+	// Same length as the base line, so inline script bytes don't change.
+	'theme-ignored': { page: rep( "setAttribute( 'data-theme', pref  );", "setAttribute( 'data-theme','light');" ) },
+	'focus-white': { page: rep( 'a:focus-visible { outline: 2px solid #222;', 'a:focus-visible { outline: 2px solid #fff;' ) },
+	// 1px dots: 150 changed pixels in separate 1-2 pixel components.
+	'dots-removed': { page: rep( '.dots { border-top: 1px dotted #000;', '.dots { border-top: 1px dotted #fff;' ) },
+	contrast: { page: rep( '.lede { color: #757575;', '.lede { color: #858585;' ) },
+	// Only an href, an aria-label and og:url change: nothing that paints.
+	numbers: { page: ( s ) => s.split( 'release-41' ).join( 'release-99' ) },
+	// DOM order swaps while flex order keeps the visual order.
+	order: { page: rep( '<h2 style="order:1">Related cards</h2><h2 style="order:2">More reading</h2>', '<h2 style="order:2">More reading</h2><h2 style="order:1">Related cards</h2>', '<script src="/a.js"></script>\n<script src="/b.js"></script>', '<script src="/b.js"></script>\n<script src="/a.js"></script>' ) },
+	// Only the site feed: two items swap descriptions.
+	'rss-swap': { siteItems: ( it ) => [ { ...it[ 0 ], description: it[ 1 ].description }, { ...it[ 1 ], description: it[ 0 ].description } ] },
+	'mf-move': { page: rep( '<data class="u-url" value="/canonical/"></data><data class="u-syndication" value="/other/"></data>', '<data class="u-syndication" value="/canonical/"></data><data class="u-url" value="/other/"></data>' ) },
+	// The same 497 JS bytes split across three files instead of one.
+	'js-files': { page: rep( '<script src="/b.js"></script>', '<script src="/b1.js"></script><script src="/b2.js"></script><script src="/b3.js"></script>' ) },
+	// A renamed class plus a property that doesn't paint at rest (no outline until focus).
+	identity: { page: rep( '<a class="cta" href="/cta/">', '<a class="cta2" href="/cta/" style="outline-color:#c00">' ) },
+	// Privacy cases change only the private page the privacy check reads.
+	'privacy-entity': { private: rep( '<p>Somewhere private.</p>', `<p data-venue="${ [ ...MARKER ].map( ( c ) => `&#${ c.codePointAt( 0 ) };` ).join( '' ) }">Somewhere private.</p>` ) },
+	'privacy-js': { private: rep( '</body>', `<script>addEventListener( 'load', function () { var d = document.createElement( 'div' ); d.hidden = true; d.textContent = String.fromCharCode( ${ [ ...MARKER ].map( ( c ) => c.charCodeAt( 0 ) ).join( ', ' ) } ); document.body.append( d ); } );</script></body>` ) },
+	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
+};
+let current = VARIANTS.base;
+const JS = { '/a.js': `/* a */${ ' '.repeat( 490 ) }`, '/b.js': `/* b */${ ' '.repeat( 490 ) }`, '/b1.js': `/*1*/${ ' '.repeat( 160 ) }`, '/b2.js': `/*2*/${ ' '.repeat( 160 ) }`, '/b3.js': `/*3*/${ ' '.repeat( 162 ) }` };
+const server = http.createServer( async ( req, res ) => {
+	const url = new URL( req.url, 'http://x' );
+	const v = current;
+	if ( url.pathname === '/font.woff2' ) {
+		await new Promise( ( ok ) => setTimeout( ok, v.fontDelay || 0 ) );
+		return v.font404 ? res.writeHead( 404 ).end() : res.writeHead( 200, { 'content-type': 'font/woff2' } ).end( font );
+	}
+	if ( JS[ url.pathname ] ) {
+		return res.writeHead( 200, { 'content-type': 'text/javascript' } ).end( JS[ url.pathname ] );
+	}
+	const items = v.items ? v.items( ITEMS ) : ITEMS;
+	if ( url.pathname === '/feed/' ) {
+		return res.writeHead( 200, { 'content-type': 'application/rss+xml' } ).end( feedXml( v.siteItems ? v.siteItems( items ) : items ) );
+	}
+	if ( url.searchParams.get( 'feed' ) === 'rss2' ) {
+		return res.writeHead( 200, { 'content-type': 'application/rss+xml' } ).end( feedXml( items.filter( ( i ) => i.link === url.pathname ) ) );
+	}
+	const pages = { '/post/': [ 200, v.page ? v.page( PAGE ) : PAGE ], '/private/': [ v.privateStatus || 200, v.private ? v.private( PRIVATE ) : PRIVATE ], '/stream/': [ 200, STREAM ] };
+	if ( pages[ url.pathname ] ) {
+		return res.writeHead( pages[ url.pathname ][ 0 ], { 'content-type': 'text/html' } ).end( pages[ url.pathname ][ 1 ] );
+	}
+	res.writeHead( 404 ).end( 'not found' );
 } );
 await new Promise( ( ok ) => server.listen( 0, '127.0.0.1', ok ) );
 const base = `http://127.0.0.1:${ server.address().port }`;
 
-const dir = process.env.CR_BASELINE_SELFTEST_DIR || fs.mkdtempSync( path.join( os.tmpdir(), 'cr-baseline-selftest-' ) );
-const routes = [ { name: 'post', path: '/post/', single: true } ];
-const opts = { base, dir, routes, views: [ '1280x800', '320x800' ], schemes: [ 'light', 'dark' ], auths: [ 'out' ], privacy: false, log: () => {} };
-for ( const build of [ 'base', 'base-again', ...Object.keys( BUILDS ).filter( ( b ) => b !== 'base' ) ] ) {
-	current = build === 'base-again' ? 'base' : build;
-	await capture( { ...opts, build } );
-	// The site feed per build, as capture() stores it when the privacy pass runs.
-	fs.mkdirSync( path.join( dir, build, '_site' ), { recursive: true } );
-	fs.writeFileSync( path.join( dir, build, '_site', 'feed.xml' ), feed( BUILDS[ current ].feed ) );
-}
-server.close();
+// ---------------------------------------------------------------- running cases
 
+const dir = process.env.CR_BASELINE_SELFTEST_DIR || fs.realpathSync( fs.mkdtempSync( path.join( os.tmpdir(), 'cr-baseline-selftest-' ) ) );
+const routesFile = path.join( dir, 'routes.json' );
+const routes = [ { name: 'post', path: '/post/', single: true } ];
+fs.writeFileSync( routesFile, JSON.stringify( routes ) );
+const shape = { base, dir, routes, views: [ '1280x800' ], schemes: [ 'light', 'dark' ], auths: [ 'out' ], log: () => {} };
+const SHAPE_FLAGS = [ '--views', '1280x800', '--schemes', 'light,dark', '--auth', 'out' ];
+
+async function build( name, variant = name, extra = {} ) {
+	current = VARIANTS[ variant ];
+	try {
+		await capture( legacy ? { ...shape, build: name, privacy: extra.privacySpec !== null, ...extra } : { ...shape, build: name, privacySpec, ...extra } );
+		return 0;
+	} catch ( e ) {
+		if ( e.constructor.name === 'InputError' || /Another capture|different site state/.test( e.message ) ) {
+			return 2;
+		}
+		console.log( `      capture ${ name } crashed: ${ e.stack.split( '\n' ).slice( 0, 3 ).join( ' / ' ) }` );
+		return 3;
+	}
+}
 const ledgerFile = ( rows ) => {
 	const f = path.join( dir, `ledger-${ Math.random().toString( 36 ).slice( 2 ) }.json` );
 	fs.writeFileSync( f, JSON.stringify( rows ) );
 	return f;
 };
 const empty = ledgerFile( [] );
-const run = ( a, b, ledger = empty ) => {
-	const r = spawnSync( process.execPath, [ path.join( here, 'baseline.mjs' ), 'diff', a, b, '--dir', dir, '--ledger', ledger ], { encoding: 'utf8' } );
-	const report = fs.existsSync( path.join( dir, 'diffs', `${ a }--${ b }`, 'report.json' ) ) ? JSON.parse( fs.readFileSync( path.join( dir, 'diffs', `${ a }--${ b }`, 'report.json' ), 'utf8' ) ) : null;
-	return { code: r.status, out: ( r.stdout + r.stderr ).trim(), counts: report?.unmatchedCounts || {}, diffs: report?.diffs || [] };
-};
+function run( a, b, ...flags ) {
+	const ledger = flags.includes( '--ledger' ) ? [] : [ '--ledger', empty ];
+	const r = spawnSync( process.execPath, [ path.join( impl, 'baseline.mjs' ), 'diff', a, b, '--dir', dir, '--routes-file', routesFile, ...SHAPE_FLAGS, ...ledger, ...flags ], { encoding: 'utf8' } );
+	const file = path.join( dir, 'diffs', `${ a }--${ b }`, 'report.json' );
+	const report = r.status !== 2 && fs.existsSync( file ) ? JSON.parse( fs.readFileSync( file, 'utf8' ) ) : null;
+	if ( fs.existsSync( file ) ) {
+		fs.rmSync( file );
+	}
+	return { code: r.status, out: ( r.stdout + r.stderr ).trim().split( '\n' ).pop(), report };
+}
+const failing = ( r, kind, pred = () => true ) => !! r.report?.diffs.some( ( d ) => d.kind === kind && d.approved === null && ! d.advisory && pred( d ) );
+const summary = ( r ) => `exit ${ r.code }${ r.report ? `; failing ${ JSON.stringify( r.report.unmatchedCounts ) }` : `; ${ r.out.slice( 0, 160 ) }` }`;
 
-let failed = 0;
-const check = ( name, ok, detail ) => {
-	failed += ok ? 0 : 1;
-	console.log( `${ ok ? 'PASS' : 'FAIL' }  ${ name }${ detail ? `\n      ${ detail }` : '' }` );
-};
-const has = ( r, kind, pred = () => true ) => r.diffs.some( ( d ) => d.kind === kind && d.approved === null && pred( d ) );
-const summary = ( r ) => `exit ${ r.code }; unmatched ${ JSON.stringify( r.counts ) }`;
+const results = [];
+function check( name, want, got, ok, detail ) {
+	const pass = legacy ? got === want : ok && got === want;
+	results.push( { name, want, got, pass } );
+	console.log( `${ pass ? 'PASS' : 'FAIL' }  ${ name }  (want exit ${ want }, got ${ got })${ detail ? `\n      ${ detail }` : '' }` );
+}
 
-const same = run( 'base', 'base-again' );
-check( 'identical builds exit 0', same.code === 0 && ! same.diffs.length, summary( same ) );
+// Baseline, its repeat (the icon's border redrawn in another color: noise on its 196 perimeter
+// pixels), and an identical rebuild.
+await build( 'base' );
+await build( 'base-repeat', 'base', { inject: { js: () => {
+	document.getElementById( 'icon' ).style.borderColor = '#c33';
+} } } );
+await build( 'base-again', 'base' );
+{
+	const r = run( 'base', 'base-again' );
+	check( 'identical builds pass', 0, r.code, ! r.report?.diffs.some( ( d ) => ! d.advisory ), summary( r ) );
+}
 
-const pad = run( 'base', 'padding' );
-check( '(a) 2px padding on one card exits 1 with pixel and cards padding diffs', pad.code === 1 && has( pad, 'pixels' ) && has( pad, 'style', ( d ) => /^cards\[1\].*\|padding-top$/.test( d.target ) && d.before === '16px' && d.after === '18px' ), summary( pad ) );
+// The four faults the first self-test covered.
+for ( const [ name, kinds ] of [ [ 'padding', [ 'pixels', 'style' ] ], [ 'color', [ 'pixels', 'style', 'text' ] ], [ 'heading', [ 'outline', 'names' ] ], [ 'feed', [ 'feed' ] ] ] ) {
+	await build( name );
+	const r = run( 'base', name );
+	check( `control: ${ name } change fails`, 1, r.code, kinds.every( ( k ) => failing( r, k ) ), summary( r ) );
+}
 
-const color = run( 'base', 'color' );
-check( '(b) color change on one link exits 1 with pixel and link color diffs', color.code === 1 && has( color, 'pixels' ) && has( color, 'style', ( d ) => /^a\[\d+\].*\|color$/.test( d.target ) && d.after === 'rgb(179, 38, 30)' ), summary( color ) );
+// Sol 1: a repeat that changed only the icon's perimeter can't hide a change to its interior.
+await build( 'mask-change' );
+{
+	const r = run( 'base', 'mask-change' );
+	check( 'Sol 1: perimeter noise in the repeat hides an interior change', 1, r.code, failing( r, 'pixels', ( d ) => d.pixels >= 2304 ), summary( r ) );
+	const r2 = run( 'base', 'mask-change', '--noise', 'mask-change' );
+	check( 'Sol 1: the candidate used as its own noise evidence', 2, r2.code, true, summary( r2 ) );
+}
 
-const heading = run( 'base', 'heading' );
-check( '(c) removed heading exits 1 with outline and names diffs', heading.code === 1 && has( heading, 'outline', ( d ) => d.before.includes( 'h2 Closing section' ) ) && has( heading, 'names', ( d ) => d.before.includes( 'Closing section' ) ), summary( heading ) );
+// Sol 2: approving the icon's region leaves the separate block's change failing.
+await build( 'two-regions' );
+{
+	const row = { route: 'post', view: '*', kind: 'pixels', target: '0,0,100,100', before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' };
+	const r = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row ] ) );
+	check( 'Sol 2: a row for one region approves another', 1, r.code, failing( r, 'pixels', ( d ) => d.region[ 0 ] >= 180 ) && ! failing( r, 'pixels', ( d ) => d.region[ 0 ] < 100 ), summary( r ) );
+	const r2 = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, { ...row, target: '180,0,50,50', reason: 'block recolor' } ] ) );
+	check( 'control: a row per region approves both', 0, r2.code, true, summary( r2 ) );
+}
 
-const fd = run( 'base', 'feed' );
-check( '(d) feed HTML change exits 1 with feed diffs', fd.code === 1 && has( fd, 'feed', ( d ) => d.after.includes( 'a changed link' ) ) && ! has( fd, 'pixels' ), summary( fd ) );
+for ( const [ name, label, kind, want = 1 ] of [
+	// Sol 3: native rendering.
+	[ 'font-optional', 'Sol 3: font-display swap to optional on a font delayed 1000 ms', 'fonts' ],
+	[ 'font-404', 'control: a font that fails to load paints the fallback', 'font-fallback' ],
+	[ 'scroll-hidden', 'Sol 3: a scrollable rail made overflow hidden', 'scroll' ],
+	[ 'theme-ignored', 'Sol 3: a stored dark preference ignored', 'theme-check' ],
+	[ 'focus-white', 'Sol 3: the focus outline drawn white on white', 'focus' ],
+	// Sol 4: small changes.
+	[ 'dots-removed', 'Sol 4: a 300px dashed separator turned invisible', 'pixels' ],
+	[ 'contrast', 'Sol 4: paragraph #757575 to #858585 (4.61:1 to 3.69:1)', 'text' ],
+	// Sol 7 and 9: content kept exact, in order and with its owner.
+	[ 'numbers', 'Sol 7: release-41 to release-99 in an aria-label, a link URL and og:url', 'names' ],
+	[ 'order', 'Sol 7: heading DOM order and script order swapped, same pixels', 'outline' ],
+	[ 'rss-swap', 'Sol 7: two site feed items swap descriptions', 'feed' ],
+	[ 'mf-move', 'Sol 9: u-url moves to another value', 'microformats' ],
+	[ 'js-files', 'Sol 9: the same JS bytes split across three files', 'bytes' ],
+] ) {
+	await build( name );
+	const r = run( 'base', name );
+	check( label, want, r.code, failing( r, kind ), summary( r ) );
+}
 
-// The ledger approves exactly what a row names. A link's color also moves border-top-color and
-// outline-color (both currentColor), so the row names any property of that link whose new value is
-// the new color. Approving it leaves the pixels open; approving both closes the run.
-const colorStyle = ledgerFile( [ { route: 'post', view: '*/*/out', kind: 'style', target: 'a[*]*|*', before: '*', after: 'rgb(179, 38, 30)', reason: 'self-test', approved_by: 'selftest' } ] );
-const partial = run( 'base', 'color', colorStyle );
-check( 'a style row approves the color diff and leaves the pixels failing', partial.code === 1 && ! has( partial, 'style' ) && has( partial, 'pixels' ), summary( partial ) );
-const both = ledgerFile( [
-	{ route: 'post', view: '*/*/out', kind: 'style', target: 'a[*]*|*', before: '*', after: 'rgb(179, 38, 30)', reason: 'self-test', approved_by: 'selftest' },
-	{ route: '/post/', view: '*', kind: 'pixels', target: '0,0,1280,2000', before: '*', after: '*', reason: 'self-test', approved_by: 'selftest' },
-] );
-const closed = run( 'base', 'color', both );
-check( 'style and pixel rows together approve the color change: exit 0', closed.code === 0, summary( closed ) );
+// Sol 8: approving an element's new identity still compares its properties.
+await build( 'identity' );
+{
+	const row = { route: 'post', view: '*', kind: 'style', target: 'a[*]|element', before: '*', after: '*', reason: 'class rename', approved_by: 'selftest' };
+	const r = run( 'base', 'identity', '--ledger', ledgerFile( [ row ] ) );
+	check( 'Sol 8: an approved identity change skips its properties', 1, r.code, failing( r, 'style', ( d ) => /\|outline-color$/.test( d.target ) ), summary( r ) );
+}
 
-const unsigned = run( 'base', 'color', ledgerFile( [ { route: '*', view: '*', kind: '*', target: '*', before: '*', after: '*', reason: 'no approver', approved_by: '' } ] ) );
-check( 'a ledger row without approved_by is refused: exit 2', unsigned.code === 2 && /approved_by/.test( unsigned.out ), `exit ${ unsigned.code }: ${ unsigned.out.split( '\n' ).pop() }` );
+// Sol 5: complete and fresh inputs.
+{
+	await build( 'stale', 'base' );
+	const second = await build( 'stale', 'numbers' );
+	if ( second === 0 ) {
+		const r = run( 'base', 'stale' );
+		check( 'Sol 5: a build resumed after the page changed', 2, r.code, false, summary( r ) );
+	} else {
+		check( 'Sol 5: a build resumed after the page changed', 2, second, true );
+	}
+	await build( 'short-a', 'base', { schemes: [ 'light' ] } );
+	await build( 'short-b', 'base', { schemes: [ 'light' ] } );
+	const r = run( 'short-a', 'short-b' );
+	check( 'Sol 5: two builds missing the same captures', 2, r.code, true, summary( r ) );
+	await build( 'no-privacy', 'base', { privacySpec: null } );
+	const r2 = run( 'base', 'no-privacy' );
+	check( 'Sol 5: a candidate without a privacy result', 2, r2.code, true, summary( r2 ) );
+}
 
+// Sol 6: privacy checks what renders and where the post is.
+for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an attribute, written as HTML entities' ], [ 'privacy-js', 'Sol 6: the marker inserted by JavaScript after load' ], [ 'privacy-wrong', 'Sol 6: a 503 private page that mentions the title outside the post' ] ] ) {
+	await build( name );
+	const r = run( 'base', name );
+	check( label, 1, r.code, failing( r, 'privacy' ), summary( r ) );
+}
+
+// Sol 10: a missing LCP sample fails in strict mode.
+{
+	fs.cpSync( path.join( dir, 'base-again' ), path.join( dir, 'lab-missing' ), { recursive: true } );
+	for ( const f of fs.readdirSync( path.join( dir, 'lab-missing', 'post' ) ).filter( ( x ) => /^[0-9].*\.json$/.test( x ) ) ) {
+		const p = path.join( dir, 'lab-missing', 'post', f );
+		const j = JSON.parse( fs.readFileSync( p, 'utf8' ) );
+		j.lab.lcp = null;
+		fs.writeFileSync( p, JSON.stringify( j ) );
+	}
+	const r = run( 'base', 'lab-missing', '--strict-lab' );
+	check( 'Sol 10: a missing LCP sample with --strict-lab', 1, r.code, failing( r, 'lcp' ), summary( r ) );
+}
+
+// Sol 11: two processes capture one site at once; one must be refused.
+{
+	const child = ( name ) => new Promise( ( ok ) => {
+		const code = `const { capture } = await import( ${ JSON.stringify( path.join( impl, 'baseline.mjs' ) ) } ); try { await capture( ${ JSON.stringify( { base, dir: path.join( dir, `lock-${ name }` ), build: name, routes, views: [ '1280x800' ], schemes: [ 'light' ], auths: [ 'out' ], privacy: false } ) } ); process.exit( 0 ); } catch ( e ) { process.exit( /Another capture/.test( e.message ) ? 2 : 3 ); }`;
+		const p = spawn( process.execPath, [ '--input-type=module', '-e', code ], { stdio: 'ignore' } );
+		p.on( 'exit', ok );
+	} );
+	const codes = await Promise.all( [ child( 'x' ), child( 'y' ) ] );
+	check( 'Sol 11: two processes capture one site at once', 2, Math.max( ...codes ), Math.min( ...codes ) === 0, `exit codes ${ codes.join( ', ' ) }` );
+}
+
+// The ledger still refuses an unsigned row.
+{
+	const r = run( 'base', 'color', '--ledger', ledgerFile( [ { route: '*', view: '*', kind: '*', target: '*', before: '*', after: '*', reason: 'no approver', approved_by: '' } ] ) );
+	check( 'control: a ledger row without approved_by is refused', 2, r.code, /approved_by/.test( r.out ), summary( r ) );
+}
+
+server.close();
 if ( ! process.env.CR_BASELINE_SELFTEST_DIR ) {
 	fs.rmSync( dir, { recursive: true, force: true } );
 }
-console.log( failed ? `\n${ failed } check(s) failed.` : '\nAll checks passed.' );
+const failed = results.filter( ( r ) => ! r.pass ).length;
+console.log( failed ? `\n${ failed } of ${ results.length } checks failed.` : `\nAll ${ results.length } checks passed.` );
 process.exitCode = failed ? 1 : 0;

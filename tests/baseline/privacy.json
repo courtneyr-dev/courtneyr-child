@@ -1,7 +1,8 @@
 {
-	"slug": "w0-checkin-private",
+	"single": "/w0-checkin-private/",
+	"stream": "/stream/",
+	"feed": "/feed/",
 	"title": "Checked in somewhere private",
-	"surfaces": [ "/w0-checkin-private/", "/stream/", "/feed/" ],
 	"strings": {
 		"venue": "Zephyrine Hollow Safehouse",
 		"address": "4417 Quillfeather Lane",
