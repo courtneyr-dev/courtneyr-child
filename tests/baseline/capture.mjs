@@ -755,8 +755,9 @@ class BusyError extends Error {}
 async function shoot( browser, base, route, view, scheme, auth, state, inject, fontCache ) {
 	const ctx = await newContext( browser, { base, view, scheme, auth, state, fontCache } );
 	const page = await ctx.newPage();
-	// The pointer starts at (0,0), over the admin bar's first menu: a layout change under it fires
-	// a hover, and the menu opened in some logged-in captures and not others. Parked off-page.
+	// The pointer starts at (0,0), over the admin bar's first menu, and the menu opened during load
+	// in some logged-in captures and not others. Parked off-page here and again once the page has
+	// loaded (below).
 	await page.mouse.move( -1, -1 );
 	const errors = [];
 	const files = { css: 0, js: 0, font: 0, cssFiles: 0, jsFiles: 0, fontFiles: 0 };
@@ -789,6 +790,11 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		if ( busy ) {
 			throw new BusyError( `${ busy } responses were 503` );
 		}
+		// A mouse move inside the loaded document: if it saw the pointer over a menu, this is the
+		// mouseout, and the admin bar's hover intent closes the menu after its 180 ms timeout. A
+		// menu the page opens by itself stays open.
+		await page.mouse.move( -1, -1 );
+		await page.waitForTimeout( 400 );
 		const lab = await page.evaluate( () => ( { lcp: window.__crLab?.lcp ?? null, cls: Number( ( window.__crLab?.cls || 0 ).toFixed( 4 ) ) } ) );
 		await Promise.all( pending );
 		const bytes = { ...files, ...( await page.evaluate( inlineBytes ) ) };
