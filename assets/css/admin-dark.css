@@ -171,8 +171,8 @@
 }
 
 /* ============ Links ============ */
-:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):not([data-cr-surface], [data-cr-surface] *),
-:root[data-cr-admin-scheme="dark"] #wpfooter a:not([class*="button"]):not(.nav-tab):not([data-cr-surface], [data-cr-surface] *) {
+:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"], .nav-tab, .page-title-action):not([data-cr-surface], [data-cr-surface] *),
+:root[data-cr-admin-scheme="dark"] #wpfooter a:not([class*="button"], .nav-tab, .page-title-action):not([data-cr-surface], [data-cr-surface] *) {
 	color: var(--cr-admin-link);
 	text-decoration: underline;
 }
@@ -184,8 +184,8 @@
 	color: #ff8085;
 }
 
-:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface], [data-cr-surface] *),
-:root[data-cr-admin-scheme="dark"] #wpfooter a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface], [data-cr-surface] *) {
+:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"], .nav-tab, .page-title-action):is(:hover, :focus):not([data-cr-surface], [data-cr-surface] *),
+:root[data-cr-admin-scheme="dark"] #wpfooter a:not([class*="button"], .nav-tab, .page-title-action):is(:hover, :focus):not([data-cr-surface], [data-cr-surface] *) {
 	color: var(--cr-admin-link-hover);
 }
 
