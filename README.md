@@ -40,3 +40,46 @@ Not covered: Site Kit's dashboards (need a Google account), Pantheon Content Pub
 ### Checks run locally
 
 `npm run lint` steps as the Lint workflow runs them: lint:php, lint:css (no new violations), lint:theme-json, lint:dark-tokens, lint:contrast, lint:admin-dark, build:css:check, lint:css-guardrails, lint:preg all pass. `npm run sweep:selftest`: 49 of 49. `tests/php/*-test.php` with the fixture's core: 161 files, 2,999 passing checks on this branch against 2,993 on main; the same 18 files fail or skip on both for dependencies the fixture lacks (php-mf2, the multisite), so CI is the authority there.
+## Round 2: Sol's review of 53c9902
+
+Branch head after this round: see the PR. Sweep reports in `reports/round-2/`; screenshots of the branch retaken at this round's code.
+
+### Each case Sol reproduced, as a self-test
+
+`npm run sweep:selftest` with the new cases, run on a worktree of 53c9902 (its own theme and sweep code, the new tests and fixtures copied in) and on this branch. Full output: `reports/round-2/selftest-on-53c9902.txt` (52 of 65 pass) and `selftest-on-fix.txt` (65 of 65 at that commit; 68 of 68 at the head).
+
+| Case | 53c9902 | This branch |
+| --- | --- | --- |
+| White card while the guard script is still loading | fails, 1.05:1 | passes: content stays core's light admin until the guard runs |
+| `.card` with a white gradient | fails, 1.05:1, no mark | passes |
+| `color(srgb 1 1 1)` fill | fails, 1.05:1, no mark | passes |
+| 49% white fill over the canvas | fails, 3.35:1 | passes |
+| Card repainted from white to black | fails, 1.26:1, stale light mark | passes |
+| Button filled with `--wp-admin-theme-color` | marked as a plugin fill | not marked |
+| One class change on one of 5,000 cells | 51,028 style reads | under 300 |
+| Focus hidden by a cover the theme places only in dark | owned by the plugin screen | theme |
+| Cover changes from the plugin's (light) to the theme's (dark) | owner taken from light | theme |
+| Theme color 4.4897 to 4.4845:1 in dark, plugin entries seeded | reviewed, passes | theme, exit 1 |
+| Plugin failure with other colors than its baseline entry | not worse within 0.01 | worse at any lower ratio |
+| Lint: `.wrap:not(#adminmenu)` | 0 violations | rejected |
+| Lint: `:where(<dark> #wpbody, .wrap)` | 0 violations | rejected |
+| Lint: `background-color` then `background: none` | 0 violations | rejected |
+| Lint: ink on content without the canvas gate | 0 violations | rejected |
+
+### Design change
+
+Inherited ink can't be made safe after the fact, as Sol's premise said. Content rules now also need `[data-cr-admin-canvas="ready"]`, which `admin-surfaces.js` sets in the same task as its first scan, with no paint in between. Until then wp-admin's content is core's light admin; only the menu and toolbar go dark from CSS. The guard reads any color syntax through a 1x1 canvas, composites translucent fills over what is behind them, reads gradient stops, treats images as light, re-marks added or restyled subtrees in the mutation observer callback before the next paint, and stays off under forced colors.
+
+### Sweep, all admin screens, 571 pages per run
+
+| Mode | main: theme-owned / no owner / new | branch: theme-owned / no owner / new |
+| --- | --- | --- |
+| light | 1 / 38 / 1366 | 0 / 38 / 1372 |
+| dark | 1 / 38 / 1366 | 1 / 38 / 1060 |
+| dark-os | 1 / 38 / 1367 | 2 / 38 / 1069 |
+| forced colors, stored light | 1 / 8 / 875 | 0 / 8 / 904 |
+| forced colors, stored dark | 1 / 39 / 2225 | 0 / 39 / 2231 |
+
+Main's theme-owned row is the scheme check (main has no dark mode). Worse third-party: 12 on both, the same 12. Forced-color rows for the branch come from the rerun at 939a65d, after the guard stopped running under forced colors. The 3 branch theme-owned failures in dark and dark-os are "nothing changes on focus" captures under 5 parallel pages: the Categories Apply button passes run alone, and the Newsletter menu link on Post Kinds' import screen fails in light too there (core), so the report gives it core's owner (`reports/round-2/sweep-branch-focus-rerun.md`: 0 theme-owned).
+
+The dark-mode admin entries are not committed to `tests/sweep/third-party-baseline.json`: admitting them from this fixture with `baseline.mjs` writes 9,524 entries (3.7 MB) for one fixture's plugin set and versions, none reviewed by a person. The entries now record their colors, so a reviewed entry can't absorb a recolor.

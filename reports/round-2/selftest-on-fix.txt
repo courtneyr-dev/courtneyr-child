@@ -1,0 +1,66 @@
+PASS  hover fill on the link from a parent :hover is measured under the real pointer and owned by the theme
+PASS  hover fill on the parent counts, and a theme fill under core text is the theme's
+PASS  a focus that paints nothing fails on screenshots; painted rings, one drawn on a card through :has(), pass and Tab moves on
+PASS  two controls with the same selector and label don't end the Tab scan: the third, which paints nothing, fails
+PASS  a focus that paints nothing is a blocking failure (exit 1), not a run problem
+PASS  Tab reaches a 111th control whose focus paints nothing, past the old 110-stop cap
+PASS  a Tab cap that cuts a page short is recorded and is a run problem (exit 2)
+PASS  a covered link is hovered with its ancestors, so the parent's #777 on #888 fails, and the cover is named
+PASS  pale text fails on an active button and not on an aria-disabled one
+PASS  an off-screen skip link is not hovered alone over the resting background
+PASS  skip links are measured focused under the pointer, against the fill they show: #222 on #000 fails, #eee passes
+PASS  focus pushed out of the viewport by a theme layout rule is the theme's, in the admin bar too
+PASS  admin.css keeps the toolbar search and My account in view with a long name at 783px
+PASS  admin.css keeps the toolbar search and My account in view with a long name at 1280px
+PASS  admin.css keeps all eight plugin links in view when focused at 781px
+PASS  admin.css keeps all eight plugin links in view when focused at 782px
+PASS  admin.css keeps all eight plugin links in view when focused at 783px
+PASS  the site menu's dropdown opens unclipped below the bar at 783px
+PASS  the last plugin link's submenu opens in view under its link at 783px
+PASS  admin.css keeps all eight plugin links in view when focused at 1024px
+PASS  the site menu's dropdown opens unclipped below the bar at 1024px
+PASS  the last plugin link's submenu opens in view under its link at 1024px
+PASS  admin.css keeps all eight plugin links in view when focused at 1280px
+PASS  the site menu's dropdown opens unclipped below the bar at 1280px
+PASS  the last plugin link's submenu opens in view under its link at 1280px
+PASS  admin dark mode: plugin cards are readable while the guard script is still loading
+PASS  admin dark mode: a white solid, gradient, color(srgb) and 49% white card read at 4.5:1 or more once the guard runs
+PASS  admin dark mode: a control filled with --wp-admin-theme-color is not marked as a plugin fill
+PASS  admin dark mode: a light card repainted black drops its light mark and reads at 4.5:1 or more
+PASS  admin dark mode: a card inserted after load reads at 4.5:1 or more on the first frame
+PASS  admin dark mode: one class change on one of 5,000 cells costs under 300 style reads, not a page rescan
+PASS  a focus cover the theme places only in dark mode is the theme's
+PASS  the plugin's own overlay covering the same control in light mode is the plugin's
+PASS  a dark-mode cover whose cause changed from the plugin to the theme keeps the theme as owner
+PASS  a theme color 0.005:1 worse in dark (4.4897 to 4.4845) stays the theme's and fails the run
+PASS  a plugin failure with other colors than its baseline entry is worse at any lower ratio
+PASS  admin dark lint rejects a :not() of a chrome id
+PASS  admin dark lint rejects a :where() with a light-mode branch
+PASS  admin dark lint rejects a shorthand that cancels its fill
+PASS  admin dark lint rejects ink on content before the guard has run
+PASS  admin dark lint passes the shipped sheet
+PASS  a reviewed third-party failure in the baseline exits 0 and stays in the report
+PASS  a third-party failure missing from the baseline is new: exit 1
+PASS  the same failure on another plugin version is new: exit 1
+PASS  a baselined contrast failure that got worse exits 1
+PASS  a failure with no owner exits 1
+PASS  a theme-owned failure exits 1 whatever the baseline says
+PASS  the editor chrome in OS dark mode matches its light entries: it keeps core's light scheme
+PASS  an admin screen in dark or OS dark mode doesn't match a light entry: it has the theme's dark mode
+PASS  a theme-named dark failure that fails no better in light under a plugin goes back to that plugin; one worse in dark stays the theme's
+PASS  a dark-mode third-party failure identical in light is listed apart; one only in dark is not
+PASS  a front-end failure in OS dark mode doesn't match a light entry
+PASS  reviewed failures plus a run problem exit 2
+PASS  baseline.mjs admits a failure reproduced on a page with none of the theme's CSS, and not one from a page with some, a theme-owned one, or one the theme makes worse (2.23:1 styled, 4.48:1 clean)
+PASS  the admin dark mode's marks and Plupload ids drop out of a selector, so dark and light keys match
+PASS  React useId values and block UUIDs in a selector normalize to one baseline key
+PASS  no pages is a run problem
+PASS  a wanted surface with no pages is a run problem
+PASS  an unexpected HTTP status is a run problem
+PASS  the 404 route answering 404 is not a problem
+PASS  a misspelled route stops the sweep before it runs, with exit 2
+PASS  published-diff exits 1 when a shot is missing from one capture or errored
+PASS  published-diff exits 1 on two empty captures with no routes
+PASS  published-diff exits 1 on two empty captures of a nonempty matrix
+PASS  published-diff exits 0 on a complete pair
+sweep self-test: 65 of 65 pass
