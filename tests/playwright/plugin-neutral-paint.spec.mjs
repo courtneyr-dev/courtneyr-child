@@ -9,7 +9,7 @@
 // a plain <!-- wp:quote -->, <!-- wp:xfn/blogroll /--> and <!-- wp:xfn/relationship-directory /-->; then
 //   wp comment create --comment_post_ID=<id> --comment_author=Jo --comment_content=Hi --comment_approved=1 --porcelain
 //   wp comment meta add <comment id> _swi_provider linkedin
-// CR_PLUGIN_PAINT_PATH names another single.
+// CR_PLUGIN_PAINT_PATH names another single. A missing page or element fails the run; nothing skips.
 import { test, expect } from '@playwright/test';
 
 const SINGLE = process.env.CR_PLUGIN_PAINT_PATH || '/plugin-paint-fixture/';
@@ -53,6 +53,16 @@ async function paint( locator, pseudo = null ) {
 			bg: rgb( cs.backgroundColor ),
 			border: rgb( cs.borderTopColor ),
 			borderLeft: rgb( cs.borderLeftColor ),
+			// The first opaque background behind the element: the surface its text is read against.
+			backdrop: rgb( ( () => {
+				for ( let n = el; n; n = n.parentElement ) {
+					const c = getComputedStyle( n ).backgroundColor;
+					if ( ! /^(transparent|rgba\(0, 0, 0, 0\))$/.test( c ) ) {
+						return c;
+					}
+				}
+				return getComputedStyle( document.documentElement ).backgroundColor;
+			} )() ),
 			bgOpaque: ! /rgba|\/ 0?\.\d/.test( cs.backgroundColor ),
 		};
 		const root = getComputedStyle( document.documentElement );
@@ -64,6 +74,13 @@ async function paint( locator, pseudo = null ) {
 
 const same = ( a, b ) => a.every( ( v, i ) => Math.abs( v - b[ i ] ) < 0.01 );
 
+// Every match of a required selector: the fixture must render at least one.
+async function required( page, selector, what ) {
+	const all = await page.locator( selector ).all();
+	expect( all.length, `${ SINGLE } renders ${ what } (${ selector })` ).toBeGreaterThan( 0 );
+	return all;
+}
+
 test.beforeEach( async ( { page }, testInfo ) => {
 	const scheme = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
 	await page.addInitScript( ( s ) => {
@@ -72,12 +89,11 @@ test.beforeEach( async ( { page }, testInfo ) => {
 		} catch ( e ) {}
 	}, scheme );
 	const response = await page.goto( SINGLE, { waitUntil: 'networkidle' } );
-	test.skip( 404 === response?.status(), `no page at ${ SINGLE }` );
+	expect( response?.status(), `${ SINGLE } answers 200` ).toBe( 200 );
 } );
 
 test( 'LinkedIn imports keep the violet network badge', async ( { page } ) => {
-	const item = page.locator( '.swi-provider-linkedin .single-post__comment-item' ).first();
-	test.skip( ! ( await item.count() ), `${ SINGLE } has no imported LinkedIn comment` );
+	const [ item ] = await required( page, '.swi-provider-linkedin .single-post__comment-item', 'an imported LinkedIn comment' );
 	const badge = await paint( item, '::after' );
 	expect( badge.content, 'badge is generated' ).toBe( '""' );
 	expect( badge.backgroundImage, 'LinkedIn glyph' ).toContain( 'M19.7,3H4.3' );
@@ -87,17 +103,15 @@ test( 'LinkedIn imports keep the violet network badge', async ( { page } ) => {
 } );
 
 test( 'plain quotes keep the theme rule', async ( { page } ) => {
-	const quote = page.locator( '.wp-block-post-content .wp-block-quote:not([class*="is-style-"])' ).first();
-	test.skip( ! ( await quote.count() ), `${ SINGLE } has no plain quote` );
+	const [ quote ] = await required( page, '.wp-block-post-content .wp-block-quote:not([class*="is-style-"])', 'a plain quote' );
 	const q = await paint( quote );
 	expect( q.borderLeftStyle, 'quote rule style' ).toBe( 'solid' );
 	expect( parseFloat( q.borderLeftWidth ), 'quote rule width' ).toBeGreaterThanOrEqual( 4 );
 	expect( same( q.borderLeft, q.tokens[ '--cr-marker' ] ), 'quote rule is --cr-marker' ).toBe( true );
 } );
 
-test( 'XFN tooltip, directory and blogroll keep the site paint', async ( { page } ) => {
-	const anchor = page.locator( '.wp-block-post-content p a.xfn-tooltip-anchor' ).first();
-	test.skip( ! ( await anchor.count() ), `${ SINGLE } has no XFN link in a paragraph` );
+test( 'XFN tooltip keeps the dark card and tinted pills', async ( { page } ) => {
+	const [ anchor ] = await required( page, '.wp-block-post-content p a.xfn-tooltip-anchor', 'an XFN link in a paragraph' );
 
 	await anchor.focus();
 	const tip = anchor.locator( '.xfn-tooltip' );
@@ -106,7 +120,8 @@ test( 'XFN tooltip, directory and blogroll keep the site paint', async ( { page 
 	expect( same( card.bg, card.tokens[ '--cr-photocopier-blk' ] ), 'tooltip surface is --cr-photocopier-blk' ).toBe( true );
 	expect( card.borderTopWidth, 'tooltip has no outline box' ).toBe( '0px' );
 
-	const pills = [ ...( await tip.locator( '.xfn-pill' ).all() ), ...( await page.locator( '.wp-block-xfn-relationship-directory .xfn-pill' ).all() ) ];
+	const pills = [ ...( await tip.locator( '.xfn-pill' ).all() ), ...( await required( page, '.wp-block-xfn-relationship-directory .xfn-pill', 'directory pills' ) ) ];
+	expect( await tip.locator( '.xfn-pill' ).count(), 'tooltip lists its relationships' ).toBeGreaterThan( 0 );
 	for ( const pill of pills ) {
 		const p = await paint( pill );
 		const name = ( await pill.getAttribute( 'class' ) ).trim();
@@ -114,21 +129,25 @@ test( 'XFN tooltip, directory and blogroll keep the site paint', async ( { page 
 		expect( ratio( p.color, p.bg ), `${ name } text on its tint` ).toBeGreaterThanOrEqual( 4.5 );
 		expect( p.bgOpaque, `${ name } sits on an opaque tint` ).toBe( true );
 	}
-	const friend = page.locator( '.wp-block-xfn-relationship-directory .xfn-pill-friend' ).first();
-	if ( await friend.count() ) {
-		const green = await paint( friend );
-		expect( green.bg[ 1 ] > green.bg[ 0 ] && green.color[ 1 ] > green.color[ 2 ], 'friend pills stay green' ).toBe( true );
-	}
+	const [ friend ] = await required( page, '.wp-block-xfn-relationship-directory .xfn-pill-friend', 'a friend pill' );
+	const green = await paint( friend );
+	expect( green.bg[ 1 ] > green.bg[ 0 ] && green.color[ 1 ] > green.color[ 2 ], 'friend pills stay green' ).toBe( true );
+} );
 
-	const directory = page.locator( '.wp-block-xfn-relationship-directory' ).first();
-	if ( await directory.count() ) {
+test( 'XFN directory keeps its type, labels, hover and active filter', async ( { page } ) => {
+	const [ directory ] = await required( page, '.wp-block-xfn-relationship-directory', 'the relationship directory' );
+	{
+		for ( const label of await required( page, '.wp-block-xfn-relationship-directory .xfn-directory__meta', 'directory source labels' ) ) {
+			const m = await paint( label );
+			expect( ratio( m.color, m.backdrop ), `source label "${ ( await label.textContent() ).trim() }" on its surface` ).toBeGreaterThanOrEqual( 4.5 );
+		}
 		expect( ( await paint( directory ) ).fontFamily, 'directory system type' ).toMatch( /^-apple-system/ );
 		const placeholder = await paint( directory.locator( '.xfn-directory__search-input' ), '::placeholder' );
 		expect( [ placeholder.fontStyle, placeholder.opacity ], 'placeholder upright at full opacity' ).toEqual( [ 'normal', '1' ] );
 		const inputBg = ( await paint( directory.locator( '.xfn-directory__search-input' ) ) ).bg;
 		expect( ratio( placeholder.color, inputBg ), 'placeholder on the field' ).toBeGreaterThanOrEqual( 4.5 );
 
-		for ( const button of await directory.locator( '.xfn-directory__filter-btn' ).all() ) {
+		for ( const button of await required( page, '.wp-block-xfn-relationship-directory .xfn-directory__filter-btn', 'directory filters' ) ) {
 			await button.hover();
 			const name = ( await button.getAttribute( 'class' ) ).trim();
 			// The fill eases in over 0.15s; read it once the transition has finished.
@@ -147,8 +166,13 @@ test( 'XFN tooltip, directory and blogroll keep the site paint', async ( { page 
 		expect( active.boxShadow, 'active filter keeps an inset rule and the hard shadow' ).toMatch( /inset.*4px 4px 0px/ );
 	}
 
-	const title = page.locator( '.wp-block-xfn-blogroll .xfn-blogroll__group-title' ).first();
-	if ( await title.count() ) {
-		expect( ( await paint( title ) ).fontSize, 'blogroll group title size' ).toBe( '15px' );
+} );
+
+test( 'XFN blogroll keeps its title size and readable text', async ( { page } ) => {
+	const [ title ] = await required( page, '.wp-block-xfn-blogroll .xfn-blogroll__group-title', 'a blogroll group title' );
+	expect( ( await paint( title ) ).fontSize, 'blogroll group title size' ).toBe( '15px' );
+	for ( const text of await required( page, '.wp-block-xfn-blogroll :is(.xfn-blogroll__group-title, .xfn-blogroll__count, .xfn-blogroll__link)', 'blogroll text' ) ) {
+		const t = await paint( text );
+		expect( ratio( t.color, t.backdrop ), `blogroll "${ ( await text.textContent() ).trim().slice( 0, 30 ) }" on its surface` ).toBeGreaterThanOrEqual( 4.5 );
 	}
 } );
