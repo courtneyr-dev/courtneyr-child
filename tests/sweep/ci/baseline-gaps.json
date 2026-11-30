@@ -1,12 +1,12 @@
 {
-	"$comment": "Reviewed sweep rows the runner gate admits (tests/sweep/ci/gate.mjs), from run 46532710035 at fe8027f with the pointer parked off the page. Groups share a set, class and owner; rows are [ mode, check, normalized selector, ratio ]. An unowned row missing from here fails the gate; a third-party one is reported. Rows that match nothing are listed as gone. 33 unowned, 1724 third-party.",
+	"$comment": "Reviewed sweep rows the runner gate admits (tests/sweep/ci/gate.mjs), from run 46536156044 at a39bf8c, offline, with the pointer parked off the page. Groups share a set, class and owner; rows are [ mode, check, normalized selector, ratio ]. An unowned row missing from here fails the gate; a third-party one is reported. Rows that match nothing are listed as gone. 32 unowned, 1649 third-party.",
 	"groups": {
 		"rerun-84 third-party core": {
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "core",
-			"reason": "core owns these: the sweep traced each failing color, outline or markup to its files. 973 of 975 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked; the rest are dynamic content (rows of a queue table, a promotion) that differs between boots. Reported when new, not gated.",
-			"inControl": "973/975",
+			"reason": "core owns these: the sweep traced each failing color, outline or markup to its files. 945 of 945 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"inControl": "945/945",
 			"screens": [
 				"accessibility_checker",
 				"accessibility_checker_settings",
@@ -96,13 +96,13 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".wrap > .update-message.notice-alt.notice > p",
+					".update-message > p",
 					1.25
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".update-message.notice-alt.notice > p > a",
+					".update-message > p > a",
 					3.05
 				],
 				[
@@ -128,18 +128,6 @@
 					"axe:color-contrast",
 					"#ipsum-name",
 					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".inline > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"p > .button-link",
-					3.74
 				],
 				[
 					"forced-colors-dark",
@@ -254,18 +242,6 @@
 					"axe:color-contrast",
 					".wrap > p",
 					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".update-message > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".update-message > p > a",
-					3.05
 				],
 				[
 					"forced-colors-dark",
@@ -624,86 +600,128 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"p:nth-child(5)",
+					".notice-warning.notice:nth-child(3) > p",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-warning.notice:nth-child(4) > p",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-error > p:nth-child(1)",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-error > ul > li:nth-child(1)",
 					2.09
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-webmention > .plugin-card-top > .name.column-name > h3 > .thickbox.open-plugin-details-modal",
-					3.74
+					"li:nth-child(1) > a[target=\"_blank\"] > code",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-webmention > .plugin-card-top > .desc.column-description > p",
-					1.63
+					"li:nth-child(1) > a:nth-child(2)",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-micropub > .plugin-card-top > .name.column-name > h3 > .thickbox.open-plugin-details-modal",
-					3.74
+					".notice-error > ul > li:nth-child(2)",
+					2.09
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-micropub > .plugin-card-top > .desc.column-description > p",
-					1.63
+					"li:nth-child(2) > a[target=\"_blank\"] > code",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-post-kinds-for-indieweb-in-block-themes > .plugin-card-top > .action-links > .plugin-action-buttons > li:nth-child(1) > .button",
-					3.74
+					"li:nth-child(2) > a:nth-child(2)",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-post-kinds-for-indieweb-in-block-themes > .plugin-card-top > .desc.column-description > p",
-					1.63
+					".notice-error > ul > li:nth-child(3)",
+					2.09
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-syndication-links > .plugin-card-top > .name.column-name > h3 > .thickbox.open-plugin-details-modal",
-					3.74
+					"li:nth-child(3) > a[target=\"_blank\"] > code",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-syndication-links > .plugin-card-top > .action-links > .plugin-action-buttons > li:nth-child(1) > .button",
-					3.74
+					"li:nth-child(3) > a:nth-child(2)",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-syndication-links > .plugin-card-top > .desc.column-description > p",
-					1.63
+					".notice-error > ul > li:nth-child(4)",
+					2.09
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-indieauth > .plugin-card-top > .name.column-name > h3 > .thickbox.open-plugin-details-modal",
-					3.74
+					"li:nth-child(4) > a[target=\"_blank\"] > code",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-indieauth > .plugin-card-top > .desc.column-description > p",
-					1.63
+					"li:nth-child(4) > a:nth-child(2)",
+					3.05
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-simple-location > .plugin-card-top > .name.column-name > h3 > .thickbox.open-plugin-details-modal",
-					3.74
+					".notice-error > ul > li:nth-child(5)",
+					2.09
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-simple-location > .plugin-card-top > .action-links > .plugin-action-buttons > li:nth-child(1) > .button",
-					3.74
+					"li:nth-child(5) > a[target=\"_blank\"] > code",
+					3.05
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"li:nth-child(5) > a:nth-child(2)",
+					3.05
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-error > ul > li:nth-child(6)",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"li:nth-child(6) > a[target=\"_blank\"] > code",
+					3.05
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"li:nth-child(6) > a:nth-child(2)",
+					3.05
 				],
 				[
 					"forced-colors-dark",
@@ -1212,8 +1230,14 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".button-default.button[type=\"button\"] > span",
+					".button--tertiary",
 					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"p:nth-child(5)",
+					2.09
 				],
 				[
 					"forced-colors-dark",
@@ -1356,7 +1380,7 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"#health-check-issues-critical > h3",
+					"#health-check-issues-critical > .site-health-issue-count-title",
 					1.32
 				],
 				[
@@ -1386,7 +1410,7 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".red",
+					"#health-check-site-status-critical > h4:nth-child(3) > .health-check-accordion-trigger > .blue.badge",
 					1.63
 				],
 				[
@@ -1398,43 +1422,43 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"#health-check-site-status-critical > h4:nth-child(5) > .health-check-accordion-trigger > .blue.badge",
+					"h4:nth-child(5) > .health-check-accordion-trigger > .red.badge",
 					1.63
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"#health-check-issues-recommended > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#health-check-issues-recommended > p",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#health-check-site-status-recommended > h4:nth-child(1) > .health-check-accordion-trigger > .title",
+					"#health-check-site-status-critical > h4:nth-child(7) > .health-check-accordion-trigger > .title",
 					1.63
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"#health-check-site-status-recommended > h4:nth-child(1) > .health-check-accordion-trigger > .blue.badge",
+					"h4:nth-child(7) > .health-check-accordion-trigger > .red.badge",
 					1.63
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"#health-check-site-status-recommended > h4:nth-child(3) > .health-check-accordion-trigger > .title",
+					"#health-check-site-status-critical > h4:nth-child(9) > .health-check-accordion-trigger > .title",
 					1.63
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"#health-check-site-status-recommended > h4:nth-child(3) > .health-check-accordion-trigger > .blue.badge",
+					"#health-check-site-status-critical > h4:nth-child(9) > .health-check-accordion-trigger > .blue.badge",
+					1.63
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#health-check-site-status-critical > h4:nth-child(11) > .health-check-accordion-trigger > .title",
+					1.63
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#health-check-site-status-critical > h4:nth-child(11) > .health-check-accordion-trigger > .blue.badge",
 					1.63
 				],
 				[
@@ -1646,18 +1670,6 @@
 					"focus-visible",
 					"#menu-settings > ul.wp-submenu.wp-submenu-wrap > li > a",
 					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".notice-warning.notice:nth-child(3) > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".notice-warning.notice:nth-child(4) > p",
-					1.25
 				],
 				[
 					"forced-colors-dark",
@@ -1968,78 +1980,6 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".wrap > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".wrap > ul > li:nth-child(1)",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"li:nth-child(1) > a[target=\"_blank\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".wrap > ul > li:nth-child(2)",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[href$=\"community.podlove.org\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".wrap > ul > li:nth-child(3)",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[href$=\"@podlove\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#wpbody-content > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".log-level-100 > label",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".log-level-200 > label",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".log-level-300 > label",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".log-level-400 > label",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
 					".wrap",
 					2.09
 				],
@@ -2112,6 +2052,78 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
+					".wrap > h3",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".wrap > ul > li:nth-child(1)",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"li:nth-child(1) > a[target=\"_blank\"]",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".wrap > ul > li:nth-child(2)",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"a[href$=\"community.podlove.org\"]",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".wrap > ul > li:nth-child(3)",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"a[href$=\"@podlove\"]",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#wpbody-content > h3",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".log-level-100 > label",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".log-level-200 > label",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".log-level-300 > label",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".log-level-400 > label",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
 					".card:nth-child(5) > .title",
 					1.32
 				],
@@ -2132,6 +2144,72 @@
 					"axe:color-contrast",
 					".card:nth-child(6) > .title",
 					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".upload-view-toggle",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-warning.notice:nth-child(5) > p",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-warning.notice:nth-child(6) > p",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-warning.notice:nth-child(6) > p > strong",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"a[data-sort=\"popular\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"a[data-sort=\"new\"]",
+					3.79
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"a[data-sort=\"block-themes\"]",
+					3.79
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"a[data-sort=\"favorites\"]",
+					3.79
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".drawer-toggle",
+					3.79
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-error > p:nth-child(1) > a",
+					3.05
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".try-again",
+					3.74
 				],
 				[
 					"forced-colors-dark",
@@ -2238,6 +2316,60 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
+					"#wpseo-title",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-warning.notice:nth-child(4) > p > strong",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#yoast-first-time-configuration-notice > .notice-yoast__container > div > .notice-yoast-content > p",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#yoast-first-time-configuration-notice > .notice-yoast__container > div > .notice-yoast-content > p > a",
+					3.05
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#webinar-promo-notification > .notice-yoast__container > div > .notice-yoast-content > p",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".notice-yoast-content > p > strong",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"a[rel=\"noreferrer\"]",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#wpseo_content_top > p",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".inline > p",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
 					"h2:nth-child(5)",
 					1.32
 				],
@@ -2335,54 +2467,6 @@
 					"forced-colors-dark",
 					"axe:color-contrast",
 					"p:nth-child(7) > label",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#wpseo-title",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".notice-warning.notice:nth-child(4) > p > strong",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#yoast-first-time-configuration-notice > .notice-yoast__container > div > .notice-yoast-content > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#yoast-first-time-configuration-notice > .notice-yoast__container > div > .notice-yoast-content > p > a",
-					3.05
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#webinar-promo-notification > .notice-yoast__container > div > .notice-yoast-content > p",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".notice-yoast-content > p > strong",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[rel=\"noreferrer\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#wpseo_content_top > p",
 					2.09
 				],
 				[
@@ -2694,138 +2778,6 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".upload-view-toggle",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".notice-warning.notice:nth-child(5) > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".notice-warning.notice:nth-child(6) > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".notice-warning.notice:nth-child(6) > p > strong",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-sort=\"popular\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-sort=\"new\"]",
-					3.79
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-sort=\"block-themes\"]",
-					3.79
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-sort=\"favorites\"]",
-					3.79
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".drawer-toggle",
-					3.79
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"div[data-slug=\"twentytwentyfive\"] > .notice-success.notice-alt.notice > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"div[data-slug=\"twentytwentyfive\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".theme[data-slug=\"hello-elementor\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".theme[data-slug=\"astra\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"div[data-slug=\"twentytwentyfour\"] > .notice-success.notice-alt.notice > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"div[data-slug=\"twentytwentyfour\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".theme[data-slug=\"kadence\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"div[data-slug=\"twentytwentythree\"] > .notice-success.notice-alt.notice > p",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"div[data-slug=\"twentytwentythree\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".theme[data-slug=\"extendable\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".theme[data-slug=\"oceanwp\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".theme[data-slug=\"blocksy\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".theme[data-slug=\"hello-biz\"] > .theme-id-container > h3",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
 					".upload",
 					3.74
 				],
@@ -2886,140 +2838,14 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".plugin-card-preferred-languages > .plugin-card-top > .name.column-name > h3 > .thickbox.open-plugin-details-modal",
-					3.74
+					".inline > p:nth-child(1)",
+					1.25
 				],
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"a[data-slug=\"preferred-languages\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-title=\"Preferred Languages 2.4.2\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".plugin-card-preferred-languages > .plugin-card-top > .desc.column-description > .authors > cite",
-					1.63
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".plugin-card-preferred-languages > .plugin-card-top > .desc.column-description > .authors > cite > a",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".plugin-card-preferred-languages > .plugin-card-bottom > .vers.column-rating > .num-ratings",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".plugin-card-preferred-languages > .plugin-card-bottom > .column-updated",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"preferred-languages\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Preferred Languages 2.4.2\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"performant-translations\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Performant Translations 1.2.0\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"gutenberg\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Gutenberg 24.5.0\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"react\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					".plugin-card-react > .plugin-card-top > .action-links > .plugin-action-buttons > li:nth-child(2) > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"ai\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"AI 1.5.0\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"two-factor\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Two Factor 0.17.0\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"performance-lab\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Performance Lab 4.2.0\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-slug=\"wp-jquery-update-test\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Test jQuery Updates 3.0.3\"]",
-					null
+					".inline > p:nth-child(1) > a",
+					3.05
 				],
 				[
 					"forced-colors-dark",
@@ -3786,102 +3612,6 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					"#add-new-user",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"user_login\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"user_login\"] > .description",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"email\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"email\"] > .description",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"first_name\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"last_name\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"url\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"pass1\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".wp-generate-pw",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#pass1",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#pass-strength-result",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".text",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"tr:nth-child(9) > th[scope=\"row\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"send_user_notification\"]",
-					2.09
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"label[for=\"role\"]",
-					1.32
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
 					"a[data-slug=\"blogger-importer\"]",
 					3.74
 				],
@@ -4070,6 +3800,102 @@
 					"axe:label-content-name-mismatch",
 					"tr:nth-child(7) > .import-system > .importer-action > .thickbox.open-plugin-details-modal",
 					null
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#add-new-user",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"user_login\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"user_login\"] > .description",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"email\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"email\"] > .description",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"first_name\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"last_name\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"url\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"pass1\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".wp-generate-pw",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#pass1",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#pass-strength-result",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".text",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"tr:nth-child(9) > th[scope=\"row\"]",
+					1.32
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"send_user_notification\"]",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"label[for=\"role\"]",
+					1.32
 				],
 				[
 					"forced-colors-dark",
@@ -4476,13 +4302,7 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
-					".edac-welcome-documentation > ul > li:nth-child(1) > a[target=\"_blank\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".edac-welcome-documentation > ul > li:nth-child(2) > a[target=\"_blank\"]",
+					"li:nth-child(2) > a[target=\"_blank\"]",
 					3.74
 				],
 				[
@@ -4950,6 +4770,12 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
+					"p:nth-child(13) > label",
+					2.09
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
 					".current[aria-current=\"page\"][href$=\"users.php\"] > .count",
 					2.86
 				],
@@ -5040,20 +4866,14 @@
 				[
 					"forced-colors-dark",
 					"axe:color-contrast",
+					"#message > p",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
 					".all",
 					3.79
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".complete",
-					3.79
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".complete > a",
-					3.74
 				],
 				[
 					"forced-colors-dark",
@@ -5065,6 +4885,18 @@
 					"forced-colors-dark",
 					"axe:color-contrast",
 					".pending > a",
+					3.74
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".past-due",
+					3.79
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".past-due > a",
 					3.74
 				],
 				[
@@ -5119,18 +4951,6 @@
 					"forced-colors-dark",
 					"axe:color-contrast",
 					"tr:nth-child(1) > .status.column-status[data-colname=\"Status\"]",
-					2.86
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"tr:nth-child(1) > .group.column-group[data-colname=\"Group\"]",
-					2.86
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"tr:nth-child(1) > .recurrence.column-recurrence[data-colname=\"Recurrence\"]",
 					2.86
 				],
 				[
@@ -5937,8 +5757,8 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "core",
-			"reason": "Core screens built from @wordpress/components (font-library, options-connectors): their colors come from CSS-module stylesheets the sweep can't map to a file (source \":1\"), so the owner stays unresolved. The screen and markup are core's. All rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked, and forced-colors-dark ignores admin-dark.css, which sits inside @media (forced-colors: none). Owner: core.",
-			"inControl": "18/18",
+			"reason": "Core screens built from @wordpress/components (font-library, options-connectors): their colors come from CSS-module stylesheets the sweep can't map to a file (source \":1\"), so the owner stays unresolved. The screen and markup are core's. All rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked, and forced-colors-dark ignores admin-dark.css, which sits inside @media (forced-colors: none). Owner: core.",
+			"inControl": "17/17",
 			"screens": [
 				"font-library",
 				"options-connectors"
@@ -5960,12 +5780,6 @@
 					"forced-colors-dark",
 					"axe:color-contrast",
 					"#tabs-0-upload-fonts > ._18875234fd643c22__tab-children",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#tabs-0-google-fonts > ._18875234fd643c22__tab-children",
 					1.25
 				],
 				[
@@ -6058,7 +5872,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:social-webmention-importer",
-			"reason": "plugin:social-webmention-importer owns these: the sweep traced each failing color, outline or markup to its files. 4 of 4 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:social-webmention-importer owns these: the sweep traced each failing color, outline or markup to its files. 4 of 4 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "4/4",
 			"screens": [
 				"social-webmention-importer"
@@ -6094,7 +5908,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "inline:outpost-appearance-inline-inline-css",
-			"reason": "Outpost's appearance screen sets the badge colors in its own inline style (handle outpost-appearance-inline). Reproduces in control run 46532710035 with the theme's admin dark mode unhooked. Owner: Outpost (courtneyr-dev/outpost).",
+			"reason": "Outpost's appearance screen sets the badge colors in its own inline style (handle outpost-appearance-inline). Reproduces in control run 46536156044 with the theme's admin dark mode unhooked. Owner: Outpost (courtneyr-dev/outpost).",
 			"inControl": "4/4",
 			"screens": [
 				"outpost-appearance"
@@ -6130,7 +5944,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-appearance",
-			"reason": "plugin:outpost-appearance owns these: the sweep traced each failing color, outline or markup to its files. 7 of 7 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:outpost-appearance owns these: the sweep traced each failing color, outline or markup to its files. 7 of 7 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "7/7",
 			"screens": [
 				"outpost-appearance"
@@ -6184,7 +5998,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:xfn-link-extension",
-			"reason": "plugin:xfn-link-extension owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:xfn-link-extension owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"xfn-link-extension"
@@ -6214,8 +6028,8 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:wordpress-seo",
-			"reason": "plugin:wordpress-seo owns these: the sweep traced each failing color, outline or markup to its files. 339 of 340 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked; the rest are dynamic content (rows of a queue table, a promotion) that differs between boots. Reported when new, not gated.",
-			"inControl": "339/340",
+			"reason": "plugin:wordpress-seo owns these: the sweep traced each failing color, outline or markup to its files. 340 of 340 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"inControl": "340/340",
 			"screens": [
 				"wpseo_brand_insights",
 				"wpseo_dashboard",
@@ -7721,6 +7535,102 @@
 				],
 				[
 					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-link.yst-link--default[data-action=\"load-nfd-ctb\"]",
+					3.33
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col",
+					2.77
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
+					1.17
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-text-primary-500.yst-link.yst-link--default",
+					3.01
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#button-get-course-ai_for_seo",
+					2.31
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(2) > .yst-card__content.yst-gap-3.yst-flex-col",
+					2.77
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(2) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
+					1.17
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(3) > .yst-card__content.yst-gap-3.yst-flex-col",
+					2.77
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(3) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
+					1.17
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(4) > .yst-card__content.yst-gap-3.yst-flex-col",
+					2.77
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(4) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
+					1.17
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-card:nth-child(4) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-text-primary-500.yst-link.yst-link--default",
+					3.01
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"#button-get-course-all_around_seo",
+					2.31
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-text-slate-900",
+					1.17
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-mt-2 > p",
+					2.77
+				],
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					".yst-inline-flex",
+					3.01
+				],
+				[
+					"forced-colors-dark",
 					"axe:aria-allowed-attr",
 					"#headlessui-combobox-button-\\:r*\\:",
 					null
@@ -7856,102 +7766,6 @@
 					"axe:role-img-alt",
 					".\\@3xl\\:yst-col-span-2.yst-col-span-4.yst-shadow-md:nth-child(3) > .yst-mt-6 > .\\@md\\:yst-flex-row.yst-gap-12.yst-flex-col > .yst-w-\\[calc\\(11\\.5rem\\+3px\\)\\].yst-aspect-square > canvas",
 					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-link.yst-link--default[data-action=\"load-nfd-ctb\"]",
-					3.33
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col",
-					2.77
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
-					1.17
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-text-primary-500.yst-link.yst-link--default",
-					3.01
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#button-get-course-ai_for_seo",
-					2.31
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(2) > .yst-card__content.yst-gap-3.yst-flex-col",
-					2.77
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(2) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
-					1.17
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(3) > .yst-card__content.yst-gap-3.yst-flex-col",
-					2.77
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(3) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
-					1.17
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(4) > .yst-card__content.yst-gap-3.yst-flex-col",
-					2.77
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(4) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
-					1.17
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-card:nth-child(4) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-text-primary-500.yst-link.yst-link--default",
-					3.01
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"#button-get-course-all_around_seo",
-					2.31
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-text-slate-900",
-					1.17
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-mt-2 > p",
-					2.77
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".yst-inline-flex",
-					3.01
 				],
 				[
 					"forced-colors-dark",
@@ -8277,36 +8091,12 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieweb-installer",
-			"reason": "plugin:indieweb-installer owns these: the sweep traced each failing color, outline or markup to its files. 32 of 32 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
-			"inControl": "32/32",
+			"reason": "plugin:indieweb-installer owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"inControl": "6/6",
 			"screens": [
 				"indieweb-installer"
 			],
 			"rows": [
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-title=\"Webmention\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-title=\"Micropub\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-title=\"Syndication Links\"]",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"a[data-title=\"IndieAuth\"]",
-					3.74
-				],
 				[
 					"forced-colors-dark",
 					"axe:image-alt",
@@ -8321,92 +8111,8 @@
 				],
 				[
 					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Webmention\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Micropub\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Syndication Links\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"IndieAuth\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"Simple Location\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"WebSub (FKA. PubSubHubbub)\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					"a[data-title=\"IndieBlocks\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
 					"axe:link-name",
 					"#podlove-panel-banner-dismiss",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-webmention > .plugin-card-top > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-micropub > .plugin-card-top > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-syndication-links > .plugin-card-top > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-indieauth > .plugin-card-top > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-simple-location > .plugin-card-top > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-pubsubhubbub > .plugin-card-top > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-indieblocks > .plugin-card-top > .thickbox.open-plugin-details-modal",
 					null
 				],
 				[
@@ -8426,84 +8132,6 @@
 					"focus-visible",
 					"#collapse-button",
 					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-webmention > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-micropub > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-post-kinds-for-indieweb-in-block-themes > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-syndication-links > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-indieauth > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-simple-location > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-pubsubhubbub > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#the-list > div.plugin-card.plugin-card-indieblocks > div.plugin-card-top > a.thickbox.open-plugin-details-modal",
-					null
-				]
-			]
-		},
-		"rerun-84 third-party plugin:post-kinds-for-indieweb": {
-			"set": "rerun-84",
-			"class": "third-party",
-			"owner": "plugin:post-kinds-for-indieweb",
-			"reason": "plugin:post-kinds-for-indieweb owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
-			"inControl": "3/3",
-			"screens": [
-				"indieweb-installer"
-			],
-			"rows": [
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".plugin-card-post-kinds-for-indieweb-in-block-themes > .plugin-card-top > .action-links > .plugin-action-buttons > li:nth-child(2) > .thickbox.open-plugin-details-modal",
-					3.74
-				],
-				[
-					"forced-colors-dark",
-					"axe:label-content-name-mismatch",
-					".plugin-card-post-kinds-for-indieweb-in-block-themes > .plugin-card-top > .action-links > .plugin-action-buttons > li:nth-child(2) > .thickbox.open-plugin-details-modal",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					".plugin-card-post-kinds-for-indieweb-in-block-themes > .plugin-card-top > .thickbox.open-plugin-details-modal",
-					null
 				]
 			]
 		},
@@ -8511,7 +8139,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-locations",
-			"reason": "plugin:my-calendar-locations owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-locations owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-locations"
@@ -8541,7 +8169,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-help",
-			"reason": "plugin:my-calendar-help owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-help owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-help"
@@ -8571,7 +8199,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove-podcasting-plugin-for-wordpress",
-			"reason": "plugin:podlove-podcasting-plugin-for-wordpress owns these: the sweep traced each failing color, outline or markup to its files. 20 of 20 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove-podcasting-plugin-for-wordpress owns these: the sweep traced each failing color, outline or markup to its files. 20 of 20 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "20/20",
 			"screens": [
 				"podlove_episode_assets_settings_handle",
@@ -8706,7 +8334,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_feeds_settings_handle",
-			"reason": "plugin:podlove_feeds_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_feeds_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"podlove_feeds_settings_handle"
@@ -8736,7 +8364,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:publisher_plus_settings",
-			"reason": "plugin:publisher_plus_settings owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:publisher_plus_settings owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "6/6",
 			"screens": [
 				"publisher_plus_settings"
@@ -8784,7 +8412,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieauth_user_token",
-			"reason": "plugin:indieauth_user_token owns these: the sweep traced each failing color, outline or markup to its files. 23 of 23 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:indieauth_user_token owns these: the sweep traced each failing color, outline or markup to its files. 23 of 23 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "23/23",
 			"screens": [
 				"indieauth_user_token"
@@ -8934,8 +8562,8 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:complianz",
-			"reason": "plugin:complianz owns these: the sweep traced each failing color, outline or markup to its files. 7 of 7 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
-			"inControl": "7/7",
+			"reason": "plugin:complianz owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"inControl": "6/6",
 			"screens": [
 				"complianz#tools"
 			],
@@ -8973,12 +8601,6 @@
 				[
 					"forced-colors-dark",
 					"focus-visible",
-					"div.cmplz-modal.cmplz-websitescan > div.cmplz-modal-header > div.cmplz-modal-header-branding > button.cmplz-modal-close",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
 					"div.cmplz-grid-item-content > div.cmplz-field-wrap.cmplz-checkbox > div.cmplz-input-group.cmplz-switch-group > button.cmplz-switch-root.undefined",
 					null
 				]
@@ -8988,8 +8610,8 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:complianz-gdpr",
-			"reason": "plugin:complianz-gdpr owns these: the sweep traced each failing color, outline or markup to its files. 35 of 35 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
-			"inControl": "35/35",
+			"reason": "plugin:complianz-gdpr owns these: the sweep traced each failing color, outline or markup to its files. 20 of 20 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"inControl": "20/20",
 			"screens": [
 				"complianz#tools"
 			],
@@ -9005,18 +8627,6 @@
 					"axe:color-contrast",
 					".active",
 					1.16
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					".cmplz-modal-header-branding-title > .cmplz-h4",
-					1.16
-				],
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"input",
-					1.14
 				],
 				[
 					"forced-colors-dark",
@@ -9104,81 +8714,15 @@
 				],
 				[
 					"forced-colors-dark",
-					"focus-visible",
-					"#podlove-panel-banner-button",
-					null
+					"axe:color-contrast",
+					"label[for=\"system_status\"]",
+					1.16
 				],
 				[
 					"forced-colors-dark",
-					"focus-obscured",
-					"#podlove-panel-banner-button",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"nav.cmplz-header-menu > ul > li > a.cmplz-main",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"nav.cmplz-header-menu > ul > li > a.cmplz-main",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"nav.cmplz-header-menu > ul > li > a.cmplz-main.active",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"nav.cmplz-header-menu > ul > li > a.cmplz-main.active",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"div.cmplz-header-container > div.cmplz-settings-header > div.cmplz-header-right > a.cmplz-knowledge-base-link",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"div.cmplz-header-container > div.cmplz-settings-header > div.cmplz-header-right > a.button.button-black",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"div.cmplz-content-area.cmplz-grid > div.cmplz-wizard-menu > div.cmplz-wizard-menu-items > a.cmplz-wizard-menu-item.cmplz-active",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"div.cmplz-content-area.cmplz-grid > div.cmplz-wizard-menu > div.cmplz-wizard-menu-items > a.cmplz-wizard-menu-item.cmplz-main",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"div.cmplz-grid-item.cmplz-debugging > div.cmplz-grid-item-content > div.cmplz-field-wrap.cmplz-button > button.button.cmplz-button",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"div.cmplz-grid-item.cmplz-debugging > div.cmplz-grid-item-content > div.cmplz-field-wrap.cmplz-button > button.button.cmplz-button",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"div.cmplz-grid-item.cmplz-premiumsupport > div.cmplz-grid-item-content > div.cmplz-settings-block-intro > a",
-					null
+					"axe:color-contrast",
+					".cmplz-locked-overlay > span:nth-child(2)",
+					1.16
 				],
 				[
 					"forced-colors-dark",
@@ -9191,18 +8735,6 @@
 					"focus-obscured",
 					"#inspector-textarea-control-0",
 					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"div.cmplz-content-area.cmplz-grid > div.cmplz-wizard-help > details.cmplz-wizard-help-notice.cmplz-default > summary",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-obscured",
-					"div.cmplz-wizard-help > details.cmplz-wizard-help-notice.cmplz-default > div.cmplz-help-more-info > a",
-					null
 				]
 			]
 		},
@@ -9210,7 +8742,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:pfbt-block-templates",
-			"reason": "plugin:pfbt-block-templates owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:pfbt-block-templates owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"pfbt-block-templates"
@@ -9240,7 +8772,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost",
-			"reason": "plugin:outpost owns these: the sweep traced each failing color, outline or markup to its files. 8 of 8 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:outpost owns these: the sweep traced each failing color, outline or markup to its files. 8 of 8 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "8/8",
 			"screens": [
 				"outpost"
@@ -9300,7 +8832,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:progress-planner",
-			"reason": "plugin:progress-planner owns these: the sweep traced each failing color, outline or markup to its files. 21 of 21 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:progress-planner owns these: the sweep traced each failing color, outline or markup to its files. 21 of 21 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "21/21",
 			"screens": [
 				"options-discussion",
@@ -9442,7 +8974,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:webmention",
-			"reason": "plugin:webmention owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:webmention owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"webmention"
@@ -9472,7 +9004,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:iw_general_options",
-			"reason": "plugin:iw_general_options owns these: the sweep traced each failing color, outline or markup to its files. 10 of 10 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:iw_general_options owns these: the sweep traced each failing color, outline or markup to its files. 10 of 10 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "10/10",
 			"screens": [
 				"iw_general_options"
@@ -9544,7 +9076,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-categories",
-			"reason": "plugin:my-calendar-categories owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-categories owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-categories"
@@ -9570,59 +9102,11 @@
 				]
 			]
 		},
-		"rerun-84 third-party plugin:podlove_Support_settings_handle": {
-			"set": "rerun-84",
-			"class": "third-party",
-			"owner": "plugin:podlove_Support_settings_handle",
-			"reason": "plugin:podlove_Support_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
-			"inControl": "6/6",
-			"screens": [
-				"podlove_Support_settings_handle"
-			],
-			"rows": [
-				[
-					"forced-colors-dark",
-					"axe:color-contrast",
-					"textarea",
-					1.25
-				],
-				[
-					"forced-colors-dark",
-					"axe:image-alt",
-					"img[\\;=\"\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:image-alt",
-					".podlove-panel-banner-image > img",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:label",
-					"textarea",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"axe:link-name",
-					"#podlove-panel-banner-dismiss",
-					null
-				],
-				[
-					"forced-colors-dark",
-					"focus-visible",
-					"#wpbody-content > div.wrap > p > textarea.podlove_system_report",
-					null
-				]
-			]
-		},
 		"rerun-84 third-party plugin:podlove_templates_settings_handle": {
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_templates_settings_handle",
-			"reason": "plugin:podlove_templates_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 9 of 9 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_templates_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 9 of 9 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "9/9",
 			"screens": [
 				"podlove_templates_settings_handle"
@@ -9688,7 +9172,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_templates_settings_handle",
-			"reason": "Podlove's template editor (Ace) gutter numbers, colored by Ace's injected theme stylesheet. Reproduces in control run 46532710035 with the theme's admin dark mode unhooked. Owner: Podlove Podcast Publisher.",
+			"reason": "Podlove's template editor (Ace) gutter numbers, colored by Ace's injected theme stylesheet. Reproduces in control run 46536156044 with the theme's admin dark mode unhooked. Owner: Podlove Podcast Publisher.",
 			"inControl": "4/4",
 			"screens": [
 				"podlove_templates_settings_handle"
@@ -9720,11 +9204,59 @@
 				]
 			]
 		},
+		"rerun-84 third-party plugin:podlove_Support_settings_handle": {
+			"set": "rerun-84",
+			"class": "third-party",
+			"owner": "plugin:podlove_Support_settings_handle",
+			"reason": "plugin:podlove_Support_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"inControl": "6/6",
+			"screens": [
+				"podlove_Support_settings_handle"
+			],
+			"rows": [
+				[
+					"forced-colors-dark",
+					"axe:color-contrast",
+					"textarea",
+					1.25
+				],
+				[
+					"forced-colors-dark",
+					"axe:image-alt",
+					"img[\\;=\"\"]",
+					null
+				],
+				[
+					"forced-colors-dark",
+					"axe:image-alt",
+					".podlove-panel-banner-image > img",
+					null
+				],
+				[
+					"forced-colors-dark",
+					"axe:label",
+					"textarea",
+					null
+				],
+				[
+					"forced-colors-dark",
+					"axe:link-name",
+					"#podlove-panel-banner-dismiss",
+					null
+				],
+				[
+					"forced-colors-dark",
+					"focus-visible",
+					"#wpbody-content > div.wrap > p > textarea.podlove_system_report",
+					null
+				]
+			]
+		},
 		"rerun-84 third-party plugin:outpost-settings": {
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-settings",
-			"reason": "plugin:outpost-settings owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:outpost-settings owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"outpost-settings"
@@ -9754,7 +9286,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:rss-chat-routing",
-			"reason": "plugin:rss-chat-routing owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:rss-chat-routing owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"rss-chat-routing"
@@ -9784,7 +9316,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:accessibility-checker",
-			"reason": "plugin:accessibility-checker owns these: the sweep traced each failing color, outline or markup to its files. 4 of 4 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:accessibility-checker owns these: the sweep traced each failing color, outline or markup to its files. 4 of 4 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "4/4",
 			"screens": [
 				"accessibility_checker_settings"
@@ -9820,7 +9352,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:accessibility_checker_settings",
-			"reason": "plugin:accessibility_checker_settings owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:accessibility_checker_settings owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"accessibility_checker_settings"
@@ -9850,7 +9382,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-config",
-			"reason": "plugin:my-calendar-config owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-config owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "6/6",
 			"screens": [
 				"my-calendar-config"
@@ -9898,7 +9430,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_handle",
-			"reason": "plugin:podlove_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "6/6",
 			"screens": [
 				"podlove_settings_handle"
@@ -9946,7 +9478,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_settings_onboarding_handle",
-			"reason": "Podlove's onboarding warnings, colored by its own injected styles. Reproduces in control run 46532710035 with the theme's admin dark mode unhooked. Owner: Podlove Podcast Publisher.",
+			"reason": "Podlove's onboarding warnings, colored by its own injected styles. Reproduces in control run 46536156044 with the theme's admin dark mode unhooked. Owner: Podlove Podcast Publisher.",
 			"inControl": "2/2",
 			"screens": [
 				"podlove_settings_onboarding_handle"
@@ -9970,7 +9502,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:pfbt-repair-tool",
-			"reason": "plugin:pfbt-repair-tool owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:pfbt-repair-tool owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"pfbt-repair-tool"
@@ -10000,8 +9532,8 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar",
-			"reason": "plugin:my-calendar owns these: the sweep traced each failing color, outline or markup to its files. 35 of 35 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
-			"inControl": "35/35",
+			"reason": "plugin:my-calendar owns these: the sweep traced each failing color, outline or markup to its files. 35 of 36 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked; not seen there: focus-visible `#mc_list-mc-948a6a8e8cd15db324902317a630b853`, so that one isn't shown to be independent of the theme. Reported when new, not gated.",
+			"inControl": "35/36",
 			"screens": [
 				"my-calendar",
 				"my-calendar-design"
@@ -10178,6 +9710,12 @@
 				[
 					"forced-colors-dark",
 					"focus-visible",
+					"#mc_list-mc-948a6a8e8cd15db324902317a630b853",
+					null
+				],
+				[
+					"forced-colors-dark",
+					"focus-visible",
 					"#mc_week-mc-948a6a8e8cd15db324902317a630b853",
 					null
 				],
@@ -10223,7 +9761,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:my-calendar",
-			"reason": "My Calendar's duet date picker (web component, shadow styles) on its event screen. Reproduces in control run 46532710035 with the theme's admin dark mode unhooked. Owner: My Calendar.",
+			"reason": "My Calendar's duet date picker (web component, shadow styles) on its event screen. Reproduces in control run 46536156044 with the theme's admin dark mode unhooked. Owner: My Calendar.",
 			"inControl": "2/2",
 			"screens": [
 				"my-calendar"
@@ -10247,7 +9785,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-access-terms",
-			"reason": "plugin:my-calendar-access-terms owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-access-terms owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-access-terms"
@@ -10277,7 +9815,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_analytics",
-			"reason": "plugin:podlove_analytics owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_analytics owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"podlove_analytics"
@@ -10307,7 +9845,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_settings_modules_handle",
-			"reason": "Podlove's module settings section headings, colored by its own injected styles. Reproduces in control run 46532710035 with the theme's admin dark mode unhooked. Owner: Podlove Podcast Publisher.",
+			"reason": "Podlove's module settings section headings, colored by its own injected styles. Reproduces in control run 46536156044 with the theme's admin dark mode unhooked. Owner: Podlove Podcast Publisher.",
 			"inControl": "2/2",
 			"screens": [
 				"podlove_settings_modules_handle"
@@ -10331,7 +9869,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_modules_handle",
-			"reason": "plugin:podlove_settings_modules_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_modules_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"podlove_settings_modules_handle"
@@ -10361,7 +9899,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:webmention-tools",
-			"reason": "plugin:webmention-tools owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:webmention-tools owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"webmention-tools"
@@ -10391,7 +9929,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:pfbt-settings",
-			"reason": "plugin:pfbt-settings owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:pfbt-settings owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"pfbt-settings"
@@ -10421,7 +9959,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:accessibility_checker",
-			"reason": "plugin:accessibility_checker owns these: the sweep traced each failing color, outline or markup to its files. 1 of 1 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:accessibility_checker owns these: the sweep traced each failing color, outline or markup to its files. 1 of 1 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "1/1",
 			"screens": [
 				"accessibility_checker"
@@ -10439,7 +9977,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:accessibility_checker",
-			"reason": "Core's ThickBox close button (#TB_closeWindowButton) in the dialog Accessibility Checker opens on load; in forced colors its focus paints nothing. ThickBox's own stylesheet styles it; the sweep found no declared outline to name. Reproduces in control run 46532710035 with the theme's admin dark mode unhooked. Owner: core (ThickBox), opened by Accessibility Checker.",
+			"reason": "Core's ThickBox close button (#TB_closeWindowButton) in the dialog Accessibility Checker opens on load; in forced colors its focus paints nothing. ThickBox's own stylesheet styles it; the sweep found no declared outline to name. Reproduces in control run 46536156044 with the theme's admin dark mode unhooked. Owner: core (ThickBox), opened by Accessibility Checker.",
 			"inControl": "1/1",
 			"screens": [
 				"accessibility_checker"
@@ -10457,7 +9995,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-manage",
-			"reason": "plugin:my-calendar-manage owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-manage owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-manage"
@@ -10487,7 +10025,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_episode_assets_settings_handle",
-			"reason": "plugin:podlove_episode_assets_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_episode_assets_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"podlove_episode_assets_settings_handle"
@@ -10517,7 +10055,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-design",
-			"reason": "plugin:my-calendar-design owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-design owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-design"
@@ -10547,7 +10085,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_settings_handle",
-			"reason": "plugin:podlove_settings_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "6/6",
 			"screens": [
 				"podlove_settings_settings_handle"
@@ -10595,8 +10133,8 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:action-scheduler",
-			"reason": "plugin:action-scheduler owns these: the sweep traced each failing color, outline or markup to its files. 8 of 8 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
-			"inControl": "8/8",
+			"reason": "plugin:action-scheduler owns these: the sweep traced each failing color, outline or markup to its files. 7 of 7 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"inControl": "7/7",
 			"screens": [
 				"action-scheduler"
 			],
@@ -10633,12 +10171,6 @@
 				],
 				[
 					"forced-colors-dark",
-					"axe:label",
-					"input[value=\"8\"]",
-					null
-				],
-				[
-					"forced-colors-dark",
 					"axe:link-name",
 					"#podlove-panel-banner-dismiss",
 					null
@@ -10655,7 +10187,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-oauth",
-			"reason": "plugin:outpost-oauth owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:outpost-oauth owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"outpost-oauth"
@@ -10685,7 +10217,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieauth",
-			"reason": "plugin:indieauth owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:indieauth owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"indieauth"
@@ -10715,7 +10247,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-ios-shortcut",
-			"reason": "plugin:outpost-ios-shortcut owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:outpost-ios-shortcut owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"outpost-ios-shortcut"
@@ -10745,7 +10277,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieweb",
-			"reason": "plugin:indieweb owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:indieweb owns these: the sweep traced each failing color, outline or markup to its files. 6 of 6 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "6/6",
 			"screens": [
 				"indieweb"
@@ -10793,7 +10325,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-location-manager",
-			"reason": "plugin:my-calendar-location-manager owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-location-manager owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-location-manager"
@@ -10823,7 +10355,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-shortcodes",
-			"reason": "plugin:my-calendar-shortcodes owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-shortcodes owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"my-calendar-shortcodes"
@@ -10853,7 +10385,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_podcast_handle",
-			"reason": "plugin:podlove_settings_podcast_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_podcast_handle owns these: the sweep traced each failing color, outline or markup to its files. 3 of 3 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "3/3",
 			"screens": [
 				"podlove_settings_podcast_handle"
@@ -10883,7 +10415,7 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_tools_settings_handle",
-			"reason": "plugin:podlove_tools_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 5 of 5 rows reproduce in control run 46532710035 with the theme's admin dark mode unhooked. Reported when new, not gated.",
+			"reason": "plugin:podlove_tools_settings_handle owns these: the sweep traced each failing color, outline or markup to its files. 5 of 5 rows reproduce in control run 46536156044 with the theme's admin dark mode unhooked. Reported when new, not gated.",
 			"inControl": "5/5",
 			"screens": [
 				"podlove_tools_settings_handle"
