@@ -584,7 +584,44 @@
 			"color": true,
 			"radius": true,
 			"style": true,
-			"width": true
+			"width": true,
+			"radiusSizes": [
+				{
+					"slug": "xs",
+					"name": "XS",
+					"size": "0.25rem"
+				},
+				{
+					"slug": "sm",
+					"name": "Small",
+					"size": "0.5rem"
+				},
+				{
+					"slug": "md",
+					"name": "Medium",
+					"size": "0.75rem"
+				},
+				{
+					"slug": "lg",
+					"name": "Large",
+					"size": "1.25rem"
+				},
+				{
+					"slug": "xl",
+					"name": "XL",
+					"size": "2rem"
+				},
+				{
+					"slug": "2xl",
+					"name": "2XL",
+					"size": "3rem"
+				},
+				{
+					"slug": "full",
+					"name": "Full",
+					"size": "9999px"
+				}
+			]
 		},
 		"shadow": {
 			"defaultPresets": false,
@@ -756,12 +793,14 @@
 			},
 			"h1": {
 				"typography": {
-					"fontSize": "var(--cr-text-4xl)"
+					"fontSize": "var(--cr-text-4xl)",
+					"fontWeight": "900"
 				}
 			},
 			"h2": {
 				"typography": {
-					"fontSize": "var(--cr-text-3xl)"
+					"fontSize": "var(--cr-text-3xl)",
+					"fontWeight": "800"
 				}
 			},
 			"h3": {
@@ -805,13 +844,14 @@
 					"text": "var(--cr-cta-ink)"
 				},
 				"typography": {
-					"fontFamily": "var:preset|font-family|body",
+					"fontFamily": "var:preset|font-family|accent",
+					"fontSize": "var:preset|font-size|md",
 					"fontWeight": "700",
 					"letterSpacing": "var(--cr-tracking-wide, 0.05em)",
 					"textTransform": "uppercase"
 				},
 				"border": {
-					"radius": "var(--cr-radius-xs, 0.25rem)",
+					"radius": "0",
 					"width": "2px",
 					"style": "solid",
 					"color": "var(--cr-ink)"
@@ -1208,7 +1248,7 @@
 					}
 				},
 				"border": {
-					"radius": "var(--cr-radius-sm, 0.5rem)"
+					"radius": "0"
 				}
 			},
 			"core/preformatted": {
