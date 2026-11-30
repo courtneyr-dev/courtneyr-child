@@ -234,6 +234,14 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 	const A = checkBuild( dir, a, expected, !! partial );
 	const B = checkBuild( dir, b, expected, !! partial );
 	const problems = [ ...A.problems, ...B.problems ];
+	// Antialiasing of rotated text varies with the CPU, so each pair of captures must come from one.
+	const cpus = expected.filter( ( k ) => {
+		const [ route, key ] = k.split( '/' );
+		return readCapture( captureFile( path.join( A.root, route ), key ) )?.cpu !== readCapture( captureFile( path.join( B.root, route ), key ) )?.cpu;
+	} );
+	if ( ! problems.length && cpus.length ) {
+		problems.push( `${ cpus.length } capture pairs were made on different CPUs (first: ${ cpus[ 0 ] }); capture both builds on one machine` );
+	}
 	if ( JSON.stringify( A.m.parts.env ) !== JSON.stringify( B.m.parts.env ) ) {
 		problems.push( `environments differ: ${ JSON.stringify( A.m.parts.env ) } vs ${ JSON.stringify( B.m.parts.env ) }` );
 	}

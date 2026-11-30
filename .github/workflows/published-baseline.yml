@@ -43,9 +43,6 @@ jobs:
     outputs:
       main: ${{ steps.refs.outputs.main }}
       candidate: ${{ steps.refs.outputs.candidate }}
-      baseline: ${{ steps.refs.outputs.baseline }}
-      have_main: ${{ steps.refs.outputs.have_main }}
-      baseline_run: ${{ steps.refs.outputs.baseline_run }}
       shards: ${{ steps.refs.outputs.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,29 +50,15 @@ jobs:
           fetch-depth: 0
       - id: refs
         env:
-          GH_TOKEN: ${{ github.token }}
           INPUT_REF: ${{ github.event.inputs.ref }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           main=$(git rev-parse origin/main)
           if [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
-          # The stored baseline is keyed by the main SHA and a hash of the tool and its CI pins, so a
-          # change to either captures a fresh one.
-          tool=$(git ls-files -z tests/baseline | grep -zv '^tests/baseline/selftest' | xargs -0 sha256sum | sha256sum | cut -c1-12)
-          baseline="published-baseline-${main}-${tool}"
-          # Only a baseline uploaded by this workflow, dispatched on main, is trusted; a pull request
-          # run never publishes one (its own tool code captured it).
-          found=0
-          for run in $(gh api "repos/${{ github.repository }}/actions/artifacts?name=${baseline}&per_page=20" --jq '.artifacts[] | select(.expired == false) | .workflow_run.id'); do
-            ok=$(gh api "repos/${{ github.repository }}/actions/runs/$run" --jq 'select(.event == "workflow_dispatch" and .head_branch == "main" and .path == ".github/workflows/published-baseline.yml") | .id')
-            if [ -n "$ok" ]; then found=1; echo "baseline_run=$run" >> "$GITHUB_OUTPUT"; break; fi
-          done
           echo "main=$main" >> "$GITHUB_OUTPUT"
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
-          echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
-          echo "have_main=$([ "$found" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')" >> "$GITHUB_OUTPUT"
-          echo "main $main, candidate $candidate, baseline artifact $baseline found: $found"
+          echo "main $main, candidate $candidate"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
   # The "7d6a257" leg runs the same cases against the tool as of round 3 of the review, so each
@@ -112,63 +95,66 @@ jobs:
           done
           node tests/baseline/selftest.mjs --impl .impl-7d6a257/tests/baseline || true
 
+  # Each shard captures main and then the candidate on the same runner. Runners differ in CPU,
+  # and a rotated card's text rasterized 1 px apart between two runners (run 46504901721: 215 px
+  # on kind-read); the diff refuses a pair of captures made on different CPUs.
   capture:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        build: [ main, candidate ]
         shard: ${{ fromJSON( needs.plan.outputs.shards ) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
         with:
           fetch-depth: 0
-      - name: Export the build's theme
-        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+      - name: Export both themes
         env:
-          REF: ${{ matrix.build == 'main' && needs.plan.outputs.main || needs.plan.outputs.candidate }}
+          MAIN: ${{ needs.plan.outputs.main }}
+          CANDIDATE: ${{ needs.plan.outputs.candidate }}
         run: |
-          mkdir -p "$RUNNER_TEMP/theme"
-          git archive "$REF" | tar -x -C "$RUNNER_TEMP/theme"
-          echo "Exported $REF"
+          mkdir -p "$RUNNER_TEMP/theme-main" "$RUNNER_TEMP/theme-candidate"
+          git archive "$MAIN" | tar -x -C "$RUNNER_TEMP/theme-main"
+          git archive "$CANDIDATE" | tar -x -C "$RUNNER_TEMP/theme-candidate"
+          echo "main $MAIN, candidate $CANDIDATE"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
         with:
           node-version: 24
       - name: Install Playground and Playwright
-        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
         run: |
           npm ci --prefix tests/baseline/ci
           npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
           npx playwright install --with-deps chromium
-      - name: Boot the fixture site
-        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
-        run: |
-          mkdir -p "$RUNNER_TEMP/work"
-          openssl rand -hex 16 > "$RUNNER_TEMP/work/pass"
-          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass"
-      - name: Capture this shard
-        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+      - name: Capture main, then the candidate
         env:
-          CR_BASE_URL: http://127.0.0.1:9400
           CR_BASELINE_DIR: ${{ runner.temp }}/captures
           CR_BASELINE_ADMIN_LOGIN: cr-baseline-admin
-          CR_BASELINE_ADMIN_PASS_FILE: ${{ runner.temp }}/work/pass
-          CR_BASELINE_PROVENANCE: ${{ runner.temp }}/work/provenance.json
         run: |
           routes=$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const n=+process.env.SHARDS,i=+process.argv[1];console.log(r.filter((_,k)=>k%n===i).join(","))' ${{ matrix.shard }})
           echo "Routes: $routes"
-          node tests/baseline/baseline.mjs capture --build ${{ matrix.build }} --theme-dir "$RUNNER_TEMP/theme" --routes-file tests/baseline/ci/routes.json --routes "$routes"
+          port=9400
+          for build in main candidate; do
+            work="$RUNNER_TEMP/work-$build"
+            mkdir -p "$work"
+            openssl rand -hex 16 > "$work/pass"
+            node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme-$build" --work "$work" --port $port --admin-pass-file "$work/pass"
+            set +e
+            CR_BASE_URL=http://127.0.0.1:$port CR_BASELINE_ADMIN_PASS_FILE="$work/pass" CR_BASELINE_PROVENANCE="$work/provenance.json" \
+              node tests/baseline/baseline.mjs capture --build $build --theme-dir "$RUNNER_TEMP/theme-$build" --routes-file tests/baseline/ci/routes.json --routes "$routes"
+            code=$?
+            set -e
+            kill "$(cat "$work/server.pid")" 2>/dev/null || true
+            [ "$code" = 0 ] || exit "$code"
+            port=$((port + 1))
+          done
       - name: Stop Playground
-        if: always() && (matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true')
-        run: kill "$(cat "$RUNNER_TEMP/work/server.pid")" 2>/dev/null || true
+        if: always()
+        run: for f in "$RUNNER_TEMP"/work-*/server.pid; do kill "$(cat "$f")" 2>/dev/null || true; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
         with:
-          name: shard-${{ matrix.build }}-${{ matrix.shard }}
+          name: shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/captures
           retention-days: 1
           if-no-files-found: error
@@ -184,11 +170,6 @@ jobs:
           node-version: 24
       - name: Install Playwright
         run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
-      - name: Download the stored main baseline
-        if: needs.plan.outputs.have_main == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download "${{ needs.plan.outputs.baseline_run }}" -n "${{ needs.plan.outputs.baseline }}" -D "$RUNNER_TEMP/captures/main"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: shard-*
@@ -198,13 +179,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/captures"
           for d in "$RUNNER_TEMP"/shards/shard-*; do rsync -a "$d"/ "$RUNNER_TEMP/captures"/; done
           ls "$RUNNER_TEMP/captures"
-      # Publish the main baseline for later runs only from a dispatch on main.
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: needs.plan.outputs.have_main != 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-        with:
-          name: ${{ needs.plan.outputs.baseline }}
-          path: ${{ runner.temp }}/captures/main
-          retention-days: 90
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: published-capture-${{ needs.plan.outputs.candidate }}

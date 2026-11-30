@@ -1042,7 +1042,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		} );
 		return {
 			png,
-			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
+			meta: { route: route.name, path: route.path, view, scheme, auth, cpu: os.cpus()[ 0 ]?.model ?? null, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
 		};
 	} finally {
 		await ctx.close();

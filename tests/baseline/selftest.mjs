@@ -88,7 +88,7 @@ const PAGE = `<!doctype html>
 	@media (forced-colors: active) { .fc { forced-color-adjust: none; color: #000; background: #fff; } }
 	.badge::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #1b5e20; }
 	.thr { color: #767676; }
-	@font-face { font-family: 'Probe'; src: url(/font2.woff2) format('woff2'); font-display: block   ; }
+	@font-face { font-family: 'Probe'; src: url(/font2.woff2) format('woff2'); font-display:block; }
 	@font-face { font-family: 'Alias'; src: local('Liberation Mono'); }
 	.probe { font: 20px/1.2 'Probe', monospace; }
 	.alias { font: 16px 'Alias', monospace; }
@@ -209,7 +209,8 @@ const VARIANTS = {
 	'img-bytes': { imgA: true },
 	'svg-path': { page: rep( '<path d="M0 0V24H24Z"', '<path d="M0 0H24V24Z"' ) },
 	'hover-bg': { page: rep( '#hv:hover { background: #030;', '#hv:hover { background: #fff;' ) },
-	'font-policy': { page: rep( 'font-display: block   ;', 'font-display: optional;' ) },
+	// The tool at 7d6a257 rewrote both to font-display:block, byte for byte.
+	'font-policy': { page: rep( 'font-display:block;', 'font-display:optional;' ) },
 	'font-src': { page: rep( "src: local('Liberation Mono');", "src: local('Liberation Sans');" ) },
 	'dup-base': { page: rep( '<body>\n', `<body>\n${ DUP( '#000' ) }` ) },
 	'dup-ring': { page: rep( '<body>\n', `<body>\n${ DUP( '#fff' ) }` ) },
