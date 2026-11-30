@@ -169,3 +169,14 @@
 		box-shadow: none;
 	}
 }
+
+/* Author colors: a blogroll or badge with saved text or background colors paints its text in the
+   block's own color, so no fixed theme color lands on a surface the theme did not choose. */
+:root :is(.wp-block-xfn-blogroll, .wp-block-xfn-relationship-badge):is(.has-text-color, .has-background) :is(.xfn-blogroll__group-title, .xfn-blogroll__count, .xfn-blogroll__empty, .xfn-relationship-badge__empty, .xfn-pills) {
+	border-color: currentcolor;
+	color: inherit;
+}
+
+:root :is(.wp-block-xfn-blogroll, .wp-block-xfn-relationship-badge):is(.has-text-color, .has-background):not(.has-link-color) :is(.xfn-blogroll__link, .xfn-relationship-badge__link) {
+	color: inherit;
+}
