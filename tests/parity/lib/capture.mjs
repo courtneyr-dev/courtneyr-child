@@ -75,13 +75,52 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	const rootEl = innermost.length === 1 ? innermost[ 0 ] : null;
 	const out = { nodes: {}, rootFound: Boolean( rootEl ), rootCandidates: innermost.length };
 	if ( ! rootEl ) return out;
+	// Any CSS color (rgb, oklch(), color(), a system color under forced colors) as sRGB 0-255 + alpha 0-1,
+	// resolved by painting it on a canvas.
+	const cv = document.createElement( 'canvas' );
+	cv.width = cv.height = 1;
+	const cx = cv.getContext( '2d', { willReadFrequently: true } );
+	const rgba = ( css ) => {
+		cx.clearRect( 0, 0, 1, 1 );
+		cx.fillStyle = 'rgba(0, 0, 0, 0)';
+		cx.fillStyle = css;
+		cx.fillRect( 0, 0, 1, 1 );
+		const d = cx.getImageData( 0, 0, 1, 1 ).data;
+		return [ d[ 0 ], d[ 1 ], d[ 2 ], d[ 3 ] / 255 ];
+	};
+	// The background text actually sits on: walk the ancestors to the first opaque fill, compositing every
+	// translucent layer on the way. A gradient or image in the way can't be reduced to one color; it is
+	// reported as such, with the solid color under it.
+	const painted = ( el ) => {
+		const layers = [];
+		let image = '';
+		for ( let n = el; n; n = n.parentElement ) {
+			const ncs = getComputedStyle( n );
+			if ( ! image && ncs.backgroundImage && ncs.backgroundImage !== 'none' ) image = ncs.backgroundImage;
+			const c = rgba( ncs.backgroundColor );
+			if ( c[ 3 ] > 0 ) layers.push( c );
+			if ( c[ 3 ] >= 1 ) break;
+		}
+		let base = layers.length && layers[ layers.length - 1 ][ 3 ] >= 1 ? layers.pop() : rgba( 'Canvas' );
+		for ( const c of layers.reverse() ) base = [ 0, 1, 2 ].map( ( i ) => Math.round( c[ i ] * c[ 3 ] + base[ i ] * ( 1 - c[ 3 ] ) ) ).concat( 1 );
+		const solid = `rgb(${ base[ 0 ] }, ${ base[ 1 ] }, ${ base[ 2 ] })`;
+		return image ? `${ image } over ${ solid }` : solid;
+	};
 	for ( const [ key, sel ] of Object.entries( { root: ':scope', ...keys } ) ) {
 		const found = sel === ':scope' ? [ rootEl ] : [ ...rootEl.querySelectorAll( sel ) ];
 		out.nodes[ key ] = { count: found.length, styles: {} };
 		if ( found.length === 1 ) {
 			found[ 0 ].setAttribute( 'data-parity-key', key );
 			const cs = getComputedStyle( found[ 0 ] );
-			for ( const p of props ) out.nodes[ key ].styles[ p ] = cs.getPropertyValue( p );
+			for ( const p of props ) out.nodes[ key ].styles[ p ] = p === 'painted-background' ? painted( found[ 0 ] ) : cs.getPropertyValue( p );
+			// Is an editor-only position caused by core's block wrapper class? Read position without it, then
+			// put it back in the same task, before anything can render.
+			const w = 'block-editor-block-list__block';
+			if ( found[ 0 ].classList.contains( w ) ) {
+				found[ 0 ].classList.remove( w );
+				out.nodes[ key ].positionWithoutWrapper = getComputedStyle( found[ 0 ] ).position;
+				found[ 0 ].classList.add( w );
+			}
 		}
 	}
 	const r = rootEl.getBoundingClientRect();

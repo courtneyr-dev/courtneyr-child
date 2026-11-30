@@ -45,7 +45,8 @@ export function allowed( entries, subjectId, diff, view ) {
 		if ( e.scope !== diff.scope || ! subjectMatches( e.subject, subjectId ) ) return false;
 		if ( diff.scope === 'render' ) return false;
 		if ( diff.scope === 'context' ) return e.class === diff.class && e.editor === diff.editor && e.front === diff.front;
-		if ( diff.scope === 'style' ) return diff.kind === 'style' && ( e.key === '*' || e.key === diff.key ) && e.property === diff.property && e.editor === diff.editor && e.front === diff.front;
+		// An entry that names a cause matches only a difference shown to have that cause.
+		if ( diff.scope === 'style' ) return diff.kind === 'style' && ( e.key === '*' || e.key === diff.key ) && e.property === diff.property && e.editor === diff.editor && e.front === diff.front && ( ! e.cause || e.cause === diff.cause );
 		return false;
 	} ) || null;
 }
