@@ -339,6 +339,7 @@
 .cr-404 .cr-404__list .wp-block-post:nth-child(even) .cr-404__list-item { transform: rotate(1.2deg); }
 .cr-404 .cr-404__list .wp-block-post .cr-404__list-item:hover {
 	transform: translate(-3px, -3px) rotate(0deg);
+	background: var(--cr-ink);
 	box-shadow: 9px 9px 0 var(--cr-shadow-ink, var(--cr-ink));
 }
 /* number badge */
