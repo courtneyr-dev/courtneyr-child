@@ -77,6 +77,22 @@ jobs:
           echo "shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')" >> "$GITHUB_OUTPUT"
           echo "main $main, candidate $candidate, baseline artifact $baseline found: $found"
 
+  # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
+  selftest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Self-test
+        run: node tests/baseline/selftest.mjs
+
   capture:
     needs: plan
     runs-on: ubuntu-24.04
