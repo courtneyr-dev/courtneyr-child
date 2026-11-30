@@ -20,9 +20,10 @@ export function unique( results ) {
 		for ( const f of row.failures || [] ) {
 			const key = [ f.owner, row.surface.replace( /-logged-in$/, '' ), row.mode, f.check, f.selector, f.check.startsWith( 'axe:' ) && f.check !== 'axe:color-contrast' ? '' : r2( f.ratio ) ].join( '|' );
 			if ( ! map.has( key ) ) {
-				map.set( key, { ...f, surface: row.surface.replace( /-logged-in$/, '' ), mode: row.mode, where: new Set(), count: 0 } );
+				map.set( key, { ...f, surface: row.surface.replace( /-logged-in$/, '' ), mode: row.mode, where: new Set(), count: 0, inLight: true } );
 			}
 			const u = map.get( key );
+			u.inLight = u.inLight && !! f.inLight;
 			u.count++;
 			u.where.add( `${ row.route }@${ row.width }${ row.logged ? '+admin' : '' }` );
 			if ( f.status && ( ! u.status || RANK[ f.status ] < RANK[ u.status ] ) ) {
@@ -42,17 +43,37 @@ export function loadBaseline( file ) {
 	return { ...data, entries: data.entries || [] };
 }
 
-const ADMIN_SURFACES = [ 'editor-chrome', 'admin-screen' ];
-
-// Core has no admin dark scheme, so OS dark mode on the editor chrome and admin screens is light
-// mode for the baseline; the sweep checks separately that admin.css stays out of wp-admin.
-export const baselineMode = ( surface, mode ) => ( mode === 'dark-os' && ADMIN_SURFACES.includes( surface ) ? 'light' : mode );
+// The block editor's chrome keeps core's light scheme, so OS dark mode there is light mode for the
+// baseline. Admin screens have the theme's dark mode: dark and dark-os are checked as themselves.
+export const baselineMode = ( surface, mode ) => ( mode === 'dark-os' && surface === 'editor-chrome' ? 'light' : mode );
 
 export const baselineKey = ( x ) => [ x.owner, x.version ?? '', x.surface, x.screen, x.mode, x.check, x.selector ].join( '|' );
 
 // Status on every raw failure (see the top of this file); returns the baseline entries nothing
 // matched, so a fixed or moved failure shows up as a stale entry.
+// A third-party failure in a dark mode that fails the same way in light mode on the same page
+// (owner, surface, route, width, check, selector, ratio within 0.01) isn't the dark mode's doing.
+export function markInLight( results ) {
+	const at = ( row, f ) => [ f.owner, row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
+	const light = new Map();
+	for ( const row of results ) {
+		if ( row.mode === 'light' ) {
+			( row.failures || [] ).forEach( ( f ) => light.set( at( row, f ), f.ratio ) );
+		}
+	}
+	for ( const row of results ) {
+		if ( row.mode !== 'dark' && row.mode !== 'dark-os' ) {
+			continue;
+		}
+		for ( const f of row.failures || [] ) {
+			const k = at( row, f );
+			f.inLight = f.owner !== 'theme' && ! f.ownerUnresolved && light.has( k ) && ( typeof f.ratio !== 'number' || typeof light.get( k ) !== 'number' || Math.abs( f.ratio - light.get( k ) ) <= 0.01 );
+		}
+	}
+}
+
 export function classify( meta, results, baseline ) {
+	markInLight( results );
 	const entries = new Map( ( baseline?.entries || [] ).map( ( e ) => [ baselineKey( e ), e ] ) );
 	const used = new Set();
 	for ( const row of results ) {
@@ -119,10 +140,15 @@ export function report( meta, results, baseline = { entries: [] } ) {
 	const blocking = counts.theme + counts.unresolved + counts.new + counts.worsened;
 	const exitCode = blocking ? 1 : problems.length ? 2 : 0;
 	const themeOwned = counts.theme;
+	const darkThird = uniq.filter( ( u ) => ( u.mode === 'dark' || u.mode === 'dark-os' ) && u.owner !== 'theme' && u.status !== 'unresolved' );
+	const sameInLight = darkThird.filter( ( u ) => u.inLight );
 	const lines = [];
 	lines.push( `# Contrast and WCAG 2.2 AA sweep: ${ meta.label }`, '' );
 	lines.push( `Target ${ meta.base }, theme commit \`${ meta.commit }\`, active theme \`${ meta.theme ?? 'unknown' }\`, ${ meta.at }. Versions: ${ Object.entries( meta.versions || {} ).map( ( [ k, v ] ) => `${ k } ${ v }` ).join( ', ' ) || 'unknown' }. axe tags: ${ meta.tags.join( ', ' ) }. ${ results.length } pages.`, '' );
 	lines.push( `**Exit ${ exitCode }.** Unique failures: ${ counts.theme } theme-owned, ${ counts.unresolved } with no owner, ${ counts.new } new and ${ counts.worsened } worse third-party (exit 1 if any); ${ counts.reviewed } reviewed third-party in the baseline (listed, not blocking). ${ errors.length } pages didn't load. ${ problems.length } run problems (exit 2 if no failure blocks). ${ stale.length } baseline entries matched nothing.`, '' );
+	if ( darkThird.length ) {
+		lines.push( `Dark modes: ${ darkThird.length } unique third-party failures, ${ sameInLight.length } of them identical in light mode on the same page (listed under "Third-party failures also in light"); ${ darkThird.length - sameInLight.length } only in a dark mode.`, '' );
+	}
 	if ( problems.length ) {
 		lines.push( '## Run problems', '', 'Each one means the evidence is incomplete, whoever owns the page.', '' );
 		problems.slice( 0, 200 ).forEach( ( x ) => lines.push( `- ${ cell( x ) }` ) );
@@ -166,6 +192,11 @@ export function report( meta, results, baseline = { entries: [] } ) {
 		} else {
 			lines.push( 'None.', '' );
 		}
+	}
+
+	if ( sameInLight.length ) {
+		lines.push( '## Third-party failures also in light', '', 'Dark-mode failures a core or plugin rule causes that fail the same way, at the same ratio, in light mode on the same page.', '' );
+		table( sameInLight );
 	}
 
 	const review = new Map();
@@ -221,5 +252,5 @@ export function report( meta, results, baseline = { entries: [] } ) {
 		errors.forEach( ( e ) => lines.push( `- ${ e.surface } ${ e.route } ${ e.width } ${ e.mode }: ${ cell( e.error ) }` ) );
 		lines.push( '' );
 	}
-	return { markdown: lines.join( '\n' ), themeOwned, counts, exitCode, errors: errors.length, problems, uniq, stale };
+	return { markdown: lines.join( '\n' ), themeOwned, counts, exitCode, errors: errors.length, problems, uniq, stale, darkThird: darkThird.length, sameInLight: sameInLight.length };
 }

@@ -1,0 +1,287 @@
+/* =============================================================================
+   wp-admin dark mode in the courtneyr.dev dark palette.
+
+   Every rule is scoped to :root[data-cr-admin-scheme="dark"]. assets/js/
+   admin-scheme.js sets that attribute before first paint from the same stored
+   choice the front end's toggle writes (courtneyr-theme), falling back to the
+   OS setting, so light mode is core's admin exactly as without this file.
+
+   The contract (tests/lint/admin-dark-pairs.mjs enforces it):
+
+   1. A rule that sets `color` also sets an opaque `background-color` in the
+      same rule, so the ink always sits on the fill it was chosen for.
+   2. A rule that sets ink without a fill must exclude light surfaces:
+      every selector ends in :not([data-cr-surface="light"] *). Plugins paint
+      their own white cards inside .wrap; assets/js/admin-surfaces.js marks
+      each element whose painted background is too light for ivory ink with
+      data-cr-surface="light", and those subtrees keep core's light ink.
+      0.7.176.1 set ivory ink on .wrap, .card and .notice with no such
+      exclusion, and Accessibility Checker's scan card showed ivory on white.
+
+   Colors come from styles/dark.json: base #1a1714, tertiary #251f1c, main
+   #fbfaf5, primary #241c4a, primary-accent #bcb5e3, sky-blue #8ecae6,
+   selective-yellow #ffb703, and the light palette's secondary #5d72a3 (4.77:1
+   under white button text, 3.41:1 on #251f1c as a focus ring). Three values
+   are new here, pending tokens in wave 1 of the design-system audit:
+   --cr-admin-surface-raised #2e2723, --cr-admin-ink-muted #c9c2b8 (9.21:1 on
+   #251f1c) and --cr-admin-line #8a8178 (4.25:1 on #251f1c, field borders).
+   ============================================================================= */
+
+:root[data-cr-admin-scheme="dark"] {
+	--cr-admin-canvas: #1a1714;
+	--cr-admin-surface: #251f1c;
+	--cr-admin-surface-raised: #2e2723;
+	--cr-admin-ink: #fbfaf5;
+	--cr-admin-ink-muted: #c9c2b8;
+	--cr-admin-line: #8a8178;
+	--cr-admin-line-soft: #3a342f;
+	--cr-admin-link: #8ecae6;
+	--cr-admin-link-hover: #ffb703;
+	--cr-admin-chrome: #241c4a;
+	--cr-admin-chrome-hover: #3d2f6e;
+	--cr-admin-marker: #ffb703;
+	--cr-admin-accent: #bcb5e3;
+	/* Core's admin and @wordpress/components read these for buttons and focus rings. */
+	--wp-admin-theme-color: #5d72a3;
+	--wp-admin-theme-color--rgb: 93, 114, 163;
+	--wp-admin-theme-color-darker-10: #50638f;
+	--wp-admin-theme-color-darker-10--rgb: 80, 99, 143;
+	--wp-admin-theme-color-darker-20: #44557b;
+	--wp-admin-theme-color-darker-20--rgb: 68, 85, 123;
+	color-scheme: dark;
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+/* A light surface a plugin painted keeps core's light scheme inside it. The fill
+   is the plugin's own and admin-surfaces.js measured it before marking it. */
+:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"] {
+	color-scheme: light;
+	color: #1e1e1e !important;
+}
+
+:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"] a:not([class*="button"]) {
+	color: #2271b1;
+}
+
+/* Text a plugin colored for a light page, sitting on this file's dark fill. */
+:root[data-cr-admin-scheme="dark"] [data-cr-ink="repair"] {
+	color: var(--cr-admin-ink) !important;
+}
+
+/* ============ Canvas ============ */
+:root[data-cr-admin-scheme="dark"] body,
+:root[data-cr-admin-scheme="dark"] #wpwrap,
+:root[data-cr-admin-scheme="dark"] #wpcontent,
+:root[data-cr-admin-scheme="dark"] #wpbody-content,
+:root[data-cr-admin-scheme="dark"] #wpfooter {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(h1, h2, h3, h4, h5, h6, .form-table th, .form-wrap label, .widefat thead th, .widefat tfoot th, label, legend, dt, strong, b, .nav-tab):not([data-cr-surface="light"] *) {
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.description, p.description, .form-table td .description, .subsubsub, .subsubsub .count, .displaying-num, .tablenav .tablenav-pages, .post-com-count-wrapper, .row-actions, .wp-list-table .column-date, #wpfooter p, .howto, .hint, .wp-ui-text-icon):not([data-cr-surface="light"] *) {
+	color: var(--cr-admin-ink-muted);
+}
+
+/* ============ Links ============ */
+:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpfooter a:not([data-cr-surface="light"] *) {
+	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpfooter a:is(:hover, :focus):not([data-cr-surface="light"] *) {
+	color: var(--cr-admin-link-hover);
+}
+
+:root[data-cr-admin-scheme="dark"] .row-actions .delete a:not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .row-actions .trash a:not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .row-actions .spam a:not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] a.submitdelete:not([data-cr-surface="light"] *) {
+	color: #ff8085;
+}
+
+/* ============ Surfaces: cards, boxes, tables, notices ============ */
+:root[data-cr-admin-scheme="dark"] :is(.card, .postbox, .stuffbox, .welcome-panel, .community-events, .health-check-accordion, .plugin-card, .theme-browser .theme, .media-frame-content, .wp-filter, #screen-meta, #screen-meta-links .show-settings, .contextual-help-tabs-wrap, .postbox-header, .menu-item-handle, .accordion-section-title, .site-health-issues-wrapper, .health-check-accordion-trigger, .privacy-settings-accordion-trigger):not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-line-soft);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.widefat, .widefat td, .widefat th, .widefat tfoot tr th, .widefat thead tr th, .widefat tbody th, .plugins tr, .plugins th, .plugins td):not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-line-soft);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, .plugins .active th, .plugins .active td, .plugins .plugin-update-tr .plugin-update, .plugin-card-bottom):not([data-cr-surface="light"] *) {
+	background-color: var(--cr-admin-surface-raised);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.plugins .active th.check-column, .plugin-update-tr.active td):not([data-cr-surface="light"] *) {
+	border-left-color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.notice, div.updated, div.error, .update-nag, .update-message, .notice-alt, .settings-error):not([data-cr-surface="light"] *) {
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.notice p, .notice-title, div.updated p, div.error p, .update-message p):not([data-cr-surface="light"] *) {
+	color: var(--cr-admin-ink);
+}
+
+/* ============ Fields ============ */
+:root[data-cr-admin-scheme="dark"] :is(input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="tel"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="time"], input[type="color"], input:not([type]), textarea, select):not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-line);
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(input[type="checkbox"], input[type="radio"]):not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-line);
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(input, textarea)::placeholder {
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(input, textarea, select, .button, .button-secondary, .button-primary):focus-visible:not([data-cr-surface="light"] *) {
+	outline: 2px solid var(--cr-admin-link);
+	outline-offset: 1px;
+}
+
+/* ============ Buttons ============ */
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-secondary):not(.button-primary):not(.button-link):not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-link);
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-secondary):not(.button-primary):not(.button-link):is(:hover, :focus):not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-link-hover);
+	background-color: var(--cr-admin-surface-raised);
+	color: var(--cr-admin-link-hover);
+}
+
+:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .page-title-action:not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-link);
+	background-color: var(--cr-admin-link);
+	color: var(--cr-admin-canvas);
+}
+
+:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:is(:hover, :focus):not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .page-title-action:is(:hover, :focus):not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-link-hover);
+	background-color: var(--cr-admin-link-hover);
+	color: var(--cr-admin-canvas);
+}
+
+:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-link:not([data-cr-surface="light"] *) {
+	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-primary, .button-secondary):disabled:not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-primary, .button-secondary).disabled:not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-line-soft);
+	background-color: var(--cr-admin-surface) !important;
+	color: var(--cr-admin-ink-muted) !important;
+}
+
+/* ============ Tabs and filters ============ */
+:root[data-cr-admin-scheme="dark"] .nav-tab:not([data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-line-soft);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.nav-tab:hover, .nav-tab:focus, .nav-tab-active, .nav-tab-active:hover, .nav-tab-active:focus):not([data-cr-surface="light"] *) {
+	border-bottom-color: var(--cr-admin-canvas);
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] .nav-tab-wrapper:not([data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .wrap h2.nav-tab-wrapper:not([data-cr-surface="light"] *) {
+	border-bottom-color: var(--cr-admin-line-soft);
+}
+
+:root[data-cr-admin-scheme="dark"] .subsubsub a.current:not([data-cr-surface="light"] *) {
+	color: var(--cr-admin-ink);
+}
+
+/* ============ Admin menu and toolbar ============ */
+:root[data-cr-admin-scheme="dark"] :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] #adminmenu a {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] #adminmenu div.wp-menu-image::before {
+	color: var(--cr-admin-accent);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu .wp-submenu, #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-has-current-submenu.opensub .wp-submenu, #adminmenu a.wp-has-current-submenu:focus + .wp-submenu, .folded #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-submenu a) {
+	background-color: #1a1433;
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.menu-top:hover, #adminmenu li.opensub > a.menu-top, #adminmenu li > a.menu-top:focus) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu .wp-submenu a:hover, #adminmenu .wp-submenu a:focus, #adminmenu .wp-submenu li.current a, #adminmenu .wp-submenu li.current a:hover, #adminmenu .wp-submenu li.current a:focus) {
+	background-color: #1a1433;
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu, #adminmenu li.current a.menu-top, #adminmenu .wp-menu-arrow, #adminmenu .wp-has-current-submenu .wp-submenu .wp-submenu-head, #adminmenu .wp-menu-arrow div) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.wp-has-current-submenu div.wp-menu-image::before, #adminmenu li.current div.wp-menu-image::before, #adminmenu li:hover div.wp-menu-image::before, #adminmenu li a:focus div.wp-menu-image::before, #adminmenu li.opensub div.wp-menu-image::before) {
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] #collapse-button {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu .awaiting-mod, #adminmenu .update-plugins, #adminmenu .menu-counter) {
+	background-color: var(--cr-admin-marker);
+	color: var(--cr-admin-canvas);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#wpadminbar, #wpadminbar .ab-sub-wrapper, #wpadminbar .menupop .ab-sub-wrapper, #wpadminbar .shortlink-input) {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#wpadminbar .ab-item, #wpadminbar a.ab-item, #wpadminbar > #wp-toolbar span.ab-label, #wpadminbar > #wp-toolbar span.noticon, #wpadminbar .ab-icon::before, #wpadminbar .ab-item::before, #wpadminbar #adminbarsearch::before) {
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#wpadminbar .ab-top-menu > li:hover > .ab-item, #wpadminbar .ab-top-menu > li.hover > .ab-item, #wpadminbar .ab-top-menu > li > .ab-item:focus, #wpadminbar .quicklinks .menupop ul li a:hover, #wpadminbar .quicklinks .menupop ul li a:focus, #wpadminbar .quicklinks .menupop.hover ul li a:hover, #wpadminbar .quicklinks .menupop.hover ul li a:focus) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] #wpadminbar .quicklinks .menupop ul.ab-sub-secondary {
+	background-color: #1a1433;
+	color: var(--cr-admin-ink);
+}

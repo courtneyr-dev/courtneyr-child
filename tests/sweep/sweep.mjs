@@ -4,9 +4,10 @@
 //
 // Front end (logged out and logged in with the admin bar) at 390 and 1280 px in light, dark (the
 // data-theme toggle) and dark from the OS setting; the post editor and Site Editor canvases in light
-// and dark; the editor chrome (List View open) and each plugin's admin screens in core's light
-// scheme, in OS dark mode (core has no admin dark scheme, so it must stay light) and in forced
-// colors, failing any wp-admin page that loads the theme's admin.css. Each page gets axe (WCAG 2.0/2.1/2.2 A and AA tags) and measured contrast of links,
+// and dark; the editor chrome (List View open) in core's light scheme, in OS dark mode (it stays
+// light) and in forced colors; and every admin menu and submenu screen in light, dark (the stored
+// toggle), dark from the OS and forced colors, checking that the theme's admin dark mode follows
+// the stored choice and that the front end's admin-bar sheet stays out of wp-admin. Each page gets axe (WCAG 2.0/2.1/2.2 A and AA tags) and measured contrast of links,
 // buttons and fields at rest, hovered (the real pointer), visited and focused (by real Tab presses),
 // plus field boundaries, placeholders, focus indicators, focus that paints nothing (screenshots
 // before and after) and focus hidden under sticky bars.
@@ -40,6 +41,10 @@ const OUT = env.CR_SWEEP_OUT || path.join( root, 'tests', 'output', 'sweep', `${
 const WORKERS = Number( env.CR_SWEEP_WORKERS || 4 );
 const ONLY_SURFACES = env.CR_SWEEP_SURFACES ? env.CR_SWEEP_SURFACES.split( ',' ) : null;
 const ONLY_ROUTES = env.CR_SWEEP_ROUTES ? env.CR_SWEEP_ROUTES.split( ',' ) : null;
+// A regular expression over admin screen names (the page slug or the screen's file), for a partial run.
+const ONLY_SCREENS = env.CR_SWEEP_SCREENS ? new RegExp( env.CR_SWEEP_SCREENS ) : null;
+// Comma list of modes (light, dark, dark-os, forced-colors), for a partial run.
+const ONLY_MODES = env.CR_SWEEP_MODES ? env.CR_SWEEP_MODES.split( ',' ) : null;
 const TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
 // Safety nets, not sampling: a page that reaches one is cut short, and the run exits 2.
 export const CAP = { collect: Number( env.CR_SWEEP_COLLECT_CAP || 1500 ), tab: Number( env.CR_SWEEP_TAB_CAP || 1500 ) };
@@ -250,6 +255,7 @@ export async function measurePage( page, job ) {
 		}
 	}
 	res.dataTheme = await page.evaluate( () => document.documentElement.getAttribute( 'data-theme' ) );
+	res.adminScheme = await page.evaluate( () => document.documentElement.getAttribute( 'data-cr-admin-scheme' ) );
 	await target.addScriptTag( { content: probeSource } );
 
 	// axe
@@ -476,9 +482,19 @@ export async function measurePage( page, job ) {
 	await attachOwners( session, res, canvasSurface, page );
 	// What of this theme's CSS the page loaded: the baseline admits a failure only from a page with none.
 	res.themeSheets = await themeSheets( session ).catch( () => null );
-	// wp-admin keeps core's scheme (audit ticket 06): the theme's admin.css must stay out of it.
+	// admin.css styles the front end's admin bar; in wp-admin it repainted every screen (0.7.176.1).
 	if ( /^(editor-chrome|admin-screen)$/.test( job.surface ) && ( res.themeSheets || [] ).some( ( x ) => /assets\/css\/admin(\.min)?\.css/.test( x ) ) ) {
-		res.failures.push( { check: 'theme-admin-css', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin"]', note: 'the theme\'s admin.css loads in wp-admin, where it can repaint core\'s chrome' } );
+		res.failures.push( { check: 'theme-admin-css', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin.css"]', note: 'the front end\'s admin-bar sheet loads in wp-admin, where it repaints every screen' } );
+	}
+	// The editor chrome keeps core's light scheme; an admin screen follows the stored choice and the OS.
+	if ( job.surface === 'editor-chrome' && ( res.themeSheets || [] ).some( ( x ) => /assets\/css\/admin-dark(\.min)?\.css/.test( x ) ) ) {
+		res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin-dark.css"]', note: 'the admin dark sheet loads in the block editor, whose chrome stays core\'s light scheme' } );
+	}
+	if ( job.surface === 'admin-screen' && ! forced ) {
+		const want = job.mode === 'light' ? 'light' : 'dark';
+		if ( res.adminScheme !== want ) {
+			res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'html[data-cr-admin-scheme]', note: `admin scheme is ${ res.adminScheme ?? 'unset' } in ${ job.mode } mode, expected ${ want }` } );
+		}
 	}
 	await session.cdp.detach().catch( () => {} );
 	// Block client ids change on every load; the baseline needs a selector that doesn't.
@@ -595,8 +611,11 @@ async function login( browser ) {
 	if ( ! /wp-admin/.test( page.url() ) ) {
 		throw new Error( 'Login failed: check CR_SWEEP_USER and CR_SWEEP_PASS.' );
 	}
-	// Plugin admin screens, from the admin menu.
-	const screens = await page.evaluate( () => [ ...document.querySelectorAll( '#adminmenu a' ) ].map( ( a ) => a.getAttribute( 'href' ) ).filter( ( h ) => h && /[?&]page=/.test( h ) ) );
+	// Every admin menu and submenu screen on this site. The editors have their own surfaces, the
+	// Customizer is not an admin screen, and links that leave wp-admin (upgrade pages) are skipped.
+	const screens = await page.evaluate( () => [ ...document.querySelectorAll( '#adminmenu a' ) ]
+		.map( ( a ) => a.getAttribute( 'href' ) )
+		.filter( ( h ) => h && ! /^[a-z]+:/i.test( h ) && ! /^(post-new\.php|site-editor\.php|customize\.php)/.test( h.replace( /^.*wp-admin\//, '' ) ) ) );
 	// Versions key the third-party baseline: an update to core or a plugin needs a fresh review.
 	await page.goto( `${ BASE_URL }/wp-admin/plugins.php`, { waitUntil: 'load' } );
 	const versions = await page.evaluate( () => {
@@ -614,17 +633,24 @@ async function login( browser ) {
 }
 
 function screenOwner( href ) {
-	const slug = ( href.match( /[?&]page=([^&]+)/ ) || [] )[ 1 ] || '';
+	const file = href.replace( /^.*wp-admin\//, '' );
+	const slug = ( file.match( /[?&]page=([^&#]+)/ ) || [] )[ 1 ] || '';
+	if ( ! slug ) {
+		// A core screen, named by its file and query: edit.php?post_type=page is edit-post_type=page.
+		return { owner: 'core', slug: file.replace( /\.php/, '' ).replace( /[?&]/g, '-' ).replace( /[^\w#=-]+/g, '-' ) };
+	}
+	const hash = ( file.match( /#(.+)$/ ) || [] )[ 1 ];
+	const named = hash ? `${ slug }#${ hash }` : slug;
 	if ( /^wpseo|yoast/.test( slug ) ) {
-		return { owner: 'plugin:wordpress-seo', slug };
+		return { owner: 'plugin:wordpress-seo', slug: named };
 	}
 	if ( /kind|pkiw/.test( slug ) ) {
-		return { owner: 'plugin:post-kinds-for-indieweb', slug };
+		return { owner: 'plugin:post-kinds-for-indieweb', slug: named };
 	}
 	if ( /^courtneyr|^cr-/.test( slug ) ) {
-		return { owner: 'theme', slug };
+		return { owner: 'theme', slug: named };
 	}
-	return { owner: `plugin:${ slug }`, slug };
+	return { owner: `plugin:${ slug }`, slug: named };
 }
 
 async function main() {
@@ -685,18 +711,28 @@ async function main() {
 		}
 	}
 	const adminScreens = [ [ 'dashboard', '/wp-admin/index.php', 'core' ], [ 'posts-list', '/wp-admin/edit.php', 'core' ], [ 'plugins', '/wp-admin/plugins.php', 'core' ] ];
+	const aliases = { index: 'dashboard', edit: 'posts-list', plugins: 'plugins' };
 	for ( const href of auth.screens ) {
 		const { owner, slug } = screenOwner( href );
-		adminScreens.push( [ slug, `/wp-admin/${ href.replace( /^.*wp-admin\//, '' ) }`, owner ] );
+		const name = aliases[ slug ] || slug;
+		if ( ! adminScreens.some( ( a ) => a[ 0 ] === name ) ) {
+			adminScreens.push( [ name, `/wp-admin/${ href.replace( /^.*wp-admin\//, '' ) }`, owner ] );
+		}
 	}
 	for ( const [ name, p, owner ] of adminScreens ) {
-		for ( const mode of [ 'light', 'dark-os', 'forced-colors' ] ) {
+		if ( ONLY_SCREENS && ! ONLY_SCREENS.test( name ) ) {
+			continue;
+		}
+		for ( const mode of [ 'light', 'dark', 'dark-os', 'forced-colors' ] ) {
 			if ( want( 'admin-screen' ) ) {
 				jobs.push( { surface: 'admin-screen', route: name, path: p, logged: true, width: 1280, mode, screenOwner: owner } );
 			}
 		}
 	}
 
+	if ( ONLY_MODES ) {
+		jobs.splice( 0, jobs.length, ...jobs.filter( ( j ) => ONLY_MODES.includes( j.mode ) ) );
+	}
 	console.log( `sweep: ${ jobs.length } pages on ${ BASE_URL } (${ LABEL }), ${ WORKERS } at a time; ${ skipped.length } routes skipped` );
 	const results = [];
 	let next = 0;

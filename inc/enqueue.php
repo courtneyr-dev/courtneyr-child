@@ -1013,11 +1013,54 @@ add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_site_ux' );
 
 
 /*
- * wp-admin keeps core's light scheme (audit ticket 06): the theme no longer
- * re-skins admin screens, so the editor chrome and plugin screens get core's
- * tested contrast and forced-colors behavior. admin.css now holds only the
- * admin bar's rules and loads on the front end below.
+ * wp-admin dark mode (audit ticket 06, amended 2026-11-29). Light mode is core's
+ * admin unchanged. In dark mode, admin-dark.css repaints wp-admin in the
+ * styles/dark.json palette and admin-surfaces.js keeps every box a plugin paints
+ * light in core's light ink (the contract is at the top of admin-dark.css).
+ * The block and Site Editor chrome keeps core's light scheme; the canvas follows
+ * the stored choice through editor-canvas-theme.js. admin.css still styles only
+ * the front end's admin bar.
  */
+
+/**
+ * Resolve the stored choice to data-cr-admin-scheme before first paint.
+ */
+function print_admin_scheme_script(): void {
+	$path = COURTNEYR_CHILD_DIR . '/assets/js/admin-scheme.js';
+	if ( ! is_readable( $path ) ) {
+		return;
+	}
+	$contents = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	if ( false === $contents ) {
+		return;
+	}
+	echo '<script id="courtneyr-admin-scheme">' . $contents . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}
+add_action( 'admin_head', __NAMESPACE__ . '\\print_admin_scheme_script', 2 );
+
+/**
+ * Load the dark sheet and the surface guard on admin screens other than the editors.
+ */
+function enqueue_admin_dark_mode(): void {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( $screen && ( $screen->is_block_editor() || 'site-editor' === $screen->base ) ) {
+		return;
+	}
+	wp_enqueue_style(
+		'courtneyr-admin-dark',
+		COURTNEYR_CHILD_URI . '/assets/css/admin-dark.css',
+		array(),
+		COURTNEYR_CHILD_VERSION
+	);
+	wp_enqueue_script(
+		'courtneyr-admin-surfaces',
+		COURTNEYR_CHILD_URI . '/assets/js/admin-surfaces.js',
+		array(),
+		COURTNEYR_CHILD_VERSION,
+		array( 'in_footer' => true )
+	);
+}
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_dark_mode', 100 );
 
 /**
  * Load admin.css on the front end when the admin bar (v0.5.26) is
