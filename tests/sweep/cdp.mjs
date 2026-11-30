@@ -224,12 +224,14 @@ export const isThemeOwner = ( owner ) => owner === 'theme' || String( owner || '
 // the layout's doing, so its owner is whoever set one of these on the element or an ancestor.
 const LAYOUT = [ 'display', 'position', 'float', 'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'flex-wrap', 'flex-direction', 'order', 'min-width', 'width', 'max-width', 'margin-left', 'margin-right', 'margin-inline-start', 'margin-inline-end', 'left', 'right', 'top', 'inset', 'transform', 'overflow', 'overflow-x', 'white-space', 'justify-content', 'grid-template-columns', 'z-index' ];
 
-// Properties that make a box cover what is under it: its place and size, and its paint.
-const COVER = [ ...LAYOUT, 'height', 'min-height', 'bottom', 'background', 'background-color', 'background-image', 'opacity', 'visibility' ];
+// Properties that make a box cover what is under it. The browser's hit test, which decides what
+// covers a control, follows placement, size, display, visibility and pointer events, not paint: a
+// box only recolored covers the same control in light mode too.
+const COVER = [ ...LAYOUT, 'height', 'min-height', 'bottom', 'visibility', 'pointer-events' ];
 
-// Who styled a box that covers a focused control: every non-default rule on the node that sets a
-// placement, size or paint property, the theme's first when it set any (a cover the theme placed or
-// painted is the theme's, whoever printed the markup), else the first owner found.
+// Who placed a box that covers a focused control: every non-default rule on the node that sets one of
+// those properties, the theme's first when it set any (a cover the theme placed is the theme's,
+// whoever printed the markup), else the first owner found.
 export async function coverRule( session, nodeId ) {
 	const res = await session.cdp.send( 'CSS.getMatchedStylesForNode', { nodeId } );
 	const found = [];

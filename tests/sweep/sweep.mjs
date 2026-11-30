@@ -222,7 +222,18 @@ async function focusPaints( page, rect ) {
 		} );
 		const off = await shot();
 		await page.evaluate( () => window.__crSweepFocused?.focus( { preventScroll: true } ) );
-		return ! on.equals( off );
+		if ( ! on.equals( off ) ) {
+			return true;
+		}
+		// Five pages at a time on one PHP server, a focus ring can land after the first capture: look
+		// again once before calling it a focus that paints nothing.
+		await page.waitForTimeout( 150 );
+		const again = await shot();
+		await page.evaluate( () => document.activeElement.blur() );
+		await page.waitForTimeout( 150 );
+		const offAgain = await shot();
+		await page.evaluate( () => window.__crSweepFocused?.focus( { preventScroll: true } ) );
+		return ! again.equals( offAgain );
 	} catch {
 		return null;
 	}
@@ -617,8 +628,11 @@ function unresolved( fg, bg, res ) {
 }
 
 // A color pair is the theme's when the theme set either side: the text color, or the fill behind it.
+// In forced colors the browser paints system colors over author backgrounds, so a fill the theme
+// declared is not what the text sits on there; the text color's owner decides.
 function pairOwner( fg, bg, res, fail ) {
-	return bg && isThemeOwner( bg.owner ) ? 'theme' : normalizeOwner( fg?.owner, res, fail );
+	const forcedFill = /^forced-colors/.test( res.mode || '' );
+	return bg && ! forcedFill && isThemeOwner( bg.owner ) ? 'theme' : normalizeOwner( fg?.owner, res, fail );
 }
 
 // user-agent defaults on a surface the theme styles count as the theme's to set.
