@@ -10,7 +10,8 @@ import { PNG } from 'pngjs';
 import { chromium } from 'playwright';
 import { comparePixels } from '../lib/pixels.mjs';
 import { propertyMatches } from '../lib/compare.mjs';
-import { allowed } from '../lib/allowlist.mjs';
+import { allowed, loadAllowlist } from '../lib/allowlist.mjs';
+import os from 'node:os';
 import { recordGaps, staleEntries } from '../lib/ratchet.mjs';
 import { changedSelection } from '../lib/select.mjs';
 import { settleFonts } from '../lib/capture.mjs';
@@ -116,4 +117,10 @@ test( 'D2: a gap entry matches only its recorded view, and a larger region or sh
 test( 'D2: a gap entry that a full matrix no longer needs is reported stale', () => {
 	const entries = recordGaps( [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [ { scope: 'style', key: 'root', kind: 'style', property: 'color', editor: 'x', front: 'y' } ], allowed: [] } ], { sha: 'abc', date: '2026-11-30' } );
 	assert.deepEqual( staleEntries( entries, [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [], allowed: [] } ] ).map( ( e ) => e.id ), entries.map( ( e ) => e.id ) );
+} );
+
+test( 'D2: a gap entry in the old view-list format is refused, so it can't match every view', () => {
+	const file = path.join( fs.mkdtempSync( path.join( os.tmpdir(), 'parity-' ) ), 'g.json' );
+	fs.writeFileSync( file, JSON.stringify( { entries: [ { id: 'gap-x-style-root-display', scope: 'style', subject: 'x', key: 'root', property: 'display', editor: 'grid', front: 'block', views: [ 'desktop light' ], owner: 'o', reason: 'r', date: '2026-11-30', expires: '2027-03-31' } ] } ) );
+	assert.ok( loadAllowlist( file, '2026-11-30' ).problems.some( ( p ) => p.includes( 'per view' ) ) );
 } );

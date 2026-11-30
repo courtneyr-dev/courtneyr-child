@@ -16,6 +16,7 @@ export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 
 		if ( ! [ 'context', 'style', 'pixel', 'render', 'quarantine' ].includes( e.scope ) ) problems.push( `${ e.id }: scope must be context, style, pixel, render or quarantine` );
 		for ( const f of [ 'date', 'expires' ] ) if ( e[ f ] && ! DATE.test( e[ f ] ) ) problems.push( `${ e.id }: ${ f } must be YYYY-MM-DD` );
 		if ( e.expires && e.expires < today ) problems.push( `${ e.id }: expired on ${ e.expires }; review it, then renew or delete it` );
+		if ( String( e.id ).startsWith( 'gap-' ) && ( ! e.views || Array.isArray( e.views ) || ! Object.keys( e.views ).length ) ) problems.push( `${ e.id }: a gap entry records its values per view ({ "desktop light": … }); re-record it with merge.mjs --record-gaps` );
 		if ( e.scope === 'quarantine' && ( ! Array.isArray( e.views ) || ! e.views.length || ! Array.isArray( e.kinds ) || ! e.kinds.length ) ) problems.push( `${ e.id }: a quarantine entry names its views and failure kinds` );
 		if ( e.scope === 'quarantine' && e.kinds?.some( ( k ) => ! QUARANTINABLE.has( k ) ) ) problems.push( `${ e.id }: quarantine covers only ${ [ ...QUARANTINABLE ].join( ', ' ) }` );
 	}
