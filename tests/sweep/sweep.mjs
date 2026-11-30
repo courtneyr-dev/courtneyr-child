@@ -428,6 +428,14 @@ export async function measurePage( page, job ) {
 		let prev = null;
 		let held = 0;
 		const traps = new Set();
+		// A focus loop that doesn't come back to the first stop (a dialog that contains focus)
+		// never ends the scan the usual way: after LOOP presses with no new stop, Escape, the way
+		// out of a dialog; LOOP more with no new stop and WCAG 2.1.2 fails on the loop, which ends
+		// the scan as a cycle does.
+		const LOOP = 200;
+		let lastNew = 0;
+		let escaped = false;
+		const recent = [];
 		for ( ; k < cap; k++ ) {
 			await page.keyboard.press( 'Tab' );
 			let s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
@@ -457,6 +465,25 @@ export async function measurePage( page, job ) {
 				held = 0;
 				prev = s.none ? null : s.fid;
 			}
+			if ( ! s.none && ! s.iframe ) {
+				recent.push( s.selector );
+				if ( recent.length > LOOP ) {
+					recent.shift();
+				}
+			}
+			if ( k - lastNew >= LOOP ) {
+				const loop = [ ...new Set( recent ) ];
+				if ( ! escaped ) {
+					escaped = true;
+					lastNew = k;
+					await page.keyboard.press( 'Escape' );
+					res.limits.push( `focus looped through ${ loop.length } stops for ${ LOOP } presses without returning to the first; pressed Escape` );
+					continue;
+				}
+				res.failures.push( { check: 'keyboard-trap', sc: '2.1.2', selector: recent[ recent.length - 1 ] || '', note: `Tab loops through ${ loop.length } stops and Escape doesn't leave: ${ loop.slice( 0, 6 ).join( ' | ' ) }` } );
+				cycled = true;
+				break;
+			}
 			if ( s.none || s.iframe ) {
 				if ( s.none && k > 2 ) {
 					break;
@@ -473,6 +500,7 @@ export async function measurePage( page, job ) {
 				continue;
 			}
 			seen.add( key );
+			lastNew = k;
 			stops++;
 			const fails = [];
 			if ( s.text && s.text.ratio < required( s.large ) ) {
@@ -525,7 +553,7 @@ export async function measurePage( page, job ) {
 		res.stats.tabStops = stops;
 		res.stats.focusHovered = focusHovered.size;
 		if ( k >= cap && ! cycled ) {
-			res.cutoffs.push( `Tab cap (${ cap }) hit before focus cycled: ${ seen.size } distinct stops, last ${ prev ? JSON.stringify( prev ) : 'none' }` );
+			res.cutoffs.push( `Tab cap (${ cap }) hit before focus cycled: ${ seen.size } distinct stops, the last at ${ recent.slice( -3 ).join( ' | ' ) || 'none' }` );
 		}
 		const unseen = [ ...offscreen.keys() ].filter( ( i ) => ! focusHovered.has( i ) );
 		if ( unseen.length ) {
