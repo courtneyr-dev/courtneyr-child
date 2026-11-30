@@ -181,8 +181,8 @@ function entry_wrappers(): array {
 	}
 	$out = array();
 	foreach ( \Courtneyr\Child\KindParts\kind_slugs() as $slug ) {
-		$format  = $microformats->get_kind_format( $slug );
-		$content = (string) ( $format['properties']['content'] ?? '' );
+		$format       = $microformats->get_kind_format( $slug );
+		$content      = (string) ( $format['properties']['content'] ?? '' );
 		$out[ $slug ] = array(
 			'root'    => array_merge( (array) ( $format['root'] ?? array( 'h-entry' ) ), array( 'kind-' . $slug, 'pkiw-singular-entry' ) ),
 			'content' => in_array( 'e-content', explode( ' ', $content ), true ) ? $content : '',
@@ -218,7 +218,7 @@ function inline_script(): string {
 	$data['kinds']   = (object) $data['kinds'];
 	$data['formats'] = (object) $data['formats'];
 	$data['entries'] = (object) $data['entries'];
-	$json          = wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP );
+	$json            = wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP );
 	if ( false === $json ) {
 		$json = '{}';
 	}
