@@ -10,7 +10,7 @@ export const here = path.dirname( fileURLToPath( import.meta.url ) );
 export const repoRoot = path.resolve( here, '..', '..' );
 
 // Bump when what a capture records changes; diff refuses to compare different formats.
-export const FORMAT = 2;
+export const FORMAT = 3;
 export const VIEWS = { '1280x800': [ 1280, 800 ], '412x839': [ 412, 839 ], '320x800': [ 320, 800 ] };
 export const SCHEMES = [ 'light', 'dark', 'system-dark' ];
 export const AUTHS = [ 'out', 'in' ];

@@ -17,7 +17,7 @@ const LCP_FLOOR_MS = 250;
 const LCP_FLOOR_SHARE = 0.25;
 const CLS_FLOOR = 0.02;
 
-export const KINDS = [ 'pixels', 'style', 'outline', 'names', 'text', 'focus', 'scroll', 'fonts', 'font-fallback', 'theme', 'theme-check', 'microformats', 'console', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status' ];
+export const KINDS = [ 'pixels', 'style', 'outline', 'names', 'text', 'focus', 'scroll', 'fonts', 'font-fallback', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status' ];
 // Failures of a check, not changes a ledger can approve.
 const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-fallback' ];
 
@@ -397,7 +397,8 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], noise = null
 		lines( base, 'scroll', ja.scroll || [], jb.scroll || [] );
 		lines( base, 'fonts', ja.fontFaces || [], jb.fontFaces || [] );
 		lines( base, 'microformats', ja.microformats || [], jb.microformats || [] );
-		const focusLine = ( f ) => ( f ? `${ f.el } "${ f.name }" outline ${ f.outline } shadow ${ f.shadow } indicator ${ f.indicatorPx > 0 ? 'visible' : 'none' }` : '(no focus)' );
+		lines( base, 'requests', ja.blocked || [], jb.blocked || [] );
+		const focusLine = ( f ) => ( f ? `${ f.el } "${ f.name }" outline ${ f.outline } shadow ${ f.shadow } indicator ${ typeof f.indicatorPx !== 'number' ? f.indicatorPx : f.indicatorPx > 0 ? 'visible' : 'none' }` : '(no focus)' );
 		lines( base, 'focus', ( ja.focus || [] ).map( focusLine ), ( jb.focus || [] ).map( focusLine ) );
 		const paint = ( f ) => `${ f.sel }|${ f.declared }|${ f.painted?.map( ( p ) => p.family ).join( ', ' ) }`;
 		lines( base, 'fonts', ( ja.fonts || [] ).map( paint ), ( jb.fonts || [] ).map( paint ) );

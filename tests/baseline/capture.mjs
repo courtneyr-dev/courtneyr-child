@@ -2,7 +2,6 @@
 // scrollbar styling, no forced theme. What a check can't see in a resting screenshot gets its own
 // record: font faces and the fonts that painted key text, the theme the stored preference produced,
 // horizontal overflow, a keyboard focus pass and a text-style inventory.
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -75,15 +74,23 @@ function acquireLock( base ) {
 
 const wpCli = ( args ) => execFileSync( process.env.CR_BASELINE_WP, args, { encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] } ).trim();
 
-// Each run makes its own administrator, so two runs can't log each other out. The display name
-// and email domain are the same every run, so the admin bar reads the same.
+// The temporary administrator has the same login, email and display name on every run, because
+// pages print them (the comment form's "logged in as" link). Only the run holding the site lock
+// creates or deletes it, so runs can't log each other out.
+const ADMIN_LOGIN = 'cr-baseline-admin';
 function createAdmin() {
 	const passFile = process.env.CR_BASELINE_ADMIN_PASS_FILE;
 	if ( ! process.env.CR_BASELINE_WP || ! passFile || ! fs.existsSync( passFile ) ) {
 		throw new InputError( '--auth in needs CR_BASELINE_WP and CR_BASELINE_ADMIN_PASS_FILE.' );
 	}
 	const pass = fs.readFileSync( passFile, 'utf8' ).trim();
-	const login = `cr-baseline-${ process.pid }-${ crypto.randomBytes( 3 ).toString( 'hex' ) }`;
+	const login = ADMIN_LOGIN;
+	try {
+		const old = wpCli( [ 'user', 'get', login, '--field=ID' ] );
+		if ( old ) {
+			wpCli( [ 'user', 'delete', old, '--yes', '--reassign=1' ] );
+		}
+	} catch {}
 	const id = wpCli( [ 'user', 'create', login, `${ login }@example.invalid`, '--role=administrator', '--display_name=Baseline Admin', `--user_pass=${ pass }`, '--porcelain' ] ).split( /\s+/ ).pop();
 	return { id, login, pass };
 }
@@ -401,19 +408,36 @@ async function focusPass( page, width, height ) {
 			out.push( null );
 			continue;
 		}
-		const x = Math.max( 0, Math.floor( info.rect[ 0 ] - 8 ) );
-		const y = Math.max( 0, Math.floor( info.rect[ 1 ] - 8 ) );
-		const clip = { x, y, width: Math.max( 1, Math.min( width - x, Math.ceil( info.rect[ 2 ] + 16 ) ) ), height: Math.max( 1, Math.min( height - y, Math.ceil( info.rect[ 3 ] + 16 ) ) ) };
-		const on = decodePng( await page.screenshot( { clip, animations: 'disabled', caret: 'hide' } ) );
-		await page.evaluate( () => document.activeElement?.blur?.() );
-		const off = decodePng( await page.screenshot( { clip, animations: 'disabled', caret: 'hide' } ) );
+		// The focused element's box plus 8px, clamped to the viewport. An element with no box inside
+		// the viewport (hidden, or fixed off-screen) records "offscreen" instead of a pixel count.
+		const [ rx, ry, rw, rh ] = info.rect;
+		const x0 = Math.max( 0, Math.floor( rx - 8 ) );
+		const y0 = Math.max( 0, Math.floor( ry - 8 ) );
+		const x1 = Math.min( width, Math.ceil( rx + rw + 8 ) );
+		const y1 = Math.min( height, Math.ceil( ry + rh + 8 ) );
+		delete info.rect;
+		if ( rw <= 0 || rh <= 0 || x1 - x0 < 1 || y1 - y0 < 1 ) {
+			await page.evaluate( () => document.activeElement?.blur?.() );
+			out.push( { ...info, indicatorPx: 'offscreen' } );
+			continue;
+		}
+		const clip = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+		let on;
+		let off;
+		try {
+			on = decodePng( await page.screenshot( { clip, animations: 'disabled', caret: 'hide', timeout: 15000 } ) );
+			await page.evaluate( () => document.activeElement?.blur?.() );
+			off = decodePng( await page.screenshot( { clip, animations: 'disabled', caret: 'hide', timeout: 15000 } ) );
+		} catch ( e ) {
+			out.push( { ...info, indicatorPx: `error: ${ e.message.split( '\n' )[ 0 ] }` } );
+			continue;
+		}
 		let px = 0;
 		for ( let o = 0; o < on.data.length; o += 4 ) {
 			if ( Math.abs( on.data[ o ] - off.data[ o ] ) > CHANNEL_TOLERANCE || Math.abs( on.data[ o + 1 ] - off.data[ o + 1 ] ) > CHANNEL_TOLERANCE || Math.abs( on.data[ o + 2 ] - off.data[ o + 2 ] ) > CHANNEL_TOLERANCE ) {
 				px++;
 			}
 		}
-		delete info.rect;
 		out.push( { ...info, indicatorPx: px } );
 	}
 	return out;
@@ -435,7 +459,19 @@ function fontRoute( fontCache ) {
 	};
 }
 
-async function newContext( browser, { view, scheme, auth, state, fontCache } ) {
+// Requests to any other origin are aborted and recorded (host and path), so captures stay offline
+// and repeatable and a new third-party request still shows up in the diff.
+async function blockThirdParty( ctx, base ) {
+	const origin = new URL( base ).origin;
+	ctx.crBlocked = [];
+	await ctx.route( ( u ) => u.origin !== origin && /^https?:$/.test( u.protocol ), ( route ) => {
+		const u = new URL( route.request().url() );
+		ctx.crBlocked.push( `${ route.request().resourceType() } ${ u.host }${ u.pathname }` );
+		return route.abort( 'blockedbyclient' );
+	} );
+}
+
+async function newContext( browser, { base, view, scheme, auth, state, fontCache } ) {
 	const [ width, height ] = VIEWS[ view ];
 	const ctx = await browser.newContext( {
 		viewport: { width, height },
@@ -448,6 +484,7 @@ async function newContext( browser, { view, scheme, auth, state, fontCache } ) {
 		storageState: auth === 'in' ? state : undefined,
 	} );
 	await ctx.route( /\.(woff2?|ttf|otf)(\?|$)/i, fontRoute( fontCache ) );
+	await blockThirdParty( ctx, base );
 	await ctx.addInitScript( ( pref ) => {
 		try {
 			window.localStorage.setItem( 'courtneyr-theme', pref );
@@ -471,7 +508,7 @@ async function newContext( browser, { view, scheme, auth, state, fontCache } ) {
 
 async function shoot( browser, base, route, view, scheme, auth, state, inject, fontCache ) {
 	const [ width, height ] = VIEWS[ view ];
-	const ctx = await newContext( browser, { view, scheme, auth, state, fontCache } );
+	const ctx = await newContext( browser, { base, view, scheme, auth, state, fontCache } );
 	const page = await ctx.newPage();
 	const errors = [];
 	const files = { css: 0, js: 0, font: 0, cssFiles: 0, jsFiles: 0, fontFiles: 0 };
@@ -534,7 +571,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		const focus = await focusPass( page, width, height );
 		return {
 			png: final,
-			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, shots: shots.length, alternates, lab, bytes, errors, names, theme, fonts, focus, ...data },
+			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, shots: shots.length, alternates, lab, bytes, errors, names, theme, fonts, focus, blocked: [ ...new Set( ctx.crBlocked ) ].sort(), ...data },
 		};
 	} finally {
 		await ctx.close();
@@ -589,6 +626,7 @@ async function privacyCheck( browser, base, spec, state ) {
 	const html = async ( where, url, kind, storage ) => {
 		const raw = await fetchText( base + url );
 		const ctx = await browser.newContext( storage ? { storageState: storage } : {} );
+		await blockThirdParty( ctx, base );
 		try {
 			const page = await ctx.newPage();
 			const res = await page.goto( base + url, { waitUntil: 'load' } );
@@ -662,12 +700,15 @@ export async function capture( opts ) {
 			admin = createAdmin();
 		}
 		const state = admin ? await login( browser, base, admin ) : null;
-		// Warm the font cache from every route this run shoots.
+		// Warm the font cache from every route this run shoots: load every face each page declares
+		// (every unicode-range subset too), so no capture fetches a font for the first time.
 		const fontCache = new Map();
 		for ( const route of only ) {
-			const ctx = await newContext( browser, { view: '1280x800', scheme: 'light', auth: 'out', fontCache } );
+			const ctx = await newContext( browser, { base, view: '1280x800', scheme: 'light', auth: 'out', fontCache } );
 			const page = await ctx.newPage();
 			await page.goto( base + route.path, { waitUntil: 'load', timeout: 90000 } ).catch( () => {} );
+			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
+			await page.evaluate( () => Promise.all( [ ...document.fonts ].map( ( f ) => f.load().catch( () => {} ) ) ) ).catch( () => {} );
 			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
 			await ctx.close();
 		}
