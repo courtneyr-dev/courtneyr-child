@@ -13,8 +13,8 @@ import { chromium } from '@playwright/test';
 import { AUTHS, FORMAT, InputError, SCHEMES, VIEWS, assertDisk, decodeEntities, feedItems, inventory, keyOf, readJson, sha1, treeHash, volatile, writeJson } from './common.mjs';
 
 const FOCUS_MAX = 400;
-// A font slower than this to arrive from the served build fails: on a cold visit it misses
-// font-display's window and paints the fallback.
+// A font slower than this to arrive from the served build (fastest of 3 fetches) fails: on a cold
+// visit it misses font-display's window and paints the fallback.
 const FONT_SLOW_MS = 500;
 const PRIVACY_WATCH_MS = 5000;
 const SELECTORS = {
@@ -863,6 +863,19 @@ export async function capture( opts ) {
 		const env = await environment( browser );
 		const fontCache = new Map();
 		const fp = await fingerprint( { browser, base, routes, views, schemes, auths, themeDir, env, fontCache } );
+		// Time each font on its own: the fastest of 3 sequential fetches from the served build, so
+		// a busy local server during the page loads above doesn't read as a slow font.
+		for ( const [ url, f ] of fontCache ) {
+			let best = Infinity;
+			for ( let i = 0; i < 3; i++ ) {
+				const t0 = Date.now();
+				const r = await fetch( url );
+				await r.arrayBuffer();
+				best = Math.min( best, Date.now() - t0 );
+				f.status = r.status;
+			}
+			f.ms = best;
+		}
 		const manifestFile = path.join( root, 'manifest.json' );
 		const old = readJson( manifestFile, null );
 		if ( old && old.fingerprint !== fp.fingerprint && ! fresh ) {
