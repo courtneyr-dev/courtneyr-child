@@ -45,7 +45,7 @@ const CORE = {
 	'core/cover': { attributes: { url: '/wp-content/uploads/parity/parity.png', dimRatio: 50, minHeight: 240 }, inner: [ P( 'Words on a cover.' ) ], keys: { text: 'p' } },
 	'core/post-excerpt': { attributes: {}, excerpt: 'A short handwritten excerpt that runs long enough to wrap at the narrow viewport and test truncation styles.' },
 	'core/post-terms': { attributes: { term: 'category' }, keys: { first: 'a:first-of-type' } },
-	'core/pullquote': { attributes: { value: '<p>Words pulled from the post.</p>', citation: 'A. Person' }, keys: { cite: 'cite' } },
+	'core/pullquote': { attributes: { value: 'Words pulled from the post.', citation: 'A. Person' }, keys: { cite: 'cite' } },
 	'core/post-template': { attributes: {}, inner: [ [ 'core/post-title', { isLink: true } ] ], wrap: [ 'core/query', { query: { perPage: 2, pages: 0, offset: 0, postType: 'post', order: 'asc', orderBy: 'date', inherit: false } } ] },
 };
 
