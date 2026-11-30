@@ -28,9 +28,10 @@
    Colors come from styles/dark.json: base #1a1714, tertiary #251f1c, main
    #fbfaf5, primary #241c4a, sky-blue #8ecae6, selective-yellow #ffb703. New
    here, pending wave 1's tokens: --cr-admin-ink-muted #c9c2b8 (10.11:1 on the
-   canvas), --cr-admin-chrome-deep #1a1433 and --cr-admin-focus #6b7fb5, a ring
-   that reads 3:1 or more on white (3.94:1), the canvas (4.53:1) and the menu
-   (3.98:1), so it holds on a third-party box as well as on the page.
+   canvas), --cr-admin-chrome-deep #1a1433 and --cr-admin-focus #5f73aa, a ring
+   that reads 3:1 or more on white (4.65:1), the canvas (3.84:1), the menu
+   (3.37:1) and a plugin's pink callout (#e7d4e4, 3.30:1), so it holds on a
+   third-party box as well as on the page.
    ============================================================================= */
 
 /* stylelint-disable no-descending-specificity -- footer, page, menu and theme-tile links are separate elements; each rule pairs its own ink and fill. */
@@ -47,7 +48,7 @@
 	--cr-admin-chrome-hover: #3d2f6e;
 	--cr-admin-chrome-deep: #1a1433;
 	--cr-admin-marker: #ffb703;
-	--cr-admin-focus: #6b7fb5;
+	--cr-admin-focus: #5f73aa;
 	background-color: var(--cr-admin-canvas);
 }
 
@@ -58,7 +59,7 @@
 
 /* Core content that sits on the page in light mode becomes a light card here, so its
    text and any field a plugin adds keep core's light ink. */
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap .form-table, .wrap .form-wrap, #export-filters, .health-check-body, .privacy-settings-body, .wp-privacy-request-form, #templateside, .fileedit-sub, .wrap .tool-box, .wrap .import-system) {
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap .form-table, .wrap .form-wrap, #export-filters, .health-check-body, .privacy-settings-body, .wp-privacy-request-form, #templateside, .fileedit-sub, .wrap .tool-box, .wrap .import-system, #your-profile) {
 	background-color: #fff;
 	box-shadow: 0 0 0 12px #fff;
 }
@@ -75,7 +76,7 @@
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p.description,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .tablenav .displaying-num,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .subsubsub > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink-muted);
@@ -83,7 +84,7 @@
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p a,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .subsubsub > li > a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p a {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-link);
@@ -92,27 +93,54 @@
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p a:is(:hover, :focus),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p a:is(:hover, :focus),
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .subsubsub > li > a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a:is(:hover, :focus),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p a:is(:hover, :focus) {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-link-hover);
 }
 
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .subsubsub > li > a.current,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .subsubsub > li > a .count {
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a.current,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a .count {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
+}
+
+/* Core's list-table controls and Add New links sit on the page: secondary buttons get their own
+   fill. Primary buttons keep core's. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav .button:not(.button-primary),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > .submit > .button:not(.button-primary),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap, #wp-media-grid) > .page-title-action {
+	border-color: var(--cr-admin-link);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav .button:not(.button-primary):is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > .submit > .button:not(.button-primary):is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap, #wp-media-grid) > .page-title-action:is(:hover, :focus) {
+	border-color: var(--cr-admin-marker);
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav span.tablenav-paging-text,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .attachments-browser > p.no-media {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink-muted);
 }
 
 /* Core's add-new-theme tile is a dashed outline with its label on the page. */
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a {
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a > h2.theme-name {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a:is(:hover, :focus) {
+/* On hover core paints #3858e9 behind the label: ivory reads 5.6:1 there, gold only 3.22:1. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a:is(:hover, :focus) > h2.theme-name {
 	background-color: var(--cr-admin-chrome);
-	color: var(--cr-admin-marker);
+	color: var(--cr-admin-ink);
 }
 
 /* ============ Tabs ============ */
