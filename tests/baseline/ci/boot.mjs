@@ -48,6 +48,22 @@ for ( const [ name, spec ] of Object.entries( LOCK.repos ) ) {
 		git( dir, [ 'fetch', '-q', '--depth', '1', `https://github.com/${ spec.repo }`, spec.sha ] );
 		git( dir, [ 'checkout', '-q', 'FETCH_HEAD' ] );
 	}
+	// Plugins version their assets by file time (?ver=<mtime>); a fresh checkout's times would
+	// change every page's HTML between boots, so every file gets one fixed time.
+	const fixed = new Date( '2026-01-01T00:00:00Z' );
+	const stamp = ( d ) => {
+		for ( const name of fs.readdirSync( d ) ) {
+			if ( name === '.git' ) {
+				continue;
+			}
+			const f = path.join( d, name );
+			if ( fs.statSync( f ).isDirectory() ) {
+				stamp( f );
+			}
+			fs.utimesSync( f, fixed, fixed );
+		}
+	};
+	stamp( dir );
 	mounts.push( `--mount=${ dir }:${ spec.mount }` );
 }
 

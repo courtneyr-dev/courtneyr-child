@@ -186,9 +186,19 @@ async function environment( browser ) {
 	return { chromium: browser.version(), ...env };
 }
 
+// A 503 means the local server was busy (WordPress Playground has a few request workers), not
+// something the page says: retried with a growing wait, up to 5 times.
+const BUSY_TRIES = 5;
+const pause = ( ms ) => new Promise( ( ok ) => setTimeout( ok, ms ) );
 async function fetchText( url ) {
-	const r = await fetch( url, { redirect: 'manual' } );
-	return { status: r.status, text: await r.text() };
+	for ( let i = 1; ; i++ ) {
+		const r = await fetch( url, { redirect: 'manual' } );
+		const text = await r.text();
+		if ( r.status !== 503 || i >= BUSY_TRIES ) {
+			return { status: r.status, text };
+		}
+		await pause( 1000 * i );
+	}
 }
 
 function gitSha( dir ) {
@@ -207,7 +217,11 @@ function fontRoute( fontCache ) {
 		const url = route.request().url();
 		if ( ! fontCache.has( url ) ) {
 			const t0 = Date.now();
-			const res = await route.fetch();
+			let res = await route.fetch();
+			for ( let i = 1; res.status() === 503 && i < BUSY_TRIES; i++ ) {
+				await pause( 1000 * i );
+				res = await route.fetch();
+			}
 			fontCache.set( url, { status: res.status(), headers: res.headers(), body: await res.body(), ms: Date.now() - t0 } );
 		}
 		const f = fontCache.get( url );
@@ -285,23 +299,33 @@ async function fingerprint( { browser, base, routes, views, schemes, auths, them
 	for ( const r of routes ) {
 		const p = await fetchText( base + r.path );
 		parts.html[ r.name ] = `${ p.status } ${ sha1( volatile( p.text ) ) }`;
-		const ctx = await newContext( browser, { base, view: '1280x800', scheme: 'light', auth: 'out', fontCache } );
-		const page = await ctx.newPage();
-		const pending = [];
-		page.on( 'response', ( res ) => {
-			const t = res.request().resourceType();
-			if ( [ 'stylesheet', 'script' ].includes( t ) && new URL( res.url() ).origin === origin ) {
-				pending.push( res.body().then( ( b ) => assets.set( res.url(), `${ res.status() } ${ sha1( b ) }` ) ).catch( () => assets.set( res.url(), `${ res.status() } unreadable` ) ) );
+		for ( let attempt = 1; ; attempt++ ) {
+			const ctx = await newContext( browser, { base, view: '1280x800', scheme: 'light', auth: 'out', fontCache } );
+			const page = await ctx.newPage();
+			const pending = [];
+			const seen = new Map();
+			let busy = 0;
+			page.on( 'response', ( res ) => {
+				busy += res.status() === 503 ? 1 : 0;
+				const t = res.request().resourceType();
+				if ( [ 'stylesheet', 'script' ].includes( t ) && new URL( res.url() ).origin === origin ) {
+					pending.push( res.body().then( ( b ) => seen.set( res.url(), `${ res.status() } ${ sha1( b ) }` ) ).catch( () => seen.set( res.url(), `${ res.status() } unreadable` ) ) );
+				}
+			} );
+			await page.goto( base + r.path, { waitUntil: 'load', timeout: 90000 } ).catch( () => {} );
+			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
+			// Load every face the page declares (every unicode-range subset too), so no capture is
+			// the first to fetch a font.
+			await page.evaluate( () => Promise.all( [ ...document.fonts ].map( ( f ) => f.load().catch( () => {} ) ) ) ).catch( () => {} );
+			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
+			await Promise.all( pending );
+			await ctx.close();
+			if ( ! busy || attempt >= BUSY_TRIES ) {
+				seen.forEach( ( v, k ) => assets.set( k, v ) );
+				break;
 			}
-		} );
-		await page.goto( base + r.path, { waitUntil: 'load', timeout: 90000 } ).catch( () => {} );
-		await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
-		// Load every face the page declares (every unicode-range subset too), so no capture is the
-		// first to fetch a font.
-		await page.evaluate( () => Promise.all( [ ...document.fonts ].map( ( f ) => f.load().catch( () => {} ) ) ) ).catch( () => {} );
-		await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
-		await Promise.all( pending );
-		await ctx.close();
+			await pause( 1000 * attempt );
+		}
 	}
 	for ( const [ url, f ] of fontCache ) {
 		if ( new URL( url ).origin === origin ) {
@@ -695,6 +719,8 @@ async function focusPass( page ) {
 
 // ---------------------------------------------------------------- one capture
 
+class BusyError extends Error {}
+
 async function shoot( browser, base, route, view, scheme, auth, state, inject, fontCache ) {
 	const ctx = await newContext( browser, { base, view, scheme, auth, state, fontCache } );
 	const page = await ctx.newPage();
@@ -702,6 +728,10 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 	const files = { css: 0, js: 0, font: 0, cssFiles: 0, jsFiles: 0, fontFiles: 0 };
 	const fontsFetched = new Set();
 	const pending = [];
+	let busy = 0;
+	page.on( 'response', ( res ) => {
+		busy += res.status() === 503 ? 1 : 0;
+	} );
 	page.on( 'console', ( m ) => m.type() === 'error' && errors.push( m.text() ) );
 	page.on( 'pageerror', ( e ) => errors.push( `pageerror: ${ e.message }` ) );
 	page.on( 'requestfinished', ( req ) => {
@@ -722,6 +752,9 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 	try {
 		const response = await page.goto( base + route.path, { waitUntil: 'load', timeout: 90000 } );
 		await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
+		if ( busy ) {
+			throw new BusyError( `${ busy } responses were 503` );
+		}
 		const lab = await page.evaluate( () => ( { lcp: window.__crLab?.lcp ?? null, cls: Number( ( window.__crLab?.cls || 0 ).toFixed( 4 ) ) } ) );
 		await Promise.all( pending );
 		const bytes = { ...files, ...( await page.evaluate( inlineBytes ) ) };
@@ -821,7 +854,11 @@ async function privacyCheck( browser, base, spec, state ) {
 		}, strings );
 		try {
 			const page = await ctx.newPage();
-			const res = await page.goto( base + url, { waitUntil: 'load' } );
+			let res = await page.goto( base + url, { waitUntil: 'load' } );
+			for ( let i = 1; res?.status() === 503 && i < BUSY_TRIES; i++ ) {
+				await pause( 1000 * i );
+				res = await page.goto( base + url, { waitUntil: 'load' } );
+			}
 			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
 			await page.evaluate( () => window.__crScan() );
 			await page.waitForTimeout( PRIVACY_WATCH_MS );
@@ -939,7 +976,20 @@ export async function capture( opts ) {
 							throw new InputError( `The browser environment changed mid-run (${ JSON.stringify( env ) } to ${ JSON.stringify( now ) }); recapture with --fresh.` );
 						}
 						const t0 = Date.now();
-						const { png, meta } = await shoot( browser, base, route, view, scheme, auth, state, inject, fontCache );
+						let shot1;
+						for ( let attempt = 1; ; attempt++ ) {
+							try {
+								shot1 = await shoot( browser, base, route, view, scheme, auth, state, inject, fontCache );
+								break;
+							} catch ( e ) {
+								if ( ! ( e instanceof BusyError ) || attempt >= 3 ) {
+									throw e;
+								}
+								log( `${ build } ${ route.name } ${ key }: ${ e.message }, retrying` );
+								await pause( 3000 * attempt );
+							}
+						}
+						const { png, meta } = shot1;
 						if ( auth === 'in' && ! meta.adminBar ) {
 							throw new InputError( `${ route.name } ${ key }: logged in but no admin bar; the session ended, nothing saved.` );
 						}

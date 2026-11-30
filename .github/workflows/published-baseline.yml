@@ -45,6 +45,7 @@ jobs:
       candidate: ${{ steps.refs.outputs.candidate }}
       baseline: ${{ steps.refs.outputs.baseline }}
       have_main: ${{ steps.refs.outputs.have_main }}
+      baseline_run: ${{ steps.refs.outputs.baseline_run }}
       shards: ${{ steps.refs.outputs.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,11 +59,17 @@ jobs:
         run: |
           main=$(git rev-parse origin/main)
           if [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
-          # The baseline artifact is keyed by the main SHA and the CI fixture pins, so a pin bump
-          # captures a fresh baseline.
-          lock=$(sha256sum tests/baseline/ci/lock.json | cut -c1-12)
-          baseline="published-baseline-${main}-${lock}"
-          found=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=${baseline}&per_page=1" --jq '[.artifacts[] | select(.expired == false)] | length')
+          # The stored baseline is keyed by the main SHA and a hash of the tool and its CI pins, so a
+          # change to either captures a fresh one.
+          tool=$(git ls-files -z tests/baseline | grep -zv '^tests/baseline/selftest' | xargs -0 sha256sum | sha256sum | cut -c1-12)
+          baseline="published-baseline-${main}-${tool}"
+          # Only a baseline uploaded by this workflow, dispatched on main, is trusted; a pull request
+          # run never publishes one (its own tool code captured it).
+          found=0
+          for run in $(gh api "repos/${{ github.repository }}/actions/artifacts?name=${baseline}&per_page=20" --jq '.artifacts[] | select(.expired == false) | .workflow_run.id'); do
+            ok=$(gh api "repos/${{ github.repository }}/actions/runs/$run" --jq 'select(.event == "workflow_dispatch" and .head_branch == "main" and .path == ".github/workflows/published-baseline.yml") | .id')
+            if [ -n "$ok" ]; then found=1; echo "baseline_run=$run" >> "$GITHUB_OUTPUT"; break; fi
+          done
           echo "main=$main" >> "$GITHUB_OUTPUT"
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
           echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
@@ -146,9 +153,7 @@ jobs:
         if: needs.plan.outputs.have_main == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=${{ needs.plan.outputs.baseline }}&per_page=1" --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
-          gh run download "$id" -n "${{ needs.plan.outputs.baseline }}" -D "$RUNNER_TEMP/captures/main"
+        run: gh run download "${{ needs.plan.outputs.baseline_run }}" -n "${{ needs.plan.outputs.baseline }}" -D "$RUNNER_TEMP/captures/main"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: shard-*
@@ -158,8 +163,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/captures"
           for d in "$RUNNER_TEMP"/shards/shard-*; do rsync -a "$d"/ "$RUNNER_TEMP/captures"/; done
           ls "$RUNNER_TEMP/captures"
+      # Publish the main baseline for later runs only from a dispatch on main.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: needs.plan.outputs.have_main != 'true'
+        if: needs.plan.outputs.have_main != 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:
           name: ${{ needs.plan.outputs.baseline }}
           path: ${{ runner.temp }}/captures/main
