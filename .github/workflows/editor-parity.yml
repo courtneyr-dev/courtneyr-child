@@ -1,16 +1,17 @@
 # Editor-to-front parity (tests/parity; usage in the header of tests/parity/run.mjs).
 #
-# Each job boots a disposable WordPress 7.2 Playground with the minified child, Ollie, Post Kinds and
-# Post Formats at the SHAs in tests/parity/parity.lock.json, seeds one post per subject, and compares
-# each subject in the editor iframe against its permalink: exact computed colors, families and weights,
-# ±0.5px lengths, and at most 2% of unmasked pixels with no large connected change.
+# Each shard boots a disposable WordPress 7.2 Playground with the minified child, Ollie, Post Kinds, Post
+# Formats and Link Extension for XFN at the SHAs in tests/parity/parity.lock.json, seeds one post per
+# subject, and compares each subject in the editor iframe against its permalink at 1280 px and Pixel 7,
+# light and dark: exact computed colors, families and weights, ±0.5 px lengths, no failed webfont, and at
+# most 2% of unmasked pixels with no large connected change.
 #
-# - "Editor parity (changed subjects + smoke)" runs on every pull request and push, with no paths
-#   filter, so a required check always reports. It runs the subjects whose sources the change touches
-#   (every subject when a global file such as theme.json or tokens.css changes) plus the smoke set, at
-#   1280 px and Pixel 7, light and dark, and checks the coverage manifest.
-# - "Editor parity full matrix" runs every subject nightly, on demand, and on a pull request labeled
-#   "parity: full matrix" (run it before a wave closes), sharded across runners.
+# "Editor parity" is the one check to require. It fails unless every shard ran and passed.
+# - Pull requests and pushes to main: every subject when any file that can affect a render changed
+#   (tests/parity/lib/select.mjs), otherwise the smoke set. No paths filter, so the check always reports.
+# - Nightly and on demand: every subject.
+# - workflow_call: a plugin repository's pull request passes its candidate SHA in `pins`
+#   (post-kinds=<sha>, post-formats=<sha> or xfn=<sha>) and gets every subject against that SHA.
 #
 # A comparison failure is never retried: no job, step or Playwright retry.
 
@@ -18,36 +19,98 @@ name: Editor parity
 
 on:
   pull_request:
-    types: [ opened, synchronize, reopened, labeled ]
   push:
     branches: [ main ]
   schedule:
     - cron: '23 7 * * *'
   workflow_dispatch:
     inputs:
-      shards:
-        description: Runners for the full matrix (1 to 8)
-        default: '4'
+      pins:
+        description: Candidate plugin SHAs, for example post-kinds=<40-hex sha>
+        default: ''
+  workflow_call:
+    inputs:
+      pins:
+        description: Candidate plugin SHAs, for example post-kinds=<40-hex sha>
+        type: string
+        required: true
+      child_ref:
+        description: courtneyr-child ref to test the candidate against
+        type: string
+        default: main
 
 permissions:
   contents: read
 
 concurrency:
-  group: editor-parity-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.action }}-${{ github.ref }}
+  group: editor-parity-${{ github.repository }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  required-ready:
-    name: Editor parity (changed subjects + smoke)
-    if: ${{ github.event_name == 'push' || ( github.event_name == 'pull_request' && github.event.action != 'labeled' ) }}
+  plan:
+    name: Editor parity plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    outputs:
+      selection: ${{ steps.plan.outputs.selection }}
+      shards: ${{ steps.plan.outputs.shards }}
+      count: ${{ steps.plan.outputs.count }}
+      pins: ${{ steps.plan.outputs.pins }}
+      base: ${{ steps.plan.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/courtneyr-child
+          ref: ${{ github.repository != 'courtneyr-dev/courtneyr-child' && inputs.child_ref || '' }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          # In a reusable workflow github.event_name is the caller's event; a call comes from another repository.
+          CALLED: ${{ github.repository != 'courtneyr-dev/courtneyr-child' }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          PINS: ${{ inputs.pins || '' }}
+        run: |
+          if [[ -n "$PINS" && ! "$PINS" =~ ^([a-z-]+=[0-9a-f]{40})(,[a-z-]+=[0-9a-f]{40})*$ ]]; then
+            echo "::error::pins must look like post-kinds=<40-hex sha>[,xfn=<sha>]"; exit 1
+          fi
+          selection=all
+          if [[ "$CALLED" != true && -z "$PINS" && ( "$EVENT" == pull_request || "$EVENT" == push ) ]]; then
+            all=$(node tests/parity/lib/select.mjs --base "$BASE" | node -e 'process.stdin.on("data",d=>console.log(JSON.parse(d).all))')
+            [[ "$all" == true ]] || selection=changed+smoke
+          fi
+          n=8
+          [[ "$selection" == all ]] || n=1
+          {
+            echo "selection=$selection"
+            echo "count=$n"
+            echo "shards=[$(seq -s, 1 "$n")]"
+            echo "pins=$PINS"
+            echo "base=$BASE"
+          } >> "$GITHUB_OUTPUT"
+
+  shard:
+    name: Editor parity shard ${{ matrix.shard }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON( needs.plan.outputs.shards ) }}
     defaults:
       run:
         working-directory: tests/parity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: courtneyr-dev/courtneyr-child
+          ref: ${{ github.repository != 'courtneyr-dev/courtneyr-child' && inputs.child_ref || '' }}
           persist-credentials: false
           fetch-depth: 0
 
@@ -62,83 +125,24 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
 
-      - name: Self-tests (planted faults) and editor-parity.js unit tests
+      - name: Self-tests (planted faults and review cases) and editor-parity.js unit tests
+        if: ${{ matrix.shard == 1 }}
         run: |
           node --test selftest/*.test.mjs
           node ../js/editor-parity.test.mjs
 
-      - name: Changed subjects plus the smoke set, 1280 and Pixel 7, light and dark
+      - name: Parity run, 1280 and Pixel 7, light and dark
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-        run: node run.mjs --subjects changed+smoke --base "$BASE" --coverage-check --concurrency 3 --out results
-
-      - name: Summary
-        if: ${{ !cancelled() }}
-        run: cat results/results.md >> "$GITHUB_STEP_SUMMARY" || true
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: editor-parity-required
-          path: tests/parity/results/
-          retention-days: 14
-
-  plan:
-    name: Editor parity shards
-    if: >-
-      ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-      ( github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'parity: full matrix' ) }}
-    runs-on: ubuntu-24.04
-    outputs:
-      shards: ${{ steps.plan.outputs.shards }}
-      count: ${{ steps.plan.outputs.count }}
-    steps:
-      - id: plan
-        env:
-          REQUESTED: ${{ github.event.inputs.shards || '4' }}
-        run: |
-          n=4
-          if [[ "$REQUESTED" =~ ^[1-8]$ ]]; then n="$REQUESTED"; fi
-          echo "count=$n" >> "$GITHUB_OUTPUT"
-          echo "shards=[$(seq -s, 1 "$n")]" >> "$GITHUB_OUTPUT"
-
-  full-matrix:
-    name: Editor parity full matrix (shard ${{ matrix.shard }})
-    needs: plan
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON( needs.plan.outputs.shards ) }}
-    defaults:
-      run:
-        working-directory: tests/parity
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: tests/parity/package-lock.json
-
-      - name: Install the harness's own packages and Chromium
-        run: |
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
-
-      - name: Every subject in this shard, 1280 and Pixel 7, light and dark
-        env:
+          SELECTION: ${{ needs.plan.outputs.selection }}
           SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
+          BASE: ${{ needs.plan.outputs.base }}
+          PINS: ${{ needs.plan.outputs.pins }}
           CHECK: ${{ matrix.shard == 1 && '--coverage-check' || '' }}
-        run: node run.mjs --subjects all --shard "$SHARD" ${CHECK:+"$CHECK"} --concurrency 3 --out results
+        run: node run.mjs --subjects "$SELECTION" --base "$BASE" --shard "$SHARD" --pin "$PINS" ${CHECK:+"$CHECK"} --concurrency 3 --out results
 
       - name: Summary
         if: ${{ !cancelled() }}
-        run: cat results/results-shard-*.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat results/results*.md >> "$GITHUB_STEP_SUMMARY" || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -147,25 +151,41 @@ jobs:
           path: tests/parity/results/
           retention-days: 14
 
-  full-matrix-report:
-    name: Editor parity full matrix report
-    needs: [ plan, full-matrix ]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+  report:
+    # The check to require. It passes only when the plan ran, every shard succeeded, and the merged
+    # report passes (on a full matrix that includes no stale gap entry).
+    name: Editor parity
+    needs: [ plan, shard ]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
+      - name: Every shard ran and passed
+        env:
+          PLAN: ${{ needs.plan.result }}
+          SHARDS: ${{ needs.shard.result }}
+        run: |
+          echo "plan: $PLAN, shards: $SHARDS"
+          [[ "$PLAN" == success && "$SHARDS" == success ]] || { echo "::error::plan $PLAN, shards $SHARDS"; exit 1; }
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !cancelled() }}
         with:
+          repository: courtneyr-dev/courtneyr-child
+          ref: ${{ github.repository != 'courtneyr-dev/courtneyr-child' && inputs.child_ref || '' }}
           persist-credentials: false
           sparse-checkout: tests/parity
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !cancelled() }}
         with:
           pattern: editor-parity-shard-*
           path: shards
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ !cancelled() }}
         with:
           node-version: '24'
 
       - name: One report for every shard
-        run: node tests/parity/merge.mjs shards >> "$GITHUB_STEP_SUMMARY"
+        if: ${{ !cancelled() }}
+        run: node tests/parity/merge.mjs shards | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
