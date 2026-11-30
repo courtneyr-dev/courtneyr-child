@@ -147,6 +147,13 @@
 			"reason": "The parity site has no video file; Playground runs with networking off, so no remote source either. Add a short local video fixture to cover it.",
 			"owner": "courtneyr-dev",
 			"date": "2026-11-30"
+		},
+		{
+			"id": "block:telex/block-xfn-link-extension",
+			"kind": "unregistered",
+			"reason": "Link Extension for XFN's root build/block.json describes its link-format extension; the plugin registers no block by this name (the seed's wp.blocks.getBlockType() returned undefined in CI run 46422603580).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30"
 		}
 	]
 }
