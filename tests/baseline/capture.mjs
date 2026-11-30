@@ -187,8 +187,8 @@ async function environment( browser ) {
 }
 
 // A 503 means the local server was busy (WordPress Playground has a few request workers), not
-// something the page says: retried with a growing wait, up to 5 times.
-const BUSY_TRIES = 5;
+// something the page says: retried with a growing wait, up to 8 times (about 70 s).
+const BUSY_TRIES = 8;
 const pause = ( ms ) => new Promise( ( ok ) => setTimeout( ok, ms ) );
 async function fetchText( url ) {
 	for ( let i = 1; ; i++ ) {
@@ -197,7 +197,7 @@ async function fetchText( url ) {
 		if ( r.status !== 503 || i >= BUSY_TRIES ) {
 			return { status: r.status, text };
 		}
-		await pause( 1000 * i );
+		await pause( 2000 * i );
 	}
 }
 
@@ -219,7 +219,7 @@ function fontRoute( fontCache ) {
 			const t0 = Date.now();
 			let res = await route.fetch();
 			for ( let i = 1; res.status() === 503 && i < BUSY_TRIES; i++ ) {
-				await pause( 1000 * i );
+				await pause( 2000 * i );
 				res = await route.fetch();
 			}
 			fontCache.set( url, { status: res.status(), headers: res.headers(), body: await res.body(), ms: Date.now() - t0 } );
@@ -856,7 +856,7 @@ async function privacyCheck( browser, base, spec, state ) {
 			const page = await ctx.newPage();
 			let res = await page.goto( base + url, { waitUntil: 'load' } );
 			for ( let i = 1; res?.status() === 503 && i < BUSY_TRIES; i++ ) {
-				await pause( 1000 * i );
+				await pause( 2000 * i );
 				res = await page.goto( base + url, { waitUntil: 'load' } );
 			}
 			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );

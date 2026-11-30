@@ -96,7 +96,15 @@ require_once ABSPATH . 'wp-admin/includes/plugin.php';
 update_option( 'timezone_string', 'UTC' );
 $id = wp_insert_user( array( 'user_login' => 'cr-baseline-admin', 'user_email' => 'cr-baseline-admin@example.invalid', 'display_name' => 'Baseline Admin', 'role' => 'administrator', 'user_pass' => ${ JSON.stringify( pass ) } ) );
 if ( is_wp_error( $id ) ) { throw new RuntimeException( $id->get_error_message() ); }
+// Install content (Hello world!, its comment) carries the boot time and shows in recent-post
+// lists, so it gets a fixed date; the WXR and the seed date their own posts.
+global $wpdb;
+$fixed = '2025-01-01 00:00:00';
+$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_date = %s, post_date_gmt = %s WHERE post_date > '2026-11-28'", $fixed, $fixed ) );
+$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->comments} SET comment_date = %s, comment_date_gmt = %s WHERE comment_date > '2026-11-28'", $fixed, $fixed ) );
 require '/wordpress/baseline-tool/ci/seed.php';
+$wpdb->query( "UPDATE {$wpdb->posts} SET post_modified = post_date, post_modified_gmt = post_date_gmt" );
+wp_cache_flush();
 $plugins = array();
 foreach ( get_plugins() as $file => $data ) { if ( is_plugin_active( $file ) ) { $plugins[ $file ] = $data['Version']; } }
 ksort( $plugins );
