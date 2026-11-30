@@ -14,7 +14,7 @@ const LCP_FLOOR_MS = 250;
 const LCP_FLOOR_SHARE = 0.25;
 const CLS_FLOOR = 0.02;
 
-export const KINDS = [ 'element', 'contrast', 'text', 'style', 'focus', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts' ];
+export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts' ];
 // Failures of a check, not changes a ledger can approve.
 const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load' ];
 // Reported, never failing.
@@ -291,6 +291,9 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 			}
 		}
 		lines( base, 'focus', ja.focus || [], jb.focus || [] );
+		if ( ja.forced || jb.forced ) {
+			lines( base, 'forced-colors', ja.forced || [ '(not captured)' ], jb.forced || [ '(not captured)' ] );
+		}
 		lines( base, 'outline', ja.outline || [], jb.outline || [] );
 		lines( base, 'names', String( ja.names ).split( '\n' ), String( jb.names ).split( '\n' ) );
 		lines( base, 'scroll', ja.scroll || [], jb.scroll || [] );

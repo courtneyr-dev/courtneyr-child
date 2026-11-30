@@ -356,7 +356,7 @@ function collect( { selectors, props, per } ) {
 	const scroll = [ `document|${ document.documentElement.scrollWidth > document.documentElement.clientWidth ? 'overflows' : 'fits' }|${ document.documentElement.scrollWidth }x${ document.documentElement.clientWidth }` ];
 	const texts = [];
 	for ( const el of document.querySelectorAll( 'body, body *' ) ) {
-		if ( el.closest( 'script,style,noscript,template' ) || ( el.closest( 'svg' ) && el.tagName.toLowerCase() !== 'svg' ) ) {
+		if ( el.closest( 'script,style,noscript,template,defs,clipPath,mask,symbol,pattern' ) ) {
 			continue;
 		}
 		const cs = getComputedStyle( el );
@@ -378,7 +378,24 @@ function collect( { selectors, props, per } ) {
 			`color ${ cs.color }`,
 			`font ${ cs.fontFamily.split( ',' )[ 0 ].trim() } ${ cs.fontWeight } ${ cs.fontStyle } ${ cs.fontSize }/${ cs.lineHeight }`,
 			`opacity ${ cs.opacity } ${ cs.visibility }`,
+			// Inside an icon: SVG shapes paint with fill and stroke; an image or video paints its source.
+			...( el instanceof SVGElement ? [ `svg fill ${ cs.fill } stroke ${ cs.stroke } ${ cs.strokeWidth }` ] : [] ),
+			...( el.currentSrc || el.src ? [ `src ${ ( () => {
+				try {
+					return new URL( el.currentSrc || el.src ).pathname;
+				} catch {
+					return el.currentSrc || el.src;
+				}
+			} )() }` ] : [] ),
+			...( cs.backgroundImage !== 'none' ? [ `bgpos ${ cs.backgroundPosition } ${ cs.backgroundSize } ${ cs.backgroundRepeat }` ] : [] ),
 		].join( '|' ) );
+		// ::before and ::after paint content of their own (icons, rules, badges).
+		for ( const pe of [ '::before', '::after' ] ) {
+			const ps = getComputedStyle( el, pe );
+			if ( ps.content && ! [ 'none', 'normal' ].includes( ps.content ) && ps.display !== 'none' ) {
+				elements.push( [ `${ sig( el ) }${ pe }`, `content ${ ps.content.slice( 0, 80 ) }`, `size ${ ps.width } ${ ps.height }`, `bg ${ ps.backgroundColor }${ ps.backgroundImage !== 'none' ? ` ${ ps.backgroundImage.slice( 0, 160 ) }` : '' }`, `border ${ ps.borderTopWidth } ${ ps.borderTopStyle } ${ ps.borderTopColor }`, `color ${ ps.color }`, `font ${ ps.fontSize } ${ ps.fontWeight }`, `opacity ${ ps.opacity }`, `transform ${ ps.transform }` ].join( '|' ) );
+			}
+		}
 		if ( el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible' && scroll.length < 150 ) {
 			scroll.push( `${ sig( el ) }|${ cs.overflowX }|${ el.scrollWidth }x${ el.clientWidth }` );
 		}
@@ -395,14 +412,24 @@ function collect( { selectors, props, per } ) {
 	// (document.elementsFromPoint, so positioned layers count, not only ancestors), composited
 	// down to the first opaque fill; a background image on the way makes it "image". Then the WCAG
 	// contrast ratio of the text color over that background.
+	// Any CSS color (rgb, hex, oklch(), color(display-p3 ...), system colors) to sRGB through a
+	// 1x1 canvas, so the ratio doesn't depend on the syntax a stylesheet used.
+	const canvas = document.createElement( 'canvas' );
+	canvas.width = canvas.height = 1;
+	const c2d = canvas.getContext( '2d', { willReadFrequently: true } );
 	const parse = ( c ) => {
-		const m = c.match( /rgba?\(([^)]+)\)/ );
-		if ( ! m ) {
+		if ( ! c || c === 'transparent' || /^rgba\([^)]*,\s*0\)$/.test( c ) ) {
 			return [ 0, 0, 0, 0 ];
 		}
-		const v = m[ 1 ].split( /[\s,/]+/ ).filter( Boolean ).map( Number );
-		return [ v[ 0 ], v[ 1 ], v[ 2 ], v.length > 3 ? v[ 3 ] : 1 ];
+		c2d.clearRect( 0, 0, 1, 1 );
+		c2d.fillStyle = 'rgba(0, 0, 0, 0)';
+		c2d.fillStyle = c;
+		c2d.fillRect( 0, 0, 1, 1 );
+		const d = c2d.getImageData( 0, 0, 1, 1 ).data;
+		return d[ 3 ] ? [ d[ 0 ], d[ 1 ], d[ 2 ], d[ 3 ] / 255 ] : [ 0, 0, 0, 0 ];
 	};
+	// Colors of a gradient's stops, in any syntax.
+	const stops = ( img ) => [ ...img.matchAll( /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*(?:\([^()]*\)[^()]*)*\)|#[0-9a-f]{3,8}\b/gi ) ].map( ( m ) => m[ 0 ] );
 	const over = ( top, bottom ) => {
 		const a = top[ 3 ] + bottom[ 3 ] * ( 1 - top[ 3 ] );
 		return a ? [ 0, 1, 2 ].map( ( i ) => ( top[ i ] * top[ 3 ] + bottom[ i ] * bottom[ 3 ] * ( 1 - top[ 3 ] ) ) / a ).concat( a ) : [ 0, 0, 0, 0 ];
@@ -415,26 +442,39 @@ function collect( { selectors, props, per } ) {
 		const [ x, y ] = [ lum( a ), lum( b ) ].sort( ( p, q ) => q - p );
 		return ( x + 0.05 ) / ( y + 0.05 );
 	};
-	const backdrop = ( stack ) => {
+	// The backgrounds painted under a point, top first, composited down to the first opaque fill.
+	// A gradient layer is evaluated at each of its stops (one candidate background per stop); an
+	// url() image makes the background unknown ("image").
+	const backdrops = ( stack ) => {
 		const layers = [];
 		for ( const e of stack ) {
 			const s = getComputedStyle( e );
-			if ( s.backgroundImage !== 'none' ) {
+			if ( /url\(/.test( s.backgroundImage ) ) {
 				return null;
 			}
+			const g = s.backgroundImage !== 'none' ? stops( s.backgroundImage ).map( parse ) : [];
 			const c = parse( s.backgroundColor );
-			if ( c[ 3 ] > 0 ) {
-				layers.push( c );
-				if ( c[ 3 ] >= 1 ) {
-					break;
-				}
+			layers.push( { fill: c, stops: g } );
+			if ( c[ 3 ] >= 1 || g.some( ( x ) => x[ 3 ] >= 1 ) ) {
+				break;
 			}
 		}
-		let color = [ 255, 255, 255, 1 ];
+		let colors = [ [ 255, 255, 255, 1 ] ];
 		for ( let i = layers.length - 1; i >= 0; i-- ) {
-			color = over( layers[ i ], color );
+			colors = colors.map( ( c ) => ( layers[ i ].fill[ 3 ] > 0 ? over( layers[ i ].fill, c ) : c ) );
+			if ( layers[ i ].stops.length ) {
+				colors = colors.flatMap( ( c ) => layers[ i ].stops.map( ( st ) => over( st, c ) ) );
+			}
 		}
-		return color;
+		return colors;
+	};
+	// Opacity on the element or any ancestor fades its text toward what is behind it.
+	const fade = ( el ) => {
+		let o = 1;
+		for ( let p = el; p; p = p.parentElement ) {
+			o *= Number( getComputedStyle( p ).opacity );
+		}
+		return o;
 	};
 	const sx = scrollX;
 	const sy = scrollY;
@@ -456,10 +496,12 @@ function collect( { selectors, props, per } ) {
 				}
 				return chain;
 			} )();
-			const bg = backdrop( under );
+			const bgs = backdrops( under );
 			const fg = parse( t.cs.color );
-			const shown = bg ? over( fg, bg ) : null;
-			textStyles[ i ] = `${ sig( t.el ) }|${ t.text }|${ t.cs.color }|bg ${ bg ? `rgb(${ bg.slice( 0, 3 ).map( Math.round ).join( ', ' ) })` : 'image' }|contrast ${ bg ? ratio( shown, bg ).toFixed( 2 ) : 'n/a' }|${ t.cs.fontSize } ${ t.cs.fontWeight } ${ t.cs.fontStyle }|${ t.cs.fontFamily.split( ',' )[ 0 ].trim() }|${ t.cs.textDecorationLine }|${ t.cs.opacity }`;
+			fg[ 3 ] *= fade( t.el );
+			// The lowest ratio across the candidate backgrounds (a gradient's worst stop).
+			const worst = bgs ? bgs.map( ( bg ) => [ bg, ratio( over( fg, bg ), bg ) ] ).sort( ( p, q ) => p[ 1 ] - q[ 1 ] )[ 0 ] : null;
+			textStyles[ i ] = `${ sig( t.el ) }|${ t.text }|${ t.cs.color }|bg ${ worst ? `rgb(${ worst[ 0 ].slice( 0, 3 ).map( Math.round ).join( ', ' ) })${ bgs.length > 1 ? ' worst of gradient' : '' }` : 'image' }|contrast ${ worst ? worst[ 1 ].toFixed( 2 ) : 'n/a' }|${ t.cs.fontSize } ${ t.cs.fontWeight } ${ t.cs.fontStyle }|${ t.cs.fontFamily.split( ',' )[ 0 ].trim() }|${ t.cs.textDecorationLine }|${ t.cs.opacity }`;
 		} );
 	}
 	window.scrollTo( sx, sy );
@@ -696,6 +738,14 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			png = next;
 		}
 		const data = await page.evaluate( collect, { selectors: SELECTORS, props: PROPS, per: PER_SELECTOR } );
+		// Forced colors (Windows High Contrast): the text inventory again under forced-colors: active,
+		// once per route and view, on the light logged-out capture.
+		let forced = null;
+		if ( scheme === 'light' && auth === 'out' ) {
+			await page.emulateMedia( { forcedColors: 'active' } );
+			forced = ( await page.evaluate( collect, { selectors: {}, props: [], per: 0 } ) ).textStyles;
+			await page.emulateMedia( { forcedColors: 'none' } );
+		}
 		const painted = await paintedFonts( page );
 		const names = await page.locator( 'body' ).ariaSnapshot( { timeout: 30000 } ).catch( ( e ) => `ariaSnapshot failed: ${ e.message }` );
 		const focus = await focusPass( page );
@@ -707,7 +757,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		} );
 		return {
 			png,
-			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
+			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus, forced, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
 		};
 	} finally {
 		await ctx.close();

@@ -24,6 +24,7 @@ const legacy = impl !== here;
 // 7d55b7b had one module and read its privacy spec from its own folder; later copies take privacySpec.
 const singleModule = ! fs.existsSync( path.join( impl, 'capture.mjs' ) );
 const { capture } = await import( path.join( impl, 'baseline.mjs' ) );
+const { encodePng } = await import( path.join( here, 'png.mjs' ) );
 const font = fs.readFileSync( path.join( here, '..', '..', 'assets', 'fonts', 'barlow-400.woff2' ) );
 const MARKER = 'Zephyrine Selftest Marker';
 const TITLE = 'Baseline self-test post';
@@ -63,7 +64,7 @@ const PAGE = `<!doctype html>
 	a { color: var(--link); }
 	a:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
 	.stage { position: absolute; left: 0; top: 0; width: 300px; height: 80px; }
-	#icon { position: absolute; left: 10px; top: 10px; width: 48px; height: 48px; border: 1px solid #333; background: #4a90d9; }
+	#icon { position: absolute; left: 10px; top: 10px; width: 48px; height: 48px; border: 1px solid #333333; background: #4a90d9; }
 	#block { position: absolute; left: 190px; top: 10px; width: 20px; height: 20px; background: #2e7d32; }
 	.lede { color: #757575; font-size: 14px; }
 	.cards { display: grid; gap: 12px; }
@@ -72,11 +73,21 @@ const PAGE = `<!doctype html>
 	.rail > div { width: 550px; height: 20px; background: linear-gradient(90deg, #999, #ddd); }
 	.dots { border-top: 1px dotted #000; width: 300px; margin: 16px 0; }
 	.pair { display: flex; flex-direction: column; }
-	.tile { width: 160px; height: 90px; background: #fff; }
-	.ring { width: 120px; height: 40px; border: 2px solid #333; }
-	.band { background: #fff; padding: 8px; }
+	.tile { width: 160px; height: 90px; background: #ffffff; }
+	.ring { width: 120px; height: 40px; border: 2px solid #e8e8e8; }
+	.band { background: #ffffff; padding: 8px; }
 	.band p { color: #757575; font-size: 16px; }
 	.late:focus-visible { outline: 3px solid #000; }
+	.grad { background: linear-gradient(#ffffff, #ffffff); padding: 8px; }
+	.grad p { color: #595959; }
+	.fadebox { opacity: 1; }
+	.ok { color: oklch(0.5 0 0); }
+	.darkonly { color: #333; }
+	[data-theme="dark"] .darkonly { color: #8ab4f8; }
+	.fc { color: #000; }
+	@media (forced-colors: active) { .fc { forced-color-adjust: none; color: #000; background: #fff; } }
+	.badge::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #1b5e20; }
+	.thr { color: #767676; }
 </style>
 <link rel="stylesheet" href="/style">
 <div class="stage"><div id="icon"></div><div id="block"></div></div>
@@ -92,6 +103,13 @@ const PAGE = `<!doctype html>
 	<div class="ring"></div>
 	<section class="band"><p>Band text on a section background.</p></section>
 	<nav aria-label="More"><a href="/m1/">m1</a> <a href="/m2/">m2</a> <a href="/m3/">m3</a> <a href="/m4/">m4</a> <a href="/m5/">m5</a> <a href="/m6/">m6</a> <a class="late" href="/m7/">m7</a></nav>
+	<div class="grad"><p>Gradient text</p></div>
+	<div class="fadebox"><p>Faded text</p></div>
+	<p class="ok">Oklch text</p>
+	<p class="darkonly">Dark only text</p>
+	<p class="fc">Forced colors text</p>
+	<p><svg class="icon" width="24" height="24" aria-hidden="true"><path d="M0 0h24v24H0z" fill="#2e7d32"/></svg> <span class="badge">Badge</span> <img src="/img/a.png" width="20" height="20" alt="Swatch"></p>
+	<p class="thr">Threshold text</p>
 	<div class="pair"><h2 style="order:1">Related cards</h2><h2 style="order:2">More reading</h2></div>
 	<div class="cards">
 		<article class="card"><h3>First card</h3><p>Card text.</p></article>
@@ -150,11 +168,23 @@ const VARIANTS = {
 	// The same 497 JS bytes split across three files instead of one.
 	'js-files': { page: rep( '<script src="/b.js"></script>', '<script src="/b1.js"></script><script src="/b2.js"></script><script src="/b3.js"></script>' ) },
 	// A renamed class plus a property that doesn't paint at rest (no outline until focus).
+	// Pre-review self-check (plan.md).
+	gradient: { page: rep( 'background: linear-gradient(#ffffff, #ffffff);', 'background: linear-gradient(#ffffff, #888888);' ) },
+	fade: { page: rep( '.fadebox { opacity: 1; }', '.fadebox { opacity: 0.6; }' ) },
+	oklch: { page: rep( '.ok { color: oklch(0.5 0 0); }', '.ok { color: oklch(0.65 0 0); }' ) },
+	'dark-only': { page: rep( '[data-theme="dark"] .darkonly { color: #8ab4f8; }', '[data-theme="dark"] .darkonly { color: #3a4a7a; }' ) },
+	forced: { page: rep( 'forced-color-adjust: none; color: #000; background: #fff;', 'forced-color-adjust: none; color: #ccc; background: #fff;' ) },
+	'svg-fill': { page: rep( 'fill="#2e7d32"', 'fill="#c62828"' ) },
+	pseudo: { page: rep( 'width: 6px; height: 6px; background: #1b5e20;', 'width: 6px; height: 6px; background: #c62828;' ) },
+	'img-swap': { page: rep( 'src="/img/a.png"', 'src="/img/b.png"' ) },
+	threshold: { page: rep( '.thr { color: #767676; }', '.thr { color: #777777; }' ) },
+	broken: { status500: true },
+	'tile-moved': { page: rep( '.tile { width: 160px; height: 90px; background: #ffffff; }', '.tile { width: 160px; height: 90px; background: #e7e7e7; margin-left: 20px; }' ) },
 	// Round 2.
-	tile: { page: rep( '.tile { width: 160px; height: 90px; background: #fff; }', '.tile { width: 160px; height: 90px; background: #e7e7e7; }' ) },
-	ring: { page: rep( '.ring { width: 120px; height: 40px; border: 2px solid #333; }', '.ring { width: 120px; height: 40px; border: 2px solid #fff; }' ) },
-	band: { page: rep( '.band { background: #fff;', '.band { background: #e7e7e7;' ) },
-	edge: { page: rep( 'border: 1px solid #333; background: #4a90d9;', 'border: 1px solid #181818; background: #4a90d9;' ) },
+	tile: { page: rep( '.tile { width: 160px; height: 90px; background: #ffffff; }', '.tile { width: 160px; height: 90px; background: #e7e7e7; }' ) },
+	ring: { page: rep( '.ring { width: 120px; height: 40px; border: 2px solid #e8e8e8; }', '.ring { width: 120px; height: 40px; border: 2px solid #ffffff; }' ) },
+	band: { page: rep( '.band { background: #ffffff;', '.band { background: #e7e7e7;' ) },
+	edge: { page: rep( 'border: 1px solid #333333; background: #4a90d9;', 'border: 1px solid #181818; background: #4a90d9;' ) },
 	'font-slow': { fontDelay: 1000 },
 	'third-party': { page: rep( '</footer>', '</footer>\n<script src="https://third.example.invalid/embed.js"></script>' ) },
 	'focus-late': { page: rep( '.late:focus-visible { outline: 3px solid #000; }', '.late:focus-visible { outline: 3px solid #fff; }' ) },
@@ -167,6 +197,9 @@ const VARIANTS = {
 	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
 };
 let current = VARIANTS.base;
+// Two 20x20 swatches of different colors, same size.
+const swatch = ( r, g, b ) => encodePng( { width: 20, height: 20, data: Buffer.from( Array.from( { length: 400 }, () => [ r, g, b, 255 ] ).flat() ) } );
+const IMG = { '/img/a.png': swatch( 46, 125, 50 ), '/img/b.png': swatch( 198, 40, 40 ) };
 const JS = { '/a.js': `/* a */${ ' '.repeat( 490 ) }`, '/b.js': `/* b */${ ' '.repeat( 490 ) }`, '/b1.js': `/*1*/${ ' '.repeat( 160 ) }`, '/b2.js': `/*2*/${ ' '.repeat( 160 ) }`, '/b3.js': `/*3*/${ ' '.repeat( 162 ) }` };
 const server = http.createServer( async ( req, res ) => {
 	const url = new URL( req.url, 'http://x' );
@@ -174,6 +207,12 @@ const server = http.createServer( async ( req, res ) => {
 	if ( url.pathname === '/font.woff2' ) {
 		await new Promise( ( ok ) => setTimeout( ok, v.fontDelay || 0 ) );
 		return v.font404 ? res.writeHead( 404 ).end() : res.writeHead( 200, { 'content-type': 'font/woff2' } ).end( font );
+	}
+	if ( IMG[ url.pathname ] ) {
+		return res.writeHead( 200, { 'content-type': 'image/png' } ).end( IMG[ url.pathname ] );
+	}
+	if ( url.pathname === '/post/' && v.status500 ) {
+		return res.writeHead( 500, { 'content-type': 'text/html' } ).end( '<!doctype html><title>Error</title><p>Error</p>' );
 	}
 	if ( url.pathname === '/style' ) {
 		return res.writeHead( 200, { 'content-type': 'text/css' } ).end( v.css || 'h1 { color: #333; }' );
@@ -206,12 +245,15 @@ fs.writeFileSync( routesFile, JSON.stringify( routes ) );
 const shape = { base, dir, routes, views: [ '1280x800' ], schemes: [ 'light', 'dark' ], auths: [ 'out' ], log: () => {} };
 const SHAPE_FLAGS = [ '--views', '1280x800', '--schemes', 'light,dark', '--auth', 'out' ];
 
+const buildErrors = {};
 async function build( name, variant = name, extra = {} ) {
 	current = VARIANTS[ variant ];
+	delete buildErrors[ name ];
 	try {
 		await capture( singleModule ? { ...shape, build: name, privacy: extra.privacySpec !== null, ...extra } : { ...shape, build: name, privacySpec, ...extra } );
 		return 0;
 	} catch ( e ) {
+		buildErrors[ name ] = e.message;
 		if ( e.constructor.name === 'InputError' || /Another capture|different site state/.test( e.message ) ) {
 			return 2;
 		}
@@ -230,7 +272,7 @@ function run( a, b, ...flags ) {
 	const r = spawnSync( process.execPath, [ path.join( impl, 'baseline.mjs' ), 'diff', a, b, '--dir', dir, '--routes-file', routesFile, ...SHAPE_FLAGS, ...ledger, ...flags ], { encoding: 'utf8' } );
 	const file = path.join( dir, 'diffs', `${ a }--${ b }`, 'report.json' );
 	const report = r.status !== 2 && fs.existsSync( file ) ? JSON.parse( fs.readFileSync( file, 'utf8' ) ) : null;
-	if ( fs.existsSync( file ) ) {
+	if ( fs.existsSync( file ) && ! process.env.CR_SELFTEST_KEEP ) {
 		fs.rmSync( file );
 	}
 	return { code: r.status, out: ( r.stdout + r.stderr ).trim().split( '\n' ).pop(), report };
@@ -302,9 +344,9 @@ for ( const [ name, label, kind, want = 1 ] of [
 	[ 'js-files', 'Sol 9: the same JS bytes split across three files', 'bytes' ],
 	// Round 2.
 	[ 'tile', 'Sol r2: an empty tile white to #e7e7e7 (every channel moves 24)', 'element' ],
-	[ 'ring', 'Sol r2: a 2px border turns white on white', 'element' ],
+	[ 'ring', 'Sol r2: a 2px #e8e8e8 border turns white on white', 'element' ],
 	[ 'band', 'Sol r2: a section background to #e7e7e7 behind #757575 text (4.61:1 to 3.73:1)', 'contrast' ],
-	[ 'edge', 'Sol r2: icon edge #333 to #181818 while the repeat showed #000', 'element' ],
+	[ 'edge', 'Sol r2: icon edge #333333 to #181818 while the repeat showed #000', 'element' ],
 	[ 'font-slow', 'Sol r2: the same font delivered 1000 ms late', 'font-load' ],
 	[ 'focus-late', 'Sol r2: the ring on the ninth focus stop turns white on white', 'focus' ],
 	[ 'third-party', 'control: a new third-party origin', 'requests' ],
@@ -312,6 +354,45 @@ for ( const [ name, label, kind, want = 1 ] of [
 	await build( name );
 	const r = run( 'base', name );
 	check( label, want, r.code, failing( r, kind ), summary( r ) );
+}
+
+// Pre-review adversarial self-check (plan.md), against the structured gate. Not applicable to
+// copies older than it (they have no element or contrast records), so --impl runs skip them.
+if ( ! legacy ) {
+	for ( const [ name, label, kind, pred = () => true ] of [
+		[ 'gradient', 'self-check 1: text over a gradient whose second stop darkens', 'contrast' ],
+		[ 'fade', 'self-check 1: a translucent ancestor (opacity 1 to 0.6) fades text', 'contrast' ],
+		[ 'oklch', 'self-check 1: oklch() text color lightens', 'contrast' ],
+		[ 'dark-only', 'self-check 1: a dark-only color drop fails in dark and only dark', 'contrast', ( d ) => d.scheme === 'dark' ],
+		[ 'forced', 'self-check 1: a forced-colors-only text color change', 'forced-colors' ],
+		[ 'broken', 'self-check 2: the page fails to load (HTTP 500)', 'status' ],
+		[ 'svg-fill', 'self-check 3: a 24px icon fill inside a paragraph', 'element' ],
+		[ 'pseudo', 'self-check 3: a 6px ::before badge recolored', 'element' ],
+		[ 'img-swap', 'self-check 3: an image swapped for another of the same size', 'element' ],
+		[ 'threshold', 'self-check 3: contrast 4.54 to 4.48, just past 4.5:1', 'contrast', ( d ) => d.crossed?.includes( '4.5:1' ) ],
+	] ) {
+		await build( name );
+		const r = run( 'base', name );
+		const onlyDark = name !== 'dark-only' || ! failing( r, 'contrast', ( d ) => d.scheme === 'light' );
+		check( label, 1, r.code, failing( r, kind, pred ) && onlyDark, summary( r ) );
+	}
+	{
+		const r = run( 'base', 'never-captured' );
+		check( 'self-check 2: a candidate that was never captured', 2, r.code, /never-captured/.test( r.out ), summary( r ) );
+	}
+	// Self-check 5: a row recorded for one view doesn't approve another, and a row for an exact
+	// element line doesn't approve the element once it also moved.
+	await build( 'tile' );
+	await build( 'tile-moved' );
+	{
+		const lightOnly = { route: 'post', view: '1280x800/light/out', kind: 'element', target: 'div.tile|*', before: '*', after: '*', reason: 'tile tint in light', approved_by: 'selftest' };
+		const r = run( 'base', 'tile', '--ledger', ledgerFile( [ lightOnly ] ) );
+		check( 'self-check 5: a row for the light view leaves the dark view failing', 1, r.code, failing( r, 'element', ( d ) => d.scheme === 'dark' ) && ! failing( r, 'element', ( d ) => d.scheme === 'light' ), summary( r ) );
+		const rt = run( 'base', 'tile' );
+		const exact = ( rt.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && d.target.startsWith( 'div.tile' ) ).map( ( d ) => ( { route: 'post', view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: 'element', target: d.target.replace( /[*?[\]]/g, '?' ), before: d.before.replace( /[*?[\]]/g, '?' ), after: d.after.replace( /[*?[\]]/g, '?' ), reason: 'exact tile tint', approved_by: 'selftest' } ) );
+		const r2 = run( 'base', 'tile-moved', '--ledger', ledgerFile( exact ) );
+		check( 'self-check 5: exact rows for a tint leave the moved tile failing', 1, r2.code, exact.length > 0 && failing( r2, 'element', ( d ) => d.target.startsWith( 'div.tile' ) ), summary( r2 ) );
+	}
 }
 
 // Sol 8: approving an element's new identity still compares its properties.
@@ -330,15 +411,14 @@ await build( 'identity' );
 		const r = run( 'base', 'stale' );
 		check( 'Sol 5: a build resumed after the page changed', 2, r.code, false, summary( r ) );
 	} else {
-		check( 'Sol 5: a build resumed after the page changed', 2, second, true );
+		check( 'Sol 5: a build resumed after the page changed', 2, second, /different site state/.test( buildErrors.stale ), buildErrors.stale?.slice( 0, 160 ) );
 	}
-	await build( 'short-a', 'base', { schemes: [ 'light' ] } );
-	await build( 'short-b', 'base', { schemes: [ 'light' ] } );
+	const made = ( await build( 'short-a', 'base', { schemes: [ 'light' ] } ) ) + ( await build( 'short-b', 'base', { schemes: [ 'light' ] } ) );
 	const r = run( 'short-a', 'short-b' );
-	check( 'Sol 5: two builds missing the same captures', 2, r.code, true, summary( r ) );
-	await build( 'no-privacy', 'base', { privacySpec: null } );
+	check( 'Sol 5: two builds missing the same captures', 2, r.code, made === 0 && /missing|inventory/.test( r.out ), summary( r ) );
+	const madeNp = await build( 'no-privacy', 'base', { privacySpec: null } );
 	const r2 = run( 'base', 'no-privacy' );
-	check( 'Sol 5: a candidate without a privacy result', 2, r2.code, true, summary( r2 ) );
+	check( 'Sol 5: a candidate without a privacy result', 2, r2.code, madeNp === 0 && /privacy/.test( r2.out ), summary( r2 ) );
 	// Round 2: an extensionless stylesheet changes while the HTML stays the same.
 	await build( 'asset', 'base' );
 	const third = await build( 'asset', 'asset-change' );
@@ -346,7 +426,7 @@ await build( 'identity' );
 		const r3 = run( 'base', 'asset' );
 		check( 'Sol r2: a build resumed after only a stylesheet changed', 2, r3.code, false, summary( r3 ) );
 	} else {
-		check( 'Sol r2: a build resumed after only a stylesheet changed', 2, third, true );
+		check( 'Sol r2: a build resumed after only a stylesheet changed', 2, third, /assets/.test( buildErrors.asset ), buildErrors.asset?.slice( 0, 160 ) );
 	}
 }
 
@@ -391,7 +471,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	if ( fs.existsSync( lock ) && fs.readFileSync( lock, 'utf8' ) === '' ) {
 		fs.rmSync( lock );
 	}
-	check( 'Sol r2: a capture while another holds an empty, fresh lock', 2, code, true );
+	check( 'Sol r2: a capture while another holds an empty, fresh lock', 2, code, /Another capture/.test( buildErrors[ 'lock-empty' ] || '' ), buildErrors[ 'lock-empty' ]?.slice( 0, 120 ) );
 }
 
 // The ledger still refuses an unsigned row.
