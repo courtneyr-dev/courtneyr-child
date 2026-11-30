@@ -12,7 +12,8 @@
 //     overlayColor, gradient)
 //   - `var:preset|…` values in this theme's theme.json and styles/*.json, and in the `styles` of
 //     Ollie's theme.json at every path this theme leaves unset (those render under the child)
-//   - `var(--wp--preset--<type>--<slug>)` in this theme's CSS and PHP
+//   - `var(--wp--preset--<type>--<slug>)` in this theme's CSS and PHP, and in Ollie's style.css and
+//     assets/styles/*.css, which Ollie enqueues under the child
 // Markup scanned: this theme's templates/, parts/, patterns/, blocks/ and inc/, and Ollie's
 // templates/, parts/ and patterns/, which register beside the child's.
 //
@@ -163,21 +164,25 @@ for ( const file of [ path.join( root, 'theme.json' ), ...walkFiles( path.join( 
 for ( const file of [ 'assets', 'blocks', 'inc' ].flatMap( ( d ) => walkFiles( path.join( root, d ), [ '.css', '.php' ] ) ).concat( path.join( root, 'functions.php' ) ) ) {
 	scanCssVars( file );
 }
+for ( const file of [ path.join( ollieDir, 'style.css' ), ...walkFiles( path.join( ollieDir, 'assets', 'styles' ), [ '.css' ] ) ].filter( ( f ) => fs.existsSync( f ) ) ) {
+	scanCssVars( file );
+}
 
-// Slugs that only Ollie's own patterns use, reviewed and left undefined on purpose. A reference to
-// one of these from this theme's files still fails.
+// Slugs that only Ollie's own patterns and stylesheets use, reviewed and left undefined on purpose.
+// A reference to one of these from this theme's files, or from Ollie's theme.json styles, still fails.
 const OLLIE_PATTERNS_ONLY = {
 	'font-family|primary': 'Mona Sans. Canon allows no fourth family (DESIGN.md, "Do not introduce additional font families"); the pattern text inherits Barlow.',
 	'font-family|secondary': 'not defined by Ollie 1.6.5 either',
 	'font-family|cardo': 'not defined by Ollie 1.6.5 either (woo-coming-soon)',
 	'font-family|inter': 'not defined by Ollie 1.6.5 either (woo-coming-soon)',
-	'shadow|small-light': "Ollie's soft shadow; canon reserves soft shadows (DESIGN.md, Elevation)",
+	'shadow|small-light': "Ollie's soft shadow (patterns, core-navigation.css submenu); canon reserves soft shadows (DESIGN.md, Elevation), so none renders",
 	'shadow|extra-large-light': "Ollie's soft shadow; canon reserves soft shadows (DESIGN.md, Elevation)",
 	'spacing|20': "core's default slug, used only by Ollie's WooCommerce patterns",
 	'spacing|30': "core's default slug, used only by Ollie's WooCommerce patterns",
+	'color|contrast': 'not defined by Ollie 1.6.5 either (woocommerce.css)',
 };
 const isDefined = ( r ) => ( r.viaCss ? defined[ r.type ].css.has( r.slug ) : defined[ r.type ].slugs.has( r.slug ) );
-const allowed = ( r ) => r.where.startsWith( 'ollie:patterns/' ) && OLLIE_PATTERNS_ONLY[ `${ r.type }|${ r.slug }` ];
+const allowed = ( r ) => /^ollie:(patterns|assets\/styles)\//.test( r.where ) && OLLIE_PATTERNS_ONLY[ `${ r.type }|${ r.slug }` ];
 // A preset type theme.json can't define (aspect-ratio, for one) is out of scope.
 const undefinedRefs = refs.filter( ( r ) => defined[ r.type ] && ! isDefined( r ) );
 const missing = undefinedRefs.filter( ( r ) => ! allowed( r ) );
@@ -195,7 +200,7 @@ const tally = ( list ) => Object.entries( list.reduce( ( t, r ) => ( { ...t, [ o
 console.log( `${ refs.length } preset references read: ${ tally( refs ) }.` );
 const skipped = undefinedRefs.length - missing.length;
 if ( skipped ) {
-	console.log( `${ skipped } references in Ollie's patterns to reviewed slugs left undefined (OLLIE_PATTERNS_ONLY).` );
+	console.log( `${ skipped } references in Ollie's patterns and stylesheets to reviewed slugs left undefined (OLLIE_PATTERNS_ONLY).` );
 }
 
 const byKey = new Map();
