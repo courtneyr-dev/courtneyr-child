@@ -85,7 +85,9 @@ jobs:
 
   plan:
     name: Editor parity shards
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || ( github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'parity: full matrix' ) }}
+    if: >-
+      ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      ( github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'parity: full matrix' ) }}
     runs-on: ubuntu-24.04
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
@@ -132,7 +134,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
           CHECK: ${{ matrix.shard == 1 && '--coverage-check' || '' }}
-        run: node run.mjs --subjects all --shard "$SHARD" $CHECK --concurrency 3 --out results
+        run: node run.mjs --subjects all --shard "$SHARD" ${CHECK:+"$CHECK"} --concurrency 3 --out results
 
       - name: Summary
         if: ${{ !cancelled() }}
