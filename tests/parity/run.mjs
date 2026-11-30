@@ -109,7 +109,7 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		const box = ( p ) => `${ Math.round( p.box.width * dpr ) }×${ Math.round( p.box.height * dpr ) }`;
 		const pixel = editor.empty || front.empty
 			? ( editor.empty && front.empty ? { pass: true, failures: [], reasons: [], empty: true } : { pass: false, failures: [ { kind: 'size-mismatch', editor: box( editor.probe ), front: box( front.probe ) } ], reasons: [ 'one side is empty' ] } )
-			: comparePixels( { png: readPng( editor.png ), masks: editor.masks }, { png: readPng( front.png ), masks: front.masks }, { dpr } );
+			: comparePixels( { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( front.png ), masks: front.masks, backdrop: front.probe.backdrop }, { dpr } );
 		r.pixel = { diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, empty: pixel.empty, reasons: pixel.reasons };
 		for ( const d of pixel.failures ) diffs.push( { scope: 'pixel', key: 'root', ...d } );
 		for ( const d of diffs ) {

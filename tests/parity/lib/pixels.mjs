@@ -128,53 +128,90 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 			if ( ! best || pct < best.pct ) best = { dx, dy, ax, ay, bx, by, w, h, pct, changed, masked, unmasked, out };
 		}
 	}
-	// The search may crop up to maxShift px off each edge. Judge the whole shared frame instead: inside
-	// the aligned overlap use the aligned comparison, and wherever either image's pixels were shifted out
-	// use the unshifted comparison, so a change along an edge can't be cropped away.
+	// The search may crop up to maxShift px off each edge. Judge every pixel of both images instead: each
+	// image is compared with the other aligned by the best shift, and where the other has no pixel (the
+	// strip the shift moved out) with its nearest pixel, as if its edge continued. A pure drift then
+	// compares like with like; a change along an edge still differs from the edge it replaced.
 	const isDiff = ( out, i ) => out[ i * 4 + 3 ] && out[ i * 4 ] === DIFF[ 0 ] && out[ i * 4 + 1 ] === DIFF[ 1 ] && out[ i * 4 + 2 ] === DIFF[ 2 ];
-	const W = Math.min( a.width, b.width );
-	const H = Math.min( a.height, b.height );
-	const A0 = crop( a, maskA, 0, 0, W, H );
-	const B0 = crop( b, maskB, 0, 0, W, H );
-	const masked0 = new Uint8Array( W * H );
-	for ( let i = 0; i < W * H; i++ ) {
-		if ( A0.mask[ i ] || B0.mask[ i ] ) {
-			masked0[ i ] = 1;
-			for ( let c = 0; c < 4; c++ ) {
-				A0.data[ i * 4 + c ] = MASKED[ c ];
-				B0.data[ i * 4 + c ] = MASKED[ c ];
+	const clamp = ( v, n ) => ( v < 0 ? 0 : v >= n ? n - 1 : v );
+	// self (and its mask) against other placed at offset (ox, oy) in self's coordinates, edges replicated.
+	// A pixel the shift moved out that is self's backdrop color (the solid color just outside the element)
+	// is outside the element: the box took in up to maxShift px of surroundings (Pixel 7's sub-pixel
+	// drift). Any other color there is compared, so an added edge still fails.
+	const near = ( d, i, c ) => c && c.length === 3 && Math.abs( d[ i ] - c[ 0 ] ) <= 2 && Math.abs( d[ i + 1 ] - c[ 1 ] ) <= 2 && Math.abs( d[ i + 2 ] - c[ 2 ] ) <= 2;
+	const frame = ( self, selfMask, other, otherMask, ox, oy, backdrop ) => {
+		const W = self.width;
+		const H = self.height;
+		const A = Buffer.from( self.data );
+		const B = Buffer.alloc( W * H * 4 );
+		const masked = new Uint8Array( W * H );
+		for ( let y = 0; y < H; y++ ) {
+			for ( let x = 0; x < W; x++ ) {
+				const i = y * W + x;
+				const sx = clamp( x + ox, other.width );
+				const sy = clamp( y + oy, other.height );
+				const j = sy * other.width + sx;
+				other.data.copy( B, i * 4, j * 4, j * 4 + 4 );
+				const outside = ( sx !== x + ox || sy !== y + oy ) && near( self.data, i * 4, backdrop );
+				if ( selfMask[ i ] || otherMask[ j ] || outside ) {
+					masked[ i ] = 1;
+					for ( let c = 0; c < 4; c++ ) {
+						A[ i * 4 + c ] = MASKED[ c ];
+						B[ i * 4 + c ] = MASKED[ c ];
+					}
+				}
 			}
 		}
-	}
-	const zeroOut = Buffer.alloc( W * H * 4 );
-	pixelmatch( A0.data, B0.data, zeroOut, W, H, { threshold: o.threshold, diffColor: DIFF, aaColor: [ 255, 255, 0 ], diffMask: true } );
-	const changedMap = new Uint8Array( W * H );
-	let changedCount = 0;
-	let maskedCount = 0;
-	const inside = ( x, y, ox, oy ) => x >= ox && x < ox + best.w && y >= oy && y < oy + best.h;
-	for ( let y = 0; y < H; y++ ) {
-		for ( let x = 0; x < W; x++ ) {
-			const i = y * W + x;
-			if ( masked0[ i ] ) {
-				maskedCount++;
-				continue;
+		const out = Buffer.alloc( W * H * 4 );
+		pixelmatch( A, B, out, W, H, { threshold: o.threshold, diffColor: DIFF, aaColor: [ 255, 255, 0 ], diffMask: true } );
+		const changed = new Uint8Array( W * H );
+		let count = 0;
+		let maskedCount = 0;
+		const R = o.maxShift;
+		// Within maxShift px of an edge, the same edge can land at another sub-pixel phase: a flagged pixel
+		// there counts only when no pixel of the aligned other image within ±maxShift has a close color.
+		const matchedNearby = ( x, y ) => {
+			const i = ( y * W + x ) * 4;
+			for ( let dy = -R; dy <= R; dy++ ) {
+				for ( let dx = -R; dx <= R; dx++ ) {
+					const nx = x + dx;
+					const ny = y + dy;
+					if ( nx < 0 || ny < 0 || nx >= W || ny >= H ) continue;
+					const j = ( ny * W + nx ) * 4;
+					if ( Math.abs( A[ i ] - B[ j ] ) <= 24 && Math.abs( A[ i + 1 ] - B[ j + 1 ] ) <= 24 && Math.abs( A[ i + 2 ] - B[ j + 2 ] ) <= 24 ) return true;
+				}
 			}
-			let v = inside( x, y, best.ax, best.ay ) ? isDiff( best.out, ( y - best.ay ) * best.w + ( x - best.ax ) ) : isDiff( zeroOut, i );
-			if ( ! inside( x, y, best.bx, best.by ) ) v = v || isDiff( zeroOut, i );
-			if ( v ) {
-				changedMap[ i ] = 1;
-				changedCount++;
+			return false;
+		};
+		for ( let i = 0; i < W * H; i++ ) {
+			if ( masked[ i ] ) maskedCount++;
+			else if ( isDiff( out, i ) ) {
+				const x = i % W;
+				const y = ( i - x ) / W;
+				const band = x <= R || y <= R || x >= W - 1 - R || y >= H - 1 - R;
+				if ( band && matchedNearby( x, y ) ) continue;
+				changed[ i ] = 1;
+				count++;
 			}
 		}
-	}
-	const unmasked = W * H - maskedCount;
-	const region = largestRegion( changedMap, W, H );
+		return { W, H, changed, count, maskedCount, unmasked: W * H - maskedCount };
+	};
+	// Editor pixel (x, y) pairs with front pixel (x - ax + bx, y - ay + by), and the reverse.
+	const fa = frame( a, maskA, b, maskB, best.bx - best.ax, best.by - best.ay, editor.backdrop );
+	const fb = frame( b, maskB, a, maskA, best.ax - best.bx, best.ay - best.by, front.backdrop );
+	const ra = largestRegion( fa.changed, fa.W, fa.H );
+	const rb = largestRegion( fb.changed, fb.W, fb.H );
+	const pa = fa.unmasked ? ( 100 * fa.count ) / fa.unmasked : 100;
+	const pb = fb.unmasked ? ( 100 * fb.count ) / fb.unmasked : 100;
+	const worse = pa >= pb ? fa : fb;
+	const region = ra.area >= rb.area ? ra : rb;
+	const unmasked = Math.min( fa.unmasked, fb.unmasked );
 	result.shift = { dx: best.dx, dy: best.dy };
-	result.diffPct = +( unmasked ? ( 100 * changedCount ) / unmasked : 100 ).toFixed( 4 );
-	result.maskedPct = +( ( 100 * maskedCount ) / ( W * H ) ).toFixed( 4 );
+	result.diffPct = +Math.max( pa, pb ).toFixed( 4 );
+	result.maskedPct = +( 100 * Math.max( fa.maskedCount / ( fa.W * fa.H ), fb.maskedCount / ( fb.W * fb.H ) ) ).toFixed( 4 );
 	result.largestRegion = { devicePx: region.area, cssPx2: +( region.area / ( dpr * dpr ) ).toFixed( 2 ), bbox: region.bbox };
-	const diffPng = new PNG( { width: W, height: H } );
-	for ( let i = 0; i < W * H; i++ ) if ( changedMap[ i ] ) diffPng.data.set( [ ...DIFF, 255 ], i * 4 );
+	const diffPng = new PNG( { width: worse.W, height: worse.H } );
+	for ( let i = 0; i < worse.W * worse.H; i++ ) if ( worse.changed[ i ] ) diffPng.data.set( [ ...DIFF, 255 ], i * 4 );
 	result.diffPng = diffPng;
 	best.unmasked = unmasked;
 	if ( result.maskedPct > o.maskCapPct ) fail( 'mask-cap', `mask-cap: ${ result.maskedPct }% of the element is masked (cap ${ o.maskCapPct }%)`, { value: result.maskedPct, editor: `${ result.maskedPct }%`, front: `cap ${ o.maskCapPct }%` } );

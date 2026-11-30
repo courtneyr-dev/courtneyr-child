@@ -125,6 +125,8 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	}
 	const r = rootEl.getBoundingClientRect();
 	out.box = { x: r.x, y: r.y, width: r.width, height: r.height };
+	// The solid color just outside the root, for the pixel stage's edge rule.
+	out.backdrop = rootEl.parentElement ? ( /rgb\((\d+), (\d+), (\d+)\)$/.exec( painted( rootEl.parentElement ) ) || [] ).slice( 1 ).map( Number ) : [];
 	out.masks = masks.flatMap( ( sel ) => [ ...rootEl.querySelectorAll( sel ) ] ).map( ( el ) => {
 		const m = el.getBoundingClientRect();
 		return { x: m.x - r.x, y: m.y - r.y, width: m.width, height: m.height };
