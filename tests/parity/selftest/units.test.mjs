@@ -134,3 +134,9 @@ test( 'context: only body classes a front stylesheet names count', () => {
 	);
 	assert.deepEqual( d.map( ( x ) => `${ x.class }:${ x.editor }/${ x.front }` ), [ 'is-dark-theme:present/absent', 'single:absent/present' ] );
 } );
+
+test( 'allowlist: a quarantined subject records every difference under its entry, and no other subject is touched', () => {
+	const entries = [ { id: 'quarantine-x', scope: 'quarantine', subject: 'x' } ];
+	assert.equal( allowed( entries, 'x', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' } )?.id, 'quarantine-x' );
+	assert.equal( allowed( entries, 'y', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' } ), null );
+} );

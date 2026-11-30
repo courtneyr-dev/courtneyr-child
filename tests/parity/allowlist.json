@@ -1,5 +1,5 @@
 {
-	"$comment": "Each entry permits one known editor-vs-front difference. It names both observed values, so a change to either side resurfaces it. An expired entry fails the run until someone reviews it. Fields: id, scope (context | style | pixel), subject (id or *), key, property or class, editor, front, owner, reason, date, expires.",
+	"$comment": "Each entry permits one known editor-vs-front difference. It names both observed values, so a change to either side resurfaces it. An expired entry fails the run until someone reviews it. Fields: id, scope (context | style | pixel | render | quarantine), subject (id or *), key, property or class, editor, front, owner, reason, date, expires.",
 	"entries": [
 		{
 			"id": "core-is-dark-theme-body-class",
@@ -49,6 +49,69 @@
 			"reason": "Core's editor iframe body class for the edited post type. Front CSS names it for editor-only rules; the front prints single-post instead.",
 			"date": "2026-11-30",
 			"expires": "2027-05-30"
+		},
+		{
+			"id": "quarantine-plugin-post-kinds-indieweb-exercise-card",
+			"scope": "quarantine",
+			"subject": "plugin-post-kinds-indieweb-exercise-card",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (editor root measured 717×70, 721×5 and 721×109 device px in three CI runs at the same SHA). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-style-post-kinds-indieweb-exercise-card--cr-race-bib",
+			"scope": "quarantine",
+			"subject": "style-post-kinds-indieweb-exercise-card--cr-race-bib",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (editor root measured 717×70, 721×5 and 721×109 device px in three CI runs at the same SHA). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-plugin-post-kinds-indieweb-craft-card",
+			"scope": "quarantine",
+			"subject": "plugin-post-kinds-indieweb-craft-card",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (front root measured 1249×78 in one run and matched the editor's 717 px width in others). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
+			"scope": "quarantine",
+			"subject": "style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (front root measured 1249×78 in one run and matched the editor's 717 px width in others). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-plugin-post-kinds-indieweb-collection-item",
+			"scope": "quarantine",
+			"subject": "plugin-post-kinds-indieweb-collection-item",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (root display read block in some runs and grid in others on the same side). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-plugin-post-kinds-indieweb-checkin-dashboard",
+			"scope": "quarantine",
+			"subject": "plugin-post-kinds-indieweb-checkin-dashboard",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (editor root measured 998×819, 998×593 and 998×567 at Pixel 7 in three runs; the dashboard reads live check-in data). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-plugin-post-formats-format-badge",
+			"scope": "quarantine",
+			"subject": "plugin-post-formats-format-badge",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (the editor root went away mid-capture in one run and timed out in another). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
 		}
 	]
 }
