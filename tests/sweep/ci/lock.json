@@ -18,7 +18,6 @@
 		"indieauth": { "version": "5.0.0", "sha256": "761743edd586becee53b855ddf5a9c2916bdf040ac4ec10697240a49ffeb25a9", "header": "indieauth.php" },
 		"indieweb": { "version": "5.3.0", "sha256": "b5cfc9a7843554ee000e17a1b95bfdf697cd381ac74f03ea06d99a9f6a0990dc", "header": "indieweb.php" },
 		"micropub": { "version": "2.5.4", "sha256": "ebdfbb831cbb5c57d3cf9132e849f2898c1bc838aac2c42c27efe1a8db3b84f4", "header": "micropub.php" },
-		"my-calendar": { "version": "3.8.13", "sha256": "cdd0fa448d470c4a67b7762f3158bde3be7cc8a49c2d4c9c1ddebcacf06c9788", "header": "my-calendar.php" },
 		"newsletter": { "version": "9.5.0", "sha256": "cc152486dafc7e643dbcef9eb121572f48f1e59e5ecae153854577babb277aa4", "header": "plugin.php" },
 		"podlove-podcasting-plugin-for-wordpress": { "version": "4.5.8", "sha256": "9d50dc1d9eb8797505cf872a98d88f3640f467f8628d776fa4453c13aec73c09", "header": "podlove.php" },
 		"progress-planner": { "version": "1.10.1", "sha256": "8161442c0318bb1690e07227f1c322d38ae080d486c9e7c2580b7a19f1c7e115", "header": "progress-planner.php" },
