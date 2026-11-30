@@ -43,13 +43,13 @@
         },
         {
           "slug": "secondary",
-          "name": "Glaucous",
-          "color": "#647baf"
+          "name": "Cerulean (secondary, dark)",
+          "color": "#8ecae6"
         },
         {
           "slug": "tertiary",
-          "name": "Night Elevated Card",
-          "color": "#251f1c"
+          "name": "UT Orange (tertiary, dark)",
+          "color": "#fb8500"
         },
         {
           "slug": "border-light",
@@ -130,6 +130,16 @@
           "slug": "mauve",
           "name": "Mauve (dark)",
           "color": "#bb7590"
+        },
+        {
+          "slug": "light-orange",
+          "name": "Light Orange (dark: Night Elevated Card)",
+          "color": "#251f1c"
+        },
+        {
+          "slug": "glaucous",
+          "name": "Glaucous (dark)",
+          "color": "#647baf"
         }
       ]
     },

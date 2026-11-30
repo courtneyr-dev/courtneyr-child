@@ -294,7 +294,7 @@ function enqueue_baseline(): void {
 
 		/* Closer ("Start your journey today" CTA): bump "Every Saturday…"
 		   body paragraph. */
-		.cr-home-closer p.has-secondary-color,
+		.cr-home-closer p.has-glaucous-color,
 		.cr-home-closer .wp-block-column:first-child > p {
 			font-size: var(--wp--preset--font-size--lg);
 			line-height: 1.55;

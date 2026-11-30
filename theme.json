@@ -56,13 +56,13 @@
 				},
 				{
 					"slug": "secondary",
-					"name": "Glaucous",
-					"color": "#5d72a3"
+					"name": "Cerulean (secondary)",
+					"color": "#126782"
 				},
 				{
 					"slug": "tertiary",
-					"name": "Light Orange",
-					"color": "#fee2c3"
+					"name": "UT Orange (tertiary)",
+					"color": "#fb8500"
 				},
 				{
 					"slug": "border-light",
@@ -143,6 +143,16 @@
 					"slug": "mauve",
 					"color": "#9d4e6c",
 					"name": "Mauve"
+				},
+				{
+					"slug": "light-orange",
+					"name": "Light Orange",
+					"color": "#fee2c3"
+				},
+				{
+					"slug": "glaucous",
+					"name": "Glaucous",
+					"color": "#5d72a3"
 				}
 			],
 			"gradients": [
@@ -1213,6 +1223,13 @@
 				}
 			},
 			"core/quote": {
+				"elements": {
+					"cite": {
+						"color": {
+							"text": "var:preset|color|glaucous"
+						}
+					}
+				},
 				"border": {
 					"left": {
 						"color": "var(--cr-marker)",
@@ -1252,6 +1269,9 @@
 				}
 			},
 			"core/preformatted": {
+				"color": {
+					"background": "var:preset|color|light-orange"
+				},
 				"typography": {
 					"fontFamily": "var:preset|font-family|mono"
 				}
@@ -1268,6 +1288,13 @@
 				}
 			},
 			"core/pullquote": {
+				"elements": {
+					"cite": {
+						"color": {
+							"text": "var:preset|color|glaucous"
+						}
+					}
+				},
 				"typography": {
 					"fontFamily": "var:preset|font-family|accent",
 					"fontSize": "var:preset|font-size|xxl",
