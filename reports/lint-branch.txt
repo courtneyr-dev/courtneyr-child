@@ -1,0 +1,1 @@
+admin-dark-pairs: 45 rules, 0 violations

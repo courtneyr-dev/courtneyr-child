@@ -1,0 +1,3 @@
+FAIL assets/css/admin-dark.css:287 `:root[data-cr-admin-scheme="dark"] body.wp-admin` sets color without a background in the same rule and without :not([data-cr-surface], [data-cr-surface] *): a plugin box painted light inside it gets this ink
+FAIL assets/css/admin-dark.css:291 `:root[data-cr-admin-scheme="dark"] .widefat td` sets color without a background in the same rule and without :not([data-cr-surface], [data-cr-surface] *): a plugin box painted light inside it gets this ink
+admin-dark-pairs: 51 rules, 2 violations

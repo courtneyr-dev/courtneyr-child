@@ -1,0 +1,19 @@
+EXIT 1 tests/php/archive-checkin-label-test.php
+SKIP tests/php/audio-archive-test.php
+EXIT 255 tests/php/audio-enqueue-test.php
+EXIT 1 tests/php/event-231-test.php
+EXIT 1 tests/php/event-artifact-style-test.php
+EXIT 1 tests/php/follow-archive-test.php
+EXIT 2 tests/php/long-form-test.php
+EXIT 2 tests/php/native-breadcrumbs-test.php
+EXIT 2 tests/php/navigation-overlay-menu-test.php
+EXIT 1 tests/php/photo-template-test.php
+EXIT 1 tests/php/presentation-test.php
+EXIT 1 tests/php/review-template-test.php
+EXIT 1 tests/php/rsvp-archive-test.php
+EXIT 2 tests/php/same-second-adjacent-test.php
+EXIT 1 tests/php/travel-test.php
+EXIT 255 tests/php/wide-column-block-flow-test.php
+EXIT 255 tests/php/wrapped-assets-test.php
+EXIT 255 tests/php/zine-template-part-test.php
+161 test files, 2993 passing checks, 18 failed, skipped or empty

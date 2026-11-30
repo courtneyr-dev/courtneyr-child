@@ -1,0 +1,6 @@
+deployed-fss dark theme-owned 4 all 14
+    axe:color-contrast h2 1.04 #fbfaf5 on #ffffff
+    contrast:hover #footer-left > a 2.22 #183ad6 on #1a1714
+    contrast:hover #footer-upgrade > a 2.22 #183ad6 on #1a1714
+    theme-admin-scheme html[data-cr-admin-scheme] undefined undefined on undefined
+fix-ac dark theme-owned 0 all 2
