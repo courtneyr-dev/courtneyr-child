@@ -61,7 +61,8 @@ if ( gapsFile ) {
 	const today = new Date().toISOString().slice( 0, 10 );
 	const byKey = new Map();
 	for ( const r of results ) {
-		for ( const f of r.failures ) {
+		// New failures plus differences an earlier ratchet entry allowed; hand-written allowlist entries stay out.
+		for ( const f of [ ...r.failures, ...( r.allowed || [] ).filter( ( a ) => a.entry.startsWith( 'gap-' ) ) ] ) {
 			if ( f.scope === 'run' ) continue;
 			const what = f.property || f.class || f.kind;
 			const valueKind = f.scope === 'pixel' && f.kind !== 'size-mismatch';
