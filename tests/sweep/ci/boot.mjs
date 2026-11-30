@@ -100,24 +100,6 @@ foreach ( $want as $file ) {
 		throw new RuntimeException( "fixture plugin missing: $file" );
 	}
 }
-// Passes until nothing more activates: a plugin's Requires Plugins (Outpost needs IndieAuth and
-// Micropub) must be active first.
-$pending = $want;
-$errors = array();
-do {
-	$before = count( $pending );
-	foreach ( $pending as $k => $file ) {
-		$r = activate_plugin( $file );
-		if ( is_wp_error( $r ) ) {
-			$errors[ $file ] = wp_strip_all_tags( $r->get_error_message() );
-		} else {
-			unset( $pending[ $k ], $errors[ $file ] );
-		}
-	}
-} while ( $pending && count( $pending ) < $before );
-if ( $pending ) {
-	throw new RuntimeException( 'did not activate: ' . wp_json_encode( $errors ) );
-}
 // The sweep's admin: the modern color scheme, as on the ds-admin fixture.
 $id = wp_insert_user( array( 'user_login' => 'cr-sweep-admin', 'user_email' => 'cr-sweep-admin@example.invalid', 'display_name' => 'Sweep Admin', 'role' => 'administrator', 'user_pass' => ${ JSON.stringify( pass ) } ) );
 if ( is_wp_error( $id ) ) { throw new RuntimeException( $id->get_error_message() ); }
@@ -145,6 +127,11 @@ const blueprint = {
 		{ step: 'defineWpConfigConsts', consts: { AUTOMATIC_UPDATER_DISABLED: true, WP_AUTO_UPDATE_CORE: false, DISABLE_WP_CRON: true } },
 		{ step: 'activateTheme', themeFolderName: 'courtneyr-child' },
 		{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child admin sweep' } },
+		// One step, so one PHP request, per plugin: a plugin that exits after activating (a
+		// welcome redirect) can't end the setup. WordPress.org plugins first, because the owner's
+		// declare Requires Plugins on them (Outpost: IndieAuth, Micropub).
+		...[ ...plugins.filter( ( f ) => f.split( '/' )[ 0 ] in LOCK.zips ), ...plugins.filter( ( f ) => ! ( f.split( '/' )[ 0 ] in LOCK.zips ) ) ]
+			.map( ( f ) => ( { step: 'activatePlugin', pluginPath: f } ) ),
 		{ step: 'runPHP', code: php },
 	],
 };
@@ -174,6 +161,7 @@ for ( ;; ) {
 	await new Promise( ( ok ) => setTimeout( ok, 1000 ) );
 }
 if ( ! fs.existsSync( path.join( work, 'out', 'provenance.json' ) ) ) {
+	console.error( fs.readFileSync( path.join( work, 'boot.log' ), 'utf8' ).slice( -4000 ) );
 	throw new Error( 'The fixture setup step never finished (no provenance.json)' );
 }
 fs.copyFileSync( path.join( work, 'out', 'provenance.json' ), path.join( work, 'provenance.json' ) );
