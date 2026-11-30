@@ -64,7 +64,7 @@ jobs:
 
       - name: Self-tests (planted faults) and editor-parity.js unit tests
         run: |
-          node --test selftest/
+          node --test selftest/*.test.mjs
           node ../js/editor-parity.test.mjs
 
       - name: Changed subjects plus the smoke set, 1280 and Pixel 7, light and dark
