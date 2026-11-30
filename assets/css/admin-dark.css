@@ -151,7 +151,6 @@
 /* Core draws field focus in a fixed #3858e9 (2.90:1 on the surface); dark fields ring in sky blue. */
 :root[data-cr-admin-scheme="dark"] :is(input, textarea, select):focus:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-link);
-	outline: 2px solid transparent;
 	box-shadow: 0 0 0 1px var(--cr-admin-link);
 }
 
