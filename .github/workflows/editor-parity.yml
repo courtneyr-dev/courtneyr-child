@@ -138,6 +138,8 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
           PINS: ${{ needs.plan.outputs.pins }}
           CHECK: ${{ matrix.shard == 1 && '--coverage-check' || '' }}
+          # Read-only; the harness sends it as an HTTP header for the pinned dependency fetches.
+          PARITY_FETCH_TOKEN: ${{ github.token }}
         run: node run.mjs --subjects "$SELECTION" --base "$BASE" --shard "$SHARD" --pin "$PINS" ${CHECK:+"$CHECK"} --concurrency 3 --out results
 
       - name: Summary
