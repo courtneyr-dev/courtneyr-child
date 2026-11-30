@@ -40,6 +40,7 @@ process.env.CR_BASE_URL = base;
 const { measurePage, normalizeSelector, CAP = null } = await import( './sweep.mjs' );
 const { runProblems, report } = await import( './report.mjs' );
 
+const probeSource = fs.readFileSync( path.join( here, 'probe.js' ), 'utf8' );
 const results = [];
 const check = ( name, ok, detail ) => {
 	results.push( { name, ok } );
@@ -306,6 +307,20 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	const pf = faded.failures.filter( ( f ) => f.check === 'axe:color-contrast' && /pf|plugin-faded/.test( f.selector + ( f.html || '' ) ) );
 	const tf = faded.failures.filter( ( f ) => f.check === 'axe:color-contrast' && /tf|theme-faded/.test( f.selector + ( f.html || '' ) ) );
 	check( 'theme ink that fails only through a plugin\'s 50% opacity is the plugin\'s; through the theme\'s own opacity it stays the theme\'s', pf.length && pf.every( ( f ) => f.owner === 'plugin:fixture' ) && tf.length && tf.every( ( f ) => f.owner === 'theme' ), `plugin-faded: ${ brief( pf ) }; theme-faded: ${ brief( tf ) }` );
+	{
+		const context = await browser.newContext( { viewport: { width: 1280, height: 700 } } );
+		const page = await context.newPage();
+		await page.goto( `${ base }/field-scroll.html`, { waitUntil: 'load' } );
+		await page.addScriptTag( { content: probeSource } );
+		const field = await page.evaluate( () => {
+			const items = window.__crSweep.collect( 100 );
+			const it = items.find( ( x ) => /field/.test( x.selector ) );
+			window.scrollTo( 0, 2500 );
+			return window.__crSweep.fieldChecks( it ).find( ( f ) => f.check === 'field-boundary' );
+		} );
+		check( 'a field scrolled out of view by the hover pass is measured on screen: its 1px #8a8178 border reads 4.67:1', field && field.ratio > 4.6, JSON.stringify( field ) );
+		await context.close();
+	}
 	const { worse = () => false } = await import( './report.mjs' );
 	check( 'a plugin failure with other colors than its baseline entry is worse at any lower ratio', worse( { ratio: 4.4845, fg: '#6e7884', bg: '#ffffff' }, { ratio: 4.4897, fg: '#6e7883', bg: '#ffffff' } ) && ! worse( { ratio: 4.4845, fg: '#6e7883', bg: '#ffffff' }, { ratio: 4.4897, fg: '#6e7883', bg: '#ffffff' } ), 'worse() missed the recolor' );
 }

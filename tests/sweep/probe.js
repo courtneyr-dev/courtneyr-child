@@ -410,6 +410,9 @@
 		if ( ! el || ! info.outer ) {
 			return [];
 		}
+		// The hover pass scrolls the page; behind() samples what is under the field, so the field
+		// has to be on screen or it reads whatever the clamped point lands on (a screenshot: no fill).
+		el.scrollIntoView( { block: 'nearest', inline: 'nearest' } );
 		const res = [];
 		const cs = getComputedStyle( el );
 		const own = composite( parse( cs.backgroundColor ) || [ 0, 0, 0, 0 ], info.outer );
