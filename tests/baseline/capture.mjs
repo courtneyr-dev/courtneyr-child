@@ -254,6 +254,27 @@ async function newContext( browser, { base, view, scheme, auth, state, fontCache
 	} );
 	await ctx.route( /\.(woff2?|ttf|otf)(\?|$)/i, fontRoute( fontCache ) );
 	await blockThirdParty( ctx, base );
+	// The theme's faces use font-display: optional, so which font paints depends on whether its
+	// bytes arrive inside the block period: on CI the same italic run measured 356 px in one
+	// capture and 351 px in the next. Captures paint every face as loaded (optional becomes block
+	// in the site's HTML and CSS); the served-font check and the raw <head> diff still read the
+	// build as served.
+	const origin = new URL( base ).origin;
+	await ctx.route( ( u ) => u.origin === origin, async ( route ) => {
+		if ( ! [ 'document', 'stylesheet' ].includes( route.request().resourceType() ) ) {
+			return route.fallback();
+		}
+		const res = await route.fetch( { maxRedirects: 0 } );
+		const body = await res.text();
+		const next = body.replace( /font-display\s*:\s*optional/gi, 'font-display:block' );
+		if ( next === body ) {
+			return route.fulfill( { response: res } );
+		}
+		const headers = { ...res.headers() };
+		delete headers[ 'content-encoding' ];
+		headers[ 'content-length' ] = String( Buffer.byteLength( next ) );
+		return route.fulfill( { response: res, body: next, headers } );
+	} );
 	await ctx.addInitScript( ( pref ) => {
 		try {
 			window.localStorage.setItem( 'courtneyr-theme', pref );
@@ -734,6 +755,9 @@ class BusyError extends Error {}
 async function shoot( browser, base, route, view, scheme, auth, state, inject, fontCache ) {
 	const ctx = await newContext( browser, { base, view, scheme, auth, state, fontCache } );
 	const page = await ctx.newPage();
+	// The pointer starts at (0,0), over the admin bar's first menu: a layout change under it fires
+	// a hover, and the menu opened in some logged-in captures and not others. Parked off-page.
+	await page.mouse.move( -1, -1 );
 	const errors = [];
 	const files = { css: 0, js: 0, font: 0, cssFiles: 0, jsFiles: 0, fontFiles: 0 };
 	const fontsFetched = new Set();
