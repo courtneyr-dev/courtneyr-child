@@ -10,7 +10,9 @@
 // Config (environment): CR_BASELINE_MIN_FREE_GIB (disk floor, default 8), CR_BASE_URL (a local site; tests/routes.mjs refuses a remote host),
 // CR_BASELINE_DIR (captures, outside git; --dir overrides), CR_BASELINE_WP (a wp-cli executable for
 // the site: the fingerprint's plugin list and the temporary admin), CR_BASELINE_ADMIN_PASS_FILE
-// (the temporary admin's password).
+// (the temporary admin's password), CR_BASELINE_ADMIN_LOGIN (an existing admin on a site without
+// wp-cli, such as CI's Playground), CR_BASELINE_PROVENANCE (a JSON of site versions for the
+// fingerprint when there is no wp-cli).
 //
 // capture (capture.mjs): every route in routes.json x 1280x800, 412x839, 320x800 x light, dark
 // (the theme's stored preference), system dark x logged out and logged in as a temporary

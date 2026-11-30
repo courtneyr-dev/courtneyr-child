@@ -1,0 +1,188 @@
+# Published-page baseline on GitHub runners: boots the fixture site in WordPress Playground
+# (tests/baseline/ci), captures every route of a child build with tests/baseline/baseline.mjs,
+# and diffs it against the main baseline. Fails on any difference without an approved row in
+# tests/baseline/intended-changes.json. Not a required check.
+name: Published-page baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to capture and compare with main
+        required: true
+        default: main
+  pull_request:
+    paths:
+      - 'assets/**'
+      - 'blocks/**'
+      - 'inc/**'
+      - 'parts/**'
+      - 'patterns/**'
+      - 'styles/**'
+      - 'templates/**'
+      - 'functions.php'
+      - 'style.css'
+      - 'theme.json'
+      - 'tests/baseline/**'
+      - '.github/workflows/published-baseline.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: published-baseline-${{ github.event.pull_request.number || github.event.inputs.ref }}
+  cancel-in-progress: true
+
+env:
+  SHARDS: 8
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      main: ${{ steps.refs.outputs.main }}
+      candidate: ${{ steps.refs.outputs.candidate }}
+      baseline: ${{ steps.refs.outputs.baseline }}
+      have_main: ${{ steps.refs.outputs.have_main }}
+      shards: ${{ steps.refs.outputs.shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ github.event.inputs.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          main=$(git rev-parse origin/main)
+          if [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
+          # The baseline artifact is keyed by the main SHA and the CI fixture pins, so a pin bump
+          # captures a fresh baseline.
+          lock=$(sha256sum tests/baseline/ci/lock.json | cut -c1-12)
+          baseline="published-baseline-${main}-${lock}"
+          found=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=${baseline}&per_page=1" --jq '[.artifacts[] | select(.expired == false)] | length')
+          echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
+          echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
+          echo "have_main=$([ "$found" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')" >> "$GITHUB_OUTPUT"
+          echo "main $main, candidate $candidate, baseline artifact $baseline found: $found"
+
+  capture:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [ main, candidate ]
+        shard: ${{ fromJSON( needs.plan.outputs.shards ) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+        with:
+          fetch-depth: 0
+      - name: Export the build's theme
+        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+        env:
+          REF: ${{ matrix.build == 'main' && needs.plan.outputs.main || needs.plan.outputs.candidate }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/theme"
+          git archive "$REF" | tar -x -C "$RUNNER_TEMP/theme"
+          echo "Exported $REF"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+        with:
+          node-version: 24
+      - name: Install Playground and Playwright
+        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+        run: |
+          npm ci --prefix tests/baseline/ci
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Boot the fixture site
+        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/work"
+          openssl rand -hex 16 > "$RUNNER_TEMP/work/pass"
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass"
+      - name: Capture this shard
+        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+        env:
+          CR_BASE_URL: http://127.0.0.1:9400
+          CR_BASELINE_DIR: ${{ runner.temp }}/captures
+          CR_BASELINE_ADMIN_LOGIN: cr-baseline-admin
+          CR_BASELINE_ADMIN_PASS_FILE: ${{ runner.temp }}/work/pass
+          CR_BASELINE_PROVENANCE: ${{ runner.temp }}/work/provenance.json
+        run: |
+          routes=$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const n=+process.env.SHARDS,i=+process.argv[1];console.log(r.filter((_,k)=>k%n===i).join(","))' ${{ matrix.shard }})
+          echo "Routes: $routes"
+          node tests/baseline/baseline.mjs capture --build ${{ matrix.build }} --theme-dir "$RUNNER_TEMP/theme" --routes-file tests/baseline/ci/routes.json --routes "$routes"
+      - name: Stop Playground
+        if: always() && (matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true')
+        run: kill "$(cat "$RUNNER_TEMP/work/server.pid")" 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.build == 'candidate' || needs.plan.outputs.have_main != 'true'
+        with:
+          name: shard-${{ matrix.build }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/captures
+          retention-days: 1
+          if-no-files-found: error
+
+  diff:
+    needs: [ plan, capture ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - name: Download the stored main baseline
+        if: needs.plan.outputs.have_main == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=${{ needs.plan.outputs.baseline }}&per_page=1" --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
+          gh run download "$id" -n "${{ needs.plan.outputs.baseline }}" -D "$RUNNER_TEMP/captures/main"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: shard-*
+          path: ${{ runner.temp }}/shards
+      - name: Merge the shards
+        run: |
+          mkdir -p "$RUNNER_TEMP/captures"
+          for d in "$RUNNER_TEMP"/shards/shard-*; do rsync -a "$d"/ "$RUNNER_TEMP/captures"/; done
+          ls "$RUNNER_TEMP/captures"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: needs.plan.outputs.have_main != 'true'
+        with:
+          name: ${{ needs.plan.outputs.baseline }}
+          path: ${{ runner.temp }}/captures/main
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: published-capture-${{ needs.plan.outputs.candidate }}
+          path: ${{ runner.temp }}/captures/candidate
+          retention-days: 30
+      - name: Diff the candidate against main
+        env:
+          CR_BASELINE_DIR: ${{ runner.temp }}/captures
+        run: |
+          set +e
+          node tests/baseline/baseline.mjs diff main candidate --routes-file tests/baseline/ci/routes.json --out "$RUNNER_TEMP/report.md"
+          code=$?
+          [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "diff exit $code"
+          exit $code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: published-diff-${{ needs.plan.outputs.candidate }}
+          path: ${{ runner.temp }}/captures/diffs
+          retention-days: 30
+          if-no-files-found: ignore

@@ -119,6 +119,14 @@ const wpCli = ( args ) => execFileSync( process.env.CR_BASELINE_WP, args, { enco
 const ADMIN_LOGIN = 'cr-baseline-admin';
 function createAdmin() {
 	const passFile = process.env.CR_BASELINE_ADMIN_PASS_FILE;
+	// A disposable site without wp-cli (Playground in CI) creates the account in its Blueprint;
+	// CR_BASELINE_ADMIN_LOGIN names it, and the run neither creates nor deletes it.
+	if ( process.env.CR_BASELINE_ADMIN_LOGIN && ! process.env.CR_BASELINE_WP ) {
+		if ( ! passFile || ! fs.existsSync( passFile ) ) {
+			throw new InputError( 'CR_BASELINE_ADMIN_LOGIN needs CR_BASELINE_ADMIN_PASS_FILE.' );
+		}
+		return { id: null, login: process.env.CR_BASELINE_ADMIN_LOGIN, pass: fs.readFileSync( passFile, 'utf8' ).trim() };
+	}
 	if ( ! process.env.CR_BASELINE_WP || ! passFile || ! fs.existsSync( passFile ) ) {
 		throw new InputError( '--auth in needs CR_BASELINE_WP and CR_BASELINE_ADMIN_PASS_FILE.' );
 	}
@@ -133,6 +141,9 @@ function createAdmin() {
 	return { id, login: ADMIN_LOGIN, pass };
 }
 function deleteAdmin( admin ) {
+	if ( ! admin.id ) {
+		return;
+	}
 	try {
 		wpCli( [ 'user', 'delete', admin.id, '--yes', '--reassign=1' ] );
 	} catch ( e ) {
@@ -256,7 +267,11 @@ async function newContext( browser, { base, view, scheme, auth, state, fontCache
 async function fingerprint( { browser, base, routes, views, schemes, auths, themeDir, env, fontCache } ) {
 	const parts = { format: FORMAT, base, env, inventory: { routes: routes.map( ( r ) => `${ r.name } ${ r.path }` ), views, schemes, auths } };
 	parts.theme = themeDir ? { sha: gitSha( themeDir ), tree: treeHash( themeDir ), version: ( fs.readFileSync( path.join( themeDir, 'style.css' ), 'utf8' ).match( /^Version:\s*(.+)$/m ) || [] )[ 1 ]?.trim() || null } : null;
-	if ( process.env.CR_BASELINE_WP ) {
+	if ( process.env.CR_BASELINE_PROVENANCE ) {
+		// Versions of WordPress, PHP, theme and plugins as the site reports them (CI's Blueprint
+		// writes this file); stands in for wp-cli.
+		parts.wordpress = JSON.parse( fs.readFileSync( process.env.CR_BASELINE_PROVENANCE, 'utf8' ) );
+	} else if ( process.env.CR_BASELINE_WP ) {
 		parts.wordpress = {
 			core: wpCli( [ 'core', 'version' ] ),
 			plugins: wpCli( [ 'plugin', 'list', '--status=active', '--fields=name,version', '--format=csv' ] ),

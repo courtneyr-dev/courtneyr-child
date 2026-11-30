@@ -33,11 +33,11 @@ function w0_image( $slug, $rgb, $w = 1200, $h = 800 ) {
 	$img = imagecreatetruecolor( $w, $h );
 	imagefill( $img, 0, 0, imagecolorallocate( $img, $rgb[0], $rgb[1], $rgb[2] ) );
 	imagefilledrectangle( $img, (int) ( $w * 0.1 ), (int) ( $h * 0.1 ), (int) ( $w * 0.4 ), (int) ( $h * 0.5 ), imagecolorallocate( $img, 255, 255, 255 ) );
-	$tmp = wp_tempnam( $slug . '.png' );
-	imagepng( $img, $tmp );
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/media.php';
+	$tmp = wp_tempnam( $slug . '.png' );
+	imagepng( $img, $tmp );
 	$id = media_handle_sideload( array( 'name' => $slug . '.png', 'tmp_name' => $tmp ), 0, $slug, array( 'post_name' => $slug, 'post_date' => '2024-01-01 00:00:00' ) );
 	if ( is_wp_error( $id ) ) {
 		WP_CLI::error( $id->get_error_message() );
