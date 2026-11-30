@@ -37,8 +37,14 @@ fs.mkdirSync( WORK, { recursive: true } );
 const globRe = ( g ) => new RegExp( '^' + g.replace( /[.+^${}()|[\]\\]/g, '\\$&' ).replace( /\*\*/g, '\u0000' ).replace( /\*/g, '[^/]*' ).replace( /\u0000/g, '.*' ) + '$' );
 const matchesAny = ( file, globs ) => globs.some( ( g ) => globRe( g ).test( file ) );
 
+// null when git can't diff against the base (a new branch, a missing ref): the caller runs everything.
 function changedFiles( base ) {
-	const out = execFileSync( 'git', [ 'diff', '--name-only', `${ base }...HEAD` ], { cwd: REPO, encoding: 'utf8' } );
+	let out;
+	try {
+		out = execFileSync( 'git', [ 'diff', '--name-only', `${ base }...HEAD` ], { cwd: REPO, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] } );
+	} catch {
+		return null;
+	}
 	const dirty = execFileSync( 'git', [ 'diff', '--name-only', 'HEAD' ], { cwd: REPO, encoding: 'utf8' } );
 	return [ ...new Set( [ ...out.split( '\n' ), ...dirty.split( '\n' ) ].filter( Boolean ) ) ];
 }
@@ -51,6 +57,10 @@ async function select( all, globalSources ) {
 	if ( parts.has( 'smoke' ) ) for ( const s of all.filter( ( x ) => x.smoke ) ) picked.set( s.id, s );
 	if ( parts.has( 'changed' ) ) {
 		const files = changedFiles( opt( '--base', 'origin/main' ) );
+		if ( ! files ) {
+			console.log( `changed: git could not diff against ${ opt( '--base', 'origin/main' ) }; every subject` );
+			return { mode, picked: all };
+		}
 		const global = files.filter( ( f ) => matchesAny( f, globalSources ) );
 		for ( const s of all ) if ( global.length || files.some( ( f ) => matchesAny( f, s.sources ) ) ) picked.set( s.id, s );
 		console.log( `changed: ${ files.length } files${ global.length ? `, ${ global.length } global (${ global.slice( 0, 3 ).join( ', ' ) }…): every subject` : '' }` );

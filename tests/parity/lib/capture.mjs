@@ -19,11 +19,12 @@ export const launch = () => chromium.launch();
 // Log in once per worker through wp-login.php and reuse the cookies for every editor context.
 export async function login( browser, url ) {
 	const ctx = await browser.newContext();
+	ctx.setDefaultTimeout( 120000 );
 	const page = await ctx.newPage();
 	await page.goto( `${ url }/wp-login.php` );
 	await page.fill( '#user_login', ADMIN.user );
 	await page.fill( '#user_pass', ADMIN.pass );
-	await Promise.all( [ page.waitForURL( /wp-admin/ ), page.click( '#wp-submit' ) ] );
+	await Promise.all( [ page.waitForURL( /wp-admin/, { waitUntil: 'commit' } ), page.click( '#wp-submit' ) ] );
 	const state = await ctx.storageState();
 	await ctx.close();
 	return state;

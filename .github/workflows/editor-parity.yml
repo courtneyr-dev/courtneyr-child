@@ -1,0 +1,167 @@
+# Editor-to-front parity (tests/parity; usage in the header of tests/parity/run.mjs).
+#
+# Each job boots a disposable WordPress 7.2 Playground with the minified child, Ollie, Post Kinds and
+# Post Formats at the SHAs in tests/parity/parity.lock.json, seeds one post per subject, and compares
+# each subject in the editor iframe against its permalink: exact computed colors, families and weights,
+# ±0.5px lengths, and at most 2% of unmasked pixels with no large connected change.
+#
+# - "Editor parity (changed subjects + smoke)" runs on every pull request and push, with no paths
+#   filter, so a required check always reports. It runs the subjects whose sources the change touches
+#   (every subject when a global file such as theme.json or tokens.css changes) plus the smoke set, at
+#   1280 px and Pixel 7, light and dark, and checks the coverage manifest.
+# - "Editor parity full matrix" runs every subject nightly and on demand, sharded across runners.
+#
+# A comparison failure is never retried: no job, step or Playwright retry.
+
+name: Editor parity
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: Runners for the full matrix (1 to 8)
+        default: '4'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editor-parity-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  required-ready:
+    name: Editor parity (changed subjects + smoke)
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: tests/parity
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
+
+      - name: Install the harness's own packages and Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Self-tests (planted faults) and editor-parity.js unit tests
+        run: |
+          node --test selftest/
+          node ../js/editor-parity.test.mjs
+
+      - name: Changed subjects plus the smoke set, 1280 and Pixel 7, light and dark
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: node run.mjs --subjects changed+smoke --base "$BASE" --coverage-check --concurrency 3 --out results
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: cat results/results.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: editor-parity-required
+          path: tests/parity/results/
+          retention-days: 14
+
+  plan:
+    name: Editor parity shards
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - id: plan
+        env:
+          REQUESTED: ${{ github.event.inputs.shards || '4' }}
+        run: |
+          n=4
+          if [[ "$REQUESTED" =~ ^[1-8]$ ]]; then n="$REQUESTED"; fi
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 1 "$n")]" >> "$GITHUB_OUTPUT"
+
+  full-matrix:
+    name: Editor parity full matrix (shard ${{ matrix.shard }})
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON( needs.plan.outputs.shards ) }}
+    defaults:
+      run:
+        working-directory: tests/parity
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
+
+      - name: Install the harness's own packages and Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Every subject in this shard, 1280 and Pixel 7, light and dark
+        env:
+          SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
+          CHECK: ${{ matrix.shard == 1 && '--coverage-check' || '' }}
+        run: node run.mjs --subjects all --shard "$SHARD" $CHECK --concurrency 3 --out results
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: cat results/results-shard-*.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: editor-parity-shard-${{ matrix.shard }}
+          path: tests/parity/results/
+          retention-days: 14
+
+  full-matrix-report:
+    name: Editor parity full matrix report
+    needs: [ plan, full-matrix ]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/parity
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: editor-parity-shard-*
+          path: shards
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: One report for every shard
+        run: node tests/parity/merge.mjs shards >> "$GITHUB_STEP_SUMMARY"
