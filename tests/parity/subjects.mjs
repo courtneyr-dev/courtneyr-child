@@ -111,9 +111,14 @@ export function styleSubject( block, style ) {
 
 const STYLE_FILE = path.join( HERE, 'coverage', 'styles.json' );
 // coverage/styles.json is the style list the last run read from WordPress; generate.mjs --runtime writes it.
-const knownStyles = fs.existsSync( STYLE_FILE ) ? JSON.parse( fs.readFileSync( STYLE_FILE, 'utf8' ) ).styles : [];
+// Missing lists would silently shrink the run; refuse instead.
+const need = ( f ) => {
+	if ( ! fs.existsSync( f ) ) throw new Error( `${ path.relative( REPO, f ) } is missing; run node tests/parity/coverage/generate.mjs --deps <deps> --runtime <provenance.json> --write` );
+	return JSON.parse( fs.readFileSync( f, 'utf8' ) );
+};
+const knownStyles = need( STYLE_FILE ).styles;
 const EXAMPLES = path.join( HERE, 'coverage', 'plugin-examples.json' );
-const pluginBlocks = fs.existsSync( EXAMPLES ) ? JSON.parse( fs.readFileSync( EXAMPLES, 'utf8' ) ).blocks : {};
+const pluginBlocks = need( EXAMPLES ).blocks;
 for ( const id of knownStyles ) {
 	const [ ns, name, ...rest ] = id.split( '/' );
 	const block = `${ ns }/${ name }`;

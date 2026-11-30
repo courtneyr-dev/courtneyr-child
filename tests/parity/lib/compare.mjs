@@ -3,7 +3,8 @@
 const SIDES = [ 'top', 'right', 'bottom', 'left' ];
 
 export const COLOR_PROPS = [ 'color', 'background-color', ...SIDES.map( ( s ) => `border-${ s }-color` ) ];
-export const EXACT_PROPS = [ 'font-family', 'font-weight', 'background-image', 'display', 'position', 'vertical-align', ...SIDES.map( ( s ) => `border-${ s }-style` ) ];
+// painted-background: the composited color (or gradient over color) behind the node, read in capture.mjs.
+export const EXACT_PROPS = [ 'font-family', 'font-weight', 'background-image', 'painted-background', 'display', 'position', 'vertical-align', ...SIDES.map( ( s ) => `border-${ s }-style` ) ];
 export const LENGTH_PROPS = [ 'font-size', 'line-height',
 	...SIDES.flatMap( ( s ) => [ `margin-${ s }`, `padding-${ s }`, `border-${ s }-width` ] ),
 	'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius' ];
@@ -64,7 +65,10 @@ export function compareStyles( editorNodes, frontNodes, { props = PROPS, tol = L
 		}
 		for ( const prop of props ) {
 			if ( ! propertyMatches( prop, e.styles[ prop ], f.styles[ prop ], tol ) ) {
-				diffs.push( { key, kind: 'style', property: prop, editor: e.styles[ prop ], front: f.styles[ prop ] } );
+				const d = { key, kind: 'style', property: prop, editor: e.styles[ prop ], front: f.styles[ prop ] };
+				// Removing core's block wrapper class gives the front's value: the difference is core's, not the theme's.
+				if ( prop === 'position' && e.positionWithoutWrapper !== undefined && e.positionWithoutWrapper === f.styles[ prop ] ) d.cause = 'core-wrapper';
+				diffs.push( d );
 			}
 		}
 	}
