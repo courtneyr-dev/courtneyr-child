@@ -39,8 +39,9 @@
 	border-bottom-color: color-mix(in srgb, var(--cr-black) 6%, var(--cr-white));
 }
 
+/* Muted source label; the plugin's old #757575 measured 4.39:1 on ivory and 3.54:1 on the dark surface. */
 .wp-block-xfn-relationship-directory .xfn-directory__meta {
-	color: color-mix(in srgb, var(--cr-black) 54%, var(--cr-white));
+	color: var(--cr-ink-soft);
 	font-size: 13px;
 }
 
