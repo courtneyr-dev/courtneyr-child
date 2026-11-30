@@ -60,7 +60,7 @@ for ( const s of expected ) {
 	const fails = hits.flatMap( ( r ) => r.failures || [] );
 	const by = {};
 	for ( const f of fails ) {
-		const k = f.owner === 'theme' ? 'theme' : f.owner ? 'third-party' : 'no-owner';
+		const k = f.ownerUnresolved || ! f.owner ? 'no-owner' : f.owner === 'theme' ? 'theme' : 'third-party';
 		by[ k ] = ( by[ k ] || 0 ) + 1;
 	}
 	perScreen[ s ] = { status: bad ? 'not-loaded' : fails.length ? 'fail' : 'pass', http: hits[ 0 ].status, failures: fails.length, ...by };

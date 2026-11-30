@@ -97,20 +97,27 @@ jobs:
           echo "mode $mode, screens $re"
           set +e
           CR_BASE_URL=http://127.0.0.1:9400 CR_SWEEP_USER=cr-sweep-admin CR_SWEEP_PASS="$(cat "$WORK/pass")" \
-            CR_SWEEP_LABEL="$SET-$SHARD" CR_SWEEP_OUT="$OUT" CR_SWEEP_WORKERS=2 \
+            CR_SWEEP_LABEL="$SET-$SHARD" CR_SWEEP_OUT="$OUT" CR_SWEEP_WORKERS=2 CR_SWEEP_TAB_CAP=5000 \
             CR_SWEEP_SURFACES=admin-screen CR_SWEEP_MODES="$mode" CR_SWEEP_SCREENS="$re" \
             node tests/sweep/sweep.mjs 2>&1 | tee "$OUT/sweep.log"
           code=${PIPESTATUS[0]}
           set -e
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           echo "sweep exit $code"
+      - name: Focus probe
+        if: always() && matrix.set == 'post-kinds-dark' && steps.sweep.outcome == 'success'
+        run: |
+          CR_BASE_URL=http://127.0.0.1:9400 CR_SWEEP_USER=cr-sweep-admin CR_SWEEP_PASS="$(cat "$WORK/pass")" \
+            node tests/sweep/ci/focusprobe.mjs tests/sweep/ci/focus-targets.json "$OUT/focusprobe.json"
       - name: Coverage
+        if: always() && steps.sweep.outcome == 'success'
         env:
           SET: ${{ matrix.set }}
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ matrix.shards }}
         run: node tests/sweep/ci/coverage.mjs --set "$SET" --shard "$SHARD" --shards "$SHARDS" --summary "$OUT/coverage.json" "$OUT/results.json"
       - name: Verdict
+        if: always() && steps.sweep.outcome == 'success'
         env:
           CODE: ${{ steps.sweep.outputs.exit }}
         run: |
@@ -121,6 +128,8 @@ jobs:
           theme=$(echo "$line" | sed -E 's/.*failures ([0-9]+) theme-owned, ([0-9]+) with no owner.*/\1 \2/')
           read -r t n <<< "$theme"
           [ "$t" = 0 ] && [ "$n" = 0 ] || { echo "$t theme-owned and $n unowned failures"; exit 1; }
+          p=$(echo "$line" | sed -E 's/.*; ([0-9]+) run problems.*/\1/')
+          [ "$p" = 0 ] || { echo "$p run problems: the evidence is incomplete (see report.md)"; exit 1; }
       - name: Keep the boot log
         if: always()
         run: |
