@@ -89,7 +89,7 @@ const PAGE = `<!doctype html>
 	.badge::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #1b5e20; }
 	.thr { color: #767676; }
 	@font-face { font-family: 'Probe'; src: url(/font2.woff2) format('woff2'); font-display: block   ; }
-	@font-face { font-family: 'Alias'; src: local(Times); }
+	@font-face { font-family: 'Alias'; src: local('Liberation Mono'); }
 	.probe { font: 20px/1.2 'Probe', monospace; }
 	.alias { font: 16px 'Alias', monospace; }
 	#hv { background: #eee; color: #111; border: 0; padding: 4px 8px; }
@@ -210,7 +210,7 @@ const VARIANTS = {
 	'svg-path': { page: rep( '<path d="M0 0V24H24Z"', '<path d="M0 0H24V24Z"' ) },
 	'hover-bg': { page: rep( '#hv:hover { background: #030;', '#hv:hover { background: #fff;' ) },
 	'font-policy': { page: rep( 'font-display: block   ;', 'font-display: optional;' ) },
-	'font-src': { page: rep( 'src: local(Times);', 'src: local(Arial);' ) },
+	'font-src': { page: rep( "src: local('Liberation Mono');", "src: local('Liberation Sans');" ) },
 	'dup-base': { page: rep( '<body>\n', `<body>\n${ DUP( '#000' ) }` ) },
 	'dup-ring': { page: rep( '<body>\n', `<body>\n${ DUP( '#fff' ) }` ) },
 	'many-stops': { page: rep( '<footer>', `<p>${ Array.from( { length: 410 }, ( _, i ) => `<a href="/l/${ i }/">l${ i }</a>` ).join( ' ' ) }</p>\n<footer>` ) },
@@ -443,7 +443,7 @@ if ( ! legacy ) {
 		[ 'base', 'svg-path', 'Sol r3 blocker 1: an SVG path draws the opposite triangle in the same 24px box', 'pixels' ],
 		[ 'base', 'hover-bg', 'Sol r3 blocker 2: a button\'s hover background turns white under white text', 'contrast', ( d ) => d.target.startsWith( 'hover' ) && d.crossed?.includes( '4.5:1' ) ],
 		[ 'base', 'font-policy', 'Sol r3 blocker 3a: a face changes font-display block to optional', 'fonts', ( d ) => /display optional/.test( d.after ) ],
-		[ 'base', 'font-src', 'Sol r3 blocker 3b: a face\'s src changes local(Times) to local(Arial)', 'fonts', ( d ) => /local\(Arial\)/.test( d.after ) ],
+		[ 'base', 'font-src', 'Sol r3 blocker 3b: a face\'s src changes local(Liberation Mono) to local(Liberation Sans)', 'fonts', ( d ) => /Liberation Sans/.test( d.after ) ],
 		[ 'dup-base', 'dup-ring', 'Sol r3 blocker 4: two "Read more" links share tag, class and label; the third link\'s ring turns white', 'focus', ( d ) => /third/.test( d.target ) ],
 		[ 'many-a', 'many-b', 'Sol r3: a page with 410 focus stops reaches the 400-stop limit', 'coverage' ],
 		[ 'gone-a', 'gone-b', 'Sol r3 should-fix: both builds serve HTTP 404 for a route that expects 200', 'status' ],

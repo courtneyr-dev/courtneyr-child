@@ -103,9 +103,13 @@ jobs:
         run: node tests/baseline/selftest.mjs
       - name: Self-test cases against the tool at 7d6a257
         if: matrix.impl == '7d6a257'
+        # git archive skips tests/ (export-ignore in .gitattributes), so copy each file with git show.
         run: |
-          mkdir -p .impl-7d6a257
-          git archive 7d6a257da4b046a81cb233edb48cf87b7867015c tests/baseline | tar -x -C .impl-7d6a257
+          rev=7d6a257da4b046a81cb233edb48cf87b7867015c
+          git ls-tree -r --name-only "$rev" tests/baseline | while read -r f; do
+            mkdir -p ".impl-7d6a257/$(dirname "$f")"
+            git show "$rev:$f" > ".impl-7d6a257/$f"
+          done
           node tests/baseline/selftest.mjs --impl .impl-7d6a257/tests/baseline || true
 
   capture:
