@@ -142,7 +142,7 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		}
 	} catch ( e ) {
 		// A root that renders on one side only is a parity failure; anything else is a run error.
-		if ( e.parity ) r.failures.push( { ...e.parity, editor: e.parity.side === 'editor' ? `${ e.parity.count } roots` : 'present', front: e.parity.side === 'front' ? `${ e.parity.count } roots` : 'not reached' } );
+		if ( e.parity ) r.failures.push( { ...e.parity, editor: e.parity.side === 'editor' ? String( e.message ).split( '\n' )[ 0 ] : 'present', front: e.parity.side === 'front' ? String( e.message ).split( '\n' )[ 0 ] : 'not reached' } );
 		else r.failures.push( { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' } );
 		if ( e.shot ) {
 			const dir = path.join( OUT, 'artifacts', tag );

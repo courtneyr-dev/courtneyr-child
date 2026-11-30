@@ -157,4 +157,11 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 const SMOKE = new Set( [ 'block-term-chips--category', 'pattern-cr-callout-note', 'style-core-button--cr-cta', 'format-aside-note--term-chips' ] );
 for ( const s of subjects ) if ( SMOKE.has( s.id ) ) s.smoke = true;
 
+// A row excluded in coverage/exclusions.json gets no subject: the reason there says why it can't run.
+const EXCLUDED = JSON.parse( fs.readFileSync( path.join( HERE, 'coverage', 'exclusions.json' ), 'utf8' ) ).exclusions.map( ( e ) => e.id );
+const isExcluded = ( id ) => EXCLUDED.some( ( x ) => x === id || ( x.endsWith( '*' ) && id.startsWith( x.slice( 0, -1 ) ) ) );
+const runnable = subjects.filter( ( s ) => ! s.covers.length || ! s.covers.every( isExcluded ) );
+subjects.length = 0;
+subjects.push( ...runnable );
+
 export { subjects };

@@ -210,7 +210,9 @@ async function stable( frame, locate, args, dpr, side ) {
 		}
 		prev = { sig, png };
 	}
-	throw new Error( `${ side }: no two consecutive captures matched in ${ MAX_ATTEMPTS } attempts` );
+	const err = new Error( `${ side }: no two consecutive captures matched in ${ MAX_ATTEMPTS } attempts` );
+	err.parity = { scope: 'render', key: 'root', kind: 'unstable', side, count: MAX_ATTEMPTS };
+	throw err;
 }
 
 function probeArgs( subject, extraClasses = [] ) {
@@ -224,7 +226,13 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		const res = await page.goto( subject.link );
 		if ( ! res || res.status() !== 200 ) throw new Error( `front: HTTP ${ res && res.status() } for ${ subject.link }` );
 		await page.evaluate( addStill, STILL );
-		await page.locator( '.parity-subject' ).first().waitFor();
+		try {
+			await page.locator( '.parity-subject' ).first().waitFor();
+		} catch {
+			const err = new Error( 'front: the post printed no .parity-subject group' );
+			err.parity = { scope: 'render', key: 'root', kind: 'subject-missing', side: 'front', count: 0 };
+			throw err;
+		}
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
@@ -275,7 +283,9 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 				const doc = document.querySelector( sel )?.contentDocument;
 				return doc ? { spinners: doc.querySelectorAll( '.components-spinner' ).length, warnings: [ ...doc.querySelectorAll( '.block-editor-warning' ) ].map( ( w ) => w.textContent.trim().slice( 0, 80 ) ), selected: doc.querySelectorAll( '.is-selected' ).length } : 'no canvas document';
 			}, CANVAS );
-			throw new Error( `editor: canvas never settled: ${ JSON.stringify( held ) }` );
+			const err = new Error( `editor: canvas never settled: ${ JSON.stringify( held ) }` );
+			if ( held.warnings?.length ) err.parity = { scope: 'render', key: 'root', kind: 'invalid-block', side: 'editor', count: held.warnings.length };
+			throw err;
 		}
 		const frame = page.frame( { name: 'editor-canvas' } );
 		const invalid = await frame.evaluate( () => document.querySelectorAll( '.block-editor-warning' ).length );
