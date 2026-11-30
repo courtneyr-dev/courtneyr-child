@@ -127,6 +127,18 @@ if ( CAP ) {
 }
 check( 'a Tab cap that cuts a page short is recorded and is a run problem (exit 2)', ( r.cutoffs || [] ).some( ( c ) => /Tab cap \(20\)/.test( c ) ) && runProblems( { surfaces: [ 'front-end' ] }, [ r ] ).some( ( x ) => /cut short/.test( x ) ), `cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }` );
 
+// 3b2. A control that keeps Tab: an editor Escape releases, then one that keeps every key. The
+// scan leaves both, finishes the page under the cap, and fails only the second (WCAG 2.1.2).
+r = await sweepPage( 'trap.html', 1280, trackFocus );
+f = r.failures.filter( ( x ) => x.check === 'keyboard-trap' );
+check( 'Tab held by an editor is left with Escape then Tab; a control that keeps every key fails 2.1.2; the scan reaches the last control without hitting the cap', f.length === 1 && /t-trap/.test( f[ 0 ].selector ) && ! ( r.cutoffs || [] ).length && r.seen.includes( 't-after' ) && ( r.limits || [] ).some( ( x ) => /t-editor.*Escape then Tab left it/.test( x ) ), `${ brief( r.failures ) }; cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }; limits ${ ( r.limits || [] ).join( '; ' ) }; focused ${ r.seen.join( ', ' ) }` );
+
+// 3b3. The pointer is parked off the page: a hover flyout at the old spot, the viewport's bottom-left
+// corner, covered the focused control there and its ring read as painting nothing.
+r = await sweepPage( 'flyout.html', 1280 );
+f = r.failures.filter( ( x ) => /focus-visible|focus-obscured/.test( x.check ) );
+check( 'with the pointer parked off the page no hover flyout covers the focused control', ! f.length, brief( r.failures ) );
+
 // 3c. A covered link whose parent's hover sets #777 on #888: :hover forced on the whole chain.
 r = await sweepPage( 'covered.html', 1280 );
 f = r.failures.filter( ( x ) => x.check === 'contrast:hover' && /t-covered/.test( x.selector ) );

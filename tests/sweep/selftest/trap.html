@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sweep self-test: controls that keep Tab</title>
+<link rel="stylesheet" href="/wp-content/themes/courtneyr-child/tests/sweep/selftest/theme.css">
+</head><body><main class="t-focus">
+<h1>An editor that keeps Tab until Escape, then a control that keeps it for good</h1>
+<button type="button" class="t-ring" id="t-before">Before</button>
+<label for="t-editor">Template</label>
+<textarea id="t-editor" class="t-ring">{{ episode.title }}</textarea>
+<button type="button" class="t-ring" id="t-middle">Middle</button>
+<div id="t-trap" class="t-ring" tabindex="0" role="application" aria-label="Keeps every key">Trap</div>
+<button type="button" class="t-ring" id="t-after">After</button>
+<script>
+// The editor indents on Tab, as CodeMirror and Ace do, and lets Tab go after Escape.
+let released = false;
+const editor = document.getElementById( 't-editor' );
+editor.addEventListener( 'keydown', ( e ) => {
+	if ( e.key === 'Escape' ) {
+		released = true;
+	} else if ( e.key === 'Tab' && ! released ) {
+		e.preventDefault();
+	}
+} );
+editor.addEventListener( 'focus', () => ( released = false ) );
+document.getElementById( 't-trap' ).addEventListener( 'keydown', ( e ) => {
+	if ( e.key === 'Tab' || e.key === 'Escape' ) {
+		e.preventDefault();
+	}
+} );
+</script>
+</main></body></html>
