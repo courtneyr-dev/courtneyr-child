@@ -407,6 +407,37 @@
 			"reason": "Nondeterministic at a fixed SHA: in record run 46515965533 at 77252ea, attempt 1 found the editor capture never repeated itself in 5 tries at desktop light (render unstable), while attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Give the harness a readiness signal for this block or make it settle, then delete this entry.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-style-core-code--dark-code",
+			"scope": "quarantine",
+			"subject": "style-core-code--dark-code",
+			"views": [
+				"pixel7 light"
+			],
+			"kinds": [
+				"diff",
+				"region"
+			],
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: all four attempts of record runs 46515965533 and 46521303368 measured 92.8824% and a 17585.2 CSS px² region at Pixel 7 light, then run 46530747696 measured 92.8832% and a larger region there. Its differences are captured and listed as quarantined but do not gate. Find what moves in the dark code block between runs, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-style-core-image--media-boxed",
+			"scope": "quarantine",
+			"subject": "style-core-image--media-boxed",
+			"views": [
+				"pixel7 light"
+			],
+			"kinds": [
+				"region"
+			],
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: the largest changed region at Pixel 7 light was at most 161.09 CSS px² in all four attempts of record runs 46515965533 and 46521303368, then 254.11 CSS px² in run 46530747696. Its differences are captured and listed as quarantined but do not gate. Find why the boxed image's region moves between runs, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
 		}
 	]
 }
