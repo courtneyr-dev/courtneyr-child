@@ -182,7 +182,10 @@ const OLLIE_PATTERNS_ONLY = {
 	'color|contrast': 'not defined by Ollie 1.6.5 either (woocommerce.css)',
 };
 const isDefined = ( r ) => ( r.viaCss ? defined[ r.type ].css.has( r.slug ) : defined[ r.type ].slugs.has( r.slug ) );
-const allowed = ( r ) => /^ollie:(patterns|assets\/styles)\//.test( r.where ) && OLLIE_PATTERNS_ONLY[ `${ r.type }|${ r.slug }` ];
+// Copies of Ollie files that bin/neutralize-ollie-spacing.mjs keeps at main's spacing; their other
+// markup stays byte-identical to Ollie's so they render as before, so the same allowances apply.
+const OLLIE_COPIES = [ 'templates/page-with-sidebar.html', 'parts/sidebar.html' ];
+const allowed = ( r ) => ( /^ollie:(patterns|assets\/styles)\//.test( r.where ) || OLLIE_COPIES.some( ( f ) => r.where.startsWith( `${ f }:` ) ) ) && OLLIE_PATTERNS_ONLY[ `${ r.type }|${ r.slug }` ];
 // A preset type theme.json can't define (aspect-ratio, for one) is out of scope.
 const undefinedRefs = refs.filter( ( r ) => defined[ r.type ] && ! isDefined( r ) );
 const missing = undefinedRefs.filter( ( r ) => ! allowed( r ) );

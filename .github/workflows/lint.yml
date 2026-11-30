@@ -64,6 +64,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run lint:presets
 
+      - name: no Ollie spacing slug that rendered 0 on main is left where it would now move a page
+        if: ${{ !cancelled() }}
+        run: npm run lint:spacing-kept
+
       - name: dark/light token parity in tokens.css
         if: ${{ !cancelled() }}
         run: npm run lint:dark-tokens

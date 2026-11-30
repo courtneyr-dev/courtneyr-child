@@ -16,6 +16,11 @@
 //   - style.spacing.blockGap: "unset" (the editor doesn't serialize gap into the saved HTML).
 // In assets/css/*.css: a var() with a fallback becomes its fallback (what rendered); a declaration
 // with a bare var() becomes `unset`.
+// Ollie's templates and parts that render here (this theme doesn't override them; WooCommerce's and
+// an outranked index.html excepted) are expanded through their patterns, and any reference left in
+// them counts as left: copy that file into templates/ or parts/ and this script rewrites the copy.
+// templates/page-with-sidebar.html (Ollie's ollie/template-page-right-sidebar, inlined) and
+// parts/sidebar.html are those copies.
 // Ollie's own styles keep rendering as they did, too:
 //   - theme.json sets the six Ollie block-style paths that use these slugs to "unset" (same path,
 //     same selector, so the cascade is unchanged).
@@ -123,6 +128,53 @@ if ( ! fs.existsSync( path.join( ollieDir, 'style.css' ) ) ) {
 	console.log( `FAIL Ollie not found at ${ ollieDir }. Set OLLIE_DIR to an unzipped Ollie.` );
 	process.exit( 1 );
 }
+// ---- Ollie templates and parts that render here because this theme doesn't override them. Their
+// spacing references were undefined on main too, so they move unless this theme overrides the file
+// (and the loop above rewrites the copy). WooCommerce's are skipped (no WooCommerce on
+// courtneyr.dev), and so is index.html while this theme has every template that outranks it.
+const ollieFiles = ( dir ) => ( fs.existsSync( path.join( ollieDir, dir ) ) ? fs.readdirSync( path.join( ollieDir, dir ) ).filter( ( f ) => f.endsWith( '.html' ) ).sort() : [] );
+const olliePatterns = new Map();
+for ( const f of fs.existsSync( path.join( ollieDir, 'patterns' ) ) ? fs.readdirSync( path.join( ollieDir, 'patterns' ) ).filter( ( x ) => x.endsWith( '.php' ) ) : [] ) {
+	const src = fs.readFileSync( path.join( ollieDir, 'patterns', f ), 'utf8' );
+	const slug = src.match( /^\s*\*\s*Slug:\s*(\S+)/m );
+	if ( slug ) {
+		olliePatterns.set( slug[ 1 ], { file: `patterns/${ f }`, src: src.replace( /^<\?php[\s\S]*?\?>\s*/, '' ) } );
+	}
+}
+const ours = ( dir, f ) => fs.existsSync( path.join( root, dir, f ) );
+const outranksIndex = [ '404', 'archive', 'home', 'page', 'search', 'single' ].every( ( t ) => ours( 'templates', `${ t }.html` ) );
+const expand = ( src, depth = 0 ) => src.replace( /<!--\s+wp:pattern\s+\{"slug":"([^"]+)"\}\s*\/-->/g, ( m, slug ) => ( depth < 8 && olliePatterns.has( slug ) ? expand( olliePatterns.get( slug ).src, depth + 1 ) : m ) );
+const isWoo = ( f, src ) => /woo|product|cart|checkout|order-confirmation|coming-soon/.test( f ) || /"slug":"ollie\/woo-/.test( src );
+const rendered = [];
+for ( const f of ollieFiles( 'templates' ) ) {
+	const src = fs.readFileSync( path.join( ollieDir, 'templates', f ), 'utf8' );
+	if ( ! ours( 'templates', f ) && ! isWoo( f, src ) && ! ( f === 'index.html' && outranksIndex ) ) {
+		rendered.push( [ `templates/${ f }`, expand( src ) ] );
+	}
+}
+const partSlugs = new Set();
+for ( const src of [ ...rendered.map( ( r ) => r[ 1 ] ), ...[ ...files( 'templates', [ '.html' ] ), ...files( 'parts', [ '.html' ] ), ...files( 'patterns', [ '.php' ] ) ].map( ( rel ) => fs.readFileSync( path.join( root, rel ), 'utf8' ) ) ] ) {
+	for ( const m of src.matchAll( /<!--\s+wp:template-part\s+\{"slug":"([^"]+)"/g ) ) {
+		partSlugs.add( m[ 1 ] );
+	}
+}
+for ( const slug of [ ...partSlugs ].sort() ) {
+	const f = `${ slug }.html`;
+	if ( ! ours( 'parts', f ) && fs.existsSync( path.join( ollieDir, 'parts', f ) ) ) {
+		const src = fs.readFileSync( path.join( ollieDir, 'parts', f ), 'utf8' );
+		if ( ! isWoo( f, src ) ) {
+			rendered.push( [ `parts/${ f }`, expand( src ) ] );
+		}
+	}
+}
+for ( const [ rel, src ] of rendered ) {
+	const n = ( src.match( new RegExp( `var:preset\\|spacing\\|${ SLUG }"|--wp--preset--spacing--${ SLUG }\\)`, 'g' ) ) || [] ).length;
+	if ( n ) {
+		left += n;
+		console.log( `LEFT Ollie's ${ rel } renders here with ${ n } reference(s); copy it into this theme (patterns inlined) and rerun.` );
+	}
+}
+
 const bare = new RegExp( `var\\(\\s*--wp--preset--spacing--${ SLUG }\\s*\\)` );
 function parityRules( css ) {
 	css = css.replace( /\/\*[\s\S]*?\*\//g, '' );

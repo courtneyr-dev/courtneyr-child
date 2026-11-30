@@ -14,6 +14,7 @@
     "lint:css:baseline": "node tests/lint/baseline.mjs stylelint --update",
     "lint:theme-json": "node tests/lint/theme-json-schema.mjs",
     "lint:presets": "node tests/lint/preset-slugs.mjs",
+    "lint:spacing-kept": "node bin/neutralize-ollie-spacing.mjs --check",
     "lint:dark-tokens": "node tests/lint/dark-tokens-parity.mjs",
     "lint:contrast": "node tests/lint/contrast-tokens.mjs",
     "build:css:check": "node tools/minify-css.mjs --dir assets/css --check",
