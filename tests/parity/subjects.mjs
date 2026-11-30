@@ -8,8 +8,9 @@
 //
 // `root` selects the subject's root inside that Group. When matches are nested (a server-rendered block
 // inside its editor wrapper), the innermost one is the root. `keys` name more nodes to compare, each a
-// selector that must match exactly one node inside the root on both sides. `sources` are the files whose
-// change makes the subject "changed" for the pull-request job.
+// selector that must match exactly one node inside the root on both sides. `sources` record the files a
+// subject is built from; the pull-request job doesn't narrow by them (lib/select.mjs runs every subject
+// for any render-affecting change).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,15 +19,6 @@ const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const REPO = path.resolve( HERE, '..', '..' );
 const { environments } = await import( path.join( REPO, 'storybook', 'recipes.mjs' ) );
 
-// Files every subject depends on: a change to any of them runs every subject.
-export const GLOBAL_SOURCES = [
-	'theme.json', 'styles/**', 'functions.php', 'style.css',
-	'assets/css/tokens.css', 'assets/css/components.css', 'assets/css/editor*.css', 'assets/fonts/**',
-	'assets/js/editor-parity.js', 'assets/js/editor-canvas-theme.js', 'assets/js/theme-toggle/**',
-	'inc/enqueue.php', 'inc/editor-parity.php', 'inc/block-styles.php', 'inc/aside-scrap.php',
-	'tests/parity/run.mjs', 'tests/parity/subjects.mjs', 'tests/parity/lib/**', 'tests/parity/allowlist.json',
-	'tests/parity/parity.lock.json', 'tests/parity/package.json', 'tests/parity/package-lock.json',
-];
 
 const slugify = ( id ) => `parity-${ id.replace( /[^a-z0-9]+/gi, '-' ).toLowerCase() }`.slice( 0, 180 );
 const blockClass = ( name ) => ( name.startsWith( 'core/' ) ? `wp-block-${ name.slice( 5 ) }` : `wp-block-${ name.replace( '/', '-' ) }` );
@@ -47,6 +39,13 @@ const CORE = {
 	'core/search': { attributes: { label: 'Search', buttonText: 'Search', showLabel: false }, keys: { input: 'input', button: 'button' } },
 	'core/image': { attributes: { url: '/wp-content/uploads/parity/parity.png', alt: 'Striped test card', width: '400px' }, keys: { img: 'img' } },
 	'core/gallery': { attributes: { linkTo: 'none' }, inner: [ [ 'core/image', { url: '/wp-content/uploads/parity/parity.png', alt: 'Striped test card one' } ], [ 'core/image', { url: '/wp-content/uploads/parity/parity.png', alt: 'Striped test card two' } ] ] },
+	'core/list': { attributes: {}, inner: [ [ 'core/list-item', { content: 'First item' } ], [ 'core/list-item', { content: 'Second item with <a href="#parity">a link</a>' } ] ], keys: { first: 'li:first-child', link: 'a' } },
+	'core/code': { attributes: { content: 'const parity = true;' }, keys: { code: 'code' } },
+	'core/preformatted': { attributes: { content: 'Preformatted text\n  with an indented line' } },
+	'core/cover': { attributes: { url: '/wp-content/uploads/parity/parity.png', dimRatio: 50, minHeight: 240 }, inner: [ P( 'Words on a cover.' ) ], keys: { text: 'p' } },
+	'core/post-excerpt': { attributes: {}, excerpt: 'A short handwritten excerpt that runs long enough to wrap at the narrow viewport and test truncation styles.' },
+	'core/post-terms': { attributes: { term: 'category' }, keys: { first: 'a:first-of-type' } },
+	'core/pullquote': { attributes: { value: '<p>Words pulled from the post.</p>', citation: 'A. Person' }, keys: { cite: 'cite' } },
 	'core/post-template': { attributes: {}, inner: [ [ 'core/post-title', { isLink: true } ] ], wrap: [ 'core/query', { query: { perPage: 2, pages: 0, offset: 0, postType: 'post', order: 'asc', orderBy: 'date', inherit: false } } ] },
 };
 
@@ -105,6 +104,7 @@ export function styleSubject( block, style ) {
 		wrap: t.wrap,
 		root: `${ t.root || `.${ blockClass( block ) }` }.${ cls }`,
 		keys: t.keys || {},
+		...( t.excerpt ? { excerpt: t.excerpt } : {} ),
 		covers: [ `style:${ block }/${ style }` ],
 	};
 }

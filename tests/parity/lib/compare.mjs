@@ -13,14 +13,17 @@ export const PROPS = [ ...EXACT_PROPS, ...COLOR_PROPS, ...LENGTH_PROPS, ...TRANS
 export const LENGTH_TOLERANCE_PX = 0.5;
 
 const NUM = /-?\d*\.?\d+(?:e-?\d+)?/gi;
+const TOKEN = /(-?\d*\.?\d+(?:e-?\d+)?)([a-z%]*)/gi;
 
-// Compare two length values: same non-numeric skeleton, every px number within the tolerance.
+// Compare two length values: same skeleton and units, px numbers within the tolerance, every other
+// number (%, em, unitless) exact. A percentage of a wide box can move many px.
 function lengthsMatch( a, b, tol ) {
 	if ( a === b ) return true;
 	if ( a.replace( NUM, '#' ) !== b.replace( NUM, '#' ) ) return false;
-	const na = a.match( NUM ) || [];
-	const nb = b.match( NUM ) || [];
-	return na.every( ( v, i ) => Math.abs( Number( v ) - Number( nb[ i ] ) ) <= tol );
+	const ta = [ ...a.matchAll( TOKEN ) ];
+	const tb = [ ...b.matchAll( TOKEN ) ];
+	if ( ta.length !== tb.length ) return false;
+	return ta.every( ( m, i ) => m[ 2 ] === tb[ i ][ 2 ] && Math.abs( Number( m[ 1 ] ) - Number( tb[ i ][ 1 ] ) ) <= ( m[ 2 ] === 'px' ? tol : 1e-9 ) );
 }
 
 function transformsMatch( a, b, tol ) {

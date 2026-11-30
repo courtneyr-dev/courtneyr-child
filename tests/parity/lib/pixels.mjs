@@ -125,22 +125,58 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 			const changed = pixelmatch( A.data, B.data, out, w, h, { threshold: o.threshold, diffColor: DIFF, aaColor: [ 255, 255, 0 ], diffMask: true } );
 			const unmasked = w * h - masked;
 			const pct = unmasked ? ( 100 * changed ) / unmasked : 100;
-			if ( ! best || pct < best.pct ) best = { dx, dy, w, h, pct, changed, masked, unmasked, out };
+			if ( ! best || pct < best.pct ) best = { dx, dy, ax, ay, bx, by, w, h, pct, changed, masked, unmasked, out };
 		}
 	}
-	const changedMap = new Uint8Array( best.w * best.h );
-	for ( let i = 0; i < changedMap.length; i++ ) {
-		const p = i * 4;
-		changedMap[ i ] = best.out[ p + 3 ] && best.out[ p ] === DIFF[ 0 ] && best.out[ p + 1 ] === DIFF[ 1 ] && best.out[ p + 2 ] === DIFF[ 2 ] ? 1 : 0;
+	// The search may crop up to maxShift px off each edge. Judge the whole shared frame instead: inside
+	// the aligned overlap use the aligned comparison, and wherever either image's pixels were shifted out
+	// use the unshifted comparison, so a change along an edge can't be cropped away.
+	const isDiff = ( out, i ) => out[ i * 4 + 3 ] && out[ i * 4 ] === DIFF[ 0 ] && out[ i * 4 + 1 ] === DIFF[ 1 ] && out[ i * 4 + 2 ] === DIFF[ 2 ];
+	const W = Math.min( a.width, b.width );
+	const H = Math.min( a.height, b.height );
+	const A0 = crop( a, maskA, 0, 0, W, H );
+	const B0 = crop( b, maskB, 0, 0, W, H );
+	const masked0 = new Uint8Array( W * H );
+	for ( let i = 0; i < W * H; i++ ) {
+		if ( A0.mask[ i ] || B0.mask[ i ] ) {
+			masked0[ i ] = 1;
+			for ( let c = 0; c < 4; c++ ) {
+				A0.data[ i * 4 + c ] = MASKED[ c ];
+				B0.data[ i * 4 + c ] = MASKED[ c ];
+			}
+		}
 	}
-	const region = largestRegion( changedMap, best.w, best.h );
+	const zeroOut = Buffer.alloc( W * H * 4 );
+	pixelmatch( A0.data, B0.data, zeroOut, W, H, { threshold: o.threshold, diffColor: DIFF, aaColor: [ 255, 255, 0 ], diffMask: true } );
+	const changedMap = new Uint8Array( W * H );
+	let changedCount = 0;
+	let maskedCount = 0;
+	const inside = ( x, y, ox, oy ) => x >= ox && x < ox + best.w && y >= oy && y < oy + best.h;
+	for ( let y = 0; y < H; y++ ) {
+		for ( let x = 0; x < W; x++ ) {
+			const i = y * W + x;
+			if ( masked0[ i ] ) {
+				maskedCount++;
+				continue;
+			}
+			let v = inside( x, y, best.ax, best.ay ) ? isDiff( best.out, ( y - best.ay ) * best.w + ( x - best.ax ) ) : isDiff( zeroOut, i );
+			if ( ! inside( x, y, best.bx, best.by ) ) v = v || isDiff( zeroOut, i );
+			if ( v ) {
+				changedMap[ i ] = 1;
+				changedCount++;
+			}
+		}
+	}
+	const unmasked = W * H - maskedCount;
+	const region = largestRegion( changedMap, W, H );
 	result.shift = { dx: best.dx, dy: best.dy };
-	result.diffPct = +best.pct.toFixed( 4 );
-	result.maskedPct = +( ( 100 * best.masked ) / ( best.w * best.h ) ).toFixed( 4 );
+	result.diffPct = +( unmasked ? ( 100 * changedCount ) / unmasked : 100 ).toFixed( 4 );
+	result.maskedPct = +( ( 100 * maskedCount ) / ( W * H ) ).toFixed( 4 );
 	result.largestRegion = { devicePx: region.area, cssPx2: +( region.area / ( dpr * dpr ) ).toFixed( 2 ), bbox: region.bbox };
-	const diffPng = new PNG( { width: best.w, height: best.h } );
-	best.out.copy( diffPng.data );
+	const diffPng = new PNG( { width: W, height: H } );
+	for ( let i = 0; i < W * H; i++ ) if ( changedMap[ i ] ) diffPng.data.set( [ ...DIFF, 255 ], i * 4 );
 	result.diffPng = diffPng;
+	best.unmasked = unmasked;
 	if ( result.maskedPct > o.maskCapPct ) fail( 'mask-cap', `mask-cap: ${ result.maskedPct }% of the element is masked (cap ${ o.maskCapPct }%)`, { value: result.maskedPct, editor: `${ result.maskedPct }%`, front: `cap ${ o.maskCapPct }%` } );
 	if ( ! best.unmasked ) fail( 'no-unmasked-pixels', 'no-unmasked-pixels', { value: 100, editor: '0 px', front: '' } );
 	if ( result.diffPct > o.maxDiffPct ) fail( 'diff', `diff: ${ result.diffPct }% of unmasked pixels differ (bar ${ o.maxDiffPct }%)`, { value: result.diffPct, editor: `${ result.diffPct }%`, front: `bar ${ o.maxDiffPct }%` } );

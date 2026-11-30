@@ -123,8 +123,8 @@ test( 'allowlist: the seeded is-dark-theme entry is valid, and an expired or inc
 
 test( 'allowlist: an entry matches only when both observed values match', () => {
 	const entries = [ { id: 'e', scope: 'style', subject: '*', key: 'title', property: 'color', editor: 'rgb(1, 1, 1)', front: 'rgb(2, 2, 2)' } ];
-	assert.ok( allowed( entries, 's', { scope: 'style', key: 'title', property: 'color', editor: 'rgb(1, 1, 1)', front: 'rgb(2, 2, 2)' } ) );
-	assert.equal( allowed( entries, 's', { scope: 'style', key: 'title', property: 'color', editor: 'rgb(1, 1, 1)', front: 'rgb(3, 3, 3)' } ), null );
+	assert.ok( allowed( entries, 's', { scope: 'style', key: 'title', kind: 'style', property: 'color', editor: 'rgb(1, 1, 1)', front: 'rgb(2, 2, 2)' }, 'desktop light' ) );
+	assert.equal( allowed( entries, 's', { scope: 'style', key: 'title', kind: 'style', property: 'color', editor: 'rgb(1, 1, 1)', front: 'rgb(3, 3, 3)' }, 'desktop light' ), null );
 } );
 
 test( 'context: only body classes a front stylesheet names count', () => {
@@ -135,8 +135,8 @@ test( 'context: only body classes a front stylesheet names count', () => {
 	assert.deepEqual( d.map( ( x ) => `${ x.class }:${ x.editor }/${ x.front }` ), [ 'is-dark-theme:present/absent', 'single:absent/present' ] );
 } );
 
-test( 'allowlist: a quarantined subject records every difference under its entry, and no other subject is touched', () => {
-	const entries = [ { id: 'quarantine-x', scope: 'quarantine', subject: 'x' } ];
-	assert.equal( allowed( entries, 'x', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' } )?.id, 'quarantine-x' );
-	assert.equal( allowed( entries, 'y', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' } ), null );
+test( 'allowlist: a quarantine entry covers only its subject, views and failure kinds', () => {
+	const entries = [ { id: 'quarantine-x', scope: 'quarantine', subject: 'x', views: [ 'desktop light' ], kinds: [ 'size-mismatch' ] } ];
+	assert.equal( allowed( entries, 'x', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' }, 'desktop light' )?.id, 'quarantine-x' );
+	assert.equal( allowed( entries, 'y', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' }, 'desktop light' ), null );
 } );

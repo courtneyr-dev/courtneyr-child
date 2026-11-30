@@ -269,6 +269,18 @@
 		},
 		"post-kinds-indieweb/wrapped-strip": {
 			"attributes": {}
+		},
+		"telex/block-xfn-link-extension": {
+			"attributes": {}
+		},
+		"xfn/blogroll": {
+			"attributes": {}
+		},
+		"xfn/relationship-badge": {
+			"attributes": {}
+		},
+		"xfn/relationship-directory": {
+			"attributes": {}
 		}
 	}
 }

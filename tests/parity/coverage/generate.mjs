@@ -157,7 +157,7 @@ async function recipeRows() {
 function pluginRows( depsDir, examples ) {
 	const rows = [];
 	if ( ! depsDir ) return rows;
-	for ( const name of [ 'post-kinds', 'post-formats' ] ) {
+	for ( const name of [ 'post-kinds', 'post-formats', 'xfn' ] ) {
 		const root = path.join( depsDir, name );
 		if ( ! fs.existsSync( root ) ) throw new Error( `${ root } is missing; run the parity prepare step or pass --deps` );
 		const found = [];
@@ -183,15 +183,19 @@ function pluginRows( depsDir, examples ) {
 	return rows;
 }
 
-// The child's own styles at runtime: every registered style whose name carries the child's cr- root.
+// Every style WordPress registered at boot: the child's (cr- names), Ollie's and the plugins'. A
+// visitor can pick any of them in the editor, so each is a row.
 function runtimeRows( runtimeFile ) {
 	if ( ! runtimeFile ) return [];
 	const { blockStyles = [] } = JSON.parse( fs.readFileSync( runtimeFile, 'utf8' ) );
-	return blockStyles.filter( ( id ) => /(^|-)cr-/.test( id.split( '/' ).slice( 2 ).join( '/' ) ) ).map( ( id ) => {
+	return blockStyles.map( ( id ) => {
 		const [ ns, name, ...style ] = id.split( '/' );
-		return { id: `style:${ id }`, type: 'block-style', block: `${ ns }/${ name }`, style: style.join( '/' ), source: 'WP_Block_Styles_Registry at boot' };
+		const owner = /(^|-)cr-/.test( style.join( '/' ) ) ? 'child' : 'registry';
+		return { id: `style:${ id }`, type: 'block-style', block: `${ ns }/${ name }`, style: style.join( '/' ), owner, source: 'WP_Block_Styles_Registry at boot' };
 	} );
 }
+
+export const EXCLUSION_KINDS = [ 'template-tier', 'dependency-absent', 'unregistered', 'harness-unstable', 'no-fixture-media' ];
 
 const STYLES_FILE = path.join( HERE, 'styles.json' );
 const EXAMPLES_FILE = path.join( HERE, 'plugin-examples.json' );
@@ -226,8 +230,9 @@ export async function generate( { depsDir, runtimeFile, write = false } = {} ) {
 		const { source, ...rest } = r;
 		const excluded = exclusions.find( ( e ) => e.id === r.id || ( e.id.endsWith( '*' ) && r.id.startsWith( e.id.slice( 0, -1 ) ) ) );
 		const fx = fixtures.get( r.id ) || [];
-		return { ...rest, status: excluded ? 'excluded' : fx.length ? 'covered' : 'missing', fixtures: fx, ...( excluded ? { exclusion: excluded.id, reason: excluded.reason } : {} ) };
+		return { ...rest, status: excluded ? 'excluded' : fx.length ? 'covered' : 'missing', fixtures: fx, ...( excluded ? { exclusion: excluded.id, exclusionKind: excluded.kind, reason: excluded.reason } : {} ) };
 	} );
+	const badExclusions = exclusions.filter( ( e ) => ! EXCLUSION_KINDS.includes( e.kind ) ).map( ( e ) => e.id );
 	const unusedExclusions = exclusions.filter( ( e ) => ! rows.some( ( r ) => r.exclusion === e.id ) ).map( ( e ) => e.id );
 	const unknownCovers = [ ...fixtures.keys() ].filter( ( id ) => ! byId.has( id ) );
 	const counts = {
@@ -236,8 +241,9 @@ export async function generate( { depsDir, runtimeFile, write = false } = {} ) {
 		covered: rows.filter( ( r ) => r.status === 'covered' ).length,
 		excluded: rows.filter( ( r ) => r.status === 'excluded' ).length,
 		missing: rows.filter( ( r ) => r.status === 'missing' ).length,
+		excludedByKind: Object.fromEntries( EXCLUSION_KINDS.map( ( k ) => [ k, rows.filter( ( r ) => r.status === 'excluded' && exclusions.find( ( e ) => e.id === r.exclusion )?.kind === k ).length ] ) ),
 	};
-	return { generatedFrom: { plugins: Boolean( depsDir ), runtime: Boolean( runtimeFile ) }, counts, unreadable: runtimeFile ? [] : styles.unreadable, stale, unusedExclusions, unknownCovers, rows };
+	return { generatedFrom: { plugins: Boolean( depsDir ), runtime: Boolean( runtimeFile ) }, counts, unreadable: runtimeFile ? [] : styles.unreadable, stale, badExclusions, unusedExclusions, unknownCovers, rows };
 }
 
 if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
@@ -246,11 +252,12 @@ if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
 	const manifest = await generate( { depsDir: opt( '--deps' ) && path.resolve( opt( '--deps' ) ), runtimeFile: opt( '--runtime' ) && path.resolve( opt( '--runtime' ) ), write: args.includes( '--write' ) } );
 	if ( opt( '--out' ) ) fs.writeFileSync( opt( '--out' ), JSON.stringify( manifest, null, '\t' ) + '\n' );
 	const c = manifest.counts;
-	console.log( `coverage: ${ c.rows } rows, ${ c.required } required, ${ c.covered } covered, ${ c.excluded } excluded, ${ c.missing } missing${ manifest.generatedFrom.plugins ? '' : ' (plugin blocks not read: no --deps)' }` );
+	console.log( `coverage: ${ c.rows } rows, ${ c.required } required, ${ c.covered } covered, ${ c.excluded } excluded (${ Object.entries( c.excludedByKind ).filter( ( [ , n ] ) => n ).map( ( [ k, n ] ) => `${ n } ${ k }` ).join( ', ' ) }), ${ c.missing } missing${ manifest.generatedFrom.plugins ? '' : ' (plugin blocks not read: no --deps)' }` );
 	for ( const r of manifest.rows.filter( ( x ) => x.status === 'missing' ) ) console.log( `  MISSING ${ r.id }  (${ r.sources.join( ', ' ) })` );
 	for ( const w of manifest.unreadable ) console.log( `  UNREADABLE register_block_style at ${ w }` );
 	for ( const id of manifest.unusedExclusions ) console.log( `  UNUSED exclusion ${ id }` );
 	for ( const id of manifest.unknownCovers ) console.log( `  UNKNOWN fixture covers ${ id }` );
 	for ( const f of manifest.stale ) console.log( `  STALE ${ f }: rerun with --write and commit it` );
-	if ( args.includes( '--check' ) && ( c.missing || manifest.unreadable.length || manifest.stale.length || manifest.unusedExclusions.length || manifest.unknownCovers.length ) ) process.exit( 1 );
+	for ( const id of manifest.badExclusions ) console.log( `  EXCLUSION ${ id } needs a kind: ${ EXCLUSION_KINDS.join( ', ' ) }` );
+	if ( args.includes( '--check' ) && ( c.missing || manifest.badExclusions.length || manifest.unreadable.length || manifest.stale.length || manifest.unusedExclusions.length || manifest.unknownCovers.length ) ) process.exit( 1 );
 }
