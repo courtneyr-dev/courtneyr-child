@@ -61,12 +61,15 @@ export const baselineKey = ( x ) => [ x.owner, x.version ?? '', x.surface, x.scr
 // (ink under a plugin's 50% opacity). A cover or layout the sweep traced to the theme never moves,
 // nor does any change of color, however small. Such failures carry ownerFrom: 'light'.
 export function markInLight( results ) {
-	const at = ( row, f ) => [ f.owner, row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
-	const where = ( row, f ) => [ row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
+	const at = ( row, f, mode = row.mode ) => [ mode, f.owner, row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
+	const where = ( row, f, mode = row.mode ) => [ mode, row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
+	// Each dark mode against its light counterpart in the same run, where the admin dark sheet is
+	// inert: dark and dark-os against light, forced colors with stored dark against stored light.
+	const ref = { dark: 'light', 'dark-os': 'light', 'forced-colors-dark': 'forced-colors' };
 	const light = new Map();
 	const lightOwner = new Map();
 	for ( const row of results ) {
-		if ( row.mode === 'light' ) {
+		if ( row.mode === 'light' || row.mode === 'forced-colors' ) {
 			( row.failures || [] ).forEach( ( f ) => {
 				light.set( at( row, f ), f.ratio );
 				if ( f.owner !== 'theme' && ! f.ownerUnresolved ) {
@@ -76,16 +79,16 @@ export function markInLight( results ) {
 		}
 	}
 	for ( const row of results ) {
-		if ( row.mode !== 'dark' && row.mode !== 'dark-os' ) {
+		if ( ! ref[ row.mode ] ) {
 			continue;
 		}
 		for ( const f of row.failures || [] ) {
-			const lf = f.owner === 'theme' && row.surface === 'admin-screen' && ! f.layoutSource && ! f.ownerBy && f.check !== 'focus-obscured' ? lightOwner.get( where( row, f ) ) : null;
+			const lf = f.owner === 'theme' && row.surface === 'admin-screen' && ! f.layoutSource && ! f.ownerBy && f.check !== 'focus-obscured' ? lightOwner.get( where( row, f, ref[ row.mode ] ) ) : null;
 			if ( lf && sameCause( f, lf ) ) {
 				f.owner = lf.owner;
 				f.ownerFrom = 'light';
 			}
-			const k = at( row, f );
+			const k = at( row, f, ref[ row.mode ] );
 			f.inLight = f.owner !== 'theme' && ! f.ownerUnresolved && light.has( k ) && ( typeof f.ratio !== 'number' || typeof light.get( k ) !== 'number' || light.get( k ) <= f.ratio + 0.01 );
 		}
 	}

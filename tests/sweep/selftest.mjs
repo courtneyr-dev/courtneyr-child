@@ -302,6 +302,10 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	const tint = report( adminMeta, [ tintLight, tintDark ], { entries: seeded } );
 	const darkRows = tint.uniq.filter( ( u ) => u.mode === 'dark' );
 	check( 'a theme color 0.005:1 worse in dark (4.4897 to 4.4845) stays the theme\'s and fails the run', tint.exitCode === 1 && darkRows.length && darkRows.every( ( u ) => u.status === 'theme' ), `exit ${ tint.exitCode }; ${ darkRows.map( ( u ) => `${ u.check } ${ u.status } ${ u.ratio }` ).join( ' | ' ) }` );
+	const faded = await measureAdmin( 'admin-faded.html', 'dark' );
+	const pf = faded.failures.filter( ( f ) => f.check === 'axe:color-contrast' && /pf|plugin-faded/.test( f.selector + ( f.html || '' ) ) );
+	const tf = faded.failures.filter( ( f ) => f.check === 'axe:color-contrast' && /tf|theme-faded/.test( f.selector + ( f.html || '' ) ) );
+	check( 'theme ink that fails only through a plugin\'s 50% opacity is the plugin\'s; through the theme\'s own opacity it stays the theme\'s', pf.length && pf.every( ( f ) => f.owner === 'plugin:fixture' ) && tf.length && tf.every( ( f ) => f.owner === 'theme' ), `plugin-faded: ${ brief( pf ) }; theme-faded: ${ brief( tf ) }` );
 	const { worse = () => false } = await import( './report.mjs' );
 	check( 'a plugin failure with other colors than its baseline entry is worse at any lower ratio', worse( { ratio: 4.4845, fg: '#6e7884', bg: '#ffffff' }, { ratio: 4.4897, fg: '#6e7883', bg: '#ffffff' } ) && ! worse( { ratio: 4.4845, fg: '#6e7883', bg: '#ffffff' }, { ratio: 4.4897, fg: '#6e7883', bg: '#ffffff' } ), 'worse() missed the recolor' );
 }

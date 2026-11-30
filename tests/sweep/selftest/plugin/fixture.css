@@ -4,3 +4,5 @@ body { margin: 0; font: 14px/1.5 sans-serif; color: #1e1e1e; background: #fff; }
 #pb { color: #6e7883; background: #fff; border: 2px solid #1e1e1e; padding: 6px 12px; font-size: 14px; }
 /* In light mode the plugin's own overlay covers its button. */
 html:not([data-cr-admin-scheme="dark"]) #cover { position: absolute; inset: 0; background: #fff; }
+/* A panel the plugin fades to show it is disabled. */
+.plugin-faded { opacity: 0.5; background: #fff; padding: 12px; }

@@ -498,6 +498,7 @@ export async function measurePage( page, job ) {
 
 	// owners: which stylesheet set the failing color, outline or border
 	await attachOwners( session, res, canvasSurface, page );
+	await causeCheck( session, res, page, canvasSurface );
 	// A focus that paints nothing on a stop something covers: the cover hides any indicator, so
 	// the failure belongs to whoever owns the cover, not to whoever styled the indicator.
 	for ( const f of res.failures ) {
@@ -613,6 +614,78 @@ async function attachOwners( session, res, canvasSurface, page ) {
 		delete fail.axeOwner;
 		delete fail.inAdminBar;
 		delete fail.ownersLive;
+	}
+}
+
+// Two checks on a theme-owned contrast failure in wp-admin, where plugins lay out the page:
+// - the theme's text color is the cause only when its value is what renders. A declaration DevTools
+//   names whose resolved color differs from the measured one (a plugin's forced-color-adjust, a rule
+//   applied a moment later) didn't paint the failing text;
+// - text that would pass at full opacity and fails only through an ancestor's opacity is the
+//   opacity's owner's (Yoast fades a disabled panel to 50%: no ink reads 4.5:1 through it).
+async function causeCheck( session, res, page, canvasSurface ) {
+	if ( canvasSurface || res.surface.startsWith( 'front' ) ) {
+		return;
+	}
+	const docId = await docNode( session, null ).catch( () => null );
+	for ( const fail of res.failures ) {
+		if ( fail.owner !== 'theme' || ! /contrast/.test( fail.check ) || typeof fail.ratio !== 'number' ) {
+			continue;
+		}
+		const [ attr, value ] = fail.fmark !== undefined ? [ 'data-cr-sweep-f', fail.fmark ] : fail.i !== undefined ? [ 'data-cr-sweep-i', String( fail.i ) ] : [ 'data-cr-sweep-a', fail.mark ];
+		if ( value === undefined ) {
+			continue;
+		}
+		const seen = await page.evaluate( ( [ a, v, declared, measuredFg, measuredBg, need ] ) => {
+			const S = window.__crSweep;
+			const el = document.querySelector( `[${ a }="${ v }"]` );
+			if ( ! el ) {
+				return null;
+			}
+			let resolved = null;
+			if ( declared ) {
+				const t = document.createElement( 'span' );
+				t.style.cssText = `position:absolute;forced-color-adjust:none;color:${ declared }`;
+				document.documentElement.appendChild( t );
+				resolved = S.hex( S.parse( getComputedStyle( t ).color ) );
+				t.remove();
+			}
+			let faded = null;
+			for ( let n = el; n && n !== document.documentElement; n = n.parentElement ) {
+				if ( parseFloat( getComputedStyle( n ).opacity ) < 1 ) {
+					faded = n;
+				}
+			}
+			let full = null;
+			if ( faded && measuredBg ) {
+				faded.setAttribute( 'data-cr-sweep-o', v );
+				full = S.ratio( S.parse( getComputedStyle( el ).color ), S.parse( measuredBg.slice( 0, 7 ) ) );
+			}
+			return { resolved, renders: ! resolved || ! measuredFg || resolved.slice( 0, 7 ).toLowerCase() === measuredFg.slice( 0, 7 ).toLowerCase(), faded: !! faded, fullPasses: full !== null && full >= need };
+		}, [ attr, value, fail.fgSource && isThemeOwner( fail.fgSource.owner ) ? fail.fgSource.value : null, fail.fg || null, fail.bg || null, fail.required || 4.5 ] ).catch( () => null );
+		if ( ! seen ) {
+			continue;
+		}
+		if ( seen.faded ) {
+			const node = await nodeBy( session, docId, `[data-cr-sweep-o="${ value }"]` );
+			const by = node ? await declOwner( session, node, 'opacity' ).catch( () => null ) : null;
+			// The theme's own fade keeps the failure the theme's, whatever its colors render as.
+			if ( ! by || isThemeOwner( by.owner ) || by.owner === 'user-agent' ) {
+				continue;
+			}
+			if ( seen.fullPasses ) {
+				fail.owner = normalizeOwner( by.owner, res, fail );
+				fail.ownerBy = 'opacity';
+				fail.opacitySource = by;
+				continue;
+			}
+		}
+		const themeFill = fail.bgSource && isThemeOwner( fail.bgSource.owner ) && ! /^forced-colors/.test( res.mode || '' );
+		if ( ! seen.renders && ! themeFill ) {
+			fail.owner = res.screenOwner || 'core';
+			fail.ownerBy = 'rendered';
+			fail.declaredResolves = seen.resolved;
+		}
 	}
 }
 

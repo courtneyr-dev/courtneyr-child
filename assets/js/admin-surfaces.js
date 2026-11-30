@@ -275,10 +275,9 @@
 		if ( ! dark() || ! e.target.closest || e.target.closest( CHROME ) ) {
 			return;
 		}
+		// From the target up to the first marked element, which is looked at too: a switch marked
+		// light at rest inside a plugin's light card can turn blue on hover or focus.
 		for ( var el = e.target, depth = 0; el && el !== document.body && depth < 4; depth++, el = el.parentElement ) {
-			if ( inMarked( el ) ) {
-				return;
-			}
 			var had = el.getAttribute( 'data-cr-surface' );
 			var want = SKIP[ el.tagName ] ? null : decide( el, null );
 			if ( want && want !== had ) {
