@@ -7710,8 +7710,10 @@ form.tnp input:autofill,
 
    Targets the post-title block AND its theme-specific decoration
    classes (cr-flank wrappers) so the sparkle decorations don't render
-   either. */
-body.pfbt-format-titleless .wp-block-post-title,
+   either. Post titles inside a query loop (the "More from the blog"
+   cards) belong to other posts and stay visible; :where() keeps the
+   exclusion at zero specificity so the per-kind undo rules still win. */
+body.pfbt-format-titleless .wp-block-post-title:not(:where(.wp-block-post-template *)),
 body.pfbt-format-titleless .single-post__title {
 	position: absolute !important;
 	width: 1px !important;
