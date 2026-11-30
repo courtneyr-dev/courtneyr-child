@@ -60,8 +60,18 @@ export function gapAllows( e, subjectId, diff, view ) {
 	return v.editor === diff.editor && v.front === diff.front && ( v.count === undefined || v.count === diff.count );
 }
 
-// Gap entries with a recorded view that a result for that subject and view didn't use.
+// Gap entries with a recorded view that a result for that subject and view didn't use. Only exact
+// differences (a style, context, render or size value) go stale this way: a share or region that drops
+// under its bar in one run hasn't shown its gap is fixed, so those are left to idleEntries().
 export function staleEntries( entries, results ) {
+	return unused( entries.filter( ( e ) => ! ( e.scope === 'pixel' && VALUE_KINDS.has( e.kind ) ) ), results );
+}
+
+export function idleEntries( entries, results ) {
+	return unused( entries.filter( ( e ) => e.scope === 'pixel' && VALUE_KINDS.has( e.kind ) ), results );
+}
+
+function unused( entries, results ) {
 	const used = new Set();
 	const ran = new Set();
 	for ( const r of results ) {
