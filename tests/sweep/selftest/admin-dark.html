@@ -1,28 +1,42 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-cr-admin-scheme="dark">
 <head>
 <meta charset="utf-8">
-<title>Admin dark mode guard</title>
-<script src="/wp-content/themes/courtneyr-child/assets/js/admin-scheme.js"></script>
+<title>Admin dark mode on an allowlisted screen</title>
 <link rel="stylesheet" href="/wp-content/themes/courtneyr-child/assets/css/admin-dark.css">
 <style>
+	/* Core's light admin, as much of it as these checks touch. */
+	:root { --wp-admin-theme-color: #3858e9; }
 	body { margin: 0; font: 14px/1.5 sans-serif; color: #3c434a; background: #f0f0f1; }
-	.card, .plain { margin: 8px; padding: 8px; }
-	.card { background: #fff; }
-	#big td { padding: 0; }
+	.wrap > h1 { color: #1d2327; }
+	.notice { margin: 8px; padding: 1px 12px; border-left: 4px solid #72aee6; background: #fff; }
+	.postbox { margin: 8px; border: 1px solid #c3c4c7; background: #fff; }
+	.postbox .inside { padding: 0 12px; }
+
+	/* Third-party plugins' boxes (Sol, PR 407 reviews). */
+	.tp-white { padding: 8px; background: #fff; }
+	.tp-dark { padding: 8px; color: #f0f0f0; background: #202020; }
+	.tp-grad { padding: 8px; background: linear-gradient(oklch(100% 0 0), oklch(100% 0 0)); }
+	.tp-trigger.on + .tp-sib { background: #fff; }
+	.tp-label { padding: 2px 4px; color: var(--wp-admin-theme-color); background: #ddd; }
 </style>
 </head>
-<body class="wp-admin wp-core-ui">
-<div id="wpwrap"><div id="adminmenumain"></div><div id="wpcontent"><div id="wpbody"><div id="wpbody-content"><div class="wrap">
-	<!-- Plugin boxes that paint their own light fill, each with inherited text (Sol, PR 407 review). -->
-	<div class="plain" id="solid" style="background: #fff" data-paint="#ffffff"><p>Solid white card</p></div>
-	<div class="card" id="gradient" style="background-image: linear-gradient(#fff, #fff)" data-paint="#ffffff"><p>White gradient on a .card</p></div>
-	<div class="plain" id="srgb" style="background-color: color(srgb 1 1 1)" data-paint="#ffffff"><p>color(srgb 1 1 1) card</p></div>
-	<div class="plain" id="alpha" style="background-color: rgb(255 255 255 / 49%)"><p>49% white card</p></div>
-	<div class="plain" id="repaint" style="background: #fff"><p>Card repainted black later</p></div>
-	<button type="button" class="button button-primary" id="themed" style="background: var(--wp-admin-theme-color); color: #fff">Theme fill</button>
-	<table id="big"><tbody></tbody></table>
+<body class="wp-admin wp-core-ui cr-admin-dark">
+<div id="wpwrap"><div id="wpcontent"><div id="wpbody"><div id="wpbody-content"><div class="wrap">
+	<h1 class="cr-check">A core screen</h1>
+	<p class="cr-check">Text core prints on the page.</p>
+	<div class="notice">
+		<p class="cr-check">A third-party plugin's notice</p>
+		<div class="tp-white"><p class="cr-check">A plugin's white box inside the notice</p></div>
+		<div class="tp-dark"><p class="cr-check">A plugin's dark box with its own ink</p></div>
+	</div>
+	<div class="postbox"><div class="inside">
+		<p class="cr-check">A third-party plugin's meta box</p>
+		<div class="tp-grad"><p class="cr-check">A card painted with an oklch() gradient</p></div>
+		<div class="tp-trigger" id="trigger">Trigger</div>
+		<div class="tp-sib"><p class="cr-check">A card its previous sibling's class restyles</p></div>
+	</div></div>
+	<span class="tp-label cr-check" id="label">A plugin label in the admin theme color</span>
 </div></div></div></div></div>
-<script src="/wp-content/themes/courtneyr-child/assets/js/admin-surfaces.js"></script>
 </body>
 </html>

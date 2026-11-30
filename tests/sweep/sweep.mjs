@@ -274,6 +274,7 @@ export async function measurePage( page, job ) {
 	res.dataTheme = await page.evaluate( () => document.documentElement.getAttribute( 'data-theme' ) );
 	res.adminScheme = await page.evaluate( () => document.documentElement.getAttribute( 'data-cr-admin-scheme' ) );
 	res.adminWrap = await page.evaluate( () => !! document.getElementById( 'wpwrap' ) );
+	res.adminDarkScreen = await page.evaluate( () => document.body.classList.contains( 'cr-admin-dark' ) );
 	await target.addScriptTag( { content: probeSource } );
 
 	// axe
@@ -498,7 +499,6 @@ export async function measurePage( page, job ) {
 
 	// owners: which stylesheet set the failing color, outline or border
 	await attachOwners( session, res, canvasSurface, page );
-	await causeCheck( session, res, page, canvasSurface );
 	// A focus that paints nothing on a stop something covers: the cover hides any indicator, so
 	// the failure belongs to whoever owns the cover, not to whoever styled the indicator.
 	for ( const f of res.failures ) {
@@ -515,12 +515,14 @@ export async function measurePage( page, job ) {
 	if ( /^(editor-chrome|admin-screen)$/.test( job.surface ) && ( res.themeSheets || [] ).some( ( x ) => /assets\/css\/admin(\.min)?\.css/.test( x ) ) ) {
 		res.failures.push( { check: 'theme-admin-css', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin.css"]', note: 'the front end\'s admin-bar sheet loads in wp-admin, where it repaints every screen' } );
 	}
-	// The editor chrome keeps core's light scheme; an admin screen follows the stored choice and the OS.
-	if ( job.surface === 'editor-chrome' && ( res.themeSheets || [] ).some( ( x ) => /assets\/css\/admin-dark(\.min)?\.css/.test( x ) ) ) {
-		res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin-dark.css"]', note: 'the admin dark sheet loads in the block editor, whose chrome stays core\'s light scheme' } );
+	// Dark mode covers allowlisted screens only (body.cr-admin-dark): core's and the owner's plugins'.
+	// There the scheme follows the stored choice and the OS; on the editors and every other screen
+	// nothing of the admin dark mode loads.
+	const darkSheet = ( res.themeSheets || [] ).some( ( x ) => /assets\/css\/admin-dark(\.min)?\.css/.test( x ) );
+	if ( /^(editor-chrome|admin-screen)$/.test( job.surface ) && res.adminWrap && ! res.adminDarkScreen && ( darkSheet || res.adminScheme ) ) {
+		res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: darkSheet ? 'link[href*="courtneyr-child/assets/css/admin-dark.css"]' : 'html[data-cr-admin-scheme]', note: 'admin dark mode loads on a screen outside the allowlist' } );
 	}
-	// A screen that redirected out of the admin (an upsell link) has no admin scheme to check.
-	if ( job.surface === 'admin-screen' && res.adminWrap ) {
+	if ( job.surface === 'admin-screen' && res.adminWrap && res.adminDarkScreen ) {
 		const want = /dark/.test( job.mode ) ? 'dark' : 'light';
 		if ( res.adminScheme !== want ) {
 			res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'html[data-cr-admin-scheme]', note: `admin scheme is ${ res.adminScheme ?? 'unset' } in ${ job.mode } mode, expected ${ want }` } );
@@ -617,78 +619,6 @@ async function attachOwners( session, res, canvasSurface, page ) {
 	}
 }
 
-// Two checks on a theme-owned contrast failure in wp-admin, where plugins lay out the page:
-// - the theme's text color is the cause only when its value is what renders. A declaration DevTools
-//   names whose resolved color differs from the measured one (a plugin's forced-color-adjust, a rule
-//   applied a moment later) didn't paint the failing text;
-// - text that would pass at full opacity and fails only through an ancestor's opacity is the
-//   opacity's owner's (Yoast fades a disabled panel to 50%: no ink reads 4.5:1 through it).
-async function causeCheck( session, res, page, canvasSurface ) {
-	if ( canvasSurface || res.surface.startsWith( 'front' ) ) {
-		return;
-	}
-	const docId = await docNode( session, null ).catch( () => null );
-	for ( const fail of res.failures ) {
-		if ( fail.owner !== 'theme' || ! /contrast/.test( fail.check ) || typeof fail.ratio !== 'number' ) {
-			continue;
-		}
-		const [ attr, value ] = fail.fmark !== undefined ? [ 'data-cr-sweep-f', fail.fmark ] : fail.i !== undefined ? [ 'data-cr-sweep-i', String( fail.i ) ] : [ 'data-cr-sweep-a', fail.mark ];
-		if ( value === undefined ) {
-			continue;
-		}
-		const seen = await page.evaluate( ( [ a, v, declared, measuredFg, measuredBg, need ] ) => {
-			const S = window.__crSweep;
-			const el = document.querySelector( `[${ a }="${ v }"]` );
-			if ( ! el ) {
-				return null;
-			}
-			let resolved = null;
-			if ( declared ) {
-				const t = document.createElement( 'span' );
-				t.style.cssText = `position:absolute;forced-color-adjust:none;color:${ declared }`;
-				document.documentElement.appendChild( t );
-				resolved = S.hex( S.parse( getComputedStyle( t ).color ) );
-				t.remove();
-			}
-			let faded = null;
-			for ( let n = el; n && n !== document.documentElement; n = n.parentElement ) {
-				if ( parseFloat( getComputedStyle( n ).opacity ) < 1 ) {
-					faded = n;
-				}
-			}
-			let full = null;
-			if ( faded && measuredBg ) {
-				faded.setAttribute( 'data-cr-sweep-o', v );
-				full = S.ratio( S.parse( getComputedStyle( el ).color ), S.parse( measuredBg.slice( 0, 7 ) ) );
-			}
-			return { resolved, renders: ! resolved || ! measuredFg || resolved.slice( 0, 7 ).toLowerCase() === measuredFg.slice( 0, 7 ).toLowerCase(), faded: !! faded, fullPasses: full !== null && full >= need };
-		}, [ attr, value, fail.fgSource && isThemeOwner( fail.fgSource.owner ) ? fail.fgSource.value : null, fail.fg || null, fail.bg || null, fail.required || 4.5 ] ).catch( () => null );
-		if ( ! seen ) {
-			continue;
-		}
-		if ( seen.faded ) {
-			const node = await nodeBy( session, docId, `[data-cr-sweep-o="${ value }"]` );
-			const by = node ? await declOwner( session, node, 'opacity' ).catch( () => null ) : null;
-			// The theme's own fade keeps the failure the theme's, whatever its colors render as.
-			if ( ! by || isThemeOwner( by.owner ) || by.owner === 'user-agent' ) {
-				continue;
-			}
-			if ( seen.fullPasses ) {
-				fail.owner = normalizeOwner( by.owner, res, fail );
-				fail.ownerBy = 'opacity';
-				fail.opacitySource = by;
-				continue;
-			}
-		}
-		const themeFill = fail.bgSource && isThemeOwner( fail.bgSource.owner ) && ! /^forced-colors/.test( res.mode || '' );
-		if ( ! seen.renders && ! themeFill ) {
-			fail.owner = res.screenOwner || 'core';
-			fail.ownerBy = 'rendered';
-			fail.declaredResolves = seen.resolved;
-		}
-	}
-}
-
 // Off the theme's own surfaces, a color pair whose text color has no stylesheet DevTools can name
 // (a lookup that failed, a sheet it never reported, an inline <style> with no handle) has no owner;
 // on the front end and in the canvas such a color is the theme's to set, so it counts there.
@@ -701,11 +631,8 @@ function unresolved( fg, bg, res ) {
 }
 
 // A color pair is the theme's when the theme set either side: the text color, or the fill behind it.
-// In forced colors the browser paints system colors over author backgrounds, so a fill the theme
-// declared is not what the text sits on there; the text color's owner decides.
 function pairOwner( fg, bg, res, fail ) {
-	const forcedFill = /^forced-colors/.test( res.mode || '' );
-	return bg && ! forcedFill && isThemeOwner( bg.owner ) ? 'theme' : normalizeOwner( fg?.owner, res, fail );
+	return bg && isThemeOwner( bg.owner ) ? 'theme' : normalizeOwner( fg?.owner, res, fail );
 }
 
 // user-agent defaults on a surface the theme styles count as the theme's to set.

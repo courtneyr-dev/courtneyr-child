@@ -1,5 +1,7 @@
 /* A theme rule that exists only in dark mode, for the sweep self-test (Sol, PR 407 review). */
 :root[data-cr-admin-scheme="dark"] #cover { position: absolute; inset: 0; background: #1a1714; }
 :root[data-cr-admin-scheme="dark"] #pb { color: #6e7884; }
-:root[data-cr-admin-scheme="dark"] .ink { color: #1e1e1e; }
-:root[data-cr-admin-scheme="dark"] .theme-faded { opacity: 0.5; background: #fff; padding: 12px; }
+/* Sol, PR 407 round 2: the theme's side, dark mode only. */
+:root[data-cr-admin-scheme="dark"] .sol-a { background: #333; }
+:root[data-cr-admin-scheme="dark"] .sol-b { color: var(--plugin-ink); }
+:root[data-cr-admin-scheme="dark"] .sol-c:is(:hover, :focus) { color: #666; }

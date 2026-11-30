@@ -55,7 +55,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run lint:contrast
 
-      - name: admin dark mode sets ink only with its fill or around light surfaces
+      - name: admin dark mode stays on allowlisted screens and pairs ink with its fill on text elements
         if: ${{ !cancelled() }}
         run: npm run lint:admin-dark
 

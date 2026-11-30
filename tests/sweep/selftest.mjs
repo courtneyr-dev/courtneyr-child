@@ -168,24 +168,12 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	}
 }
 
-// 5b. The admin dark mode guard (Sol's PR 407 review): plugin cards stay readable before the
-// guard script arrives, after it runs, after a card is repainted and after a card is inserted;
-// a fill in the theme's own admin color is not taken for a plugin's; one cell's class change
-// doesn't rescan the page.
+// 5b. The admin dark mode on an allowlisted screen (Sol's PR 407 reviews): core text on the canvas
+// and every third-party box read 4.5:1 or more with no script at all, an oklch() gradient card and a
+// card a sibling restyles included; a plugin label in --wp-admin-theme-color reads as in light mode;
+// a screen outside the allowlist computes the same styles in light and dark.
 {
-	const context = await browser.newContext( { viewport: { width: 1280, height: 900 }, colorScheme: 'dark' } );
-	const page = await context.newPage();
-	let release;
-	const held = new Promise( ( ok ) => ( release = ok ) );
-	await page.route( '**/assets/js/admin-surfaces.js', async ( route ) => {
-		await held;
-		await route.continue();
-	} );
-	await page.goto( `${ base }/admin-dark.html`, { waitUntil: 'commit' } );
-	await page.waitForSelector( '#repaint p' );
-	await page.waitForFunction( () => [ ...document.styleSheets ].some( ( s ) => /admin-dark\.css/.test( s.href || '' ) ) );
-	// Inherited ink on each card against the paint the plugin gave it.
-	const cards = () => page.evaluate( () => {
+	const contrasts = ( page ) => page.evaluate( () => {
 		const c = document.createElement( 'canvas' ).getContext( '2d', { willReadFrequently: true } );
 		const parse = ( v ) => {
 			c.clearRect( 0, 0, 1, 1 );
@@ -201,91 +189,76 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 			return 0.2126 * v[ 0 ] + 0.7152 * v[ 1 ] + 0.0722 * v[ 2 ];
 		};
 		const ratio = ( a, b ) => ( Math.max( lum( a ), lum( b ) ) + 0.05 ) / ( Math.min( lum( a ), lum( b ) ) + 0.05 );
-		const behind = ( el ) => {
+		// The fill under an element: each ancestor's color, and a gradient's first stop, from the page down.
+		const fill = ( el ) => {
 			const chain = [];
 			for ( let n = el; n; n = n.parentElement ) {
 				chain.unshift( n );
 			}
 			return chain.reduce( ( acc, n ) => {
-				const bg = parse( getComputedStyle( n ).backgroundColor );
-				return bg[ 3 ] > 0 ? over( bg, acc ) : acc;
+				const cs = getComputedStyle( n );
+				let out = acc;
+				const bg = parse( cs.backgroundColor );
+				if ( bg[ 3 ] > 0 ) {
+					out = over( bg, out );
+				}
+				const stop = /gradient\((?:[^()]|\([^()]*\))*?((?:oklch|rgba?|hsla?|color)\([^)]*\))/.exec( cs.backgroundImage );
+				if ( stop ) {
+					out = over( parse( stop[ 1 ] ), out );
+				}
+				return out;
 			}, [ 255, 255, 255, 1 ] );
 		};
-		return [ ...document.querySelectorAll( '.wrap > div' ) ].map( ( card ) => {
-			const p = card.querySelector( 'p' );
-			const paint = card.dataset.paint ? parse( card.dataset.paint ) : over( parse( getComputedStyle( card ).backgroundColor ), behind( card.parentElement ) );
-			return { id: card.id, ratio: Math.round( ratio( parse( getComputedStyle( p ).color ), paint ) * 100 ) / 100, mark: card.getAttribute( 'data-cr-surface' ) };
-		} );
+		return [ ...document.querySelectorAll( '.cr-check' ) ].map( ( el ) => ( { text: el.textContent.trim().slice( 0, 40 ), ratio: Math.round( ratio( parse( getComputedStyle( el ).color ), fill( el ) ) * 100 ) / 100 } ) );
 	} );
-	const low = ( list ) => list.filter( ( x ) => x.ratio < 4.5 );
-	const pending = await cards();
-	check( 'admin dark mode: plugin cards are readable while the guard script is still loading', ! low( pending ).length, JSON.stringify( low( pending ) ) );
-	release();
-	await page.waitForLoadState( 'load' );
-	await page.waitForTimeout( 300 );
-	const ran = await cards();
-	check( 'admin dark mode: a white solid, gradient, color(srgb) and 49% white card read at 4.5:1 or more once the guard runs', ! low( ran ).length, JSON.stringify( low( ran ) ) );
-	const themed = await page.evaluate( () => document.getElementById( 'themed' ).getAttribute( 'data-cr-surface' ) );
-	check( 'admin dark mode: a control filled with --wp-admin-theme-color is not marked as a plugin fill', themed === null, `marked ${ themed }` );
-	await page.evaluate( () => {
-		document.getElementById( 'repaint' ).style.background = '#000';
-	} );
-	await page.evaluate( () => new Promise( ( ok ) => requestAnimationFrame( () => requestAnimationFrame( ok ) ) ) );
-	const repainted = ( await cards() ).find( ( x ) => x.id === 'repaint' );
-	check( 'admin dark mode: a light card repainted black drops its light mark and reads at 4.5:1 or more', repainted.ratio >= 4.5, JSON.stringify( repainted ) );
-	const inserted = await page.evaluate( () => new Promise( ( ok ) => {
-		const card = document.createElement( 'div' );
-		card.className = 'plain';
-		card.id = 'inserted';
-		card.style.background = '#fff';
-		card.dataset.paint = '#ffffff';
-		card.innerHTML = '<p>Card an AJAX response inserted</p>';
-		document.querySelector( '.wrap' ).appendChild( card );
-		// The first frame after the insert is the first paint that can show it.
-		requestAnimationFrame( () => ok( getComputedStyle( card.querySelector( 'p' ) ).color ) );
-	} ) );
-	const ins = ( await cards() ).find( ( x ) => x.id === 'inserted' );
-	check( 'admin dark mode: a card inserted after load reads at 4.5:1 or more on the first frame', ins.ratio >= 4.5, `${ inserted }; ${ JSON.stringify( ins ) }` );
-	const cost = await page.evaluate( () => new Promise( ( ok ) => {
-		const body = document.querySelector( '#big tbody' );
-		body.innerHTML = Array.from( { length: 1000 }, ( _, r ) => `<tr>${ Array.from( { length: 5 }, ( __, c ) => `<td><span>r${ r }c${ c }</span></td>` ).join( '' ) }</tr>` ).join( '' );
-		requestAnimationFrame( () => requestAnimationFrame( () => {
-			let calls = 0;
-			const real = window.getComputedStyle;
-			window.getComputedStyle = function ( ...a ) {
-				calls++;
-				return real.apply( this, a );
-			};
-			body.querySelector( 'td' ).classList.add( 'picked' );
-			requestAnimationFrame( () => requestAnimationFrame( () => {
-				window.getComputedStyle = real;
-				ok( calls );
-			} ) );
-		} ) );
-	} ) );
-	check( 'admin dark mode: one class change on one of 5,000 cells costs under 300 style reads, not a page rescan', cost < 300, `${ cost } getComputedStyle calls` );
-	await context.close();
-}
-{
-	// Forced colors with the stored dark choice: the browser's palette rules, so the content layer stays off.
-	const context = await browser.newContext( { viewport: { width: 1280, height: 900 }, colorScheme: 'dark', forcedColors: 'active' } );
+	const low = ( list ) => list.filter( ( x ) => x.ratio < 4.5 && ! /label/.test( x.text ) );
+	for ( const js of [ true, false ] ) {
+		const context = await browser.newContext( { viewport: { width: 1280, height: 900 }, colorScheme: 'dark', javaScriptEnabled: js } );
+		const page = await context.newPage();
+		await page.goto( `${ base }/admin-dark.html`, { waitUntil: 'load' } );
+		const dark = await contrasts( page );
+		check( `admin dark mode${ js ? '' : ' with JavaScript off' }: core text on the canvas and every third-party box (notice, meta box, oklch() gradient card) read 4.5:1 or more`, ! low( dark ).length, JSON.stringify( low( dark ) ) );
+		if ( js ) {
+			await page.evaluate( () => document.getElementById( 'trigger' ).classList.add( 'on' ) );
+			const sib = ( await contrasts( page ) ).find( ( x ) => /sibling/.test( x.text ) );
+			check( 'admin dark mode: a card its previous sibling\'s class turns white reads 4.5:1 or more', sib.ratio >= 4.5, JSON.stringify( sib ) );
+			const label = ( list ) => list.find( ( x ) => /label/.test( x.text ) ).ratio;
+			const inDark = label( dark );
+			await page.evaluate( () => document.documentElement.setAttribute( 'data-cr-admin-scheme', 'light' ) );
+			const inLight = label( await contrasts( page ) );
+			check( 'admin dark mode: a plugin label in --wp-admin-theme-color on #ddd reads the same in dark as in light', inDark === inLight, `dark ${ inDark }, light ${ inLight }` );
+		}
+		await context.close();
+	}
+	// Outside the allowlist: no body.cr-admin-dark, every element's computed style the same in light and dark.
+	const context = await browser.newContext( { viewport: { width: 1280, height: 900 }, colorScheme: 'dark' } );
 	const page = await context.newPage();
 	await page.goto( `${ base }/admin-dark.html`, { waitUntil: 'load' } );
-	const state = await page.evaluate( () => ( { scheme: document.documentElement.getAttribute( 'data-cr-admin-scheme' ), canvas: document.documentElement.getAttribute( 'data-cr-admin-canvas' ), marks: document.querySelectorAll( '[data-cr-surface]' ).length } ) );
-	check( 'admin dark mode: under forced colors the content layer and its marks stay off', state.scheme === 'dark' && state.canvas === null && state.marks === 0, JSON.stringify( state ) );
+	const differ = await page.evaluate( () => {
+		document.body.classList.remove( 'cr-admin-dark' );
+		const snap = () => [ ...document.querySelectorAll( '*' ) ].map( ( el ) => {
+			const cs = getComputedStyle( el );
+			return [ ...cs ].map( ( p ) => `${ p }:${ cs.getPropertyValue( p ) }` ).join( ';' );
+		} );
+		document.documentElement.setAttribute( 'data-cr-admin-scheme', 'light' );
+		const light = snap();
+		document.documentElement.setAttribute( 'data-cr-admin-scheme', 'dark' );
+		const dark = snap();
+		return light.filter( ( x, i ) => x !== dark[ i ] ).length + ( light.length === dark.length ? 0 : 1 );
+	} );
+	check( 'admin dark mode: a screen outside the allowlist computes byte-identical styles for every element in light and dark', differ === 0, `${ differ } elements differ` );
 	await context.close();
 }
-
 
 // 5c. Admin ownership (Sol's PR 407 review): a cover the theme places only in dark mode owns the
 // focus it hides there, and the light-mode owner (the plugin's own overlay) doesn't carry over; a
 // color the theme changes by 0.005:1 in dark stays the theme's and fails the run.
 {
-	const measureAdmin = async ( file, mode ) => {
-		const context = await browser.newContext( { viewport: { width: 1280, height: 700 }, reducedMotion: 'reduce', deviceScaleFactor: 1, colorScheme: mode === 'light' ? 'light' : 'dark' } );
+	const measureAdmin = async ( file, mode, extra = {} ) => {
+		const context = await browser.newContext( { viewport: { width: 1280, height: 700 }, reducedMotion: 'reduce', deviceScaleFactor: 1, colorScheme: mode === 'light' ? 'light' : 'dark', ...extra } );
 		const page = await context.newPage();
 		const response = await page.goto( `${ base }/${ file }`, { waitUntil: 'load' } );
-		if ( mode !== 'light' ) {
+		if ( /dark/.test( mode ) ) {
 			await page.evaluate( () => document.documentElement.setAttribute( 'data-cr-admin-scheme', 'dark' ) );
 		}
 		const res = await measurePage( page, { surface: 'admin-screen', route: file, path: `/${ file }`, logged: true, width: 1280, mode, status: response.status(), screenOwner: 'plugin:fixture' } );
@@ -312,39 +285,41 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	const tint = report( adminMeta, [ tintLight, tintDark ], { entries: seeded } );
 	const darkRows = tint.uniq.filter( ( u ) => u.mode === 'dark' );
 	check( 'a theme color 0.005:1 worse in dark (4.4897 to 4.4845) stays the theme\'s and fails the run', tint.exitCode === 1 && darkRows.length && darkRows.every( ( u ) => u.status === 'theme' ), `exit ${ tint.exitCode }; ${ darkRows.map( ( u ) => `${ u.check } ${ u.status } ${ u.ratio }` ).join( ' | ' ) }` );
-	const faded = await measureAdmin( 'admin-faded.html', 'dark' );
-	const pf = faded.failures.filter( ( f ) => f.check === 'axe:color-contrast' && /pf|plugin-faded/.test( f.selector + ( f.html || '' ) ) );
-	const tf = faded.failures.filter( ( f ) => f.check === 'axe:color-contrast' && /tf|theme-faded/.test( f.selector + ( f.html || '' ) ) );
-	check( 'theme ink that fails only through a plugin\'s 50% opacity is the plugin\'s; through the theme\'s own opacity it stays the theme\'s', pf.length && pf.every( ( f ) => f.owner === 'plugin:fixture' ) && tf.length && tf.every( ( f ) => f.owner === 'theme' ), `plugin-faded: ${ brief( pf ) }; theme-faded: ${ brief( tf ) }` );
-	{
-		const context = await browser.newContext( { viewport: { width: 1280, height: 700 } } );
-		const page = await context.newPage();
-		await page.goto( `${ base }/field-scroll.html`, { waitUntil: 'load' } );
-		await page.addScriptTag( { content: probeSource } );
-		const field = await page.evaluate( () => {
-			const items = window.__crSweep.collect( 100 );
-			const it = items.find( ( x ) => /field/.test( x.selector ) );
-			window.scrollTo( 0, 2500 );
-			return window.__crSweep.fieldChecks( it ).find( ( f ) => f.check === 'field-boundary' );
-		} );
-		check( 'a field scrolled out of view by the hover pass is measured on screen: its 1px #8a8178 border reads 4.67:1', field && field.ratio > 4.6, JSON.stringify( field ) );
-		await context.close();
-	}
+	// Sol's three round-2 counterfactuals: each failure goes away when the theme's planted rule does,
+	// so each stays the theme's.
+	const attr = await measureAdmin( 'admin-attr.html', 'forced-colors-dark', { forcedColors: 'active' } );
+	const attrDark = await measureAdmin( 'admin-attr.html', 'dark' );
+	const ownersOf = ( res, cls ) => res.failures.filter( ( f ) => /contrast/.test( f.check ) && ( f.selector + ( f.html || '' ) ).includes( cls ) );
+	const solA = ownersOf( attr, 'sol-a' );
+	const solB = ownersOf( attrDark, 'sol-b' );
+	const solC = ownersOf( attrDark, 'sol-c' );
+	check( 'Sol A: a fill the theme paints on a plugin button that opts out of forced colors is the theme\'s', solA.length && solA.every( ( f ) => f.owner === 'theme' ), brief( solA ) );
+	check( 'Sol B: ink the theme sets through a plugin\'s variable is the theme\'s', solB.length && solB.every( ( f ) => f.owner === 'theme' ), brief( solB ) );
+	check( 'Sol C: ink the theme sets under a plugin\'s 65% fade is the theme\'s', solC.length && solC.every( ( f ) => f.owner === 'theme' ), brief( solC ) );
 	const { worse = () => false } = await import( './report.mjs' );
 	check( 'a plugin failure with other colors than its baseline entry is worse at any lower ratio', worse( { ratio: 4.4845, fg: '#6e7884', bg: '#ffffff' }, { ratio: 4.4897, fg: '#6e7883', bg: '#ffffff' } ) && ! worse( { ratio: 4.4845, fg: '#6e7883', bg: '#ffffff' }, { ratio: 4.4897, fg: '#6e7883', bg: '#ffffff' } ), 'worse() missed the recolor' );
 }
 
-// 5d. The admin dark ink lint (Sol's PR 407 review): each bypass yields a violation.
+// 5d. The admin dark lint (Sol's PR 407 reviews): each bypass yields a violation.
 {
 	const { lint } = await import( '../lint/admin-dark-pairs.mjs' );
+	const S = ':root[data-cr-admin-scheme="dark"] body.cr-admin-dark';
+	// Each case must fail for its own cause, so a lint that rejects it on another rule (round 2's
+	// rejected these on scope and passed #adminmenu ~ .wrap and background: none !important in its
+	// own scope) doesn't pass the test.
 	const bypasses = {
-		'a :not() of a chrome id': ':root[data-cr-admin-scheme="dark"] .wrap:not(#adminmenu) { color: #fbfaf5 }',
-		'a :where() with a light-mode branch': ':where(:root[data-cr-admin-scheme="dark"] #wpbody, .wrap) { color: #fbfaf5; background: #1a1714 }',
-		'a shorthand that cancels its fill': ':root[data-cr-admin-scheme="dark"][data-cr-admin-canvas="ready"] #wpcontent { color: #fbfaf5; background-color: #1a1714; background: none }',
-		'ink on content before the guard has run': ':root[data-cr-admin-scheme="dark"] #wpbody-content { color: #fbfaf5; background-color: #1a1714 }',
+		'ink on a container through a sibling of the menu (#adminmenu ~ .wrap)': [ `${ S } #adminmenu ~ .wrap { color: #fbfaf5; background-color: #1a1714 }`, /on a container/ ],
+		'an !important background: none winning over a later fill': [ `${ S } .wrap > p { color: #fbfaf5; background: none !important; background-color: #1a1714 }`, /without an opaque background/ ],
+		'a later shorthand that cancels the fill': [ `${ S } .wrap > p { color: #fbfaf5; background-color: #1a1714; background: none }`, /without an opaque background/ ],
+		'a :not() of a menu id outside the screen scope': [ ':root[data-cr-admin-scheme="dark"] .wrap:not(#adminmenu) { color: #fbfaf5 }', /doesn't start with/ ],
+		'a :where() with a light-mode branch': [ `:where(${ S } #wpbody, .wrap) p { color: #fbfaf5; background: #1a1714 }`, /doesn't start with/ ],
+		'ink with no screen scope': [ ':root[data-cr-admin-scheme="dark"] .wrap > p { color: #fbfaf5; background: #1a1714 }', /doesn't start with/ ],
+		'a global --wp-admin-theme-color': [ `${ S } { --wp-admin-theme-color: #5d72a3 }`, /--wp-admin-theme-color/ ],
+		'the 0.7.176.1 rule': [ 'body.wp-admin { color: var(--cr-admin-ink) }', /doesn't start with/ ],
 	};
-	for ( const [ name, css ] of Object.entries( bypasses ) ) {
-		check( `admin dark lint rejects ${ name }`, lint( css ).length > 0, 'no violation' );
+	for ( const [ name, [ css, cause ] ] of Object.entries( bypasses ) ) {
+		const found = lint( css );
+		check( `admin dark lint rejects ${ name }`, found.some( ( p ) => cause.test( p ) ), JSON.stringify( found ) );
 	}
 	check( 'admin dark lint passes the shipped sheet', ! lint( fs.readFileSync( path.join( root, 'assets/css/admin-dark.css' ), 'utf8' ) ).length, 'violations in admin-dark.css' );
 }

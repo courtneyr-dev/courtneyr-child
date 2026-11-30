@@ -1,37 +1,29 @@
-// `npm run lint:admin-dark`: the ink contract of assets/css/admin-dark.css (see the top of that file).
+// `npm run lint:admin-dark`: the contract of assets/css/admin-dark.css (see the top of that file).
 //
 //   node tests/lint/admin-dark-pairs.mjs [file.css ...]   (default: assets/css/admin-dark.css)
 //
-// Scope. A selector is either chrome, :root[data-cr-admin-scheme="dark"] followed by a compound
-// with the admin menu's or toolbar's id (outside any :not()), or content, which also needs
-// [data-cr-admin-canvas="ready"]: the content stays core's light admin until admin-surfaces.js has
-// marked what plugins painted. A :where() selector counts only when every alternative inside it is
-// scoped, so none of them matches in light mode. The bare scheme rule may set custom properties only.
-// Ink. A rule that sets `color` passes when one of these holds for it:
-//   - its declarations, read in order as the cascade reads them, leave an opaque background color
-//     (a later `background: none` cancels an earlier background-color);
-//   - every selector excludes marked surfaces: its last compound carries
-//     :not([data-cr-surface], [data-cr-surface] *), so a box a plugin painted, and everything
-//     in it, keeps the plugin's ink or the one chosen for its fill;
-//   - every selector is chrome, where no plugin paints its own surface;
-//   - its selector list is in ALLOWED below, with the reason.
-// 0.7.176.1 failed the second test: body.wp-admin { color: var(--cr-admin-ink) } and
-// .wrap p { color: ... } gave a plugin's white card ivory ink. Exit 1 on any violation.
+// Scope. Every selector starts with :root[data-cr-admin-scheme="dark"] body.cr-admin-dark, the
+// dark scheme on an allowlisted screen, so light mode and every other screen are untouched. No
+// :where() and no other root: a selector that can match outside that scope is a violation.
+// Tokens. No rule sets a --wp-* custom property: core's and plugins' colors stay theirs.
+// Ink. A rule that sets `color`:
+//   - leaves an opaque background color once its declarations are read as the cascade reads
+//     them: !important beats normal, a later declaration beats an earlier one of the same
+//     priority, and the background shorthand resets the color to its own or to transparent;
+//   - targets leaf elements only: the subject of every selector names a text-level or control
+//     element (LEAF_TAGS) or a core leaf class (LEAF_CLASSES), so no container hands its ink to
+//     a box a third-party plugin prints inside it.
+// 0.7.176.1 failed all three: body.wp-admin { color } and .wrap p { color } with no fill, and no
+// screen scope. Exit 1 on any violation.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' );
-const SCOPE = ':root[data-cr-admin-scheme="dark"]';
-const CONTENT = `${ SCOPE }[data-cr-admin-canvas="ready"]`;
-const EXCLUDE = ':not([data-cr-surface], [data-cr-surface] *)';
-const CHROME_IDS = /^(adminmenu|adminmenuwrap|adminmenuback|wpadminbar|wp-toolbar|adminbarsearch|collapse-button|wp-admin-bar-[\w-]+)$/;
-
-// Exact selector lists that set ink without a fill or the exclusion, and why that is safe.
-export const ALLOWED = new Map( [
-	[ ':where(:root[data-cr-admin-scheme="dark"][data-cr-admin-canvas="ready"] [data-cr-surface="light"])', 'the light surface itself: admin-surfaces.js marked it after measuring the fill the plugin painted, and this ink is chosen for that fill; with no specificity it yields to any color the plugin set' ],
-	[ ':where(:root[data-cr-admin-scheme="dark"][data-cr-admin-canvas="ready"] [data-cr-surface="fill"])', 'a control a plugin filled in a color ivory reads best on, measured by admin-surfaces.js; with no specificity it yields to any color the plugin set' ],
-] );
+export const SCOPE = ':root[data-cr-admin-scheme="dark"] body.cr-admin-dark';
+const LEAF_TAGS = [ 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'label', 'legend', 'li', 'button', 'input', 'select', 'textarea', 'summary', 'span', 'strong', 'em', 'code', 'dt', 'dd', 'th', 'option' ];
+const LEAF_CLASSES = [ 'nav-tab', 'nav-tab-active', 'wp-heading-inline', 'displaying-num', 'count', 'button', 'page-title-action', 'ab-item', 'notice-dismiss' ];
+const LEAF_IDS = [ 'collapse-button' ];
 
 function strip( css ) {
 	return css.replace( /\/\*[\s\S]*?\*\//g, '' );
@@ -74,12 +66,14 @@ export function rules( css ) {
 	return out;
 }
 
+// Declarations in order: { name, value, important }.
 export function declarations( body ) {
-	const out = {};
-	for ( const part of body.split( ';' ) ) {
+	const out = [];
+	for ( const part of strip( body ).split( ';' ) ) {
 		const k = part.indexOf( ':' );
 		if ( k > 0 ) {
-			out[ part.slice( 0, k ).trim().toLowerCase() ] = part.slice( k + 1 ).trim();
+			const raw = part.slice( k + 1 ).trim();
+			out.push( { name: part.slice( 0, k ).trim().toLowerCase(), value: raw.replace( /\s*!important\s*$/i, '' ).trim(), important: /!important\s*$/i.test( raw ) } );
 		}
 	}
 	return out;
@@ -109,12 +103,27 @@ export function selectors( list ) {
 	return out;
 }
 
+// The background color the cascade leaves: !important over normal, later over earlier.
+export function effectiveFill( decls ) {
+	let fill = null;
+	for ( const d of decls ) {
+		if ( d.name !== 'background-color' && d.name !== 'background' ) {
+			continue;
+		}
+		if ( fill && fill.important && ! d.important ) {
+			continue;
+		}
+		fill = d;
+	}
+	return fill ? fill.value : null;
+}
+
 function opaque( value, tokens ) {
 	if ( ! value ) {
 		return false;
 	}
-	const v = value.replace( /!important/, '' ).trim().toLowerCase();
-	if ( /^(transparent|none|inherit|initial|unset|revert|currentcolor)$/.test( v ) ) {
+	const v = value.trim().toLowerCase();
+	if ( /^(transparent|none|inherit|initial|unset|revert|revert-layer|currentcolor)$/.test( v ) ) {
 		return false;
 	}
 	const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec( v );
@@ -133,110 +142,66 @@ function opaque( value, tokens ) {
 	return v.split( /\s+/ ).some( ( w ) => w !== v && opaque( w, tokens ) );
 }
 
-const excludesLight = ( sel ) => sel.replace( /::?(before|after|placeholder|marker|selection)$/, '' ).endsWith( EXCLUDE );
-
-// A selector with every :not(...) removed, parentheses balanced.
-function withoutNot( sel ) {
-	let out = '';
+// The compound the selector styles: its last one, with pseudo-classes and pseudo-elements set
+// aside. Each alternative of an :is() subject counts on its own.
+export function subjects( sel ) {
+	let depth = 0;
+	let start = 0;
 	for ( let i = 0; i < sel.length; i++ ) {
-		if ( sel.startsWith( ':not(', i ) ) {
-			let depth = 0;
-			for ( ; i < sel.length; i++ ) {
-				depth += ( sel[ i ] === '(' ) - ( sel[ i ] === ')' );
-				if ( sel[ i ] === ')' && ! depth ) {
-					break;
-				}
-			}
-			continue;
-		}
-		out += sel[ i ];
-	}
-	return out;
-}
-
-// Chrome: the compound right after the scheme scope names the menu or the toolbar by id, in each
-// alternative of a leading :is(), with no :not() counting.
-export function inChrome( sel ) {
-	if ( ! sel.startsWith( `${ SCOPE } ` ) ) {
-		return false;
-	}
-	const rest = sel.slice( SCOPE.length ).trim();
-	const alts = rest.startsWith( ':is(' ) ? selectors( rest.slice( 4, rest.lastIndexOf( ')' ) ) ) : [ rest ];
-	return alts.every( ( alt ) => {
-		const first = withoutNot( alt ).trim().replace( /^\.folded\s+/, '' ).split( /[\s>+~]+/ )[ 0 ];
-		const ids = [ ...first.matchAll( /#([\w-]+)/g ) ].map( ( m ) => m[ 1 ] );
-		return ids.length > 0 && ids.some( ( id ) => CHROME_IDS.test( id ) );
-	} ) && ! /\[data-cr-surface/.test( rest );
-}
-
-// Content: behind the canvas gate. :where( ... ) only when every alternative inside it is.
-export function inContent( sel ) {
-	if ( sel.startsWith( `${ CONTENT } ` ) || sel === CONTENT ) {
-		return true;
-	}
-	if ( sel.startsWith( ':where(' ) && sel.endsWith( ')' ) ) {
-		return selectors( sel.slice( 7, -1 ) ).every( ( alt ) => alt.startsWith( `${ CONTENT } ` ) || alt === CONTENT );
-	}
-	return false;
-}
-
-// The background color the declarations leave, read in order: background-color sets it, the
-// background shorthand resets it to its own color or to transparent.
-export function effectiveFill( body ) {
-	let fill = null;
-	for ( const part of strip( body ).split( ';' ) ) {
-		const k = part.indexOf( ':' );
-		if ( k < 0 ) {
-			continue;
-		}
-		const name = part.slice( 0, k ).trim().toLowerCase();
-		const value = part.slice( k + 1 ).trim();
-		if ( name === 'background-color' ) {
-			fill = value;
-		} else if ( name === 'background' ) {
-			fill = value;
+		const ch = sel[ i ];
+		depth += ( ch === '(' ) - ( ch === ')' );
+		if ( ! depth && /[\s>+~]/.test( ch ) ) {
+			start = i + 1;
 		}
 	}
-	return fill;
+	const last = sel.slice( start ).trim();
+	const is = /^:is\((.*)\)(?::[\w-]+(?:\([^)]*\))?)*$/.exec( last );
+	if ( is ) {
+		return selectors( is[ 1 ] ).flatMap( subjects );
+	}
+	return [ last.replace( /::?[\w-]+(\((?:[^()]|\([^()]*\))*\))?/g, '' ) ];
 }
+
+export function isLeaf( compound ) {
+	const tag = ( /^([a-z][a-z0-9]*)/i.exec( compound ) || [] )[ 1 ];
+	const classes = [ ...compound.matchAll( /\.([\w-]+)/g ) ].map( ( m ) => m[ 1 ] );
+	const ids = [ ...compound.matchAll( /#([\w-]+)/g ) ].map( ( m ) => m[ 1 ] );
+	return ( tag && LEAF_TAGS.includes( tag.toLowerCase() ) ) || classes.some( ( c ) => LEAF_CLASSES.includes( c ) ) || ids.some( ( id ) => LEAF_IDS.includes( id ) );
+}
+
+export const scoped = ( sel ) => sel === SCOPE || sel.startsWith( `${ SCOPE } ` );
 
 export function lint( css, file = 'admin-dark.css' ) {
 	const problems = [];
 	const all = rules( css );
 	const tokens = new Map();
 	for ( const r of all ) {
-		for ( const [ k, v ] of Object.entries( declarations( r.body ) ) ) {
-			if ( k.startsWith( '--' ) ) {
-				tokens.set( k, v );
+		for ( const d of declarations( r.body ) ) {
+			if ( d.name.startsWith( '--' ) ) {
+				tokens.set( d.name, d.value );
 			}
 		}
 	}
 	for ( const r of all ) {
 		const list = selectors( r.selector );
-		const d = declarations( r.body );
-		if ( r.selector === SCOPE ) {
-			const painting = Object.keys( d ).filter( ( k ) => ! k.startsWith( '--' ) );
-			if ( painting.length ) {
-				problems.push( `${ file }:${ r.line } \`${ SCOPE }\` sets ${ painting.join( ', ' ) }: only custom properties may go on the bare scheme, or the page paints before admin-surfaces.js has run` );
-			}
+		const decls = declarations( r.body );
+		const outside = list.filter( ( s ) => ! scoped( s ) );
+		if ( outside.length ) {
+			problems.push( `${ file }:${ r.line } \`${ outside[ 0 ].slice( 0, 100 ) }\` doesn't start with ${ SCOPE }, so it can style light mode or a screen outside the allowlist` );
+		}
+		const global = decls.filter( ( d ) => d.name.startsWith( '--wp-' ) );
+		if ( global.length ) {
+			problems.push( `${ file }:${ r.line } sets ${ global[ 0 ].name }: core's and plugins' tokens stay theirs` );
+		}
+		if ( ! decls.some( ( d ) => d.name === 'color' ) ) {
 			continue;
 		}
-		const unscoped = list.filter( ( s ) => ! inChrome( s ) && ! inContent( s ) );
-		if ( unscoped.length ) {
-			problems.push( `${ file }:${ r.line } \`${ unscoped[ 0 ].slice( 0, 90 ) }\` is neither chrome (${ SCOPE } #adminmenu or #wpadminbar …) nor content behind ${ CONTENT }, so it can paint light mode or paint plugin content before admin-surfaces.js has run` );
+		if ( ! opaque( effectiveFill( decls ), tokens ) ) {
+			problems.push( `${ file }:${ r.line } \`${ list[ 0 ].slice( 0, 100 ) }\` sets color without an opaque background winning in the same rule` );
 		}
-		if ( ! ( 'color' in d ) ) {
-			continue;
-		}
-		if ( opaque( effectiveFill( r.body ), tokens ) ) {
-			continue;
-		}
-		if ( ALLOWED.has( r.selector ) ) {
-			continue;
-		}
-		const bad = list.filter( ( s ) => ! excludesLight( s ) && ! inChrome( s ) );
-		if ( bad.length ) {
-			problems.push( `${ file }:${ r.line } \`${ bad[ 0 ].slice( 0, 110 ) }\` sets color without a background in the same rule and without ${ EXCLUDE }: a plugin box painted light inside it gets this ink` );
+		const containers = list.filter( ( s ) => subjects( s ).some( ( c ) => ! isLeaf( c ) ) );
+		if ( containers.length ) {
+			problems.push( `${ file }:${ r.line } \`${ containers[ 0 ].slice( 0, 100 ) }\` sets color on a container, whose ink a third-party box inside it would inherit` );
 		}
 	}
 	return problems;
