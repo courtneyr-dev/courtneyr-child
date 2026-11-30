@@ -266,6 +266,15 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	check( 'admin dark mode: one class change on one of 5,000 cells costs under 300 style reads, not a page rescan', cost < 300, `${ cost } getComputedStyle calls` );
 	await context.close();
 }
+{
+	// Forced colors with the stored dark choice: the browser's palette rules, so the content layer stays off.
+	const context = await browser.newContext( { viewport: { width: 1280, height: 900 }, colorScheme: 'dark', forcedColors: 'active' } );
+	const page = await context.newPage();
+	await page.goto( `${ base }/admin-dark.html`, { waitUntil: 'load' } );
+	const state = await page.evaluate( () => ( { scheme: document.documentElement.getAttribute( 'data-cr-admin-scheme' ), canvas: document.documentElement.getAttribute( 'data-cr-admin-canvas' ), marks: document.querySelectorAll( '[data-cr-surface]' ).length } ) );
+	check( 'admin dark mode: under forced colors the content layer and its marks stay off', state.scheme === 'dark' && state.canvas === null && state.marks === 0, JSON.stringify( state ) );
+	await context.close();
+}
 
 
 // 5c. Admin ownership (Sol's PR 407 review): a cover the theme places only in dark mode owns the

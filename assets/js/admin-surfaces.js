@@ -16,8 +16,8 @@
  *
  * After that, the mutation observer re-evaluates each added or restyled subtree
  * in its callback, before the next paint, and drops marks that no longer apply.
- * Hover and focus fills are marked while they show. In light mode it removes the
- * attribute and every mark. */
+ * Hover and focus fills are marked while they show. In light mode, and in forced
+ * colors, it removes the attribute and every mark. */
 ( function () {
 	var root = document.documentElement;
 	// Core's menu and toolbar: the sheet paints them, and no plugin card sits inside.
@@ -257,8 +257,12 @@
 			} );
 		} );
 	}
+	// In forced colors the browser paints the user's palette over every author color, so the dark
+	// content layer adds nothing and its light-surface ink could only get in the way: the content
+	// stays as core prints it there.
+	var forced = window.matchMedia ? window.matchMedia( '(forced-colors: active)' ) : null;
 	function dark() {
-		return root.getAttribute( 'data-cr-admin-scheme' ) === 'dark';
+		return root.getAttribute( 'data-cr-admin-scheme' ) === 'dark' && ! ( forced && forced.matches );
 	}
 	function start() {
 		ours = null;
@@ -346,6 +350,9 @@
 			} ).forEach( scan );
 		} ).observe( document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'class', 'style', 'hidden', 'open' ] } );
 		new MutationObserver( start ).observe( root, { attributes: true, attributeFilter: [ 'data-cr-admin-scheme' ] } );
+		if ( forced ) {
+			forced.addEventListener( 'change', start );
+		}
 		[ 'transitionend', 'animationend' ].forEach( function ( type ) {
 			document.addEventListener( type, function ( e ) {
 				if ( dark() && e.target.nodeType === 1 ) {
