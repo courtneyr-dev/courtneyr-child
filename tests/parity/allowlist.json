@@ -92,12 +92,13 @@
 			"scope": "quarantine",
 			"subject": "plugin-post-kinds-indieweb-craft-card",
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"views": [
 				"desktop dark",
 				"desktop light",
+				"pixel7 dark",
 				"pixel7 light"
 			],
 			"kinds": [
@@ -129,10 +130,11 @@
 			"scope": "quarantine",
 			"subject": "plugin-post-kinds-indieweb-collection-item",
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"views": [
+				"desktop dark",
 				"desktop light",
 				"pixel7 dark",
 				"pixel7 light"
