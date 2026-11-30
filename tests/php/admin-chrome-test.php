@@ -114,8 +114,8 @@ cr_admin_chrome_assert( count( $heads[1] ) > 20 && ! $unscoped, 'every rule in a
 
 // The surface guard marks light boxes only in dark mode and undoes its marks otherwise.
 cr_admin_chrome_assert(
-	str_contains( $surfaces, "getAttribute( 'data-cr-admin-scheme' ) !== 'dark'" ) && str_contains( $surfaces, 'clear()' ) && str_contains( $surfaces, "setAttribute( 'data-cr-surface', 'light' )" ) && str_contains( $surfaces, 'MutationObserver' ),
-	'admin-surfaces.js marks light surfaces in dark mode only, follows DOM changes and clears its marks in light'
+	str_contains( $surfaces, "getAttribute( 'data-cr-admin-scheme' ) !== 'dark'" ) && str_contains( $surfaces, 'clear()' ) && str_contains( $surfaces, "setAttribute( 'data-cr-surface', mark )" ) && str_contains( $surfaces, "? 'light' : 'fill'" ) && str_contains( $surfaces, 'MutationObserver' ),
+	'admin-surfaces.js marks plugin-painted surfaces (light or fill) in dark mode only, follows DOM changes and clears its marks in light'
 );
 cr_admin_chrome_assert(
 	isset( $package['scripts']['lint:admin-dark'] ) && str_contains( (string) ( $package['scripts']['lint'] ?? '' ), 'lint:admin-dark' ),

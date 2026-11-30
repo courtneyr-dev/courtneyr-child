@@ -226,10 +226,14 @@ async function focusPaints( page, rect ) {
 	}
 }
 
-// Block client ids (also inside List View row ids) and React useId values (`:r6:`, escaped
-// `\\:r6\\:`) change on every load, so the baseline keys on a selector with them replaced.
+// Block client ids (also inside List View row ids), React useId values (`:r6:`, escaped
+// `\\:r6\\:`) and Plupload's input ids (`#html5_1k8…`) change on every load, and the admin
+// dark mode's own marks (data-cr-surface, data-cr-ink, data-cr-opaque) exist only in dark mode,
+// so the baseline and the light-mode comparison key on a selector without them.
 export function normalizeSelector( selector ) {
 	return String( selector || '' )
+		.replace( /\[data-cr-(?:surface|surface-state|ink|opaque)(?:="[^"]*")?\]/g, '' )
+		.replace( /#html5_[0-9a-z]+/g, '[id^="html5_"]' )
 		.replace( /#block-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '[id^="block-"]' )
 		.replace( /\\:r[0-9a-z]+\\:/g, '\\:r*\\:' )
 		.replace( /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '*' );

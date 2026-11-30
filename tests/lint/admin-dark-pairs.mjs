@@ -6,8 +6,8 @@
 // A rule that sets `color` passes when one of these holds for it:
 //   - it also sets an opaque background-color (or background) in the same rule;
 //   - every selector excludes light surfaces: its last compound carries
-//     :not([data-cr-surface="light"], [data-cr-surface="light"] *), so a box a plugin painted
-//     light, and everything in it, keeps light-mode ink;
+//     :not([data-cr-surface], [data-cr-surface] *), so a box a plugin painted, and everything
+//     in it, keeps the plugin's ink or the one chosen for its fill;
 //   - every selector stays inside core's chrome (the admin menu and toolbar), where no plugin
 //     paints its own surface;
 //   - its selector list is in ALLOWED below, with the reason.
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' );
 const SCOPE = ':root[data-cr-admin-scheme="dark"]';
-const EXCLUDE = ':not([data-cr-surface="light"], [data-cr-surface="light"] *)';
+const EXCLUDE = ':not([data-cr-surface], [data-cr-surface] *)';
 // A rule may also be the zero-specificity form :where(<scope> ...), which any plugin color beats.
 const scoped = ( sel ) => sel.startsWith( SCOPE ) || sel.startsWith( `:where(${ SCOPE }` );
 const CHROME_IDS = /^(adminmenu|adminmenuwrap|adminmenuback|wpadminbar|wp-toolbar|adminbarsearch|collapse-button|wp-admin-bar-[\w-]+)$/;
@@ -27,7 +27,7 @@ const CHROME_IDS = /^(adminmenu|adminmenuwrap|adminmenuback|wpadminbar|wp-toolba
 // Exact selector lists that set ink without a fill or the exclusion, and why that is safe.
 export const ALLOWED = new Map( [
 	[ ':where(:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"])', 'the light surface itself: admin-surfaces.js marked it after measuring the fill the plugin painted, and this ink is chosen for that fill; with no specificity it yields to any color the plugin set' ],
-	[ ':root[data-cr-admin-scheme="dark"] [data-cr-ink="repair"]', 'admin-surfaces.js sets this only on text whose measured fill is dark enough for ivory (4.5:1 or more)' ],
+	[ ':where(:root[data-cr-admin-scheme="dark"] [data-cr-surface="fill"])', 'a control a plugin filled in a color ivory reads best on, measured by admin-surfaces.js; with no specificity it yields to any color the plugin set' ],
 ] );
 
 function strip( css ) {

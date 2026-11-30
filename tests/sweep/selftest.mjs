@@ -218,6 +218,8 @@ check( 'reviewed failures plus a run problem exit 2', exitOf( [ adminRow( [ fail
 		[ '#list-view-0-block-f9f7bec9-ed09-4ee2-ab87-4a68c6361863 > td', '#list-view-0-block-5397a6c9-8c2e-418c-bd93-5e8fee74cb5d > td' ],
 		[ '#block-f9f7bec9-ed09-4ee2-ab87-4a68c6361863 p', '#block-5397a6c9-8c2e-418c-bd93-5e8fee74cb5d p' ],
 	];
+	const marks = [ [ '#tnp-body > .button-primary[data-cr-surface="light"][target="_blank"]', '#tnp-body > .button-primary[target="_blank"]' ], [ 'p[data-cr-ink="repair"] > a', 'p > a' ], [ '#html5_1k8l3p5hgrct1b9t78v17qo8983', '#html5_1k8kvste1a3e10bg1ruo1a381rtc3' ] ];
+	check( 'the admin dark mode\'s marks and Plupload ids drop out of a selector, so dark and light keys match', marks.every( ( [ x, y ] ) => normalizeSelector( x ) === normalizeSelector( y ) ), marks.map( ( [ x, y ] ) => `${ normalizeSelector( x ) } vs ${ normalizeSelector( y ) }` ).join( '; ' ) );
 	check( 'React useId values and block UUIDs in a selector normalize to one baseline key', pairs.every( ( [ x, y ] ) => normalizeSelector( x ) === normalizeSelector( y ) && normalizeSelector( x ) !== x ), pairs.map( ( [ x, y ] ) => `${ normalizeSelector( x ) } vs ${ normalizeSelector( y ) }` ).join( '; ' ) );
 }
 
