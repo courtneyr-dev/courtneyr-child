@@ -112,9 +112,27 @@ $unscoped = array_filter(
 );
 cr_admin_chrome_assert( count( $heads[1] ) > 20 && ! $unscoped, 'every rule in admin-dark.css is scoped to :root[data-cr-admin-scheme="dark"] (' . count( $heads[1] ) . ' rules)' );
 
-// The surface guard marks light boxes only in dark mode and undoes its marks otherwise.
+// Plugin content stays core's light admin until the guard has marked what plugins painted.
+$painting = array();
+preg_match_all( '/([^{}]+)\{([^{}]*)\}/', (string) preg_replace( '#/\*.*?\*/#s', '', $sheet ), $blocks, PREG_SET_ORDER );
+foreach ( $blocks as $block ) {
+	foreach ( cr_admin_chrome_selectors( trim( $block[1] ) ) as $sel ) {
+		$content = ! preg_match( '/^:root\[data-cr-admin-scheme="dark"\] (?::is\()?(?:\.folded )?#(adminmenu|adminmenuback|adminmenuwrap|wpadminbar|collapse-button)\b/', $sel );
+		$tokens  = ':root[data-cr-admin-scheme="dark"]' === $sel && ! preg_match( '/(^|;)\s*(?!--)[a-z-]+\s*:/', $block[2] );
+		if ( $content && ! $tokens && ! str_contains( $sel, '[data-cr-admin-canvas="ready"]' ) ) {
+			$painting[] = $sel;
+		}
+	}
+}
+cr_admin_chrome_assert( ! $painting, 'every admin-dark.css rule outside the admin menu and toolbar waits for data-cr-admin-canvas="ready"' . ( $painting ? ': ' . $painting[0] : '' ) );
 cr_admin_chrome_assert(
-	str_contains( $surfaces, "getAttribute( 'data-cr-admin-scheme' ) !== 'dark'" ) && str_contains( $surfaces, 'clear()' ) && str_contains( $surfaces, "setAttribute( 'data-cr-surface', mark )" ) && str_contains( $surfaces, "? 'light' : 'fill'" ) && str_contains( $surfaces, 'MutationObserver' ),
+	str_contains( $surfaces, "setAttribute( 'data-cr-admin-canvas', 'ready' )" ) && str_contains( $surfaces, "removeAttribute( 'data-cr-admin-canvas' )" ),
+	'admin-surfaces.js sets the canvas gate in dark mode and removes it in light'
+);
+
+// The surface guard marks plugin surfaces only in dark mode and undoes its marks otherwise.
+cr_admin_chrome_assert(
+	str_contains( $surfaces, "getAttribute( 'data-cr-admin-scheme' ) === 'dark'" ) && str_contains( $surfaces, 'clear()' ) && str_contains( $surfaces, "setAttribute( 'data-cr-surface', want )" ) && str_contains( $surfaces, "? 'light' : 'fill'" ) && str_contains( $surfaces, 'MutationObserver' ),
 	'admin-surfaces.js marks plugin-painted surfaces (light or fill) in dark mode only, follows DOM changes and clears its marks in light'
 );
 cr_admin_chrome_assert(

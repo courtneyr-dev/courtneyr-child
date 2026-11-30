@@ -26,7 +26,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { BASE_URL, ROUTE_NAMES, assertLocalTarget, resolveRoute } from '../routes.mjs';
-import { openCdp, docNode, markedNodes, forcedStyle, declOwner, nodeBy, isThemeOwner, themeLayoutRule, themeSheets } from './cdp.mjs';
+import { openCdp, docNode, markedNodes, forcedStyle, declOwner, nodeBy, isThemeOwner, themeLayoutRule, themeSheets, coverRule } from './cdp.mjs';
 import { loadBaseline } from './report.mjs';
 
 assertLocalTarget();
@@ -43,7 +43,7 @@ const ONLY_SURFACES = env.CR_SWEEP_SURFACES ? env.CR_SWEEP_SURFACES.split( ',' )
 const ONLY_ROUTES = env.CR_SWEEP_ROUTES ? env.CR_SWEEP_ROUTES.split( ',' ) : null;
 // A regular expression over admin screen names (the page slug or the screen's file), for a partial run.
 const ONLY_SCREENS = env.CR_SWEEP_SCREENS ? new RegExp( env.CR_SWEEP_SCREENS ) : null;
-// Comma list of modes (light, dark, dark-os, forced-colors), for a partial run.
+// Comma list of modes (light, dark, dark-os, forced-colors, forced-colors-dark), for a partial run.
 const ONLY_MODES = env.CR_SWEEP_MODES ? env.CR_SWEEP_MODES.split( ',' ) : null;
 const TAGS = [ 'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa' ];
 // Safety nets, not sampling: a page that reaches one is cut short, and the run exits 2.
@@ -113,6 +113,8 @@ const MODES = {
 	light: { colorScheme: 'light', stored: 'light' },
 	dark: { colorScheme: 'dark', stored: 'dark' },
 	'dark-os': { colorScheme: 'dark', stored: null },
+	'forced-colors': { colorScheme: 'light', stored: 'light', forced: true },
+	'forced-colors-dark': { colorScheme: 'dark', stored: 'dark', forced: true },
 };
 
 // ---------------------------------------------------------------- page work
@@ -242,7 +244,7 @@ export function normalizeSelector( selector ) {
 export async function measurePage( page, job ) {
 	const res = { ...job, failures: [], review: [], stats: {} };
 	const canvasSurface = /canvas$/.test( job.surface );
-	const forced = job.mode === 'forced-colors';
+	const forced = /^forced-colors/.test( job.mode );
 	let target = page;
 	if ( job.editor ) {
 		await dismissEditorModals( page );
@@ -440,7 +442,7 @@ export async function measurePage( page, job ) {
 				}
 			}
 			if ( s.obscured ) {
-				fails.push( { check: 'focus-obscured', sc: '2.4.11', note: `covered by ${ s.coveredBy }`, inAdminBar: s.inAdminBar } );
+				fails.push( { check: 'focus-obscured', sc: '2.4.11', note: `covered by ${ s.coveredBy }`, inAdminBar: s.inAdminBar, coverFid: s.coverFid } );
 			}
 			// A control parked off screen at rest shows when focused: measure it focused, under the
 			// real pointer, against the background it shows on then.
@@ -506,8 +508,8 @@ export async function measurePage( page, job ) {
 		res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin-dark.css"]', note: 'the admin dark sheet loads in the block editor, whose chrome stays core\'s light scheme' } );
 	}
 	// A screen that redirected out of the admin (an upsell link) has no admin scheme to check.
-	if ( job.surface === 'admin-screen' && ! forced && res.adminWrap ) {
-		const want = job.mode === 'light' ? 'light' : 'dark';
+	if ( job.surface === 'admin-screen' && res.adminWrap ) {
+		const want = /dark/.test( job.mode ) ? 'dark' : 'light';
 		if ( res.adminScheme !== want ) {
 			res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'html[data-cr-admin-scheme]', note: `admin scheme is ${ res.adminScheme ?? 'unset' } in ${ job.mode } mode, expected ${ want }` } );
 		}
@@ -554,8 +556,28 @@ async function attachOwners( session, res, canvasSurface, page ) {
 				const node = await nodeBy( session, docId, `[data-cr-sweep-l~="${ fail.fmark }:${ depth }"]` );
 				rule = node ? await themeLayoutRule( session, node ).catch( () => null ) : null;
 			}
+			// The box on top: whoever placed or painted it owns a focus it hides, on any surface. A
+			// cover the theme placed or painted only in dark mode is the theme's.
+			let cover = null;
+			if ( fail.check === 'focus-obscured' && fail.coverFid !== undefined ) {
+				const { nodeIds = [] } = docId ? await session.cdp.send( 'DOM.querySelectorAll', { nodeId: docId, selector: `[data-cr-sweep-cover~="${ fail.coverFid }"]` } ).catch( () => ( {} ) ) : {};
+				for ( const node of nodeIds ) {
+					const r = await coverRule( session, node ).catch( () => null );
+					if ( r && ( ! cover || ( isThemeOwner( r.owner ) && ! isThemeOwner( cover.owner ) ) ) ) {
+						cover = r;
+					}
+				}
+			}
 			fail.layoutSource = rule;
-			fail.owner = rule ? 'theme' : fail.inAdminBar ? 'core' : defaultOwner;
+			fail.coverSource = cover;
+			if ( rule || ( cover && isThemeOwner( cover.owner ) ) ) {
+				fail.owner = 'theme';
+			} else if ( cover && cover.owner !== 'inline-style' && cover.owner !== 'unknown' ) {
+				fail.owner = cover.owner;
+			} else {
+				fail.owner = fail.inAdminBar ? 'core' : defaultOwner;
+			}
+			fail.ownerBy = cover ? 'cover' : rule ? 'layout' : undefined;
 		} else if ( nodeId && contrastLike ) {
 			const fg = await declOwner( session, nodeId, prop, states ).catch( () => null );
 			const bg = /contrast|placeholder/.test( fail.check ) ? await declOwner( session, nodeId, 'background-color', states ).catch( () => null ) : null;
@@ -739,7 +761,7 @@ async function main() {
 		if ( ONLY_SCREENS && ! ONLY_SCREENS.test( name ) ) {
 			continue;
 		}
-		for ( const mode of [ 'light', 'dark', 'dark-os', 'forced-colors' ] ) {
+		for ( const mode of [ 'light', 'dark', 'dark-os', 'forced-colors', 'forced-colors-dark' ] ) {
 			if ( want( 'admin-screen' ) ) {
 				jobs.push( { surface: 'admin-screen', route: name, path: p, logged: true, width: 1280, mode, screenOwner: owner } );
 			}
@@ -760,7 +782,7 @@ async function main() {
 			const context = await browser.newContext( {
 				viewport: { width: job.width, height: job.width === 390 ? 844 : 900 },
 				colorScheme: m.colorScheme,
-				forcedColors: job.mode === 'forced-colors' ? 'active' : 'none',
+				forcedColors: m.forced ? 'active' : 'none',
 				reducedMotion: 'reduce',
 				deviceScaleFactor: 1,
 				...( job.logged ? { storageState: auth.state } : {} ),
@@ -773,7 +795,7 @@ async function main() {
 						localStorage.removeItem( 'courtneyr-theme' );
 					}
 				} catch {}
-			}, job.mode === 'forced-colors' ? 'light' : m.stored );
+			}, m.stored );
 			const page = await context.newPage();
 			const t0 = Date.now();
 			let row;

@@ -580,6 +580,12 @@
 				reached++;
 			} else if ( hit && ! coveredBy ) {
 				coveredBy = selectorFor( hit );
+				// The cover and its ancestors up to the one it shares with the control, for the
+				// sweep to ask DevTools who placed or painted them.
+				for ( let n = hit; n && ! n.contains( el ); n = n.parentElement ) {
+					n.setAttribute( 'data-cr-sweep-cover', `${ n.getAttribute( 'data-cr-sweep-cover' ) || '' } ${ el.__crFid }`.trim() );
+				}
+				res.coverFid = el.__crFid;
 			}
 		}
 		res.clipped = r.width < 1 || r.height < 1;

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Admin dark mode guard</title>
+<script src="/wp-content/themes/courtneyr-child/assets/js/admin-scheme.js"></script>
+<link rel="stylesheet" href="/wp-content/themes/courtneyr-child/assets/css/admin-dark.css">
+<style>
+	body { margin: 0; font: 14px/1.5 sans-serif; color: #3c434a; background: #f0f0f1; }
+	.card, .plain { margin: 8px; padding: 8px; }
+	.card { background: #fff; }
+	#big td { padding: 0; }
+</style>
+</head>
+<body class="wp-admin wp-core-ui">
+<div id="wpwrap"><div id="adminmenumain"></div><div id="wpcontent"><div id="wpbody"><div id="wpbody-content"><div class="wrap">
+	<!-- Plugin boxes that paint their own light fill, each with inherited text (Sol, PR 407 review). -->
+	<div class="plain" id="solid" style="background: #fff" data-paint="#ffffff"><p>Solid white card</p></div>
+	<div class="card" id="gradient" style="background-image: linear-gradient(#fff, #fff)" data-paint="#ffffff"><p>White gradient on a .card</p></div>
+	<div class="plain" id="srgb" style="background-color: color(srgb 1 1 1)" data-paint="#ffffff"><p>color(srgb 1 1 1) card</p></div>
+	<div class="plain" id="alpha" style="background-color: rgb(255 255 255 / 49%)"><p>49% white card</p></div>
+	<div class="plain" id="repaint" style="background: #fff"><p>Card repainted black later</p></div>
+	<button type="button" class="button button-primary" id="themed" style="background: var(--wp-admin-theme-color); color: #fff">Theme fill</button>
+	<table id="big"><tbody></tbody></table>
+</div></div></div></div></div>
+<script src="/wp-content/themes/courtneyr-child/assets/js/admin-surfaces.js"></script>
+</body>
+</html>

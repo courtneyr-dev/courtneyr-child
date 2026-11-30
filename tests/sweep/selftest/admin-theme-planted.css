@@ -1,0 +1,3 @@
+/* A theme rule that exists only in dark mode, for the sweep self-test (Sol, PR 407 review). */
+:root[data-cr-admin-scheme="dark"] #cover { position: absolute; inset: 0; background: #1a1714; }
+:root[data-cr-admin-scheme="dark"] #pb { color: #6e7884; }

@@ -54,11 +54,12 @@ export const baselineKey = ( x ) => [ x.owner, x.version ?? '', x.surface, x.scr
 // A third-party failure in a dark mode that fails the same way in light mode on the same page
 // (owner, surface, route, width, check, selector), at a ratio no better in light than in dark,
 // isn't the dark mode's doing.
-// A dark-mode failure the theme's sheet is named for gets the light-mode owner back when the same
-// element fails the same check on the same page in light mode, where the admin dark sheet is
-// inert, under a third-party owner and at a ratio no better than in dark: the theme's rule is the
-// declared source (an outline on a control something covers, ink under a plugin's 50% opacity)
-// but not the cause. Such failures carry ownerFrom: 'light' and are listed apart.
+// A dark-mode failure the theme's sheet is named for gets the light-mode owner back only when its
+// cause is the same as in light mode, where the admin dark sheet is inert: the same element and
+// check on the same page under a third-party owner, with the same colors, indicator and note (for
+// a ratio-less failure), and a ratio no lower. The theme's rule was then only the declared source
+// (ink under a plugin's 50% opacity). A cover or layout the sweep traced to the theme never moves,
+// nor does any change of color, however small. Such failures carry ownerFrom: 'light'.
 export function markInLight( results ) {
 	const at = ( row, f ) => [ f.owner, row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
 	const where = ( row, f ) => [ row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
@@ -79,8 +80,8 @@ export function markInLight( results ) {
 			continue;
 		}
 		for ( const f of row.failures || [] ) {
-			const lf = f.owner === 'theme' && row.surface === 'admin-screen' ? lightOwner.get( where( row, f ) ) : null;
-			if ( lf && ( typeof f.ratio !== 'number' || typeof lf.ratio !== 'number' || lf.ratio <= f.ratio + 0.01 ) ) {
+			const lf = f.owner === 'theme' && row.surface === 'admin-screen' && ! f.layoutSource && ! f.ownerBy && f.check !== 'focus-obscured' ? lightOwner.get( where( row, f ) ) : null;
+			if ( lf && sameCause( f, lf ) ) {
 				f.owner = lf.owner;
 				f.ownerFrom = 'light';
 			}
@@ -88,6 +89,25 @@ export function markInLight( results ) {
 			f.inLight = f.owner !== 'theme' && ! f.ownerUnresolved && light.has( k ) && ( typeof f.ratio !== 'number' || typeof light.get( k ) !== 'number' || light.get( k ) <= f.ratio + 0.01 );
 		}
 	}
+}
+
+// Two failures of one element have one cause when what the sweep recorded about them matches.
+export function sameCause( f, lf ) {
+	const same = ( k ) => ( f[ k ] ?? null ) === ( lf[ k ] ?? null );
+	if ( ! [ 'fg', 'bg', 'indicator', 'note' ].every( same ) ) {
+		return false;
+	}
+	return typeof f.ratio !== 'number' || typeof lf.ratio !== 'number' || f.ratio >= lf.ratio;
+}
+
+// Worse than its baseline entry: any lower ratio when the entry recorded other colors (a different
+// cause, however small the change); otherwise lower by more than the 0.01 two runs of one page differ by.
+export function worse( f, entry ) {
+	if ( typeof entry.ratio !== 'number' || typeof f.ratio !== 'number' ) {
+		return false;
+	}
+	const recolored = ( entry.fg && f.fg && entry.fg !== f.fg ) || ( entry.bg && f.bg && entry.bg !== f.bg );
+	return recolored ? f.ratio < entry.ratio : f.ratio < entry.ratio - 0.01;
 }
 
 export function classify( meta, results, baseline ) {
@@ -112,7 +132,7 @@ export function classify( meta, results, baseline ) {
 			}
 			used.add( key );
 			// Worse by more than the 0.01 two runs of the same page can differ by.
-			f.status = typeof entry.ratio === 'number' && typeof f.ratio === 'number' && f.ratio < entry.ratio - 0.01 ? 'worsened' : 'reviewed';
+			f.status = worse( f, entry ) ? 'worsened' : 'reviewed';
 		}
 	}
 	// Entries for a core or plugin version this run didn't see (the other fixture's core) aren't stale.

@@ -2,14 +2,18 @@
 //
 //   node tests/lint/admin-dark-pairs.mjs [file.css ...]   (default: assets/css/admin-dark.css)
 //
-// Every selector is scoped to :root[data-cr-admin-scheme="dark"], so light mode stays core's admin.
-// A rule that sets `color` passes when one of these holds for it:
-//   - it also sets an opaque background-color (or background) in the same rule;
-//   - every selector excludes light surfaces: its last compound carries
+// Scope. A selector is either chrome, :root[data-cr-admin-scheme="dark"] followed by a compound
+// with the admin menu's or toolbar's id (outside any :not()), or content, which also needs
+// [data-cr-admin-canvas="ready"]: the content stays core's light admin until admin-surfaces.js has
+// marked what plugins painted. A :where() selector counts only when every alternative inside it is
+// scoped, so none of them matches in light mode. The bare scheme rule may set custom properties only.
+// Ink. A rule that sets `color` passes when one of these holds for it:
+//   - its declarations, read in order as the cascade reads them, leave an opaque background color
+//     (a later `background: none` cancels an earlier background-color);
+//   - every selector excludes marked surfaces: its last compound carries
 //     :not([data-cr-surface], [data-cr-surface] *), so a box a plugin painted, and everything
 //     in it, keeps the plugin's ink or the one chosen for its fill;
-//   - every selector stays inside core's chrome (the admin menu and toolbar), where no plugin
-//     paints its own surface;
+//   - every selector is chrome, where no plugin paints its own surface;
 //   - its selector list is in ALLOWED below, with the reason.
 // 0.7.176.1 failed the second test: body.wp-admin { color: var(--cr-admin-ink) } and
 // .wrap p { color: ... } gave a plugin's white card ivory ink. Exit 1 on any violation.
@@ -19,15 +23,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' );
 const SCOPE = ':root[data-cr-admin-scheme="dark"]';
+const CONTENT = `${ SCOPE }[data-cr-admin-canvas="ready"]`;
 const EXCLUDE = ':not([data-cr-surface], [data-cr-surface] *)';
-// A rule may also be the zero-specificity form :where(<scope> ...), which any plugin color beats.
-const scoped = ( sel ) => sel.startsWith( SCOPE ) || sel.startsWith( `:where(${ SCOPE }` );
 const CHROME_IDS = /^(adminmenu|adminmenuwrap|adminmenuback|wpadminbar|wp-toolbar|adminbarsearch|collapse-button|wp-admin-bar-[\w-]+)$/;
 
 // Exact selector lists that set ink without a fill or the exclusion, and why that is safe.
 export const ALLOWED = new Map( [
-	[ ':where(:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"])', 'the light surface itself: admin-surfaces.js marked it after measuring the fill the plugin painted, and this ink is chosen for that fill; with no specificity it yields to any color the plugin set' ],
-	[ ':where(:root[data-cr-admin-scheme="dark"] [data-cr-surface="fill"])', 'a control a plugin filled in a color ivory reads best on, measured by admin-surfaces.js; with no specificity it yields to any color the plugin set' ],
+	[ ':where(:root[data-cr-admin-scheme="dark"][data-cr-admin-canvas="ready"] [data-cr-surface="light"])', 'the light surface itself: admin-surfaces.js marked it after measuring the fill the plugin painted, and this ink is chosen for that fill; with no specificity it yields to any color the plugin set' ],
+	[ ':where(:root[data-cr-admin-scheme="dark"][data-cr-admin-canvas="ready"] [data-cr-surface="fill"])', 'a control a plugin filled in a color ivory reads best on, measured by admin-surfaces.js; with no specificity it yields to any color the plugin set' ],
 ] );
 
 function strip( css ) {
@@ -131,14 +134,71 @@ function opaque( value, tokens ) {
 }
 
 const excludesLight = ( sel ) => sel.replace( /::?(before|after|placeholder|marker|selection)$/, '' ).endsWith( EXCLUDE );
-const inChrome = ( sel ) => {
-	if ( ! sel.startsWith( SCOPE ) ) {
+
+// A selector with every :not(...) removed, parentheses balanced.
+function withoutNot( sel ) {
+	let out = '';
+	for ( let i = 0; i < sel.length; i++ ) {
+		if ( sel.startsWith( ':not(', i ) ) {
+			let depth = 0;
+			for ( ; i < sel.length; i++ ) {
+				depth += ( sel[ i ] === '(' ) - ( sel[ i ] === ')' );
+				if ( sel[ i ] === ')' && ! depth ) {
+					break;
+				}
+			}
+			continue;
+		}
+		out += sel[ i ];
+	}
+	return out;
+}
+
+// Chrome: the compound right after the scheme scope names the menu or the toolbar by id, in each
+// alternative of a leading :is(), with no :not() counting.
+export function inChrome( sel ) {
+	if ( ! sel.startsWith( `${ SCOPE } ` ) ) {
 		return false;
 	}
-	const rest = sel.slice( SCOPE.length );
-	const ids = [ ...rest.matchAll( /#([\w-]+)/g ) ].map( ( m ) => m[ 1 ] );
-	return ids.length > 0 && ids.every( ( id ) => CHROME_IDS.test( id ) ) && ! /\[data-cr-surface/.test( rest );
-};
+	const rest = sel.slice( SCOPE.length ).trim();
+	const alts = rest.startsWith( ':is(' ) ? selectors( rest.slice( 4, rest.lastIndexOf( ')' ) ) ) : [ rest ];
+	return alts.every( ( alt ) => {
+		const first = withoutNot( alt ).trim().replace( /^\.folded\s+/, '' ).split( /[\s>+~]+/ )[ 0 ];
+		const ids = [ ...first.matchAll( /#([\w-]+)/g ) ].map( ( m ) => m[ 1 ] );
+		return ids.length > 0 && ids.some( ( id ) => CHROME_IDS.test( id ) );
+	} ) && ! /\[data-cr-surface/.test( rest );
+}
+
+// Content: behind the canvas gate. :where( ... ) only when every alternative inside it is.
+export function inContent( sel ) {
+	if ( sel.startsWith( `${ CONTENT } ` ) || sel === CONTENT ) {
+		return true;
+	}
+	if ( sel.startsWith( ':where(' ) && sel.endsWith( ')' ) ) {
+		return selectors( sel.slice( 7, -1 ) ).every( ( alt ) => alt.startsWith( `${ CONTENT } ` ) || alt === CONTENT );
+	}
+	return false;
+}
+
+// The background color the declarations leave, read in order: background-color sets it, the
+// background shorthand resets it to its own color or to transparent.
+export function effectiveFill( body ) {
+	let fill = null;
+	for ( const part of strip( body ).split( ';' ) ) {
+		const k = part.indexOf( ':' );
+		if ( k < 0 ) {
+			continue;
+		}
+		const name = part.slice( 0, k ).trim().toLowerCase();
+		const value = part.slice( k + 1 ).trim();
+		if ( name === 'background-color' ) {
+			fill = value;
+		} else if ( name === 'background' ) {
+			fill = value;
+		}
+	}
+	return fill;
+}
 
 export function lint( css, file = 'admin-dark.css' ) {
 	const problems = [];
@@ -153,15 +213,22 @@ export function lint( css, file = 'admin-dark.css' ) {
 	}
 	for ( const r of all ) {
 		const list = selectors( r.selector );
-		const unscoped = list.filter( ( s ) => ! scoped( s ) );
-		if ( unscoped.length ) {
-			problems.push( `${ file }:${ r.line } \`${ unscoped[ 0 ].slice( 0, 90 ) }\` is not scoped to ${ SCOPE }, so it would repaint light mode` );
-		}
 		const d = declarations( r.body );
+		if ( r.selector === SCOPE ) {
+			const painting = Object.keys( d ).filter( ( k ) => ! k.startsWith( '--' ) );
+			if ( painting.length ) {
+				problems.push( `${ file }:${ r.line } \`${ SCOPE }\` sets ${ painting.join( ', ' ) }: only custom properties may go on the bare scheme, or the page paints before admin-surfaces.js has run` );
+			}
+			continue;
+		}
+		const unscoped = list.filter( ( s ) => ! inChrome( s ) && ! inContent( s ) );
+		if ( unscoped.length ) {
+			problems.push( `${ file }:${ r.line } \`${ unscoped[ 0 ].slice( 0, 90 ) }\` is neither chrome (${ SCOPE } #adminmenu or #wpadminbar …) nor content behind ${ CONTENT }, so it can paint light mode or paint plugin content before admin-surfaces.js has run` );
+		}
 		if ( ! ( 'color' in d ) ) {
 			continue;
 		}
-		if ( opaque( d[ 'background-color' ], tokens ) || opaque( d.background, tokens ) ) {
+		if ( opaque( effectiveFill( r.body ), tokens ) ) {
 			continue;
 		}
 		if ( ALLOWED.has( r.selector ) ) {

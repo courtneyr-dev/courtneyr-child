@@ -224,6 +224,31 @@ export const isThemeOwner = ( owner ) => owner === 'theme' || String( owner || '
 // the layout's doing, so its owner is whoever set one of these on the element or an ancestor.
 const LAYOUT = [ 'display', 'position', 'float', 'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'flex-wrap', 'flex-direction', 'order', 'min-width', 'width', 'max-width', 'margin-left', 'margin-right', 'margin-inline-start', 'margin-inline-end', 'left', 'right', 'top', 'inset', 'transform', 'overflow', 'overflow-x', 'white-space', 'justify-content', 'grid-template-columns', 'z-index' ];
 
+// Properties that make a box cover what is under it: its place and size, and its paint.
+const COVER = [ ...LAYOUT, 'height', 'min-height', 'bottom', 'background', 'background-color', 'background-image', 'opacity', 'visibility' ];
+
+// Who styled a box that covers a focused control: every non-default rule on the node that sets a
+// placement, size or paint property, the theme's first when it set any (a cover the theme placed or
+// painted is the theme's, whoever printed the markup), else the first owner found.
+export async function coverRule( session, nodeId ) {
+	const res = await session.cdp.send( 'CSS.getMatchedStylesForNode', { nodeId } );
+	const found = [];
+	if ( ( res.inlineStyle?.cssProperties || [] ).some( ( p ) => COVER.includes( p.name ) && p.value && ! p.disabled ) ) {
+		found.push( { owner: 'inline-style', source: 'style attribute', selector: '', value: '' } );
+	}
+	for ( const match of [ ...( res.matchedCSSRules || [] ) ].reverse() ) {
+		if ( match.rule.origin === 'user-agent' ) {
+			continue;
+		}
+		const hit = ( match.rule.style?.cssProperties || [] ).find( ( p ) => COVER.includes( p.name ) && p.value && ! p.disabled && p.parsedOk !== false );
+		if ( hit ) {
+			const where = await sheetOwner( session, match.rule.styleSheetId );
+			found.push( { ...where, selector: ( match.rule.selectorList?.text || '' ).slice( 0, 160 ), line: match.rule.style?.range ? match.rule.style.range.startLine + 1 : null, value: `${ hit.name }: ${ hit.value }` } );
+		}
+	}
+	return found.find( ( x ) => isThemeOwner( x.owner ) && ! /global-styles/.test( x.source ) ) || found[ 0 ] || null;
+}
+
 // The theme's rule, if any, among those that set a layout property on this node (not inherited).
 export async function themeLayoutRule( session, nodeId ) {
 	const res = await session.cdp.send( 'CSS.getMatchedStylesForNode', { nodeId } );
