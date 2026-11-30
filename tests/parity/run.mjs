@@ -119,8 +119,13 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			const f = ( front.painted[ key ] || [] ).join( ', ' );
 			if ( e !== f ) diffs.push( { scope: 'style', key, kind: 'painted-font', property: 'painted-font', editor: e, front: f } );
 		}
-		const pixel = comparePixels( { png: readPng( editor.png ), masks: editor.masks }, { png: readPng( front.png ), masks: front.masks }, { dpr } );
-		r.pixel = { diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, reasons: pixel.reasons };
+		// An empty root (0 px wide or tall) has nothing to screenshot: both empty passes the pixel stage,
+		// one empty is a size mismatch.
+		const box = ( p ) => `${ Math.round( p.box.width * dpr ) }×${ Math.round( p.box.height * dpr ) }`;
+		const pixel = editor.empty || front.empty
+			? ( editor.empty && front.empty ? { pass: true, failures: [], reasons: [], empty: true } : { pass: false, failures: [ { kind: 'size-mismatch', editor: box( editor.probe ), front: box( front.probe ) } ], reasons: [ 'one side is empty' ] } )
+			: comparePixels( { png: readPng( editor.png ), masks: editor.masks }, { png: readPng( front.png ), masks: front.masks }, { dpr } );
+		r.pixel = { diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, empty: pixel.empty, reasons: pixel.reasons };
 		for ( const d of pixel.failures ) diffs.push( { scope: 'pixel', key: 'root', ...d } );
 		for ( const d of diffs ) {
 			const entry = allowed( allow, subject.id, d );
@@ -131,12 +136,19 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		if ( ! r.pass ) {
 			const dir = path.join( OUT, 'artifacts', tag );
 			fs.mkdirSync( dir, { recursive: true } );
-			fs.writeFileSync( path.join( dir, 'editor.png' ), editor.png );
-			fs.writeFileSync( path.join( dir, 'front.png' ), front.png );
+			if ( editor.png.length ) fs.writeFileSync( path.join( dir, 'editor.png' ), editor.png );
+			if ( front.png.length ) fs.writeFileSync( path.join( dir, 'front.png' ), front.png );
 			if ( pixel.diffPng ) fs.writeFileSync( path.join( dir, 'diff.png' ), writePng( pixel.diffPng ) );
 		}
 	} catch ( e ) {
-		r.failures.push( { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' } );
+		// A root that renders on one side only is a parity failure; anything else is a run error.
+		if ( e.parity ) r.failures.push( { ...e.parity, editor: e.parity.side === 'editor' ? `${ e.parity.count } roots` : 'present', front: e.parity.side === 'front' ? `${ e.parity.count } roots` : 'not reached' } );
+		else r.failures.push( { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' } );
+		if ( e.shot ) {
+			const dir = path.join( OUT, 'artifacts', tag );
+			fs.mkdirSync( dir, { recursive: true } );
+			fs.writeFileSync( path.join( dir, 'error-viewport.png' ), e.shot );
+		}
 	} finally {
 		await frontCtx.close();
 		await editorCtx.close();
@@ -168,8 +180,15 @@ function report( result ) {
 async function main() {
 	const t0 = Date.now();
 	const problems = [];
-	const allow = loadAllowlist( path.join( HERE, 'allowlist.json' ) );
-	problems.push( ...allow.problems.map( ( p ) => `allowlist: ${ p }` ) );
+	// allowlist.json: hand-written exceptions. baseline-gaps.json: differences main already had when the
+	// harness landed, recorded by merge.mjs --record-gaps; any change to either observed value fails.
+	const allow = { entries: [], problems: [] };
+	for ( const file of [ 'allowlist.json', 'baseline-gaps.json' ] ) {
+		if ( ! fs.existsSync( path.join( HERE, file ) ) ) continue;
+		const a = loadAllowlist( path.join( HERE, file ) );
+		allow.entries.push( ...a.entries );
+		problems.push( ...a.problems.map( ( p ) => `${ file }: ${ p }` ) );
+	}
 	const { subjects, GLOBAL_SOURCES } = await import( './subjects.mjs' );
 	const { mode, picked } = await select( subjects, GLOBAL_SOURCES );
 	const mine = picked.slice().sort( ( a, b ) => a.id.localeCompare( b.id ) ).filter( ( _s, i ) => i % shardCount === shardIndex - 1 );

@@ -190,7 +190,11 @@ async function stable( frame, locate, args, dpr, side ) {
 	for ( ;; ) {
 		const probe = await frame.evaluate( stampAndProbe, args );
 		if ( probe.rootFound ) break;
-		if ( Date.now() > deadline ) throw new Error( `${ side }: subject root ${ args.root }: ${ probe.rootCandidates || 0 } innermost matches in ${ args.container } after 30 s (need 1)` );
+		if ( Date.now() > deadline ) {
+			const err = new Error( `${ side }: subject root ${ args.root }: ${ probe.rootCandidates || 0 } innermost matches in ${ args.container } after 30 s (need 1)` );
+			err.parity = { scope: 'render', key: 'root', kind: 'root-count', side, count: probe.rootCandidates || 0 };
+			throw err;
+		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
 	let prev = null;
@@ -198,10 +202,11 @@ async function stable( frame, locate, args, dpr, side ) {
 		await frame.evaluate( settleFonts );
 		const probe = await frame.evaluate( stampAndProbe, args );
 		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
-		const png = await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
+		const empty = ! probe.box.width || ! probe.box.height;
+		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, masks: scaled( probe.masks, dpr ), attempts: attempt };
+			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt };
 		}
 		prev = { sig, png };
 	}
@@ -226,6 +231,9 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		shot.painted = await paintedFonts( cdp, false );
 		shot.ms = Date.now() - t0;
 		return shot;
+	} catch ( e ) {
+		e.shot = await page.screenshot().catch( () => null );
+		throw e;
 	} finally {
 		await page.close();
 	}
@@ -237,6 +245,7 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 	try {
 		await page.goto( `${ url }/wp-admin/post.php?post=${ postId }&action=edit` );
 		await page.waitForFunction( () => window.wp?.data?.select( 'core/editor' )?.getCurrentPostId() );
+		ctx.lastPage = page;
 		await page.evaluate( () => {
 			const d = wp.data.dispatch;
 			d( 'core/interface' ).disableComplementaryArea( 'core' );
@@ -245,14 +254,29 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 			d( 'core/block-editor' ).clearSelectedBlock();
 		} );
 		const canvas = page.frameLocator( CANVAS );
-		await canvas.locator( '.parity-subject' ).first().waitFor();
-		await canvas.locator( `html[data-theme="${ ctx.scheme }"]` ).waitFor();
-		await canvas.locator( 'body[data-cr-editor-parity]' ).waitFor();
-		if ( expectWrapper ) await canvas.locator( '[data-cr-editor-parity-wrap] [data-cr-editor-parity-root]' ).waitFor();
-		await page.waitForFunction( ( sel ) => {
-			const doc = document.querySelector( sel )?.contentDocument;
-			return doc && ! doc.querySelector( '.components-spinner, .block-editor-warning' ) && ! doc.querySelector( '.is-selected' );
-		}, CANVAS );
+		const step = async ( what, locator ) => {
+			try {
+				await locator.waitFor();
+			} catch {
+				throw new Error( `editor: waited 60 s for ${ what }` );
+			}
+		};
+		await step( 'the subject group in the canvas', canvas.locator( '.parity-subject' ).first() );
+		await step( `html[data-theme="${ ctx.scheme }"] in the canvas`, canvas.locator( `html[data-theme="${ ctx.scheme }"]` ) );
+		await step( 'body[data-cr-editor-parity] (editor-parity.js)', canvas.locator( 'body[data-cr-editor-parity]' ) );
+		if ( expectWrapper ) await step( 'the format wrapper around the canvas root', canvas.locator( '[data-cr-editor-parity-wrap] [data-cr-editor-parity-root]' ) );
+		try {
+			await page.waitForFunction( ( sel ) => {
+				const doc = document.querySelector( sel )?.contentDocument;
+				return doc && ! doc.querySelector( '.components-spinner, .block-editor-warning' ) && ! doc.querySelector( '.is-selected' );
+			}, CANVAS, { timeout: 60000 } );
+		} catch ( e ) {
+			const held = await page.evaluate( ( sel ) => {
+				const doc = document.querySelector( sel )?.contentDocument;
+				return doc ? { spinners: doc.querySelectorAll( '.components-spinner' ).length, warnings: [ ...doc.querySelectorAll( '.block-editor-warning' ) ].map( ( w ) => w.textContent.trim().slice( 0, 80 ) ), selected: doc.querySelectorAll( '.is-selected' ).length } : 'no canvas document';
+			}, CANVAS );
+			throw new Error( `editor: canvas never settled: ${ JSON.stringify( held ) }` );
+		}
 		const frame = page.frame( { name: 'editor-canvas' } );
 		const invalid = await frame.evaluate( () => document.querySelectorAll( '.block-editor-warning' ).length );
 		if ( invalid ) throw new Error( `editor: ${ invalid } invalid block warning(s)` );
@@ -267,6 +291,9 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		} ) );
 		shot.ms = Date.now() - t0;
 		return shot;
+	} catch ( e ) {
+		e.shot = await page.screenshot().catch( () => null );
+		throw e;
 	} finally {
 		await page.close();
 	}
