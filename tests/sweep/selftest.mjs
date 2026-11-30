@@ -133,6 +133,15 @@ r = await sweepPage( 'trap.html', 1280, trackFocus );
 f = r.failures.filter( ( x ) => x.check === 'keyboard-trap' );
 check( 'Tab held by an editor is left with Escape then Tab; a control that keeps every key fails 2.1.2; the scan reaches the last control without hitting the cap', f.length === 1 && /t-trap/.test( f[ 0 ].selector ) && ! ( r.cutoffs || [] ).length && r.seen.includes( 't-after' ) && ( r.limits || [] ).some( ( x ) => /t-editor.*Escape then Tab left it/.test( x ) ), `${ brief( r.failures ) }; cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }; limits ${ ( r.limits || [] ).join( '; ' ) }; focused ${ r.seen.join( ', ' ) }` );
 
+// 3b2b. A dialog that keeps Tab among its own controls and never returns to the first stop: the
+// scan presses Escape after 200 presses with no new stop. One that closes on Escape lets the scan
+// finish; one that doesn't fails 2.1.2 on the loop. Neither is a cap cut.
+r = await sweepPage( 'loop.html', 1280, trackFocus );
+check( 'a dialog that contains focus and closes on Escape: the scan leaves it and reaches the control after it, no failure, no cut', ! r.failures.some( ( x ) => x.check === 'keyboard-trap' ) && ! ( r.cutoffs || [] ).length && r.seen.includes( 't-after' ), `${ brief( r.failures ) }; cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }; focused ${ [ ...new Set( r.seen ) ].join( ', ' ) }` );
+r = await sweepPage( 'loop-hard.html', 1280 );
+f = r.failures.filter( ( x ) => x.check === 'keyboard-trap' );
+check( 'a dialog that contains focus and ignores Escape fails 2.1.2 on its loop, and the scan ends without a cap cut', f.length === 1 && /2 stops/.test( f[ 0 ].note ) && ! ( r.cutoffs || [] ).length, `${ brief( r.failures ) }; cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }` );
+
 // 3b3. The pointer is parked off the page: a hover flyout at the old spot, the viewport's bottom-left
 // corner, covered the focused control there and its ring read as painting nothing.
 r = await sweepPage( 'flyout.html', 1280 );
