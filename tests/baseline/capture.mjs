@@ -815,6 +815,11 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 				i.addEventListener( 'error', ok, { once: true } );
 			} ) );
 			await Promise.race( [ Promise.all( waiting ), new Promise( ( ok ) => setTimeout( ok, 8000 ) ) ] );
+			// Every declared face loads (or errors) before its status is read. Otherwise a face the
+			// page needs only while another font is still arriving, such as the 404's local()
+			// "Barlow Fallback", reads "loaded" or "unloaded" depending on timing. Extra faces paint
+			// nothing a family doesn't ask for.
+			await Promise.all( [ ...document.fonts ].map( ( f ) => f.load().catch( () => {} ) ) );
 			await document.fonts.ready;
 		} );
 		// The PNG feeds the advisory pixel report: the last of up to 6 screenshots, once two match.
