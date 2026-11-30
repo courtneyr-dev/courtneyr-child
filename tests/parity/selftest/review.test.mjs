@@ -124,3 +124,12 @@ test( 'D2: a gap entry in the old view-list format is refused, so it cannot matc
 	fs.writeFileSync( file, JSON.stringify( { entries: [ { id: 'gap-x-style-root-display', scope: 'style', subject: 'x', key: 'root', property: 'display', editor: 'grid', front: 'block', views: [ 'desktop light' ], owner: 'o', reason: 'r', date: '2026-11-30', expires: '2027-03-31' } ] } ) );
 	assert.ok( loadAllowlist( file, '2026-11-30' ).problems.some( ( p ) => p.includes( 'per view' ) ) );
 } );
+
+test( 'D2: a recorded missing key (unpaired) matches itself in its view, and nothing else', () => {
+	const unpaired = { scope: 'style', key: 'button', kind: 'unpaired', editor: 0, front: 1 };
+	const entries = recordGaps( [ { subject: 'search', viewport: 'desktop', scheme: 'light', failures: [ unpaired ], allowed: [] } ], { sha: 'abc', date: '2026-11-30' } );
+	assert.ok( allowed( entries, 'search', unpaired, 'desktop light' ) );
+	assert.equal( allowed( entries, 'search', { ...unpaired, front: 2 }, 'desktop light' ), null );
+	assert.equal( allowed( entries, 'search', { ...unpaired, kind: 'ambiguous' }, 'desktop light' ), null );
+	assert.equal( allowed( entries, 'search', unpaired, 'pixel7 light' ), null );
+} );

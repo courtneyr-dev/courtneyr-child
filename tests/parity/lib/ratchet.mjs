@@ -21,7 +21,7 @@ export function recordGaps( results, { sha, date, expires = '2027-03-31' } ) {
 					scope: f.scope,
 					subject: r.subject,
 					...( f.key ? { key: f.key } : {} ),
-					...( f.scope === 'style' ? { property: f.property } : {} ),
+					...( f.scope === 'style' ? { kind: f.kind, ...( f.property ? { property: f.property } : {} ) } : {} ),
 					...( f.scope === 'context' ? { class: f.class } : {} ),
 					...( f.scope === 'pixel' || f.scope === 'render' ? { kind: f.kind } : {} ),
 					...( f.side ? { side: f.side } : {} ),
@@ -53,6 +53,7 @@ export function recordGaps( results, { sha, date, expires = '2027-03-31' } ) {
 export function gapAllows( e, subjectId, diff, view ) {
 	if ( e.subject !== subjectId || e.scope !== diff.scope || ( e.key || '' ) !== ( diff.key || '' ) ) return false;
 	if ( what( e ) !== what( diff ) || ( e.side || '' ) !== ( diff.side || '' ) ) return false;
+	if ( e.scope === 'style' && e.kind && e.kind !== diff.kind ) return false;
 	const v = e.views?.[ view ];
 	if ( ! v ) return false;
 	if ( diff.scope === 'pixel' && VALUE_KINDS.has( diff.kind ) ) return typeof v.max === 'number' && diff.value <= v.max;
