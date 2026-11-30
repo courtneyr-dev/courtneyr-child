@@ -86,7 +86,9 @@ const MIN_FREE_BYTES = 8 * 1024 ** 3;
 const ADMIN_LOGIN = 'cr-baseline-admin';
 // Motion stays off through reducedMotion and screenshot({ animations: 'disabled' }). Zeroing
 // transition-duration here kept the 320px logged-in wordmark repainting on every screenshot.
-const FREEZE_CSS = '*,*::before,*::after{scroll-behavior:auto!important;caret-color:transparent!important}';
+// macOS picks overlay or classic (15px) scrollbars from a system setting that flips when a mouse
+// connects; scrollbar-width: none keeps every scroller's layout the same on any machine.
+const FREEZE_CSS = '*,*::before,*::after{scroll-behavior:auto!important;caret-color:transparent!important;scrollbar-width:none!important}';
 
 export function baselineDir( explicit ) {
 	const dir = explicit || process.env.CR_BASELINE_DIR;
@@ -418,6 +420,21 @@ export async function capture( opts ) {
 	const { base, dir, build, routes, views = Object.keys( VIEWS ), schemes = SCHEMES, auths = AUTHS, themeDir = null, inject = null, privacy = true, log = console.log } = opts;
 	const root = path.join( dir, build );
 	assertDisk( dir );
+	// One capture at a time per baseline folder: each run deletes and recreates the temporary admin,
+	// which logs out any other run.
+	const lock = path.join( dir, '.capture.lock' );
+	fs.mkdirSync( dir, { recursive: true } );
+	if ( fs.existsSync( lock ) ) {
+		const pid = Number( fs.readFileSync( lock, 'utf8' ) );
+		let alive = false;
+		try {
+			alive = pid > 0 && process.kill( pid, 0 );
+		} catch {}
+		if ( alive ) {
+			throw new Error( `Another capture (pid ${ pid }) is running against ${ dir }.` );
+		}
+	}
+	fs.writeFileSync( lock, String( process.pid ) );
 	const manifestFile = path.join( root, 'manifest.json' );
 	const manifest = readJson( manifestFile, { build, base, startedAt: new Date().toISOString(), runs: [] } );
 	manifest.theme = themeDir ? { dir: themeDir, sha: gitSha( themeDir ), version: themeVersion( themeDir ) } : manifest.theme || null;
@@ -470,6 +487,9 @@ export async function capture( opts ) {
 						}
 						const t0 = Date.now();
 						const { png, meta } = await shoot( browser, base, route, view, scheme, auth, state, inject );
+						if ( auth === 'in' && ! meta.adminBar ) {
+							throw new Error( `${ route.name } ${ key }: logged in but no admin bar; the session ended, nothing saved.` );
+						}
 						fs.writeFileSync( path.join( rdir, `${ key }.png` ), png );
 						writeJson( jsonFile, { ...meta, ms: Date.now() - t0 } );
 						shot++;
@@ -483,6 +503,7 @@ export async function capture( opts ) {
 		if ( admin ) {
 			deleteAdmin( admin.id );
 		}
+		fs.writeFileSync( lock, '' );
 		manifest.runs.push( { at: new Date().toISOString(), shot, skipped } );
 		writeJson( manifestFile, manifest );
 	}
@@ -622,6 +643,10 @@ function writeCrop( file, d ) {
 // The fixture's database is shared by every build, so post and attachment IDs match anyway.
 // WordPress nonces (the admin bar's logout link) change with every login.
 export const stableIds = ( s ) => String( s ?? '' ).replace( /\b([A-Za-z][\w-]*?[-_])\d{2,}\b/g, '$1N' ).replace( /(_wpnonce(?:=|%3D))[0-9a-f]{10}/gi, '$1N' );
+
+// Chromium logs a permissions-policy line when an embedded third-party script probes a blocked
+// API (compute-pressure from the YouTube embed); it comes and goes between identical runs.
+const browserNoise = ( m ) => ! /^Permissions policy violation:/.test( m );
 
 const lengths = ( v ) => ( /^-?[\d.]+px( -?[\d.]+px)*$/.test( v ) ? v.split( ' ' ).map( parseFloat ) : null );
 function sameValue( a, b ) {
@@ -795,7 +820,7 @@ export function diff( { dir, a, b, ledger = [], noise = null, strictLab = false,
 				}
 			}
 		}
-		for ( const [ kind, la, lb ] of [ [ 'outline', ( ja.outline || [] ).map( stableIds ), ( jb.outline || [] ).map( stableIds ) ], [ 'names', stableIds( ja.names ).split( '\n' ), stableIds( jb.names ).split( '\n' ) ], [ 'console', ja.errors || [], jb.errors || [] ] ] ) {
+		for ( const [ kind, la, lb ] of [ [ 'outline', ( ja.outline || [] ).map( stableIds ), ( jb.outline || [] ).map( stableIds ) ], [ 'names', stableIds( ja.names ).split( '\n' ), stableIds( jb.names ).split( '\n' ) ], [ 'console', ( ja.errors || [] ).filter( browserNoise ), ( jb.errors || [] ).filter( browserNoise ) ] ] ) {
 			const { removed, added } = lineDiff( la, lb );
 			if ( kind === 'console' ) {
 				added.forEach( ( l ) => push( base, kind, l, '', l ) );
