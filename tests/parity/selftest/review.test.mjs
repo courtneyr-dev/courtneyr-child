@@ -119,7 +119,7 @@ test( 'D2: a gap entry that a full matrix no longer needs is reported stale', ()
 	assert.deepEqual( staleEntries( entries, [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [], allowed: [] } ] ).map( ( e ) => e.id ), entries.map( ( e ) => e.id ) );
 } );
 
-test( 'D2: a gap entry in the old view-list format is refused, so it can't match every view', () => {
+test( 'D2: a gap entry in the old view-list format is refused, so it cannot match every view', () => {
 	const file = path.join( fs.mkdtempSync( path.join( os.tmpdir(), 'parity-' ) ), 'g.json' );
 	fs.writeFileSync( file, JSON.stringify( { entries: [ { id: 'gap-x-style-root-display', scope: 'style', subject: 'x', key: 'root', property: 'display', editor: 'grid', front: 'block', views: [ 'desktop light' ], owner: 'o', reason: 'r', date: '2026-11-30', expires: '2027-03-31' } ] } ) );
 	assert.ok( loadAllowlist( file, '2026-11-30' ).problems.some( ( p ) => p.includes( 'per view' ) ) );
