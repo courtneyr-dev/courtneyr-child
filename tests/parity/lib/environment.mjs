@@ -13,6 +13,23 @@ export const ADMIN = { user: 'admin', pass: 'parity-admin' };
 
 const git = ( cwd, args, opts = {} ) => execFileSync( 'git', args, { cwd, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ], ...opts } ).trim();
 
+// Fetch one pinned commit. In CI, PARITY_FETCH_TOKEN (the workflow's read-only token) goes in an HTTP
+// header, never in the URL, so no error message can print it; anonymous fetches from runners can get 403.
+// A failed fetch is retried twice with a pause: this is setting up dependencies, not a comparison.
+function fetchPinned( dir, repo, sha ) {
+	const token = process.env.PARITY_FETCH_TOKEN;
+	const auth = token ? [ '-c', `http.extraheader=Authorization: Basic ${ Buffer.from( `x-access-token:${ token }` ).toString( 'base64' ) }` ] : [];
+	for ( let attempt = 1; ; attempt++ ) {
+		try {
+			execFileSync( 'git', [ ...auth, 'fetch', '-q', '--depth', '1', `https://github.com/${ repo }`, sha ], { cwd: dir, stdio: [ 'ignore', 'pipe', 'pipe' ] } );
+			return;
+		} catch ( e ) {
+			if ( attempt === 3 ) throw new Error( `git fetch ${ repo } ${ sha } failed 3 times: ${ String( e.stderr || e.message ).split( '\n' )[ 0 ] }` );
+			Atomics.wait( new Int32Array( new SharedArrayBuffer( 4 ) ), 0, 0, attempt * 10000 );
+		}
+	}
+}
+
 // Shallow-fetch each pinned repo at its SHA. A clone that already sits at the SHA is reused.
 // overrides: { name: sha } replaces a pinned SHA for one run, as a plugin pull request's candidate check
 // does; the result records the SHA that ran.
@@ -31,7 +48,7 @@ export function pinRepos( workDir, lock = LOCK, overrides = {} ) {
 			fs.rmSync( dir, { recursive: true, force: true } );
 			fs.mkdirSync( dir, { recursive: true } );
 			git( dir, [ 'init', '-q' ] );
-			git( dir, [ 'fetch', '-q', '--depth', '1', `https://github.com/${ spec.repo }`, spec.sha ] );
+			fetchPinned( dir, spec.repo, spec.sha );
 			git( dir, [ 'checkout', '-q', 'FETCH_HEAD' ] );
 		}
 		out[ name ] = { ...spec, dir, version: headerVersion( path.join( dir, spec.header ) ) };
