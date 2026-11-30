@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const XFN_LINKS_HANDLE = 'courtneyr-xfn-links';
 const XFN_LINKS_FILE   = 'cr-xfn-links.css';
+const XFN_PAIRS_HANDLE = 'courtneyr-xfn-pairs';
+const XFN_PAIRS_FILE   = 'cr-xfn-pairs.css';
 const SWI_HANDLE       = 'courtneyr-swi-linkedin';
 const SWI_FILE         = 'cr-swi-linkedin.css';
 
@@ -33,9 +35,26 @@ function enqueue_sheet( string $handle, string $file ): void {
 	wp_enqueue_style( $handle, COURTNEYR_CHILD_URI . '/assets/css/' . $file, array(), COURTNEYR_CHILD_VERSION );
 }
 
-/** Attach the directory paint to the XFN relationship directory block. */
+/**
+ * Attach the directory paint to the XFN relationship directory block, and the generated
+ * background pairs (tools/xfn-background-pairs.mjs) to the directory, blogroll and badge.
+ */
 function register_block_styles(): void {
-	if ( ! \WP_Block_Type_Registry::get_instance()->is_registered( 'xfn/relationship-directory' ) ) {
+	$registry = \WP_Block_Type_Registry::get_instance();
+	foreach ( array( 'xfn/relationship-directory', 'xfn/blogroll', 'xfn/relationship-badge' ) as $block_name ) {
+		if ( $registry->is_registered( $block_name ) ) {
+			wp_enqueue_block_style(
+				$block_name,
+				array(
+					'handle' => XFN_PAIRS_HANDLE,
+					'src'    => COURTNEYR_CHILD_URI . '/assets/css/' . XFN_PAIRS_FILE,
+					'deps'   => array(),
+					'ver'    => COURTNEYR_CHILD_VERSION,
+				)
+			);
+		}
+	}
+	if ( ! $registry->is_registered( 'xfn/relationship-directory' ) ) {
 		return;
 	}
 	wp_enqueue_block_style(
@@ -86,6 +105,7 @@ add_filter( 'comment_class', __NAMESPACE__ . '\\linkedin_comment_class', 20 );
 function rucss_exclusions( $exclusions ): array {
 	$exclusions   = is_array( $exclusions ) ? $exclusions : array();
 	$exclusions[] = XFN_LINKS_FILE;
+	$exclusions[] = XFN_PAIRS_FILE;
 	$exclusions[] = SWI_FILE;
 	return array_values( array_unique( $exclusions ) );
 }

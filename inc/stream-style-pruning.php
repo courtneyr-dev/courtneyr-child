@@ -370,6 +370,7 @@ const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-xfn',
 	// XFN directory and link tooltip, and the LinkedIn comment badge: only where that markup renders.
 	'courtneyr-xfn-links',
+	'courtneyr-xfn-pairs',
 	'courtneyr-swi-linkedin',
 	// On This Day archive, Stream card and purge-enabled singles only.
 	'courtneyr-on-this-day',
