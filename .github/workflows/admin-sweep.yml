@@ -1,0 +1,167 @@
+# Admin sweep on GitHub runners: boots the ds-admin plugin set in WordPress Playground
+# (tests/sweep/ci, on the published-baseline boot from PR #406), sweeps the admin screen sets in
+# tests/sweep/ci/screens.json with tests/sweep/sweep.mjs, and uploads results.json, report.md and
+# logs (no screenshots). Fails when the fixture doesn't boot, a screen of a set isn't swept or
+# doesn't answer 200, the sweep's evidence is incomplete (exit 2), or a failure is theme-owned or
+# has no owner. Third-party failures are reported, not gated. Not a required check.
+name: Admin sweep
+
+on:
+  workflow_dispatch:
+    inputs:
+      sets:
+        description: Comma list of sets from tests/sweep/ci/screens.json
+        required: true
+        default: rerun-84,post-kinds-dark
+  push:
+    branches: [ feat/admin-dark-mode ]
+    paths:
+      - 'assets/css/admin-dark.css'
+      - 'assets/js/admin-scheme.js'
+      - 'inc/enqueue.php'
+      - 'tests/sweep/**'
+      - '.github/workflows/admin-sweep.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-sweep-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: m
+        env:
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark' }}
+        run: |
+          matrix=$(node -e '
+            const c = require("./tests/sweep/ci/screens.json");
+            const out = [];
+            for (const s of process.env.SETS.split(",")) {
+              const set = c.sets[s];
+              if (!set) { console.error(`unknown set ${s}`); process.exit(1); }
+              const n = Math.max(1, Math.ceil(set.screens.length / 14));
+              for (let i = 0; i < n; i++) out.push({ set: s, shard: i, shards: n });
+            }
+            console.log(JSON.stringify({ include: out }));')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "$matrix"
+
+  sweep:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON( needs.plan.outputs.matrix ) }}
+    name: sweep ${{ matrix.set }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Export the child build
+        run: |
+          { echo "WORK=$RUNNER_TEMP/work"; echo "OUT=$RUNNER_TEMP/out"; } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/theme" "$RUNNER_TEMP/work" "$RUNNER_TEMP/out"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/theme"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Playground, Playwright and axe
+        run: |
+          npm ci --prefix tests/sweep/ci
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1 axe-core@4.14.0
+          npx playwright install --with-deps chromium
+      - name: Boot the fixture
+        run: |
+          openssl rand -hex 16 > "$WORK/pass"
+          echo "::add-mask::$(cat "$WORK/pass")"
+          node tests/sweep/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$WORK" --port 9400 --admin-pass-file "$WORK/pass"
+          cat "$WORK/provenance.json"
+      - name: Sweep
+        id: sweep
+        env:
+          SET: ${{ matrix.set }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ matrix.shards }}
+        run: |
+          read -r mode re < <(node -e '
+            const s = require("./tests/sweep/ci/screens.json").sets[process.env.SET];
+            const mine = s.screens.filter((_, k) => k % +process.env.SHARDS === +process.env.SHARD);
+            const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            console.log(s.mode, "^(?:" + mine.map(esc).join("|") + ")$");')
+          echo "mode $mode, screens $re"
+          set +e
+          CR_BASE_URL=http://127.0.0.1:9400 CR_SWEEP_USER=cr-sweep-admin CR_SWEEP_PASS="$(cat "$WORK/pass")" \
+            CR_SWEEP_LABEL="$SET-$SHARD" CR_SWEEP_OUT="$OUT" CR_SWEEP_WORKERS=2 \
+            CR_SWEEP_SURFACES=admin-screen CR_SWEEP_MODES="$mode" CR_SWEEP_SCREENS="$re" \
+            node tests/sweep/sweep.mjs 2>&1 | tee "$OUT/sweep.log"
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          echo "sweep exit $code"
+      - name: Coverage
+        env:
+          SET: ${{ matrix.set }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ matrix.shards }}
+        run: node tests/sweep/ci/coverage.mjs --set "$SET" --shard "$SHARD" --shards "$SHARDS" --summary "$OUT/coverage.json" "$OUT/results.json"
+      - name: Verdict
+        env:
+          CODE: ${{ steps.sweep.outputs.exit }}
+        run: |
+          line=$(grep -E '^sweep: unique failures' "$OUT/sweep.log" || true)
+          echo "$line"
+          [ -n "$line" ] || { echo "the sweep printed no totals"; exit 1; }
+          [ "$CODE" != 2 ] || { echo "incomplete evidence (sweep exit 2)"; exit 1; }
+          theme=$(echo "$line" | sed -E 's/.*failures ([0-9]+) theme-owned, ([0-9]+) with no owner.*/\1 \2/')
+          read -r t n <<< "$theme"
+          [ "$t" = 0 ] && [ "$n" = 0 ] || { echo "$t theme-owned and $n unowned failures"; exit 1; }
+      - name: Keep the boot log
+        if: always()
+        run: |
+          cp "$WORK/boot.log" "$OUT/" 2>/dev/null || true
+          cp "$WORK/provenance.json" "$OUT/" 2>/dev/null || true
+          for f in "$WORK"/server.pid; do kill "$(cat "$f")" 2>/dev/null || true; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: sweep-${{ matrix.set }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+          if-no-files-found: error
+
+  summary:
+    needs: [ plan, sweep ]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: sweep-*
+          path: ${{ runner.temp }}/shards
+      - name: Coverage and totals per set
+        shell: bash
+        env:
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/summary"
+          code=0
+          for s in ${SETS//,/ }; do
+            node tests/sweep/ci/coverage.mjs --set "$s" --summary "$RUNNER_TEMP/summary/$s.json" "$RUNNER_TEMP"/shards/sweep-"$s"-*/results.json | tee -a "$GITHUB_STEP_SUMMARY" || code=1
+          done
+          exit $code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: summary
+          path: ${{ runner.temp }}/summary
+          retention-days: 14
