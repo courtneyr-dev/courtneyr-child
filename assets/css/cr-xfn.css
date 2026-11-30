@@ -52,15 +52,15 @@
 	gap: var(--cr-space-xs);
 }
 
-.wp-block-xfn-blogroll .xfn-blogroll__link,
-.wp-block-xfn-relationship-badge .xfn-relationship-badge__link {
+.wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link,
+.wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link {
 	color: var(--cr-cerulean);
 	font-weight: var(--cr-weight-bold);
 	overflow-wrap: anywhere;
 }
 
-.wp-block-xfn-blogroll .xfn-blogroll__link:visited,
-.wp-block-xfn-relationship-badge .xfn-relationship-badge__link:visited {
+.wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link:visited,
+.wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link:visited {
 	color: var(--cr-russian-violet-soft);
 }
 
@@ -118,8 +118,8 @@
 		color: var(--cr-periwinkle);
 	}
 
-	:root:not([data-theme="light"]) .wp-block-xfn-blogroll .xfn-blogroll__link,
-	:root:not([data-theme="light"]) .wp-block-xfn-relationship-badge .xfn-relationship-badge__link {
+	:root:not([data-theme="light"]) .wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link,
+	:root:not([data-theme="light"]) .wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link {
 		color: var(--cr-periwinkle);
 	}
 }
@@ -146,8 +146,8 @@
 	color: var(--cr-periwinkle);
 }
 
-:root[data-theme="dark"] .wp-block-xfn-blogroll .xfn-blogroll__link,
-:root[data-theme="dark"] .wp-block-xfn-relationship-badge .xfn-relationship-badge__link {
+:root[data-theme="dark"] .wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link,
+:root[data-theme="dark"] .wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link {
 	color: var(--cr-periwinkle);
 }
 
@@ -177,6 +177,6 @@
 	color: inherit;
 }
 
-:root :is(.wp-block-xfn-blogroll, .wp-block-xfn-relationship-badge):is(.has-text-color, .has-background):not(.has-link-color) :is(.xfn-blogroll__link, .xfn-relationship-badge__link) {
+:root :is(.wp-block-xfn-blogroll, .wp-block-xfn-relationship-badge):is(.has-text-color, .has-background):not(.has-link-color, [class*="wp-elements-"]) :is(.xfn-blogroll__link, .xfn-relationship-badge__link) {
 	color: inherit;
 }

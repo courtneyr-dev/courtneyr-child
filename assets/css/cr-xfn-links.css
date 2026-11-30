@@ -46,8 +46,9 @@
 }
 
 /* Author colors: links in a directory with saved text or background colors and no saved link
-   color use the block's text color, so they keep its contrast; the underline marks them. */
-:root .wp-block-xfn-relationship-directory:is(.has-text-color, .has-background):not(.has-link-color) a:not(.xfn-pill) {
+   color use the block's text color, so they keep its contrast; the underline marks them. A saved
+   link color (core's wp-elements-* rule, with or without has-link-color) is left to core. */
+:root .wp-block-xfn-relationship-directory:is(.has-text-color, .has-background):not(.has-link-color, [class*="wp-elements-"]) a:not(.xfn-pill) {
 	color: inherit;
 }
 
