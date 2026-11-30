@@ -183,6 +183,10 @@ check( 'the editor chrome in OS dark mode matches its light entries: it keeps co
 check( 'an admin screen in dark or OS dark mode doesn\'t match a light entry: it has the theme\'s dark mode', [ 'dark', 'dark-os' ].every( ( mode ) => exitOf( [ { ...adminRow( [ fail() ] ), mode } ], [ entry ] ) === 1 ), 'not exit 1' );
 {
 	const r = report( meta, [ adminRow( [ fail() ] ), { ...adminRow( [ fail(), fail( { selector: '#wpseo .card' } ) ] ), mode: 'dark' } ], { entries: [ entry ] } );
+	const own = ( mode, owner, ratio ) => ( { ...adminRow( [ fail( { check: 'axe:color-contrast', selector: '.yst-text-tiny', owner, ratio } ) ] ), mode } );
+	const back = report( meta, [ own( 'light', 'plugin:wordpress-seo', 2.34 ), own( 'dark', 'theme', 3.23 ) ], { entries: [] } );
+	const kept = report( meta, [ own( 'light', 'plugin:wordpress-seo', 4.4 ), own( 'dark', 'theme', 3.23 ) ], { entries: [] } );
+	check( 'a theme-named dark failure that fails no better in light under a plugin goes back to that plugin; one worse in dark stays the theme\'s', back.counts.theme === 0 && back.fromLight === 1 && kept.counts.theme === 1, `back theme ${ back.counts.theme } fromLight ${ back.fromLight }, kept theme ${ kept.counts.theme }` );
 	check( 'a dark-mode third-party failure identical in light is listed apart; one only in dark is not', r.sameInLight === 1 && r.darkThird === 2 && /## Third-party failures also in light/.test( r.markdown ), `sameInLight ${ r.sameInLight }, darkThird ${ r.darkThird }` );
 }
 check( 'a front-end failure in OS dark mode doesn\'t match a light entry', exitOf( [ { ...adminRow( [ fail() ] ), surface: 'front-end', mode: 'dark-os' } ], [ { ...entry, surface: 'front-end' } ], { ...meta, surfaces: [ 'front-end' ] } ) === 1, 'not exit 1' );

@@ -53,12 +53,24 @@ export const baselineKey = ( x ) => [ x.owner, x.version ?? '', x.surface, x.scr
 // matched, so a fixed or moved failure shows up as a stale entry.
 // A third-party failure in a dark mode that fails the same way in light mode on the same page
 // (owner, surface, route, width, check, selector, ratio within 0.01) isn't the dark mode's doing.
+// A dark-mode failure the theme's sheet is named for gets the light-mode owner back when the same
+// element fails the same check on the same page in light mode, where the admin dark sheet is
+// inert, under a third-party owner and at a ratio no better than in dark: the theme's rule is the
+// declared source (an outline on a control something covers, ink under a plugin's 50% opacity)
+// but not the cause. Such failures carry ownerFrom: 'light' and are listed apart.
 export function markInLight( results ) {
 	const at = ( row, f ) => [ f.owner, row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
+	const where = ( row, f ) => [ row.surface, row.route, row.width, row.logged, f.check, f.selector ].join( '|' );
 	const light = new Map();
+	const lightOwner = new Map();
 	for ( const row of results ) {
 		if ( row.mode === 'light' ) {
-			( row.failures || [] ).forEach( ( f ) => light.set( at( row, f ), f.ratio ) );
+			( row.failures || [] ).forEach( ( f ) => {
+				light.set( at( row, f ), f.ratio );
+				if ( f.owner !== 'theme' && ! f.ownerUnresolved ) {
+					lightOwner.set( where( row, f ), f );
+				}
+			} );
 		}
 	}
 	for ( const row of results ) {
@@ -66,6 +78,11 @@ export function markInLight( results ) {
 			continue;
 		}
 		for ( const f of row.failures || [] ) {
+			const lf = f.owner === 'theme' && row.surface === 'admin-screen' ? lightOwner.get( where( row, f ) ) : null;
+			if ( lf && ( typeof f.ratio !== 'number' || typeof lf.ratio !== 'number' || lf.ratio <= f.ratio + 0.01 ) ) {
+				f.owner = lf.owner;
+				f.ownerFrom = 'light';
+			}
 			const k = at( row, f );
 			f.inLight = f.owner !== 'theme' && ! f.ownerUnresolved && light.has( k ) && ( typeof f.ratio !== 'number' || typeof light.get( k ) !== 'number' || Math.abs( f.ratio - light.get( k ) ) <= 0.01 );
 		}
@@ -142,6 +159,7 @@ export function report( meta, results, baseline = { entries: [] } ) {
 	const themeOwned = counts.theme;
 	const darkThird = uniq.filter( ( u ) => ( u.mode === 'dark' || u.mode === 'dark-os' ) && u.owner !== 'theme' && u.status !== 'unresolved' );
 	const sameInLight = darkThird.filter( ( u ) => u.inLight );
+	const fromLight = uniq.filter( ( u ) => u.ownerFrom === 'light' );
 	const lines = [];
 	lines.push( `# Contrast and WCAG 2.2 AA sweep: ${ meta.label }`, '' );
 	lines.push( `Target ${ meta.base }, theme commit \`${ meta.commit }\`, active theme \`${ meta.theme ?? 'unknown' }\`, ${ meta.at }. Versions: ${ Object.entries( meta.versions || {} ).map( ( [ k, v ] ) => `${ k } ${ v }` ).join( ', ' ) || 'unknown' }. axe tags: ${ meta.tags.join( ', ' ) }. ${ results.length } pages.`, '' );
@@ -194,6 +212,10 @@ export function report( meta, results, baseline = { entries: [] } ) {
 		}
 	}
 
+	if ( fromLight.length ) {
+		lines.push( '## Owner taken from light mode', '', 'Dark-mode failures the theme\'s sheet was named for that fail on the same element and check in light mode, under the owner shown and at a ratio no better than in dark.', '' );
+		table( fromLight );
+	}
 	if ( sameInLight.length ) {
 		lines.push( '## Third-party failures also in light', '', 'Dark-mode failures a core or plugin rule causes that fail the same way, at the same ratio, in light mode on the same page.', '' );
 		table( sameInLight );
@@ -252,5 +274,5 @@ export function report( meta, results, baseline = { entries: [] } ) {
 		errors.forEach( ( e ) => lines.push( `- ${ e.surface } ${ e.route } ${ e.width } ${ e.mode }: ${ cell( e.error ) }` ) );
 		lines.push( '' );
 	}
-	return { markdown: lines.join( '\n' ), themeOwned, counts, exitCode, errors: errors.length, problems, uniq, stale, darkThird: darkThird.length, sameInLight: sameInLight.length };
+	return { markdown: lines.join( '\n' ), themeOwned, counts, exitCode, errors: errors.length, problems, uniq, stale, darkThird: darkThird.length, sameInLight: sameInLight.length, fromLight: fromLight.length };
 }
