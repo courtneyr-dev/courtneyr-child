@@ -129,6 +129,7 @@ namespace CourtneyrChild\Tests\AdminChrome {
 	// Every rule in the sheet waits for the dark scheme on an allowlisted screen.
 	preg_match_all( '/([^{}]+)\{/', (string) preg_replace( '#/\*.*?\*/#s', '', $sheet ), $heads );
 	$outside = array();
+	$heads[1] = array_values( array_filter( $heads[1], static fn( string $h ): bool => ! str_starts_with( trim( $h ), '@' ) ) );
 	foreach ( $heads[1] as $head ) {
 		foreach ( preg_split( '/,\s*\n/', trim( $head ) ) as $sel ) {
 			if ( ! str_starts_with( trim( $sel ), ':root[data-cr-admin-scheme="dark"] body.cr-admin-dark' ) ) {
@@ -138,6 +139,7 @@ namespace CourtneyrChild\Tests\AdminChrome {
 	}
 	check( count( $heads[1] ) > 10 && ! $outside, 'every rule in admin-dark.css starts with :root[data-cr-admin-scheme="dark"] body.cr-admin-dark (' . count( $heads[1] ) . ' rules)' . ( $outside ? ': ' . $outside[0] : '' ) );
 	check( ! preg_match( '/--wp-[\w-]+\s*:/', $sheet ), 'admin-dark.css sets no --wp-* token' );
+	check( 1 === preg_match_all( '/@media\s*\(forced-colors:\s*none\)\s*\{/', $sheet ) && ! preg_match( '/@media/', (string) preg_replace( '/@media\s*\(forced-colors:\s*none\)/', '', $sheet ) ), 'admin-dark.css applies only outside forced colors, in one @media (forced-colors: none) block' );
 	check(
 		isset( $package['scripts']['lint:admin-dark'] ) && str_contains( (string) ( $package['scripts']['lint'] ?? '' ), 'lint:admin-dark' ),
 		'npm run lint runs the admin-dark lint'

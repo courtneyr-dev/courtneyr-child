@@ -36,6 +36,11 @@
 
 /* stylelint-disable no-descending-specificity -- footer, page, menu and theme-tile links are separate elements; each rule pairs its own ink and fill. */
 
+/* Forced colors: the system palette replaces fills but not every ink these rules pair, so a
+   white card could show core's #1d2327 label on the system's black. Under forced colors the
+   page is core's admin, as with stored light. */
+@media (forced-colors: none) {
+
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark {
 	--cr-admin-canvas: #1a1714;
 	--cr-admin-surface: #251f1c;
@@ -276,4 +281,5 @@
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#wpadminbar .ab-top-menu > li:hover > a.ab-item, #wpadminbar .ab-top-menu > li.hover > a.ab-item, #wpadminbar .ab-top-menu > li > a.ab-item:focus, #wpadminbar .quicklinks .menupop ul li a.ab-item:hover, #wpadminbar .quicklinks .menupop ul li a.ab-item:focus) {
 	background-color: var(--cr-admin-chrome-hover);
 	color: var(--cr-admin-marker);
+}
 }

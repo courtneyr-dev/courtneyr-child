@@ -215,7 +215,7 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	} );
 	const low = ( list ) => list.filter( ( x ) => x.ratio < 4.5 && ! /label/.test( x.text ) );
 	// A page that didn't load, or lost elements, has nothing to measure: that fails, it doesn't pass.
-	const CHECKS = 12;
+	const CHECKS = 13;
 	for ( const [ js, forced ] of [ [ true, false ], [ false, false ], [ true, true ] ] ) {
 		const context = await browser.newContext( { viewport: { width: 1280, height: 900 }, colorScheme: 'dark', javaScriptEnabled: js, forcedColors: forced ? 'active' : 'none' } );
 		const page = await context.newPage();
@@ -322,6 +322,11 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 	check( 'Sol A: a fill the theme paints on a plugin button that opts out of forced colors is the theme\'s', solA.length && solA.every( ( f ) => f.owner === 'theme' ), brief( solA ) );
 	check( 'Sol B: ink the theme sets through a plugin\'s variable is the theme\'s', solB.length && solB.every( ( f ) => f.owner === 'theme' ), brief( solB ) );
 	check( 'Sol C: ink the theme sets under a plugin\'s 65% fade is the theme\'s', solC.length && solC.every( ( f ) => f.owner === 'theme' ), brief( solC ) );
+	// Forced colors with stored dark: the system palette turns the theme's white card black, so the
+	// sheet stays out of forced colors and the page measures as core's admin.
+	const forcedDark = await measureAdmin( 'admin-dark.html', 'forced-colors-dark', { forcedColors: 'active' } );
+	const forcedTheme = forcedDark.failures.filter( ( f ) => f.owner === 'theme' );
+	check( 'admin dark mode in forced colors with stored dark: the page loads and nothing on it fails as the theme\'s', forcedDark.status === 200 && ! forcedTheme.length, `status ${ forcedDark.status }; ${ brief( forcedTheme ) }` );
 	// Core's ink left on the theme's dark canvas: the theme painted the fill behind it, so each
 	// contrast failure there is the theme's, at rest and in every state, whoever set the ink.
 	const canvasLight = await measureAdmin( 'admin-canvas.html', 'light' );
