@@ -10,7 +10,6 @@
    plugin's initials, hidden from assistive technology. */
 
 .cr-chat {
-  --cr-chat-panel: var(--cr-surface-elevated);
   --cr-chat-panel-border: var(--wp--preset--color--border-light, var(--cr-rule));
   --cr-chat-bubble-ink: var(--cr-photocopier-blk);
   --cr-chat-1-bg: var(--wp--preset--color--border-light, var(--cr-periwinkle));
@@ -75,7 +74,7 @@
   --pfbt-format-chat-highlight-bg: var(--cr-chat-self-bg);
 
   padding: var(--cr-space-lg) var(--cr-space-md);
-  background: var(--cr-chat-panel);
+  background: transparent; /* the bubbles carry the color; the post shows through behind them */
   color: var(--cr-ink);
   border: 1px solid var(--cr-chat-panel-border);
   border-radius: var(--cr-radius-md);
