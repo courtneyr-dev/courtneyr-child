@@ -42,6 +42,7 @@
 	--cr-admin-chrome-hover: #3d2f6e;
 	--cr-admin-marker: #ffb703;
 	--cr-admin-accent: #bcb5e3;
+
 	/* Core's admin and @wordpress/components read these for buttons and focus rings. */
 	--wp-admin-theme-color: #5d72a3;
 	--wp-admin-theme-color--rgb: 93, 114, 163;
@@ -86,22 +87,90 @@
 	color: var(--cr-admin-ink-muted);
 }
 
+/* ============ Admin menu and toolbar ============ */
+:root[data-cr-admin-scheme="dark"] :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] #adminmenu a {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] #adminmenu div.wp-menu-image::before {
+	color: var(--cr-admin-accent);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu .wp-submenu, #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-has-current-submenu.opensub .wp-submenu, #adminmenu a.wp-has-current-submenu:focus + .wp-submenu, .folded #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-submenu a) {
+	background-color: #1a1433;
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.menu-top:hover, #adminmenu li.opensub > a.menu-top, #adminmenu li > a.menu-top:focus) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu .wp-submenu a:hover, #adminmenu .wp-submenu a:focus, #adminmenu .wp-submenu li.current a, #adminmenu .wp-submenu li.current a:hover, #adminmenu .wp-submenu li.current a:focus) {
+	background-color: #1a1433;
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu, #adminmenu li.current a.menu-top, #adminmenu .wp-menu-arrow, #adminmenu .wp-has-current-submenu .wp-submenu .wp-submenu-head, #adminmenu .wp-menu-arrow div) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.wp-has-current-submenu div.wp-menu-image::before, #adminmenu li.current div.wp-menu-image::before, #adminmenu li:hover div.wp-menu-image::before, #adminmenu li a:focus div.wp-menu-image::before, #adminmenu li.opensub div.wp-menu-image::before) {
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] #collapse-button {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#adminmenu .awaiting-mod, #adminmenu .update-plugins, #adminmenu .menu-counter) {
+	background-color: var(--cr-admin-marker);
+	color: var(--cr-admin-canvas);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#wpadminbar, #wpadminbar .ab-sub-wrapper, #wpadminbar .menupop .ab-sub-wrapper, #wpadminbar .shortlink-input) {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#wpadminbar .ab-item, #wpadminbar a.ab-item, #wpadminbar > #wp-toolbar span.ab-label, #wpadminbar > #wp-toolbar span.noticon, #wpadminbar .ab-icon::before, #wpadminbar .ab-item::before, #wpadminbar #adminbarsearch::before) {
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(#wpadminbar .ab-top-menu > li:hover > .ab-item, #wpadminbar .ab-top-menu > li.hover > .ab-item, #wpadminbar .ab-top-menu > li > .ab-item:focus, #wpadminbar .quicklinks .menupop ul li a:hover, #wpadminbar .quicklinks .menupop ul li a:focus, #wpadminbar .quicklinks .menupop.hover ul li a:hover, #wpadminbar .quicklinks .menupop.hover ul li a:focus) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] #wpadminbar .quicklinks .menupop ul.ab-sub-secondary {
+	background-color: #1a1433;
+	color: var(--cr-admin-ink);
+}
+
 /* ============ Links ============ */
 :root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):not([data-cr-surface="light"], [data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] #wpfooter a:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] #wpfooter a:not([class*="button"]):not(.nav-tab):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-link);
 }
 
-:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] #wpfooter a:is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
-	color: var(--cr-admin-link-hover);
+:root[data-cr-admin-scheme="dark"] #wpbody .row-actions .delete a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpbody .row-actions .trash a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpbody .row-actions .spam a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpbody a.submitdelete:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	color: #ff8085;
 }
 
-:root[data-cr-admin-scheme="dark"] .row-actions .delete a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .row-actions .trash a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .row-actions .spam a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] a.submitdelete:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
-	color: #ff8085;
+:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpfooter a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	color: var(--cr-admin-link-hover);
 }
 
 /* ============ Surfaces: cards, boxes, tables, notices ============ */
@@ -225,73 +294,5 @@
 }
 
 :root[data-cr-admin-scheme="dark"] .subsubsub a.current:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
-	color: var(--cr-admin-ink);
-}
-
-/* ============ Admin menu and toolbar ============ */
-:root[data-cr-admin-scheme="dark"] :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
-	background-color: var(--cr-admin-chrome);
-	color: var(--cr-admin-ink);
-}
-
-:root[data-cr-admin-scheme="dark"] #adminmenu a {
-	background-color: var(--cr-admin-chrome);
-	color: var(--cr-admin-ink);
-}
-
-:root[data-cr-admin-scheme="dark"] #adminmenu div.wp-menu-image::before {
-	color: var(--cr-admin-accent);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#adminmenu .wp-submenu, #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-has-current-submenu.opensub .wp-submenu, #adminmenu a.wp-has-current-submenu:focus + .wp-submenu, .folded #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-submenu a) {
-	background-color: #1a1433;
-	color: var(--cr-admin-ink-muted);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.menu-top:hover, #adminmenu li.opensub > a.menu-top, #adminmenu li > a.menu-top:focus) {
-	background-color: var(--cr-admin-chrome-hover);
-	color: var(--cr-admin-marker);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#adminmenu .wp-submenu a:hover, #adminmenu .wp-submenu a:focus, #adminmenu .wp-submenu li.current a, #adminmenu .wp-submenu li.current a:hover, #adminmenu .wp-submenu li.current a:focus) {
-	background-color: #1a1433;
-	color: var(--cr-admin-marker);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu, #adminmenu li.current a.menu-top, #adminmenu .wp-menu-arrow, #adminmenu .wp-has-current-submenu .wp-submenu .wp-submenu-head, #adminmenu .wp-menu-arrow div) {
-	background-color: var(--cr-admin-chrome-hover);
-	color: var(--cr-admin-marker);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#adminmenu li.wp-has-current-submenu div.wp-menu-image::before, #adminmenu li.current div.wp-menu-image::before, #adminmenu li:hover div.wp-menu-image::before, #adminmenu li a:focus div.wp-menu-image::before, #adminmenu li.opensub div.wp-menu-image::before) {
-	color: var(--cr-admin-marker);
-}
-
-:root[data-cr-admin-scheme="dark"] #collapse-button {
-	background-color: var(--cr-admin-chrome);
-	color: var(--cr-admin-ink-muted);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#adminmenu .awaiting-mod, #adminmenu .update-plugins, #adminmenu .menu-counter) {
-	background-color: var(--cr-admin-marker);
-	color: var(--cr-admin-canvas);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#wpadminbar, #wpadminbar .ab-sub-wrapper, #wpadminbar .menupop .ab-sub-wrapper, #wpadminbar .shortlink-input) {
-	background-color: var(--cr-admin-chrome);
-	color: var(--cr-admin-ink);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#wpadminbar .ab-item, #wpadminbar a.ab-item, #wpadminbar > #wp-toolbar span.ab-label, #wpadminbar > #wp-toolbar span.noticon, #wpadminbar .ab-icon::before, #wpadminbar .ab-item::before, #wpadminbar #adminbarsearch::before) {
-	color: var(--cr-admin-ink);
-}
-
-:root[data-cr-admin-scheme="dark"] :is(#wpadminbar .ab-top-menu > li:hover > .ab-item, #wpadminbar .ab-top-menu > li.hover > .ab-item, #wpadminbar .ab-top-menu > li > .ab-item:focus, #wpadminbar .quicklinks .menupop ul li a:hover, #wpadminbar .quicklinks .menupop ul li a:focus, #wpadminbar .quicklinks .menupop.hover ul li a:hover, #wpadminbar .quicklinks .menupop.hover ul li a:focus) {
-	background-color: var(--cr-admin-chrome-hover);
-	color: var(--cr-admin-marker);
-}
-
-:root[data-cr-admin-scheme="dark"] #wpadminbar .quicklinks .menupop ul.ab-sub-secondary {
-	background-color: #1a1433;
 	color: var(--cr-admin-ink);
 }
