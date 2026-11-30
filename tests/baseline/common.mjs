@@ -14,7 +14,10 @@ export const FORMAT = 4;
 export const VIEWS = { '1280x800': [ 1280, 800 ], '412x839': [ 412, 839 ], '320x800': [ 320, 800 ] };
 export const SCHEMES = [ 'light', 'dark', 'system-dark' ];
 export const AUTHS = [ 'out', 'in' ];
-export const MIN_FREE_BYTES = 8 * 1024 ** 3;
+// Free-disk floor for captures: 8 GiB, or CR_BASELINE_MIN_FREE_GIB (at least 1) when the host
+// runs one heavy job at a time.
+const FLOOR_GIB = Math.max( 1, Number( process.env.CR_BASELINE_MIN_FREE_GIB ) || 8 );
+export const MIN_FREE_BYTES = FLOOR_GIB * 1024 ** 3;
 
 export class InputError extends Error {}
 
@@ -42,7 +45,7 @@ export function assertDisk( dir ) {
 	const s = fs.statfsSync( fs.existsSync( dir ) ? dir : '/' );
 	const free = s.bavail * s.bsize;
 	if ( free < MIN_FREE_BYTES ) {
-		throw new InputError( `Stopping: ${ ( free / 1024 ** 3 ).toFixed( 1 ) } GiB free, under the 8 GiB floor.` );
+		throw new InputError( `Stopping: ${ ( free / 1024 ** 3 ).toFixed( 1 ) } GiB free, under the ${ FLOOR_GIB } GiB floor.` );
 	}
 }
 

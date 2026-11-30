@@ -7,7 +7,7 @@
 //   node tests/baseline/baseline.mjs diff <buildA> <buildB> [--ledger <file>] [--out <report.md>]
 //        [--strict-lab] [--partial a,b] [--views|--schemes|--auth ...]
 //
-// Config (environment): CR_BASE_URL (a local site; tests/routes.mjs refuses a remote host),
+// Config (environment): CR_BASELINE_MIN_FREE_GIB (disk floor, default 8), CR_BASE_URL (a local site; tests/routes.mjs refuses a remote host),
 // CR_BASELINE_DIR (captures, outside git; --dir overrides), CR_BASELINE_WP (a wp-cli executable for
 // the site: the fingerprint's plugin list and the temporary admin), CR_BASELINE_ADMIN_PASS_FILE
 // (the temporary admin's password).
