@@ -132,6 +132,65 @@
 	border-bottom-color: var(--cr-admin-line-soft);
 }
 
+/* ============ The owner's plugins: their text on the canvas ============ */
+
+/* Element by element, from each plugin's own wrapper classes, or its page's body class
+   where the markup is bare. Boxes these plugins fill themselves keep their colors. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.pfbt-repair-actions, .pfbt-mismatches, .pfbt-template-section) > h2,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.pfbt-template-actions, .pfbt-template-issues, .pfbt-help-section) > h3,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-dashboard-header > h1,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-stats-sidebar > .stats-card > h3,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-numbers > .stat-item > span.stat-value {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.outpost-admin__steps, .outpost-admin__platform-list) > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.outpost-admin__steps, .outpost-admin__platform-list) > li > strong,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.outpost-appearance-source, .outpost-appearance-mode) > label.outpost-appearance-mode__option,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .outpost-appearance-preview-controls > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .outpost-settings-tab-body > p,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-help-section > ul > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_pfbt-block-templates .wrap > ul > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap > form > fieldset > p > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_social-webmention-importer .wrap > form > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-numbers > .stat-item > span.stat-label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-card > .top-venues-list > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-card > .places-list > span.place-tag,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-grid-view > .checkin-loading {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#pfbt-bulk-repair-form, .pfbt-template-actions) > p.description,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap > form > fieldset > p > label > span.description {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .outpost-admin__steps > li > a {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-link);
+	text-decoration: underline;
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_pfbt-block-templates .wrap > ul > li > code {
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-view-toggles > .button {
+	border-color: var(--cr-admin-line-soft);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-view-toggles > .button:is(.active, :hover, :focus) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
 /* ============ Focus ============ */
 
 /* Core, plugins and Yoast ring focus in colors chosen for a light page (#3858e9 is 2.90:1 on

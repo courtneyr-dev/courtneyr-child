@@ -3,7 +3,8 @@
 //   node tests/lint/admin-dark-pairs.mjs [file.css ...]   (default: assets/css/admin-dark.css)
 //
 // Scope. Every selector starts with :root[data-cr-admin-scheme="dark"] body.cr-admin-dark, the
-// dark scheme on an allowlisted screen, so light mode and every other screen are untouched. No
+// dark scheme on an allowlisted screen (more classes on body narrow it further), so light mode
+// and every other screen are untouched. No
 // :where() and no other root: a selector that can match outside that scope is a violation.
 // Tokens. No rule sets a --wp-* custom property: core's and plugins' colors stay theirs.
 // Ink. A rule that sets `color`:
@@ -22,7 +23,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' );
 export const SCOPE = ':root[data-cr-admin-scheme="dark"] body.cr-admin-dark';
 const LEAF_TAGS = [ 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'label', 'legend', 'li', 'button', 'input', 'select', 'textarea', 'summary', 'span', 'strong', 'em', 'code', 'dt', 'dd', 'th', 'option' ];
-const LEAF_CLASSES = [ 'nav-tab', 'nav-tab-active', 'wp-heading-inline', 'displaying-num', 'count', 'button', 'page-title-action', 'ab-item', 'notice-dismiss' ];
+// checkin-loading: Post Kinds' text-only status div on its check-in dashboard.
+const LEAF_CLASSES = [ 'nav-tab', 'nav-tab-active', 'wp-heading-inline', 'displaying-num', 'count', 'button', 'page-title-action', 'ab-item', 'notice-dismiss', 'checkin-loading' ];
 const LEAF_IDS = [ 'collapse-button' ];
 
 function strip( css ) {
@@ -169,7 +171,8 @@ export function isLeaf( compound ) {
 	return ( tag && LEAF_TAGS.includes( tag.toLowerCase() ) ) || classes.some( ( c ) => LEAF_CLASSES.includes( c ) ) || ids.some( ( id ) => LEAF_IDS.includes( id ) );
 }
 
-export const scoped = ( sel ) => sel === SCOPE || sel.startsWith( `${ SCOPE } ` );
+// More classes on body (a screen's own class) narrow the scope, so they count as inside it.
+export const scoped = ( sel ) => sel.startsWith( SCOPE ) && /^(\.[\w-]+)*( |$)/.test( sel.slice( SCOPE.length ) );
 
 export function lint( css, file = 'admin-dark.css' ) {
 	const problems = [];
