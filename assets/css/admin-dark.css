@@ -161,6 +161,12 @@
 	color: var(--cr-admin-ink);
 }
 
+/* PLANT (revert next): theme-owned low ink on Post Kinds' settings tabs. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .post-kinds-indieweb-settings > .nav-tab-wrapper > .nav-tab {
+	background-color: var(--cr-admin-surface);
+	color: #3a342f;
+}
+
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .nav-tab-wrapper {
 	border-bottom-color: var(--cr-admin-line-soft);
 }

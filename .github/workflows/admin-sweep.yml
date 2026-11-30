@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: m
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark,post-kinds-control' }}
+          SETS: ${{ github.event.inputs.sets || 'post-kinds-dark' }}
         run: |
           matrix=$(node -e '
             const c = require("./tests/sweep/ci/screens.json");
@@ -157,7 +157,7 @@ jobs:
       - name: Coverage, baseline rows gone, and candidate rows per set
         shell: bash
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark,post-kinds-control' }}
+          SETS: ${{ github.event.inputs.sets || 'post-kinds-dark' }}
         run: |
           mkdir -p "$RUNNER_TEMP/summary"
           code=0
