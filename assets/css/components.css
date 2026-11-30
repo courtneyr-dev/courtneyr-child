@@ -2617,6 +2617,20 @@ body.home .home-stream .home-stream-item .wp-block-post-title {
 	color: var(--cr-callout-ink, #241c4a);
 }
 
+/* Ollie colors `div[class*="wp-block-"] figcaption` with the secondary preset, which no dark
+   block re-points: 3.41:1 on the elevated surface. Dark captions take the muted ink instead.
+   `body` lifts this to (0,1,3), over Ollie's (0,1,2) and under the photo frames' (0,2,1), whose
+   captions sit on paper. Color classes (`.has-*-color`) still win with core's !important. */
+:where(:root[data-theme="dark"]) body div[class*="wp-block-"] figcaption {
+	color: var(--cr-ink-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+	:where(:root:not([data-theme]), :root[data-theme="system"]) body div[class*="wp-block-"] figcaption {
+		color: var(--cr-ink-muted);
+	}
+}
+
 /* (3) Aggressive dark-mode flip — ANY palette-color background class
    anywhere on the site, when in dark mode, gets re-painted with the
    semantic surface token + ivory text. This eliminates the

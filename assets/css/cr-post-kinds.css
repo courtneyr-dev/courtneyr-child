@@ -6937,8 +6937,8 @@ body.single-post.kind-quote .single-post__content .cr-journal__margin .cr-hand--
 body.single-post.kind-quote .single-post__content .syndication-links { margin: 1.4rem 0 0; font-family: var(--cr-font-mono, monospace); font-size: max(0.7rem, var(--cr-text-floor, 0.7rem)); letter-spacing: 0.12em; text-transform: uppercase; }
 body.single-post.kind-quote .single-post__content .syndication-links .relsyn { display: inline-flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; margin: 0 0 0 0.5rem; padding: 0; list-style: none; vertical-align: middle; }
 body.single-post.kind-quote .single-post__content .syndication-links .relsyn li { margin: 0; padding: 0; }
-body.single-post.kind-quote .single-post__content .syndication-links .syn-link { display: inline-block; padding: 0.15rem 0.5rem; border: 1.5px solid var(--cr-ink, #241c4a); border-radius: 2px; background: var(--cr-light-orange, #fee2c3); box-shadow: 2px 2px 0 var(--cr-ink, #241c4a); color: var(--cr-ink, #241c4a); text-decoration: none; }
-body.single-post.kind-quote .single-post__content .syndication-links .syn-link:hover { background: var(--cr-selective-yellow, #ffb703); }
+body.single-post.kind-quote .single-post__content .syndication-links .syn-link { display: inline-block; padding: 0.15rem 0.5rem; border: 1.5px solid var(--cr-ink, #241c4a); border-radius: 2px; background: var(--cr-surface-soft, #fee2c3); box-shadow: 2px 2px 0 var(--cr-ink, #241c4a); color: var(--cr-ink, #241c4a); text-decoration: none; }
+body.single-post.kind-quote .single-post__content .syndication-links .syn-link:hover { background: var(--cr-selective-yellow, #ffb703); color: var(--cr-russian-violet, #241c4a); }
 body.single-post.kind-quote .single-post__content .syndication-links .syn-link:focus-visible { outline: 3px solid #ffb703; outline-offset: 3px; }
 /* Dark mode: paper and ink stay physical; the citation keeps its cerulean. */
 :root[data-theme="dark"] :is(body.single-post.kind-quote .single-post__content, body.tax-kind.term-quote .cr-archive-stream) :is(.cr-note--single, .cr-note--single *:not(.cr-note__mark):not(cite):not(cite *)) { color: #241c4a !important; }

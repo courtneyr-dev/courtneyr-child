@@ -102,9 +102,11 @@
 	pointer-events: none;
 }
 
+/* The caption hangs below the print, on the page, so it takes the page ink, not the print's. */
 .wp-block-image.is-style-cr-photo-corners figcaption {
 	position: absolute;
 	inset-block-start: 100%;
+	color: var(--cr-ink);
 	inset-inline: 0;
 	padding-block-start: 0.5rem;
 	text-align: center;
