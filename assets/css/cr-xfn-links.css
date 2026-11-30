@@ -21,6 +21,13 @@
 	max-width: 400px;
 }
 
+/* The theme's placeholder color, upright, at full opacity so it keeps 4.77:1 (Ollie's 0.75 gave 2.99:1). */
+.wp-block-xfn-relationship-directory .xfn-directory__search-input::placeholder {
+	color: var(--wp--preset--color--secondary);
+	font-style: normal;
+	opacity: 1;
+}
+
 .wp-block-xfn-relationship-directory .xfn-pills,
 .xfn-tooltip-anchor .xfn-tooltip .xfn-pills {
 	gap: var(--cr-space-xs);
@@ -101,6 +108,14 @@
 .wp-block-xfn-relationship-directory .xfn-pill.xfn-pill--active {
 	background: var(--xfn-pill-bg);
 	box-shadow: inset 0 0 0 1px var(--xfn-pill-color), var(--cr-shadow-hard);
+}
+
+/* Filter hover: the gray fill the directory always had; the family text color, 20% darker, keeps 4.5:1 on it. */
+.wp-block-xfn-relationship-directory .xfn-directory__filter-btn.xfn-pill:hover {
+	border-color: var(--xfn-pill-border);
+	background: color-mix(in srgb, var(--cr-black) 12%, var(--cr-white));
+	color: color-mix(in srgb, var(--xfn-pill-color) 80%, var(--cr-black));
+	text-decoration: none;
 }
 
 /* Tooltip: a fixed dark card whose text color follows the link, as before. */

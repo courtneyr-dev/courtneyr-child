@@ -45,6 +45,9 @@ async function paint( locator, pseudo = null ) {
 			fontFamily: cs.fontFamily,
 			fontSize: cs.fontSize,
 			fontWeight: cs.fontWeight,
+			fontStyle: cs.fontStyle,
+			opacity: cs.opacity,
+			textDecorationLine: cs.textDecorationLine,
 			display: cs.display,
 			color: rgb( cs.color ),
 			bg: rgb( cs.backgroundColor ),
@@ -120,6 +123,22 @@ test( 'XFN tooltip, directory and blogroll keep the site paint', async ( { page 
 	const directory = page.locator( '.wp-block-xfn-relationship-directory' ).first();
 	if ( await directory.count() ) {
 		expect( ( await paint( directory ) ).fontFamily, 'directory system type' ).toMatch( /^-apple-system/ );
+		const placeholder = await paint( directory.locator( '.xfn-directory__search-input' ), '::placeholder' );
+		expect( [ placeholder.fontStyle, placeholder.opacity ], 'placeholder upright at full opacity' ).toEqual( [ 'normal', '1' ] );
+		const inputBg = ( await paint( directory.locator( '.xfn-directory__search-input' ) ) ).bg;
+		expect( ratio( placeholder.color, inputBg ), 'placeholder on the field' ).toBeGreaterThanOrEqual( 4.5 );
+
+		for ( const button of await directory.locator( '.xfn-directory__filter-btn' ).all() ) {
+			await button.hover();
+			const name = ( await button.getAttribute( 'class' ) ).trim();
+			// The fill eases in over 0.15s; read it once the transition has finished.
+			await button.evaluate( ( el ) => Promise.all( el.getAnimations().map( ( a ) => a.finished ) ) );
+			const h = await paint( button );
+			expect( h.bgOpaque, `${ name } hover keeps a fill` ).toBe( true );
+			expect( ratio( h.color, h.bg ), `${ name } hover text on its fill` ).toBeGreaterThanOrEqual( 4.5 );
+		}
+		await page.mouse.move( 0, 0 );
+
 		const filter = directory.locator( '.xfn-directory__filter-btn:not(:first-child)' ).first();
 		await filter.click();
 		await expect( filter, 'filter turns active' ).toHaveClass( /xfn-pill--active/ );
