@@ -179,7 +179,12 @@ check( 'the same failure on another plugin version is new: exit 1', exitOf( [ ad
 check( 'a baselined contrast failure that got worse exits 1', exitOf( [ adminRow( [ fail( { check: 'contrast:hover', ratio: 2.1 } ) ] ) ], [ { ...entry, check: 'contrast:hover', ratio: 3.03 } ] ) === 1, 'not exit 1' );
 check( 'a failure with no owner exits 1', exitOf( [ adminRow( [ fail( { ownerUnresolved: true } ) ] ) ], [ entry ] ) === 1, 'not exit 1' );
 check( 'a theme-owned failure exits 1 whatever the baseline says', exitOf( [ adminRow( [ fail( { owner: 'theme' } ) ] ) ], [ { ...entry, owner: 'theme' } ] ) === 1, 'not exit 1' );
-check( 'editor chrome and admin screens in OS dark mode match their light entries: core has no admin dark scheme', exitOf( [ { ...adminRow( [ fail() ] ), mode: 'dark-os' } ], [ entry ] ) === 0, 'not exit 0' );
+check( 'the editor chrome in OS dark mode matches its light entries: it keeps core\'s light scheme', exitOf( [ { ...adminRow( [ fail() ] ), surface: 'editor-chrome', mode: 'dark-os' } ], [ { ...entry, surface: 'editor-chrome' } ], { ...meta, surfaces: [ 'editor-chrome' ] } ) === 0, 'not exit 0' );
+check( 'an admin screen in dark or OS dark mode doesn\'t match a light entry: it has the theme\'s dark mode', [ 'dark', 'dark-os' ].every( ( mode ) => exitOf( [ { ...adminRow( [ fail() ] ), mode } ], [ entry ] ) === 1 ), 'not exit 1' );
+{
+	const r = report( meta, [ adminRow( [ fail() ] ), { ...adminRow( [ fail(), fail( { selector: '#wpseo .card' } ) ] ), mode: 'dark' } ], { entries: [ entry ] } );
+	check( 'a dark-mode third-party failure identical in light is listed apart; one only in dark is not', r.sameInLight === 1 && r.darkThird === 2 && /## Third-party failures also in light/.test( r.markdown ), `sameInLight ${ r.sameInLight }, darkThird ${ r.darkThird }` );
+}
 check( 'a front-end failure in OS dark mode doesn\'t match a light entry', exitOf( [ { ...adminRow( [ fail() ] ), surface: 'front-end', mode: 'dark-os' } ], [ { ...entry, surface: 'front-end' } ], { ...meta, surfaces: [ 'front-end' ] } ) === 1, 'not exit 1' );
 check( 'reviewed failures plus a run problem exit 2', exitOf( [ adminRow( [ fail() ] ), { ...adminRow( [] ), route: 'plugins', status: 500 } ], [ entry ] ) === 2, 'not exit 2' );
 

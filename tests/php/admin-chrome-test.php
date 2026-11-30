@@ -1,7 +1,11 @@
 <?php
 /**
- * wp-admin keeps core's light scheme: the theme's admin.css loads on the front end only, where it
- * styles the admin bar, and never on admin screens (audit ticket 06, contrast sweep).
+ * wp-admin dark mode contract (audit ticket 06, amended 2026-11-29). Light mode is core's admin:
+ * admin.css (the front end's admin-bar sheet) never loads in wp-admin. Dark mode comes from
+ * admin-dark.css, scoped to data-cr-admin-scheme="dark", which admin-scheme.js sets in <head>
+ * from the stored choice, and admin-surfaces.js keeps plugin-painted light boxes in light ink.
+ * The editors' chrome stays core's light scheme. tests/lint/admin-dark-pairs.mjs checks the
+ * sheet's ink rules; the sweep measures the result.
  *
  * @package CourtneyrChild
  */
@@ -11,6 +15,10 @@ declare( strict_types = 1 );
 $failures  = array();
 $theme_dir = dirname( __DIR__, 2 );
 $enqueue   = (string) file_get_contents( $theme_dir . '/inc/enqueue.php' );
+$package   = json_decode( (string) file_get_contents( $theme_dir . '/package.json' ), true );
+$sheet     = (string) file_get_contents( $theme_dir . '/assets/css/admin-dark.css' );
+$scheme    = (string) file_get_contents( $theme_dir . '/assets/js/admin-scheme.js' );
+$surfaces  = (string) file_get_contents( $theme_dir . '/assets/js/admin-surfaces.js' );
 
 function cr_admin_chrome_assert( bool $ok, string $message ): void {
 	global $failures;
@@ -20,27 +28,98 @@ function cr_admin_chrome_assert( bool $ok, string $message ): void {
 	}
 }
 
+// The body of a named function in inc/enqueue.php, or '' when it is missing.
+function cr_admin_chrome_body( string $source, string $name ): string {
+	if ( ! preg_match( '/function\s+' . preg_quote( $name, '/' ) . '\s*\([^)]*\)[^{]*\{/', $source, $m, PREG_OFFSET_CAPTURE ) ) {
+		return '';
+	}
+	$start = $m[0][1] + strlen( $m[0][0] );
+	$depth = 1;
+	$len   = strlen( $source );
+	for ( $i = $start; $i < $len && $depth; $i++ ) {
+		$depth += ( '{' === $source[ $i ] ) - ( '}' === $source[ $i ] );
+	}
+	return substr( $source, $start, $i - $start );
+}
+
+// Light mode: the front end's admin-bar sheet stays out of wp-admin.
 cr_admin_chrome_assert(
-	! preg_match( '/add_action\(\s*[\'"]admin_enqueue_scripts[\'"]\s*,[^;]*enqueue_admin_styles/', $enqueue ),
-	'admin.css is not enqueued on admin_enqueue_scripts'
+	! preg_match( '/function\s+enqueue_admin_styles\s*\(/', $enqueue ) && ! preg_match( '/admin_enqueue_scripts[^;]*\n?[^;]*admin\.css/', $enqueue ),
+	'admin.css (the admin-bar sheet) is not enqueued in wp-admin'
 );
 cr_admin_chrome_assert(
-	! preg_match( '/function\s+enqueue_admin_styles\s*\(/', $enqueue ),
-	'the admin-screen enqueue function is gone, not just unhooked'
+	(bool) preg_match( '/function\s+enqueue_admin_bar_styles_frontend\(\)[^{]*\{\s*if\s*\(\s*!\s*is_admin_bar_showing\(\)\s*\)/', $enqueue )
+		&& (bool) preg_match( '/add_action\(\s*[\'"]wp_enqueue_scripts[\'"]\s*,[^;]*enqueue_admin_bar_styles_frontend/', $enqueue ),
+	'the front end still styles the admin bar with admin.css, only when the bar shows'
+);
+
+// The scheme is resolved before first paint, after no-flash has set data-theme.
+cr_admin_chrome_assert(
+	str_contains( $enqueue, "add_action( 'admin_head', __NAMESPACE__ . '\\\\print_no_flash_theme_script', 1 );" )
+		&& str_contains( $enqueue, "add_action( 'admin_head', __NAMESPACE__ . '\\\\print_admin_scheme_script', 2 );" ),
+	'admin_head prints no-flash at priority 1 and the scheme resolver at 2'
 );
 cr_admin_chrome_assert(
-	(bool) preg_match( '/add_action\(\s*[\'"]wp_enqueue_scripts[\'"]\s*,[^;]*enqueue_admin_bar_styles_frontend/', $enqueue ),
-	'the front end still styles the admin bar with admin.css'
+	str_contains( cr_admin_chrome_body( $enqueue, 'print_admin_scheme_script' ), "'/assets/js/admin-scheme.js'" ),
+	'print_admin_scheme_script inlines assets/js/admin-scheme.js'
 );
 cr_admin_chrome_assert(
-	(bool) preg_match( '/function\s+enqueue_admin_bar_styles_frontend\(\)[^{]*\{\s*if\s*\(\s*!\s*is_admin_bar_showing\(\)\s*\)/', $enqueue ),
-	'the front-end admin bar sheet still loads only when the admin bar shows'
+	str_contains( $scheme, "getAttribute( 'data-theme' )" ) && str_contains( $scheme, '(prefers-color-scheme: dark)' ) && str_contains( $scheme, "'data-cr-admin-scheme'" ) && str_contains( $scheme, "theme !== 'light'" ),
+	'admin-scheme.js maps a stored dark, or system with an OS in dark, to data-cr-admin-scheme="dark"'
 );
-// The editor canvas still follows the stored scheme: no-flash sets data-theme on the admin
-// document and editor-canvas-theme.js mirrors it into the iframe.
+
+// Dark mode loads on admin screens, not in the editors.
+$dark = cr_admin_chrome_body( $enqueue, 'enqueue_admin_dark_mode' );
 cr_admin_chrome_assert(
-	str_contains( $enqueue, "add_action( 'admin_head', __NAMESPACE__ . '\\\\print_no_flash_theme_script', 1 );" ),
-	'the admin document still gets data-theme for the editor canvas'
+	(bool) preg_match( '/add_action\(\s*[\'"]admin_enqueue_scripts[\'"]\s*,\s*__NAMESPACE__\s*\.\s*[\'"]\\\\\\\\enqueue_admin_dark_mode[\'"]/', $enqueue ),
+	'enqueue_admin_dark_mode runs on admin_enqueue_scripts'
+);
+cr_admin_chrome_assert(
+	str_contains( $dark, "'/assets/css/admin-dark.css'" ) && str_contains( $dark, "'/assets/js/admin-surfaces.js'" ),
+	'it loads admin-dark.css and the surface guard admin-surfaces.js'
+);
+cr_admin_chrome_assert(
+	(bool) preg_match( '/is_block_editor\(\)[^;]*site-editor[^;]*\)\s*\)\s*\{\s*return;/s', $dark ),
+	'it returns before enqueueing on block editor and Site Editor screens'
+);
+
+// Split a selector list on the commas outside :is() and :not().
+function cr_admin_chrome_selectors( string $list ): array {
+	$out   = array();
+	$cur   = '';
+	$depth = 0;
+	foreach ( str_split( $list ) as $ch ) {
+		$depth += ( '(' === $ch ) - ( ')' === $ch );
+		if ( ',' === $ch && 0 === $depth ) {
+			$out[] = trim( $cur );
+			$cur   = '';
+			continue;
+		}
+		$cur .= $ch;
+	}
+	$out[] = trim( $cur );
+	return $out;
+}
+
+// Every rule in the sheet waits for the dark scheme; the lint covers the ink rules in detail.
+preg_match_all( '/(?:^|\})\s*([^{}@]+)\{/', (string) preg_replace( '#/\*.*?\*/#s', '', $sheet ), $heads );
+$unscoped = array_filter(
+	array_map( 'trim', $heads[1] ),
+	static fn( string $head ): bool => (bool) array_filter(
+		cr_admin_chrome_selectors( $head ),
+		static fn( string $sel ): bool => ! str_starts_with( $sel, ':root[data-cr-admin-scheme="dark"]' )
+	)
+);
+cr_admin_chrome_assert( count( $heads[1] ) > 20 && ! $unscoped, 'every rule in admin-dark.css is scoped to :root[data-cr-admin-scheme="dark"] (' . count( $heads[1] ) . ' rules)' );
+
+// The surface guard marks light boxes only in dark mode and undoes its marks otherwise.
+cr_admin_chrome_assert(
+	str_contains( $surfaces, "getAttribute( 'data-cr-admin-scheme' ) !== 'dark'" ) && str_contains( $surfaces, 'clear()' ) && str_contains( $surfaces, "setAttribute( 'data-cr-surface', 'light' )" ) && str_contains( $surfaces, 'MutationObserver' ),
+	'admin-surfaces.js marks light surfaces in dark mode only, follows DOM changes and clears its marks in light'
+);
+cr_admin_chrome_assert(
+	isset( $package['scripts']['lint:admin-dark'] ) && str_contains( (string) ( $package['scripts']['lint'] ?? '' ), 'lint:admin-dark' ),
+	'npm run lint runs the admin-dark ink lint'
 );
 
 if ( $failures ) {
