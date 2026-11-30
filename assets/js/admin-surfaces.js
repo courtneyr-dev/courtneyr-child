@@ -5,14 +5,17 @@
  * that paints its own light background inherits that ink: ivory on white.
  * This marks every such box data-cr-surface="light", and admin-dark.css gives
  * its subtree core's light ink back. Text a plugin colored for a light page
- * that now sits on the dark canvas gets data-cr-ink="repair" instead.
- * It runs only in dark mode, again after any DOM change (React screens render
+ * that now sits on the dark canvas gets data-cr-ink="repair" instead. A fill a
+ * plugin paints only on hover or focus is marked while it shows.
+ * Buttons keep the ink their own rules give them. It runs only in dark mode, again after any DOM change (React screens render
  * late), and undoes its marks when the scheme turns light. */
 ( function () {
 	var root = document.documentElement;
-	var SCOPE = '#wpbody-content, #wpfooter';
+	// Everything but core's menu and toolbar: plugins append modals and React portals to <body>.
+	var CHROME = '#adminmenumain, #wpadminbar';
 	var IVORY = { r: 251, g: 250, b: 245, a: 1 };
 	var SKIP = { INPUT: 1, SELECT: 1, TEXTAREA: 1, BUTTON: 1, IMG: 1, OPTION: 1, svg: 1, SVG: 1 };
+	var BUTTONISH = /(^|[\s_-])(button|btn)([\s_-]|$)/;
 	var queued = false;
 
 	function rgba( value ) {
@@ -53,6 +56,14 @@
 		}
 		return false;
 	}
+	// A control that styles itself as a button sets its own ink for its own fill.
+	function buttonish( el ) {
+		return el.getAttribute( 'role' ) === 'button' || BUTTONISH.test( String( el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className ) );
+	}
+	function tooLight( el ) {
+		var bg = rgba( getComputedStyle( el ).backgroundColor );
+		return !! bg && bg.a >= 0.5 && ratio( IVORY, bg ) < 4.5;
+	}
 	function inLight( el ) {
 		var up = el.parentElement && el.parentElement.closest( '[data-cr-surface="light"]' );
 		return !! up;
@@ -60,6 +71,7 @@
 	function clear() {
 		document.querySelectorAll( '[data-cr-surface], [data-cr-ink]' ).forEach( function ( el ) {
 			el.removeAttribute( 'data-cr-surface' );
+			el.removeAttribute( 'data-cr-surface-state' );
 			el.removeAttribute( 'data-cr-ink' );
 		} );
 	}
@@ -70,39 +82,61 @@
 			clear();
 			return;
 		}
-		var scopes = document.querySelectorAll( SCOPE );
+		var all = Array.prototype.filter.call( document.body.querySelectorAll( '*' ), function ( el ) {
+			return ! el.closest( CHROME );
+		} );
 		// Pass 1: boxes painted too light for ivory ink become light surfaces.
-		scopes.forEach( function ( scope ) {
-			scope.querySelectorAll( '*' ).forEach( function ( el ) {
-				if ( SKIP[ el.tagName ] || el.hasAttribute( 'data-cr-surface' ) || inLight( el ) ) {
-					return;
-				}
-				var bg = rgba( getComputedStyle( el ).backgroundColor );
-				if ( bg && bg.a >= 0.5 && ratio( IVORY, bg ) < 4.5 ) {
-					el.setAttribute( 'data-cr-surface', 'light' );
-				}
-			} );
+		all.forEach( function ( el ) {
+			if ( SKIP[ el.tagName ] || el.hasAttribute( 'data-cr-surface' ) || buttonish( el ) || inLight( el ) ) {
+				return;
+			}
+			if ( tooLight( el ) ) {
+				el.setAttribute( 'data-cr-surface', 'light' );
+			}
 		} );
 		// Pass 2: text a plugin colored dark, left on the dark canvas.
-		scopes.forEach( function ( scope ) {
-			scope.querySelectorAll( '*' ).forEach( function ( el ) {
-				if ( el.closest( '[data-cr-surface="light"]' ) || ! ownText( el ) ) {
-					return;
-				}
-				var cs = getComputedStyle( el );
-				var fg = rgba( cs.color );
-				var bg = fillOf( el );
-				if ( ! fg || ! bg ) {
-					return;
-				}
-				var size = parseFloat( cs.fontSize );
-				var large = size >= 24 || ( size >= 18.66 && parseInt( cs.fontWeight, 10 ) >= 700 );
-				if ( ratio( fg, bg ) < ( large ? 3 : 4.5 ) && ratio( IVORY, bg ) >= 4.5 ) {
-					el.setAttribute( 'data-cr-ink', 'repair' );
-				}
-			} );
+		all.forEach( function ( el ) {
+			if ( el.closest( '[data-cr-surface="light"]' ) || ! ownText( el ) ) {
+				return;
+			}
+			var cs = getComputedStyle( el );
+			var fg = rgba( cs.color );
+			var bg = fillOf( el );
+			if ( ! fg || ! bg ) {
+				return;
+			}
+			var size = parseFloat( cs.fontSize );
+			var large = size >= 24 || ( size >= 18.66 && parseInt( cs.fontWeight, 10 ) >= 700 );
+			if ( ratio( fg, bg ) < ( large ? 3 : 4.5 ) && ratio( IVORY, bg ) >= 4.5 ) {
+				el.setAttribute( 'data-cr-ink', 'repair' );
+			}
 		} );
 	}
+	// Hover and focus: a fill that shows only in that state marks its element until it ends.
+	function enter( e ) {
+		if ( root.getAttribute( 'data-cr-admin-scheme' ) !== 'dark' || ! e.target.closest ) {
+			return;
+		}
+		var el = e.target;
+		if ( el.closest( CHROME ) || el.closest( '[data-cr-surface="light"]' ) ) {
+			return;
+		}
+		for ( var depth = 0; el && el !== document.body && depth < 4; depth++, el = el.parentElement ) {
+			if ( ! SKIP[ el.tagName ] && ! buttonish( el ) && tooLight( el ) ) {
+				el.setAttribute( 'data-cr-surface', 'light' );
+				el.setAttribute( 'data-cr-surface-state', '1' );
+				return;
+			}
+		}
+	}
+	function leave( e ) {
+		var el = e.target.closest && e.target.closest( '[data-cr-surface-state]' );
+		if ( el && ! el.matches( ':hover, :focus-within' ) ) {
+			el.removeAttribute( 'data-cr-surface' );
+			el.removeAttribute( 'data-cr-surface-state' );
+		}
+	}
+
 	function queue() {
 		if ( ! queued ) {
 			queued = true;
@@ -115,7 +149,7 @@
 		new MutationObserver( function ( records ) {
 			for ( var i = 0; i < records.length; i++ ) {
 				var name = records[ i ].attributeName;
-				if ( name !== 'data-cr-surface' && name !== 'data-cr-ink' ) {
+				if ( name !== 'data-cr-surface' && name !== 'data-cr-surface-state' && name !== 'data-cr-ink' ) {
 					queue();
 					return;
 				}
@@ -123,5 +157,9 @@
 		} ).observe( document.body, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'class', 'style', 'hidden' ] } );
 		new MutationObserver( queue ).observe( root, { attributes: true, attributeFilter: [ 'data-cr-admin-scheme' ] } );
 		window.addEventListener( 'load', queue );
+		document.addEventListener( 'mouseover', enter, true );
+		document.addEventListener( 'focusin', enter, true );
+		document.addEventListener( 'mouseout', leave, true );
+		document.addEventListener( 'focusout', leave, true );
 	} catch ( e ) {}
 } )();

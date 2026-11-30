@@ -107,7 +107,7 @@ $unscoped = array_filter(
 	array_map( 'trim', $heads[1] ),
 	static fn( string $head ): bool => (bool) array_filter(
 		cr_admin_chrome_selectors( $head ),
-		static fn( string $sel ): bool => ! str_starts_with( $sel, ':root[data-cr-admin-scheme="dark"]' )
+		static fn( string $sel ): bool => ! str_starts_with( $sel, ':root[data-cr-admin-scheme="dark"]' ) && ! str_starts_with( $sel, ':where(:root[data-cr-admin-scheme="dark"]' )
 	)
 );
 cr_admin_chrome_assert( count( $heads[1] ) > 20 && ! $unscoped, 'every rule in admin-dark.css is scoped to :root[data-cr-admin-scheme="dark"] (' . count( $heads[1] ) . ' rules)' );

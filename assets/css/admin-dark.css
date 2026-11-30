@@ -10,11 +10,12 @@
 
    1. A rule that sets `color` also sets an opaque `background-color` in the
       same rule, so the ink always sits on the fill it was chosen for.
-   2. A rule that sets ink without a fill must exclude light surfaces:
-      every selector ends in :not([data-cr-surface="light"] *). Plugins paint
-      their own white cards inside .wrap; assets/js/admin-surfaces.js marks
-      each element whose painted background is too light for ivory ink with
-      data-cr-surface="light", and those subtrees keep core's light ink.
+   2. A rule that sets ink without a fill must exclude light surfaces: every
+      selector ends in :not([data-cr-surface="light"], [data-cr-surface="light"] *).
+      Plugins paint their own white cards inside .wrap; assets/js/admin-surfaces.js
+      marks each element whose painted background is too light for ivory ink
+      (at rest, or while hovered or focused) with data-cr-surface="light", and
+      that element and its subtree keep core's or the plugin's light-mode ink.
       0.7.176.1 set ivory ink on .wrap, .card and .notice with no such
       exclusion, and Accessibility Checker's scan card showed ivory on white.
 
@@ -54,14 +55,12 @@
 }
 
 /* A light surface a plugin painted keeps core's light scheme inside it. The fill
-   is the plugin's own and admin-surfaces.js measured it before marking it. */
-:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"] {
+   is the plugin's own and admin-surfaces.js measured it before marking it. The
+   ink has no specificity, so a color the plugin sets on the element still wins;
+   it only replaces the ivory the element would inherit from the canvas. */
+:where(:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"]) {
 	color-scheme: light;
-	color: #1e1e1e !important;
-}
-
-:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"] a:not([class*="button"]) {
-	color: #2271b1;
+	color: #1e1e1e;
 }
 
 /* Text a plugin colored for a light page, sitting on this file's dark fill. */
@@ -79,142 +78,154 @@
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(h1, h2, h3, h4, h5, h6, .form-table th, .form-wrap label, .widefat thead th, .widefat tfoot th, label, legend, dt, strong, b, .nav-tab):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(h1, h2, h3, h4, h5, h6, .form-table th, .form-wrap label, .widefat thead th, .widefat tfoot th, label, legend, dt, strong, b, .nav-tab):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(.description, p.description, .form-table td .description, .subsubsub, .subsubsub .count, .displaying-num, .tablenav .tablenav-pages, .post-com-count-wrapper, .row-actions, .wp-list-table .column-date, #wpfooter p, .howto, .hint, .wp-ui-text-icon):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.description, p.description, .form-table td .description, .subsubsub, .subsubsub .count, .displaying-num, .tablenav .tablenav-pages, .post-com-count-wrapper, .row-actions, .wp-list-table .column-date, #wpfooter p, .howto, .hint, .wp-ui-text-icon):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-ink-muted);
 }
 
 /* ============ Links ============ */
-:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] #wpfooter a:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpfooter a:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-link);
 }
 
-:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] #wpfooter a:is(:hover, :focus):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] #wpbody a:not([class*="button"]):not(.nav-tab):is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] #wpfooter a:is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-link-hover);
 }
 
-:root[data-cr-admin-scheme="dark"] .row-actions .delete a:not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .row-actions .trash a:not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .row-actions .spam a:not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] a.submitdelete:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .row-actions .delete a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .row-actions .trash a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .row-actions .spam a:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] a.submitdelete:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: #ff8085;
 }
 
 /* ============ Surfaces: cards, boxes, tables, notices ============ */
-:root[data-cr-admin-scheme="dark"] :is(.card, .postbox, .stuffbox, .welcome-panel, .community-events, .health-check-accordion, .plugin-card, .theme-browser .theme, .media-frame-content, .wp-filter, #screen-meta, #screen-meta-links .show-settings, .contextual-help-tabs-wrap, .postbox-header, .menu-item-handle, .accordion-section-title, .site-health-issues-wrapper, .health-check-accordion-trigger, .privacy-settings-accordion-trigger):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.card, .postbox, .stuffbox, .welcome-panel, .community-events, .health-check-accordion, .plugin-card, .theme-browser .theme, .media-frame-content, .wp-filter, #screen-meta, #screen-meta-links .show-settings, .contextual-help-tabs-wrap, .postbox-header, .menu-item-handle, .accordion-section-title, .site-health-issues-wrapper, .health-check-accordion-trigger, .privacy-settings-accordion-trigger):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-line-soft);
 	background-color: var(--cr-admin-surface);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(.widefat, .widefat td, .widefat th, .widefat tfoot tr th, .widefat thead tr th, .widefat tbody th, .plugins tr, .plugins th, .plugins td):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.widefat, .widefat td, .widefat th, .widefat tfoot tr th, .widefat thead tr th, .widefat tbody th, .plugins tr, .plugins th, .plugins td):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-line-soft);
 	background-color: var(--cr-admin-surface);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, .plugins .active th, .plugins .active td, .plugins .plugin-update-tr .plugin-update, .plugin-card-bottom):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.striped > tbody > :nth-child(odd), ul.striped > :nth-child(odd), .alternate, .plugins .active th, .plugins .active td, .plugins .plugin-update-tr .plugin-update, .plugin-card-bottom):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	background-color: var(--cr-admin-surface-raised);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(.plugins .active th.check-column, .plugin-update-tr.active td):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.plugins .active th.check-column, .plugin-update-tr.active td):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-left-color: var(--cr-admin-link);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(.notice, div.updated, div.error, .update-nag, .update-message, .notice-alt, .settings-error):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.notice, div.updated, div.error, .update-nag, .update-message, .notice-alt, .settings-error):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	background-color: var(--cr-admin-surface);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(.notice p, .notice-title, div.updated p, div.error p, .update-message p):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.notice p, .notice-title, div.updated p, div.error p, .update-message p):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-ink);
 }
 
 /* ============ Fields ============ */
-:root[data-cr-admin-scheme="dark"] :is(input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="tel"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="time"], input[type="color"], input:not([type]), textarea, select):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="tel"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="time"], input[type="color"], input:not([type]), textarea, select):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-line);
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(input[type="checkbox"], input[type="radio"]):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(input[type="checkbox"], input[type="radio"]):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-line);
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(input, textarea):not([data-cr-surface="light"] *)::placeholder {
+/* Core draws field focus in a fixed #3858e9 (2.90:1 on the surface); dark fields ring in sky blue. */
+:root[data-cr-admin-scheme="dark"] :is(input, textarea, select):focus:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	border-color: var(--cr-admin-link);
+	outline: 2px solid transparent;
+	box-shadow: 0 0 0 1px var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(input, textarea):not([data-cr-surface="light"], [data-cr-surface="light"] *)::placeholder {
 	color: var(--cr-admin-ink-muted);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(input, textarea, select, .button, .button-secondary, .button-primary):focus-visible:not([data-cr-surface="light"] *) {
-	outline: 2px solid var(--cr-admin-link);
-	outline-offset: 1px;
+/* Core's postbox and tooltip toggles hard-code #3858e9 on hover (2.90:1 on the surface).
+   Focus rings come from core's own rules, drawn in --wp-admin-theme-color above. */
+:root[data-cr-admin-scheme="dark"] :is(.handlediv, .handle-order-higher, .handle-order-lower, .postbox .handle-actions button, .wp-tooltip__toggle):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] :is(.handlediv, .handle-order-higher, .handle-order-lower, .postbox .handle-actions button, .wp-tooltip__toggle):is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	color: var(--cr-admin-link) !important;
 }
 
 /* ============ Buttons ============ */
-:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-secondary):not(.button-primary):not(.button-link):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-secondary):not(.button-primary):not(.button-link):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-link);
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-link);
 }
 
-:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-secondary):not(.button-primary):not(.button-link):is(:hover, :focus):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-secondary):not(.button-primary):not(.button-link):is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-link-hover);
 	background-color: var(--cr-admin-surface-raised);
 	color: var(--cr-admin-link-hover);
 }
 
-:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .page-title-action:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .page-title-action:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-link);
 	background-color: var(--cr-admin-link);
 	color: var(--cr-admin-canvas);
 }
 
-:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:is(:hover, :focus):not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .page-title-action:is(:hover, :focus):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .page-title-action:is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-link-hover);
 	background-color: var(--cr-admin-link-hover);
 	color: var(--cr-admin-canvas);
 }
 
-:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-link:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-link:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-link);
 }
 
-:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-primary, .button-secondary):disabled:not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-primary, .button-secondary).disabled:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-primary, .button-secondary):disabled:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .wp-core-ui :is(.button, .button-primary, .button-secondary).disabled:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-line-soft);
 	background-color: var(--cr-admin-surface) !important;
 	color: var(--cr-admin-ink-muted) !important;
 }
 
 /* ============ Tabs and filters ============ */
-:root[data-cr-admin-scheme="dark"] .nav-tab:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .nav-tab:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-color: var(--cr-admin-line-soft);
 	background-color: var(--cr-admin-surface);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] :is(.nav-tab:hover, .nav-tab:focus, .nav-tab-active, .nav-tab-active:hover, .nav-tab-active:focus):not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] :is(.nav-tab:hover, .nav-tab:focus, .nav-tab-active, .nav-tab-active:hover, .nav-tab-active:focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-bottom-color: var(--cr-admin-canvas);
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] .nav-tab-wrapper:not([data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .wrap h2.nav-tab-wrapper:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .nav-tab-wrapper:not([data-cr-surface="light"], [data-cr-surface="light"] *),
+:root[data-cr-admin-scheme="dark"] .wrap h2.nav-tab-wrapper:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	border-bottom-color: var(--cr-admin-line-soft);
 }
 
-:root[data-cr-admin-scheme="dark"] .subsubsub a.current:not([data-cr-surface="light"] *) {
+:root[data-cr-admin-scheme="dark"] .subsubsub a.current:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-ink);
 }
 

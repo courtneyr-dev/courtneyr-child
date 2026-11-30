@@ -6,7 +6,8 @@
 // A rule that sets `color` passes when one of these holds for it:
 //   - it also sets an opaque background-color (or background) in the same rule;
 //   - every selector excludes light surfaces: its last compound carries
-//     :not([data-cr-surface="light"] *), so a box a plugin painted light keeps core's ink;
+//     :not([data-cr-surface="light"], [data-cr-surface="light"] *), so a box a plugin painted
+//     light, and everything in it, keeps light-mode ink;
 //   - every selector stays inside core's chrome (the admin menu and toolbar), where no plugin
 //     paints its own surface;
 //   - its selector list is in ALLOWED below, with the reason.
@@ -18,13 +19,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..', '..' );
 const SCOPE = ':root[data-cr-admin-scheme="dark"]';
-const EXCLUDE = ':not([data-cr-surface="light"] *)';
+const EXCLUDE = ':not([data-cr-surface="light"], [data-cr-surface="light"] *)';
+// A rule may also be the zero-specificity form :where(<scope> ...), which any plugin color beats.
+const scoped = ( sel ) => sel.startsWith( SCOPE ) || sel.startsWith( `:where(${ SCOPE }` );
 const CHROME_IDS = /^(adminmenu|adminmenuwrap|adminmenuback|wpadminbar|wp-toolbar|adminbarsearch|collapse-button|wp-admin-bar-[\w-]+)$/;
 
 // Exact selector lists that set ink without a fill or the exclusion, and why that is safe.
 export const ALLOWED = new Map( [
-	[ ':root[data-cr-admin-scheme="dark"] [data-cr-surface="light"]', 'the light surface itself: admin-surfaces.js marked it after measuring the fill the plugin painted, and this ink is chosen for that fill' ],
-	[ ':root[data-cr-admin-scheme="dark"] [data-cr-surface="light"] a:not([class*="button"])', 'links inside a measured light surface get core\'s light-scheme link color' ],
+	[ ':where(:root[data-cr-admin-scheme="dark"] [data-cr-surface="light"])', 'the light surface itself: admin-surfaces.js marked it after measuring the fill the plugin painted, and this ink is chosen for that fill; with no specificity it yields to any color the plugin set' ],
 	[ ':root[data-cr-admin-scheme="dark"] [data-cr-ink="repair"]', 'admin-surfaces.js sets this only on text whose measured fill is dark enough for ivory (4.5:1 or more)' ],
 ] );
 
@@ -130,6 +132,9 @@ function opaque( value, tokens ) {
 
 const excludesLight = ( sel ) => sel.replace( /::?(before|after|placeholder|marker|selection)$/, '' ).endsWith( EXCLUDE );
 const inChrome = ( sel ) => {
+	if ( ! sel.startsWith( SCOPE ) ) {
+		return false;
+	}
 	const rest = sel.slice( SCOPE.length );
 	const ids = [ ...rest.matchAll( /#([\w-]+)/g ) ].map( ( m ) => m[ 1 ] );
 	return ids.length > 0 && ids.every( ( id ) => CHROME_IDS.test( id ) ) && ! /\[data-cr-surface/.test( rest );
@@ -148,7 +153,7 @@ export function lint( css, file = 'admin-dark.css' ) {
 	}
 	for ( const r of all ) {
 		const list = selectors( r.selector );
-		const unscoped = list.filter( ( s ) => ! s.startsWith( SCOPE ) );
+		const unscoped = list.filter( ( s ) => ! scoped( s ) );
 		if ( unscoped.length ) {
 			problems.push( `${ file }:${ r.line } \`${ unscoped[ 0 ].slice( 0, 90 ) }\` is not scoped to ${ SCOPE }, so it would repaint light mode` );
 		}
