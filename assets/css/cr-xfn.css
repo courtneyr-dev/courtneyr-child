@@ -26,7 +26,14 @@
 
 .wp-block-xfn-blogroll .xfn-blogroll__group-title {
 	margin-block: var(--cr-space-md) var(--cr-space-xs);
+	padding-block-end: var(--cr-space-2xs);
 	border-block-end: 2px solid var(--cr-russian-violet);
+	font-size: 15px;
+}
+
+.wp-block-xfn-blogroll .xfn-blogroll__entry {
+	margin-inline-start: var(--cr-space-md);
+	padding-block: 6px;
 }
 
 .wp-block-xfn-blogroll .xfn-blogroll__group-title:first-child {
@@ -45,15 +52,15 @@
 	gap: var(--cr-space-xs);
 }
 
-.wp-block-xfn-blogroll .xfn-blogroll__link,
-.wp-block-xfn-relationship-badge .xfn-relationship-badge__link {
+.wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link,
+.wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link {
 	color: var(--cr-cerulean);
 	font-weight: var(--cr-weight-bold);
 	overflow-wrap: anywhere;
 }
 
-.wp-block-xfn-blogroll .xfn-blogroll__link:visited,
-.wp-block-xfn-relationship-badge .xfn-relationship-badge__link:visited {
+.wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link:visited,
+.wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link:visited {
 	color: var(--cr-russian-violet-soft);
 }
 
@@ -111,8 +118,8 @@
 		color: var(--cr-periwinkle);
 	}
 
-	:root:not([data-theme="light"]) .wp-block-xfn-blogroll .xfn-blogroll__link,
-	:root:not([data-theme="light"]) .wp-block-xfn-relationship-badge .xfn-relationship-badge__link {
+	:root:not([data-theme="light"]) .wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link,
+	:root:not([data-theme="light"]) .wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link {
 		color: var(--cr-periwinkle);
 	}
 }
@@ -139,8 +146,8 @@
 	color: var(--cr-periwinkle);
 }
 
-:root[data-theme="dark"] .wp-block-xfn-blogroll .xfn-blogroll__link,
-:root[data-theme="dark"] .wp-block-xfn-relationship-badge .xfn-relationship-badge__link {
+:root[data-theme="dark"] .wp-block-xfn-blogroll:not(.has-link-color, [class*="wp-elements-"]) .xfn-blogroll__link,
+:root[data-theme="dark"] .wp-block-xfn-relationship-badge:not(.has-link-color, [class*="wp-elements-"]) .xfn-relationship-badge__link {
 	color: var(--cr-periwinkle);
 }
 
@@ -161,4 +168,15 @@
 		outline: 3px solid Highlight;
 		box-shadow: none;
 	}
+}
+
+/* Author colors: a blogroll or badge with saved text or background colors paints its text in the
+   block's own color, so no fixed theme color lands on a surface the theme did not choose. */
+:root :is(.wp-block-xfn-blogroll, .wp-block-xfn-relationship-badge):is(.has-text-color, .has-background) :is(.xfn-blogroll__group-title, .xfn-blogroll__count, .xfn-blogroll__empty, .xfn-relationship-badge__empty, .xfn-pills) {
+	border-color: currentcolor;
+	color: inherit;
+}
+
+:root :is(.wp-block-xfn-blogroll, .wp-block-xfn-relationship-badge):is(.has-text-color, .has-background):not(.has-link-color, [class*="wp-elements-"]) :is(.xfn-blogroll__link, .xfn-relationship-badge__link) {
+	color: inherit;
 }
