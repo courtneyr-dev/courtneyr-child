@@ -223,7 +223,9 @@ async function main() {
 
 		const state = await login( browser, srv.url );
 		const tSeed = Date.now();
-		const seeded = await seed( browser, srv.url, state, mine );
+		// Every run seeds every subject's post, so blocks that list other posts (dashboards, feeds) see the
+		// same site in every shard and in the pull-request job; only this run's subjects are captured.
+		const seeded = await seed( browser, srv.url, state, subjects );
 		const seedMs = Date.now() - tSeed;
 		const jobs = [];
 		const results = [];
