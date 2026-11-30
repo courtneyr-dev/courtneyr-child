@@ -134,6 +134,7 @@ jobs:
         run: |
           routes=$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const n=+process.env.SHARDS,i=+process.argv[1];console.log(r.filter((_,k)=>k%n===i).join(","))' ${{ matrix.shard }})
           echo "Routes: $routes"
+          # Both builds on one port: page URLs (links, microformats, font src) carry it.
           port=9400
           for build in main candidate; do
             work="$RUNNER_TEMP/work-$build"
@@ -147,7 +148,7 @@ jobs:
             set -e
             kill "$(cat "$work/server.pid")" 2>/dev/null || true
             [ "$code" = 0 ] || exit "$code"
-            port=$((port + 1))
+            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
           done
       - name: Stop Playground
         if: always()
