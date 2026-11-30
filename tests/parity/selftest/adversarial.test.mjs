@@ -142,3 +142,18 @@ test( '5. a gap entry approves only its own subject, view and recorded extent', 
 	assert.equal( allowed( entries, 'a', d, 'desktop dark' ), null, 'another view' );
 	assert.equal( allowed( entries, 'a', { ...d, value: 400.01 }, 'desktop light' ), null, 'a wider region' );
 } );
+
+test( '3. an edge strip in the backdrop color is the box taking in its surroundings (sub-pixel drift); any other color fails', () => {
+	const page = [ 251, 250, 245 ];
+	const make = ( top, color ) => {
+		const png = new PNG( { width: 300, height: 200 + top } );
+		for ( let y = 0; y < png.height; y++ ) for ( let x = 0; x < 300; x++ ) png.data.set( [ ...( y < top ? color : [ 36, 28, 74 ] ), 255 ], ( y * 300 + x ) * 4 );
+		return png;
+	};
+	// Editor box is 2 px taller and its top 2 rows are the page backdrop: passes.
+	assert.equal( comparePixels( { png: make( 2, page ), masks: [], backdrop: page }, { png: make( 0, page ), masks: [], backdrop: page } ).pass, true );
+	// The same 2 rows in red: a real added edge, fails.
+	assert.equal( comparePixels( { png: make( 2, [ 200, 0, 0 ] ), masks: [], backdrop: page }, { png: make( 0, page ), masks: [], backdrop: page } ).pass, false );
+	// With no backdrop known, nothing is exempt.
+	assert.equal( comparePixels( { png: make( 2, page ), masks: [] }, { png: make( 0, page ), masks: [] } ).pass, false );
+} );
