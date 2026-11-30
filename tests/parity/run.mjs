@@ -149,7 +149,13 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			else r.failures.push( d );
 			r.pass = r.failures.length === 0;
 		}
-		else r.failures.push( { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' } );
+		else {
+			const d = { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' };
+			const q = allow.find( ( x ) => x.scope === 'quarantine' && x.subject === subject.id );
+			if ( q ) r.allowed.push( { entry: q.id, ...d } );
+			else r.failures.push( d );
+			r.pass = r.failures.length === 0;
+		}
 		if ( e.shot ) {
 			const dir = path.join( OUT, 'artifacts', tag );
 			fs.mkdirSync( dir, { recursive: true } );
@@ -169,6 +175,8 @@ function report( result ) {
 	lines.push( `WordPress ${ p.wordpress.version }, PHP ${ p.php.version }, child ${ p.child.sha.slice( 0, 12 ) }${ p.child.dirty ? ' (dirty)' : '' } v${ p.child.version }, Ollie ${ p.ollie.sha.slice( 0, 12 ) } v${ p.ollie.version }, Post Kinds ${ p.postKinds.sha.slice( 0, 12 ) } v${ p.postKinds.version }, Post Formats ${ p.postFormats.sha.slice( 0, 12 ) } v${ p.postFormats.version }.`, '' );
 	const s = result.summary;
 	lines.push( `Subjects ${ s.subjects } (${ result.selection }), pairs ${ s.pairs }, passed ${ s.passed }, failed ${ s.failed }. Boot ${ ( result.timing.bootMs / 1000 ).toFixed( 1 ) } s, total ${ ( result.timing.totalMs / 1000 ).toFixed( 1 ) } s, shard ${ result.shard }.`, '' );
+	const quarantined = result.results.filter( ( r ) => r.allowed?.some( ( a ) => a.entry.startsWith( 'quarantine-' ) ) );
+	if ( quarantined.length ) lines.push( `Quarantined pairs (differences recorded, not gating): ${ quarantined.length }: ${ [ ...new Set( quarantined.map( ( r ) => r.subject ) ) ].join( ', ' ) }.`, '' );
 	if ( result.coverage ) lines.push( `Coverage: ${ result.coverage.rows } rows, ${ result.coverage.required } required, ${ result.coverage.covered } covered, ${ result.coverage.excluded } excluded, ${ result.coverage.missing } missing.`, '' );
 	if ( result.problems.length ) lines.push( '## Run problems', '', ...result.problems.map( ( x ) => `- ${ x }` ), '' );
 	const failed = result.results.filter( ( r ) => ! r.pass );

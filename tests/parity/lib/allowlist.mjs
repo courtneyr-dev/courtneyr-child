@@ -12,7 +12,7 @@ export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 
 		for ( const f of REQUIRED ) if ( e[ f ] === undefined || e[ f ] === '' ) problems.push( `${ e.id || '(no id)' }: missing ${ f }` );
 		if ( ids.has( e.id ) ) problems.push( `${ e.id }: duplicate id` );
 		ids.add( e.id );
-		if ( ! [ 'context', 'style', 'pixel', 'render' ].includes( e.scope ) ) problems.push( `${ e.id }: scope must be context, style, pixel or render` );
+		if ( ! [ 'context', 'style', 'pixel', 'render', 'quarantine' ].includes( e.scope ) ) problems.push( `${ e.id }: scope must be context, style, pixel, render or quarantine` );
 		for ( const f of [ 'date', 'expires' ] ) if ( e[ f ] && ! DATE.test( e[ f ] ) ) problems.push( `${ e.id }: ${ f } must be YYYY-MM-DD` );
 		if ( e.expires && e.expires < today ) problems.push( `${ e.id }: expired on ${ e.expires }; review it, then renew or delete it` );
 	}
@@ -23,6 +23,9 @@ const subjectMatches = ( pattern, id ) => pattern === '*' || pattern === id || (
 
 // A difference is allowed when one entry matches its scope, subject, key, property or class, and both values.
 export function allowed( entries, subjectId, diff ) {
+	// A quarantined subject: every difference is recorded as allowed by that entry, never dropped.
+	const q = entries.find( ( e ) => e.scope === 'quarantine' && e.subject === subjectId );
+	if ( q ) return q;
 	return entries.find( ( e ) => {
 		if ( e.scope !== diff.scope || ! subjectMatches( e.subject, subjectId ) ) return false;
 		if ( diff.scope === 'render' ) return e.kind === diff.kind && e.side === diff.side && e.count === diff.count && e.editor === diff.editor && e.front === diff.front;
