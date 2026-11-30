@@ -118,6 +118,17 @@ const MODES = {
 };
 
 // ---------------------------------------------------------------- page work
+// Parks the pointer off the page, as the published-page capture does (tests/baseline, PR #406).
+// The old park, (0, bottom of the viewport), sat on an admin menu item, whose hover intent opened
+// its flyout over the content: on the Post Kinds screens Yoast's flyout covered the focused
+// control, and the focus screenshots matched. The move inside the document is the mouseout; the
+// wait outlasts hover intent's 180 ms close timeout.
+async function parkPointer( page, wait = 400 ) {
+	await page.mouse.move( -1, -1 );
+	if ( wait ) {
+		await page.waitForTimeout( wait );
+	}
+}
 async function settle( page ) {
 	await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
 	await page.evaluate( () => document.fonts && document.fonts.ready ).catch( () => {} );
@@ -372,7 +383,7 @@ export async function measurePage( page, job ) {
 				continue;
 			}
 			covered.push( `${ it.selector } under ${ pt.by }` );
-			await page.mouse.move( 0, page.viewportSize().height - 1 );
+			await parkPointer( page, 0 );
 			if ( await forceChain( it.i, true ) ) {
 				try {
 					await judge( it, nodeId, state, await target.evaluate( ( i ) => window.__crSweep.liveRatio( i ), it.i ), true );
@@ -387,7 +398,7 @@ export async function measurePage( page, job ) {
 		res.limits.push( `hover forced on the element and its ancestors for ${ covered.length } covered controls` );
 		res.covered = covered;
 	}
-	await page.mouse.move( 0, page.viewportSize().height - 1 );
+	await parkPointer( page );
 	if ( ! forced ) {
 		for ( const it of items.filter( ( x ) => x.field ) ) {
 			for ( const f of await target.evaluate( ( info ) => window.__crSweep.fieldChecks( info ), it ) ) {
@@ -414,9 +425,38 @@ export async function measurePage( page, job ) {
 		let f = 0;
 		let k = 0;
 		let cycled = false;
+		let prev = null;
+		let held = 0;
+		const traps = new Set();
 		for ( ; k < cap; k++ ) {
 			await page.keyboard.press( 'Tab' );
-			const s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
+			let s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
+			// A control that keeps Tab (a code editor indents with it) holds focus, so focus never
+			// cycles and the run ran into the cap. After 4 presses on one stop: Escape then Tab, the
+			// usual way out of an editor; else WCAG 2.1.2 fails there and focus moves on by script.
+			held = ! s.none && s.fid && s.fid === prev ? held + 1 : 0;
+			prev = s.none ? null : s.fid;
+			if ( held >= 4 && ! traps.has( s.fid ) ) {
+				traps.add( s.fid );
+				const trapped = s;
+				await page.keyboard.press( 'Escape' );
+				await page.keyboard.press( 'Tab' );
+				s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
+				if ( ! s.none && s.fid === trapped.fid ) {
+					res.failures.push( { check: 'keyboard-trap', sc: '2.1.2', selector: trapped.selector, label: trapped.label, note: 'Tab, and Escape then Tab, keep focus here' } );
+					await page.evaluate( () => {
+						const all = [ ...document.querySelectorAll( 'a[href], button, input, select, textarea, summary, [tabindex]' ) ]
+							.filter( ( e ) => e.tabIndex >= 0 && ! e.disabled && e.getClientRects().length );
+						const at = all.indexOf( document.activeElement );
+						( all[ at + 1 ] || all[ 0 ] )?.focus();
+					} );
+					s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
+				} else {
+					res.limits.push( `Tab stayed on ${ trapped.selector } for 5 presses; Escape then Tab left it` );
+				}
+				held = 0;
+				prev = s.none ? null : s.fid;
+			}
 			if ( s.none || s.iframe ) {
 				if ( s.none && k > 2 ) {
 					break;
@@ -470,7 +510,7 @@ export async function measurePage( page, job ) {
 						const bgNode = m.bgMark ? await nodeBy( session, docId, `[data-cr-sweep-b="${ m.bgMark }"]` ) : null;
 						fails.push( { check: 'contrast:focus+hover', sc: '1.4.3', ratio: m.ratio, required: required( s.large ), fg: m.fg, bg: m.bg, bgFrom: m.bgFrom, fgSource: nodeId ? await declOwner( session, nodeId, 'color' ).catch( () => null ) : null, bgSource: bgNode ? await declOwner( session, bgNode, 'background-color' ).catch( () => null ) : null, ownersLive: true } );
 					}
-					await page.mouse.move( 0, page.viewportSize().height - 1 );
+					await parkPointer( page );
 				}
 			}
 			if ( fails.length ) {
@@ -485,7 +525,7 @@ export async function measurePage( page, job ) {
 		res.stats.tabStops = stops;
 		res.stats.focusHovered = focusHovered.size;
 		if ( k >= cap && ! cycled ) {
-			res.cutoffs.push( `Tab cap (${ cap }) hit before focus cycled` );
+			res.cutoffs.push( `Tab cap (${ cap }) hit before focus cycled: ${ seen.size } distinct stops, last ${ prev ? JSON.stringify( prev ) : 'none' }` );
 		}
 		const unseen = [ ...offscreen.keys() ].filter( ( i ) => ! focusHovered.has( i ) );
 		if ( unseen.length ) {
