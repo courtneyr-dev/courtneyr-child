@@ -65,7 +65,7 @@ export async function newContext( browser, { url, device, scheme, storageState }
 }
 
 // Runs in the subject's document. Stamps data-parity-key on each keyed node and reads its styles.
-function stampAndProbe( { container, root, keys, masks, props, candidates = [] } ) {
+export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [] } ) {
 	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
 	const box = document.querySelector( container );
 	// Nested matches (a server-rendered block inside its editor wrapper): the innermost is the root.
@@ -91,7 +91,7 @@ function stampAndProbe( { container, root, keys, masks, props, candidates = [] }
 	} );
 	// Body classes, and which of them any loaded stylesheet names: the context the subject renders in.
 	const bodyClasses = [ ...document.body.classList ];
-	const tested = [ ...new Set( [ ...bodyClasses, ...candidates ] ) ];
+	const tested = [ ...new Set( [ ...bodyClasses, ...extraClasses ] ) ];
 	const referenced = new Set();
 	for ( const sheet of document.styleSheets ) {
 		let rules;
@@ -207,11 +207,11 @@ async function stable( frame, locate, args, dpr, side ) {
 	throw new Error( `${ side }: no two consecutive captures matched in ${ MAX_ATTEMPTS } attempts` );
 }
 
-function probeArgs( subject, candidates = [] ) {
-	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, candidates };
+function probeArgs( subject, extraClasses = [] ) {
+	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses };
 }
 
-export async function captureFront( ctx, url, subject, dpr, candidates = [] ) {
+export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();
 	const page = await ctx.newPage();
 	try {
@@ -220,7 +220,7 @@ export async function captureFront( ctx, url, subject, dpr, candidates = [] ) {
 		await page.evaluate( addStill, STILL );
 		await page.locator( '.parity-subject' ).first().waitFor();
 		await page.mouse.move( 0, 0 );
-		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, candidates ), dpr, 'front' );
+		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, false );
 		shot.ms = Date.now() - t0;

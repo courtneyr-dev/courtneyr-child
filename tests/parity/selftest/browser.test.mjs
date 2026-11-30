@@ -1,0 +1,92 @@
+// Self-test in Chromium: two rendered documents go through the same key stamper, comparator and pixel
+// diff a parity run uses. Identical documents pass; each planted fault fails for its own reason.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { stampAndProbe } from '../lib/capture.mjs';
+import { compareStyles, PROPS } from '../lib/compare.mjs';
+import { comparePixels, readPng } from '../lib/pixels.mjs';
+
+const CARD = ( { title = 'color:#241c4a;margin:0 0 12px', icon = true, extra = '' } = {} ) => `<!doctype html><html><body style="margin:0;background:#fbfaf5;font:16px/1.5 Georgia,serif">
+<div class="parity-subject" style="padding:20px">
+	<div class="card" style="width:760px;padding:24px;background:#f3e5b8;border:2px solid #241c4a;position:relative">
+		${ extra }
+		<h2 class="card__title" style="font-size:28px;${ title }">A card title</h2>
+		<p class="card__meta" style="margin:0;color:#126782">Meta line under the title</p>
+		<p class="card__body" style="margin:12px 0 0">Body copy long enough to wrap across the card at this width so the screenshot has text in it.</p>
+		${ icon ? '<span class="card__icon" style="position:absolute;top:24px;right:24px;width:20px;height:20px;background:#241c4a;border-radius:4px"></span>' : '' }
+	</div>
+</div></body></html>`;
+
+const KEYS = { title: '.card__title', meta: '.card__meta', body: '.card__body' };
+
+let browser;
+test.before( async () => {
+	browser = await chromium.launch();
+} );
+test.after( async () => {
+	await browser?.close();
+} );
+
+async function capture( html, { keys = KEYS, masks = [] } = {} ) {
+	const page = await browser.newPage( { viewport: { width: 900, height: 700 }, deviceScaleFactor: 1 } );
+	await page.setContent( html );
+	const probe = await page.evaluate( stampAndProbe, { container: '.parity-subject', root: '.card', keys, masks, props: PROPS } );
+	const png = probe.rootFound ? await page.locator( '[data-parity-key="root"]' ).screenshot( { animations: 'disabled', scale: 'device' } ) : null;
+	await page.close();
+	return { probe, png };
+}
+
+async function pair( editorHtml, frontHtml, opts = {} ) {
+	const e = await capture( editorHtml, opts.editor );
+	const f = await capture( frontHtml, opts.front );
+	return {
+		styles: compareStyles( e.probe.nodes, f.probe.nodes ),
+		pixels: e.png && f.png ? comparePixels( { png: readPng( e.png ), masks: e.probe.masks }, { png: readPng( f.png ), masks: f.probe.masks } ) : null,
+	};
+}
+
+test( 'identical captures pass both stages', async () => {
+	const r = await pair( CARD(), CARD() );
+	assert.deepEqual( r.styles, [] );
+	assert.equal( r.pixels.pass, true, r.pixels.reasons.join( '; ' ) );
+	assert.equal( r.pixels.diffPct, 0 );
+} );
+
+test( 'one property change fails the comparator on that key and property', async () => {
+	const r = await pair( CARD( { title: 'color:#241c4a;margin:0 0 16px' } ), CARD() );
+	assert.deepEqual( r.styles.map( ( d ) => `${ d.key }.${ d.property }:${ d.editor }/${ d.front }` ), [ 'title.margin-bottom:16px/12px' ] );
+} );
+
+test( 'a color change is caught, along with the border colors that follow currentColor', async () => {
+	const r = await pair( CARD( { title: 'color:#126782;margin:0 0 12px' } ), CARD() );
+	assert.ok( r.styles.every( ( d ) => d.key === 'title' ) );
+	assert.deepEqual( r.styles.find( ( d ) => d.property === 'color' ), { key: 'title', kind: 'style', property: 'color', editor: 'rgb(18, 103, 130)', front: 'rgb(36, 28, 74)' } );
+} );
+
+test( 'a 20x20 icon missing from a large card fails the pixel stage on its connected region', async () => {
+	const r = await pair( CARD( { icon: false } ), CARD() );
+	assert.deepEqual( r.styles, [], 'no keyed node changed' );
+	assert.ok( r.pixels.diffPct < 2, `share ${ r.pixels.diffPct }% stays under the bar` );
+	assert.equal( r.pixels.pass, false );
+	assert.ok( r.pixels.failures.some( ( f ) => f.kind === 'region' ), r.pixels.reasons.join( '; ' ) );
+} );
+
+test( 'masking the whole card to hide a difference is refused', async () => {
+	const r = await pair( CARD( { icon: false } ), CARD(), { editor: { masks: [ ':scope > *' ] }, front: { masks: [ ':scope > *' ] } } );
+	assert.equal( r.pixels.pass, false );
+	assert.ok( r.pixels.failures.some( ( f ) => f.kind === 'mask-cap' ), r.pixels.reasons.join( '; ' ) );
+} );
+
+test( 'wrong-node pairing: a node inserted ahead of the keyed one is not compared in its place', async () => {
+	// The front gains a paragraph before the meta line. Order-based matching would pair the editor's meta
+	// with the front's new paragraph. Keys pair meta with meta, so styles match, and the pixel stage
+	// reports the inserted content.
+	const extra = '<p class="card__kicker" style="margin:0 0 8px;color:#a0001e;font-weight:700">Kicker</p>';
+	const r = await pair( CARD(), CARD( { extra } ) );
+	assert.deepEqual( r.styles, [] );
+	assert.equal( r.pixels.pass, false );
+	// A selector that matches two nodes is refused instead of taking the first.
+	const amb = await pair( CARD(), CARD( { extra: '<p class="card__meta">Second meta</p>' } ) );
+	assert.deepEqual( amb.styles.map( ( d ) => `${ d.key }:${ d.kind }` ), [ 'meta:ambiguous' ] );
+} );
