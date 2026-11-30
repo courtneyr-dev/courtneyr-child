@@ -1,7 +1,8 @@
 // Diff half of the published-page baseline. The gate compares structured records exactly: every
 // rendered element's box and paint, every text run's painted background and contrast, every focus
-// stop, fonts, third-party origins, theme, outline, names, feed, head and bytes. Pixels are an
-// advisory report: an exact diff shown with regions, never a gate.
+// stop, every hover state, declared and loaded fonts, third-party origins, theme, outline, names,
+// feed, head and bytes. Pixels are compared exactly too: any changed pixel fails, reported as
+// regions with a crop each, unless a ledger row approves that region.
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodePng, encodePng } from './png.mjs';
@@ -14,13 +15,13 @@ const LCP_FLOOR_MS = 250;
 const LCP_FLOOR_SHARE = 0.25;
 const CLS_FLOOR = 0.02;
 
-export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts' ];
+export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'hover', 'coverage', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts' ];
 // Failures of a check, not changes a ledger can approve.
-const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load' ];
+const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage' ];
 // Reported, never failing.
-const ADVISORY = [ 'pixels', 'painted-fonts' ];
+const ADVISORY = [ 'painted-fonts' ];
 
-// ---------------------------------------------------------------- pixels (advisory)
+// ---------------------------------------------------------------- pixels
 
 function pixelRegions( A, B ) {
 	const W = Math.max( A.width, B.width );
@@ -171,7 +172,12 @@ function checkBuild( dir, build, expected, partial ) {
 		const file = captureFile( path.join( root, route ), key );
 		if ( ! fs.existsSync( file ) || ! fs.existsSync( path.join( root, `${ k }.png` ) ) ) {
 			problems.push( `${ build }: ${ k } missing` );
-		} else if ( readCapture( file ).fingerprint !== m.fingerprint ) {
+			continue;
+		}
+		const rec = readCapture( file );
+		if ( rec.format !== FORMAT ) {
+			problems.push( `${ build }: ${ k } is a format ${ rec.format } record; this diff reads format ${ FORMAT }` );
+		} else if ( rec.fingerprint !== m.fingerprint ) {
 			problems.push( `${ build }: ${ k } is stale (captured from a different site state)` );
 		}
 	}
@@ -215,8 +221,14 @@ const textKey = ( line ) => line.split( '|' ).slice( 0, 2 ).join( '|' );
 
 // opts: dir, a, b, routes, shape ({ views, schemes, auths }: the full matrix unless declared),
 // ledger, strictLab, partial (route names: diagnostic, not a gate).
-export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = false, partial = null, cropLimit = 150, log = console.log } ) {
+export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = false, partial = null, cropLimit = 600, log = console.log } ) {
 	const { views = Object.keys( VIEWS ), schemes = SCHEMES, auths = AUTHS } = shape;
+	if ( partial ) {
+		const unknown = partial.filter( ( n ) => ! routes.some( ( r ) => r.name === n ) );
+		if ( unknown.length || ! partial.length ) {
+			throw new InputError( `--partial names no route in the routes file: ${ unknown.join( ', ' ) || '(empty)' }.` );
+		}
+	}
 	const useRoutes = partial ? routes.filter( ( r ) => partial.includes( r.name ) ) : routes;
 	const expected = inventory( useRoutes, views, schemes, auths );
 	const A = checkBuild( dir, a, expected, !! partial );
@@ -253,6 +265,14 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 		const base = { route, path: ja.path, view, scheme, auth };
 		if ( ja.status !== jb.status ) {
 			push( base, 'status', 'http', ja.status, jb.status );
+		}
+		// Each build must serve the route's expected status (200 unless the route says otherwise),
+		// so an error page in both builds can't stand in for the published page.
+		const want = useRoutes.find( ( r ) => r.name === route )?.expect ?? 200;
+		for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
+			if ( j.status !== want ) {
+				push( base, 'status', `expected ${ want } in ${ label }`, want, j.status );
+			}
 		}
 
 		lines( base, 'element', ja.elements || [], jb.elements || [] );
@@ -291,13 +311,34 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 			}
 		}
 		lines( base, 'focus', ja.focus || [], jb.focus || [] );
+		// Hover: every changed line fails; a hovered text run whose contrast fell also gets a contrast
+		// record naming any WCAG threshold it crossed.
+		const hv = lines( base, 'hover', ja.hover || [], jb.hover || [] );
+		const hoverKey = ( l ) => l.split( '|' )[ 0 ];
+		const hoverWas = new Map( hv.removed.map( ( r ) => [ hoverKey( r.line ), r.line ] ) );
+		for ( const r of hv.added ) {
+			const before = hoverWas.get( hoverKey( r.line ) );
+			const ca = before && contrastOf( before + '|' );
+			const cb = contrastOf( r.line + '|' );
+			if ( ca !== null && ca !== undefined && cb !== null && cb < ca ) {
+				push( base, 'contrast', `hover ${ hoverKey( r.line ) }`, ca, cb, { crossed: [ 4.5, 3 ].filter( ( x ) => ca >= x && cb < x ).map( ( x ) => `${ x }:1` ) } );
+			}
+		}
+		for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
+			if ( j.focusCapped ) {
+				push( base, 'coverage', `focus in ${ label }`, '', 'the focus pass reached its stop limit before focus returned to a visited node' );
+			}
+			if ( j.hoverCapped ) {
+				push( base, 'coverage', `hover in ${ label }`, '', 'the hover pass reached its target limit' );
+			}
+		}
 		if ( ja.forced || jb.forced ) {
 			lines( base, 'forced-colors', ja.forced || [ '(not captured)' ], jb.forced || [ '(not captured)' ] );
 		}
 		lines( base, 'outline', ja.outline || [], jb.outline || [] );
 		lines( base, 'names', String( ja.names ).split( '\n' ), String( jb.names ).split( '\n' ) );
 		lines( base, 'scroll', ja.scroll || [], jb.scroll || [] );
-		lines( base, 'fonts', ja.fontFaces || [], jb.fontFaces || [] );
+		lines( base, 'fonts', [ ...( ja.fontFaces || [] ), ...( ja.declaredFaces || [] ) ], [ ...( jb.fontFaces || [] ), ...( jb.declaredFaces || [] ) ] );
 		lines( base, 'microformats', ja.microformats || [], jb.microformats || [] );
 		lines( base, 'requests', ja.origins || [], jb.origins || [] );
 		lines( base, 'painted-fonts', ( ja.painted || [] ).map( ( f ) => `${ f.sel }|${ f.declared }|${ f.painted?.join( ', ' ) }` ), ( jb.painted || [] ).map( ( f ) => `${ f.sel }|${ f.declared }|${ f.painted?.join( ', ' ) }` ) );
@@ -323,7 +364,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 		}
 		perf.push( { ...base, lcpA: ja.lab?.lcp ?? null, lcpB: jb.lab?.lcp ?? null, clsA: ja.lab?.cls ?? null, clsB: jb.lab?.cls ?? null, bytesA: ja.bytes, bytesB: jb.bytes } );
 
-		// Advisory: exact pixel diff with regions.
+		// Exact pixel diff: every changed region fails unless a ledger row approves it.
 		const imgA = decodePng( fs.readFileSync( path.join( A.root, `${ k }.png` ) ) );
 		const imgB = decodePng( fs.readFileSync( path.join( B.root, `${ k }.png` ) ) );
 		const pd = pixelRegions( imgA, imgB );
@@ -336,6 +377,9 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 				crops++;
 			}
 			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop } );
+		}
+		if ( pd.regions.length > REGIONS_PER_CAPTURE ) {
+			push( base, 'pixels', `${ pd.regions.length - REGIONS_PER_CAPTURE } more regions`, '', `${ pd.changed } px in all` );
 		}
 	}
 
@@ -419,7 +463,8 @@ const cell = ( s, n = 90 ) => String( s ?? '' ).replace( /\|/g, '\\|' ).replace(
 
 function renderMarkdown( r, unmatched ) {
 	const out = [ `# Published-page diff: ${ r.a } vs ${ r.b }`, '' ];
-	out.push( `${ r.partial ? '**Partial diagnostic run, not a gate result.** ' : '' }${ r.compared } captures compared on ${ r.at.slice( 0, 10 ) }. ${ r.diffs.length } differences, ${ unmatched.length } failing. Pixels and painted fonts are advisory${ r.strictLab ? '' : ', and so is lab LCP' }.`, '' );
+	const changedPx = r.pixelStats.reduce( ( n, p ) => n + p.changed, 0 );
+	out.push( `${ r.partial ? '**Partial diagnostic run, not a gate result.** ' : '' }${ r.compared } captures compared on ${ r.at.slice( 0, 10 ) }. ${ r.diffs.length } differences, ${ unmatched.length } failing. ${ changedPx } changed pixels in all. Painted fonts are advisory${ r.strictLab ? '' : ', and so is lab LCP' }.`, '' );
 	out.push( '| Build | Theme SHA | Theme version | Chromium | Scrollbar px |', '| --- | --- | --- | --- | --- |' );
 	for ( const k of [ r.a, r.b ] ) {
 		const m = r.manifests[ k ];
@@ -430,9 +475,10 @@ function renderMarkdown( r, unmatched ) {
 		out.push( `| ${ k }${ ADVISORY.includes( k ) ? ' (advisory)' : '' } | ${ r.counts[ k ] } | ${ r.unmatchedCounts[ k ] || 0 } |` );
 	}
 	const px = r.pixelStats.filter( ( p ) => p.changed );
-	out.push( '', '## Pixels (advisory)', '', `${ px.length } of ${ r.pixelStats.length } captures differ by at least one pixel (exact comparison).`, '' );
+	out.push( '', '## Pixels', '', `${ px.length } of ${ r.pixelStats.length } captures differ by at least one pixel (exact comparison). Each region's crop is under crops/ (changed pixels in magenta).`, '' );
 	for ( const p of px.slice( 0, 40 ) ) {
-		out.push( `- ${ p.route } ${ p.view }-${ p.scheme }-${ p.auth }: ${ p.changed } px in ${ p.regions } regions` );
+		const crops = r.diffs.filter( ( d ) => d.kind === 'pixels' && d.crop && d.route === p.route && d.view === p.view && d.scheme === p.scheme && d.auth === p.auth ).slice( 0, 3 ).map( ( d ) => `[${ d.target }](${ d.crop })` );
+		out.push( `- ${ p.route } ${ p.view }-${ p.scheme }-${ p.auth }: ${ p.changed } px in ${ p.regions } regions ${ crops.join( ' ' ) }` );
 	}
 	out.push( '', '## Lab LCP and CLS, median per route and view', '', '| Route | View | LCP ms | CLS |', '| --- | --- | --- | --- |' );
 	for ( const m of r.labMedians ) {

@@ -13,6 +13,12 @@ import { chromium } from '@playwright/test';
 import { AUTHS, FORMAT, InputError, SCHEMES, VIEWS, assertDisk, decodeEntities, feedItems, inventory, keyOf, readJson, sha1, treeHash, volatile, writeJson } from './common.mjs';
 
 const FOCUS_MAX = 400;
+const HOVER_MAX = 600;
+// Deterministic rasterization. Skia picks CPU-specific code paths at runtime, so shards on runners
+// with different CPUs antialiased the same edges 1 to 3 levels apart (run 46494064360: 432 pixel
+// regions in 64 of 576 same-build captures, every one on an icon, glyph or image edge). These pin
+// one code path, sRGB output, synchronous image decode and full-tile raster.
+export const LAUNCH_ARGS = [ '--disable-skia-runtime-opts', '--force-color-profile=srgb', '--disable-partial-raster', '--disable-checker-imaging', '--font-render-hinting=none', '--disable-gpu' ];
 // A font slower than this to arrive from the served build (fastest of 3 fetches) fails: on a cold
 // visit it misses font-display's window and paints the fallback.
 const FONT_SLOW_MS = 500;
@@ -183,7 +189,7 @@ async function environment( browser ) {
 	await page.setContent( '<style>html{scrollbar-gutter:stable}body{margin:0}</style><div style="height:2000px"></div><div id="s" style="width:100px;height:50px;overflow:scroll"></div>' );
 	const env = await page.evaluate( () => ( { scrollbar: document.getElementById( 's' ).offsetWidth - document.getElementById( 's' ).clientWidth, gutter: innerWidth - Math.round( document.body.getBoundingClientRect().width ) } ) );
 	await page.close();
-	return { chromium: browser.version(), ...env };
+	return { chromium: browser.version(), launch: LAUNCH_ARGS.join( ' ' ), ...env };
 }
 
 // A 503 means the local server was busy (WordPress Playground has a few request workers), not
@@ -240,6 +246,21 @@ async function blockThirdParty( ctx, base ) {
 	} );
 }
 
+function declaredFaces( css ) {
+	const out = [];
+	for ( const m of String( css ).matchAll( /@font-face\s*\{([^}]*)\}/gi ) ) {
+		const d = {};
+		for ( const decl of m[ 1 ].split( ';' ) ) {
+			const i = decl.indexOf( ':' );
+			if ( i > 0 ) {
+				d[ decl.slice( 0, i ).trim().toLowerCase() ] = decl.slice( i + 1 ).replace( /\s+/g, ' ' ).trim();
+			}
+		}
+		out.push( `declared ${ d[ 'font-family' ] }|${ d[ 'font-weight' ] || 'normal' }|${ d[ 'font-style' ] || 'normal' }|display ${ d[ 'font-display' ] || 'auto' }|src ${ d.src || '' }|range ${ d[ 'unicode-range' ] || 'all' }` );
+	}
+	return out;
+}
+
 async function newContext( browser, { base, view, scheme, auth, state, fontCache } ) {
 	const [ width, height ] = VIEWS[ view ];
 	const ctx = await browser.newContext( {
@@ -259,13 +280,17 @@ async function newContext( browser, { base, view, scheme, auth, state, fontCache
 	// capture and 351 px in the next. Captures paint every face as loaded (optional becomes block
 	// in the site's HTML and CSS); the served-font check and the raw <head> diff still read the
 	// build as served.
+	// Each @font-face as declared (family, weight, style, display, src, range) is recorded from the
+	// response before that rewrite, so a display or source change still fails.
 	const origin = new URL( base ).origin;
+	ctx.crFaces = new Set();
 	await ctx.route( ( u ) => u.origin === origin, async ( route ) => {
 		if ( ! [ 'document', 'stylesheet' ].includes( route.request().resourceType() ) ) {
 			return route.fallback();
 		}
 		const res = await route.fetch( { maxRedirects: 0 } );
 		const body = await res.text();
+		declaredFaces( body ).forEach( ( f ) => ctx.crFaces.add( f ) );
 		const next = body.replace( /font-display\s*:\s*optional/gi, 'font-display:block' );
 		if ( next === body ) {
 			return route.fulfill( { response: res } );
@@ -339,7 +364,7 @@ async function fingerprint( { browser, base, routes, views, schemes, auths, them
 			page.on( 'response', ( res ) => {
 				busy += res.status() === 503 ? 1 : 0;
 				const t = res.request().resourceType();
-				if ( [ 'stylesheet', 'script' ].includes( t ) && new URL( res.url() ).origin === origin ) {
+				if ( [ 'stylesheet', 'script', 'image' ].includes( t ) && new URL( res.url() ).origin === origin ) {
 					pending.push( res.body().then( ( b ) => seen.set( res.url(), `${ res.status() } ${ sha1( b ) }` ) ).catch( () => seen.set( res.url(), `${ res.status() } unreadable` ) ) );
 				}
 			} );
@@ -546,6 +571,8 @@ function collect( { selectors, props, per } ) {
 		}
 		return o;
 	};
+	// The hover pass measures hovered text with the same arithmetic.
+	window.__crPaint = { sig, parse, backdrops, over, ratio, fade };
 	const sx = scrollX;
 	const sy = scrollY;
 	const step = innerHeight;
@@ -689,16 +716,19 @@ async function paintedFonts( page ) {
 	return marks;
 }
 
-// Every keyboard focus stop, from the top until focus leaves the page, wraps, or FOCUS_MAX stops: the element and
-// what draws its focus (outline, shadow, background, color), plus the outline's contrast against
-// what is painted behind the element. Structured, so a ring that turns white on white fails.
+// Every keyboard focus stop, from the top until focus returns to a node already visited (node
+// identity: each stop is kept and stamped data-cr-stop, so two links with the same tag, class and
+// label are two stops), leaves the page twice, or FOCUS_MAX stops. Reaching FOCUS_MAX is recorded
+// and fails the diff. Per stop: the element and what draws its focus (outline, shadow, background,
+// color), plus the outline's contrast against what is painted behind it.
 async function focusPass( page ) {
 	await page.evaluate( () => {
 		window.scrollTo( 0, 0 );
 		document.activeElement?.blur?.();
+		window.__crStops = [];
 	} );
 	const out = [];
-	let first = null;
+	let capped = true;
 	for ( let i = 0; i < FOCUS_MAX; i++ ) {
 		await page.keyboard.press( 'Tab' );
 		const info = await page.evaluate( () => {
@@ -706,6 +736,11 @@ async function focusPass( page ) {
 			if ( ! el || el === document.body ) {
 				return null;
 			}
+			if ( window.__crStops.includes( el ) ) {
+				return { again: true };
+			}
+			window.__crStops.push( el );
+			el.setAttribute( 'data-cr-stop', String( window.__crStops.length - 1 ) );
 			const cs = getComputedStyle( el );
 			const parse = ( c ) => ( c.match( /[\d.]+/g ) || [ 0, 0, 0, 0 ] ).map( Number ).concat( 1 ).slice( 0, 4 );
 			let bg = [ 255, 255, 255 ];
@@ -734,18 +769,173 @@ async function focusPass( page ) {
 		} );
 		if ( ! info ) {
 			if ( out[ out.length - 1 ] === '(no focus)' ) {
+				capped = false;
 				break;
 			}
 			out.push( '(no focus)' );
 			continue;
 		}
-		if ( first === info.id && out.length ) {
+		if ( info.again ) {
+			capped = false;
 			break;
 		}
-		first ??= info.id;
 		out.push( `${ info.id }|${ info.draw }` );
 	}
-	return out;
+	await page.evaluate( () => document.activeElement?.blur?.() );
+	return { stops: out, capped };
+}
+
+// Hover state: every element a same-origin :hover rule can style (the compound that carries
+// :hover) plus every focus stop, outside the WordPress admin bar. Chromium's CSS.forcePseudoState
+// turns :hover on for one node at a time, so no pointer event fires and no script (the admin bar's
+// hover intent, a menu's timer) makes the result depend on timing. Per target, each node in its
+// subtree whose paint changed under hover, with the contrast of its text over what is painted
+// behind it. Transitions and animations are off during the pass, so values are end states.
+async function hoverPass( page ) {
+	const found = await page.evaluate( ( max ) => {
+		const split = ( s, sep ) => {
+			const parts = [];
+			let depth = 0;
+			let cur = '';
+			for ( const ch of s ) {
+				depth += '([{'.includes( ch ) ? 1 : ')]}'.includes( ch ) ? -1 : 0;
+				if ( depth === 0 && sep.includes( ch ) ) {
+					parts.push( cur );
+					cur = '';
+				} else {
+					cur += ch;
+				}
+			}
+			parts.push( cur );
+			return parts;
+		};
+		const bases = new Set();
+		const walk = ( rules ) => {
+			for ( const r of rules ) {
+				if ( r.selectorText && r.selectorText.includes( ':hover' ) ) {
+					for ( const sel of split( r.selectorText, ',' ) ) {
+						const at = sel.indexOf( ':hover' );
+						if ( at < 0 ) {
+							continue;
+						}
+						let end = at;
+						let depth = 0;
+						for ( ; end < sel.length; end++ ) {
+							const ch = sel[ end ];
+							depth += '([{'.includes( ch ) ? 1 : ')]}'.includes( ch ) ? -1 : 0;
+							if ( depth === 0 && ' >+~'.includes( ch ) ) {
+								break;
+							}
+						}
+						const b = sel.slice( 0, end ).replace( /:hover/g, '' ).trim();
+						bases.add( ! b || /[\s>+~]$/.test( b ) ? `${ b }*` : b );
+					}
+				}
+				try {
+					if ( r.cssRules ) {
+						walk( r.cssRules );
+					}
+				} catch {}
+			}
+		};
+		for ( const sheet of document.styleSheets ) {
+			try {
+				walk( sheet.cssRules );
+			} catch {}
+		}
+		const targets = new Set( document.querySelectorAll( '[data-cr-stop]' ) );
+		for ( const b of bases ) {
+			try {
+				document.querySelectorAll( b ).forEach( ( e ) => targets.add( e ) );
+			} catch {}
+		}
+		const list = [ ...document.querySelectorAll( 'body *' ) ].filter( ( e ) => targets.has( e ) && ! e.closest( '#wpadminbar' ) && e.getClientRects().length && ( ! e.checkVisibility || e.checkVisibility() ) );
+		list.slice( 0, max ).forEach( ( e, i ) => e.setAttribute( 'data-cr-hover', String( i ) ) );
+		const style = document.createElement( 'style' );
+		style.id = 'cr-hover-freeze';
+		style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+		document.head.append( style );
+		return { count: Math.min( list.length, max ), capped: list.length > max };
+	}, HOVER_MAX );
+	const lines = [];
+	if ( found.count ) {
+		const cdp = await page.context().newCDPSession( page );
+		await cdp.send( 'DOM.enable' );
+		await cdp.send( 'CSS.enable' );
+		const { root } = await cdp.send( 'DOM.getDocument', { depth: 0 } );
+		const { nodeIds } = await cdp.send( 'DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-cr-hover]' } );
+		const byIndex = [];
+		for ( const nodeId of nodeIds ) {
+			const { attributes } = await cdp.send( 'DOM.getAttributes', { nodeId } );
+			byIndex[ Number( attributes[ attributes.indexOf( 'data-cr-hover' ) + 1 ] ) ] = nodeId;
+		}
+		const snap = ( { i, measure } ) => {
+			const t = document.querySelector( `[data-cr-hover="${ i }"]` );
+			const P = window.__crPaint;
+			const r2 = ( n ) => Math.round( n * 100 ) / 100;
+			const paint = ( el ) => {
+				const cs = getComputedStyle( el );
+				const r = el.getBoundingClientRect();
+				return [ `size ${ r2( r.width ) }x${ r2( r.height ) }`, `bg ${ cs.backgroundColor }${ cs.backgroundImage !== 'none' ? ` ${ cs.backgroundImage.slice( 0, 160 ) }` : '' }`, `color ${ cs.color }`, `border ${ cs.borderTopWidth } ${ cs.borderTopStyle } ${ cs.borderTopColor } / ${ cs.borderRightColor } / ${ cs.borderBottomColor } / ${ cs.borderLeftColor }`, `outline ${ cs.outlineStyle } ${ cs.outlineWidth } ${ cs.outlineColor }`, `shadow ${ cs.boxShadow }`, `decoration ${ cs.textDecorationLine } ${ cs.textDecorationColor } ${ cs.textDecorationThickness }`, `opacity ${ cs.opacity } ${ cs.visibility }`, `transform ${ cs.transform }`, `filter ${ cs.filter }`, ...( el instanceof SVGElement ? [ `svg fill ${ cs.fill } stroke ${ cs.stroke }` ] : [] ) ].join( '|' );
+			};
+			const nodes = [ t, ...t.querySelectorAll( '*' ) ].slice( 0, 200 );
+			if ( ! measure ) {
+				t.scrollIntoView( { block: 'center', inline: 'nearest' } );
+				window.__crBefore = nodes.map( paint );
+				return null;
+			}
+			const label = `${ P.sig( t ) } "${ ( t.getAttribute( 'aria-label' ) || t.textContent || '' ).replace( /\s+/g, ' ' ).trim().slice( 0, 40 ) }"`;
+			const out = [];
+			nodes.forEach( ( el, k ) => {
+				const now = paint( el );
+				if ( now === window.__crBefore[ k ] ) {
+					return;
+				}
+				let contrast = 'no text';
+				const own = [ ...el.childNodes ].filter( ( n ) => n.nodeType === 3 && n.textContent.trim() );
+				if ( own.length ) {
+					const range = document.createRange();
+					range.selectNodeContents( own[ 0 ] );
+					const tr = range.getClientRects()[ 0 ];
+					const x = tr ? tr.left + Math.min( tr.width, 4 ) / 2 : -1;
+					const y = tr ? tr.top + tr.height / 2 : -1;
+					if ( x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ) {
+						contrast = 'contrast offscreen';
+					} else {
+						const stack = document.elementsFromPoint( x, y );
+						const at = stack.findIndex( ( e ) => e === el || el.contains( e ) );
+						const chain = [];
+						for ( let p = el; p; p = p.parentElement ) {
+							chain.push( p );
+						}
+						const under = at > -1 ? stack.slice( stack.indexOf( el ) > -1 ? stack.indexOf( el ) : at ) : chain;
+						const bgs = P.backdrops( under );
+						const fg = P.parse( getComputedStyle( el ).color );
+						fg[ 3 ] *= P.fade( el );
+						const worst = bgs ? bgs.map( ( bg ) => [ bg, P.ratio( P.over( fg, bg ), bg ) ] ).sort( ( p, q ) => p[ 1 ] - q[ 1 ] )[ 0 ] : null;
+						contrast = worst ? `bg rgb(${ worst[ 0 ].slice( 0, 3 ).map( Math.round ).join( ', ' ) })|contrast ${ worst[ 1 ].toFixed( 2 ) }` : 'bg image|contrast n/a';
+					}
+				}
+				out.push( `${ label } > ${ k ? P.sig( el ) : '(self)' }|${ now }|${ contrast }` );
+			} );
+			return out.length ? out : [ `${ label }|no hover change` ];
+		};
+		for ( let i = 0; i < found.count; i++ ) {
+			if ( byIndex[ i ] === undefined ) {
+				continue;
+			}
+			await page.evaluate( snap, { i, measure: false } );
+			await cdp.send( 'CSS.forcePseudoState', { nodeId: byIndex[ i ], forcedPseudoClasses: [ 'hover' ] } );
+			lines.push( ...( await page.evaluate( snap, { i, measure: true } ) ) );
+			await cdp.send( 'CSS.forcePseudoState', { nodeId: byIndex[ i ], forcedPseudoClasses: [] } );
+		}
+		await cdp.detach();
+	}
+	await page.evaluate( () => {
+		document.getElementById( 'cr-hover-freeze' )?.remove();
+		window.scrollTo( 0, 0 );
+	} );
+	return { lines, capped: found.capped };
 }
 
 // ---------------------------------------------------------------- one capture
@@ -841,7 +1031,9 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		}
 		const painted = await paintedFonts( page );
 		const names = await page.locator( 'body' ).ariaSnapshot( { timeout: 30000 } ).catch( ( e ) => `ariaSnapshot failed: ${ e.message }` );
-		const focus = await focusPass( page );
+		const focusRun = await focusPass( page );
+		const hoverRun = await hoverPass( page );
+		await page.mouse.move( -1, -1 );
 		const faceErrors = data.fontFaces.filter( ( f ) => f.endsWith( '|error' ) );
 		const fonts = [ ...fontsFetched ].sort().map( ( u ) => {
 			const f = fontCache.get( u );
@@ -850,7 +1042,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		} );
 		return {
 			png,
-			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus, forced, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
+			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
 		};
 	} finally {
 		await ctx.close();
@@ -952,7 +1144,7 @@ export async function capture( opts ) {
 	const root = path.join( dir, build );
 	assertDisk( dir );
 	const release = acquireLock( base );
-	const browser = await chromium.launch();
+	const browser = await chromium.launch( { args: LAUNCH_ARGS } );
 	let admin = null;
 	let shot = 0;
 	let skipped = 0;
@@ -1043,7 +1235,7 @@ export async function capture( opts ) {
 						writeCapture( file, { fingerprint: fp.fingerprint, format: FORMAT, capturedAt: new Date().toISOString(), ...meta, ms: Date.now() - t0 } );
 						shot++;
 						const flags = [ meta.theme.ok ? '' : 'THEME', meta.fonts.some( ( f ) => ! f.ok ) || meta.faceErrors.length ? 'FONT-LOAD' : '' ].filter( Boolean ).join( ' ' );
-						log( `${ build } ${ route.name } ${ key } ${ meta.status } ${ flags || 'ok' } ${ meta.elements.length } elements ${ meta.focus.length } stops ${ Date.now() - t0 }ms` );
+						log( `${ build } ${ route.name } ${ key } ${ meta.status } ${ flags || 'ok' } ${ meta.elements.length } elements ${ meta.focus.length } stops ${ meta.hover.length } hover ${ Date.now() - t0 }ms` );
 					}
 				}
 			}

@@ -78,11 +78,19 @@ jobs:
           echo "main $main, candidate $candidate, baseline artifact $baseline found: $found"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
+  # The "7d6a257" leg runs the same cases against the tool as of round 3 of the review, so each
+  # new case is shown failing there; it reports and never fails the run.
   selftest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        impl: [ head, 7d6a257 ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -91,7 +99,14 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
           npx playwright install --with-deps chromium
       - name: Self-test
+        if: matrix.impl == 'head'
         run: node tests/baseline/selftest.mjs
+      - name: Self-test cases against the tool at 7d6a257
+        if: matrix.impl == '7d6a257'
+        run: |
+          mkdir -p .impl-7d6a257
+          git archive 7d6a257da4b046a81cb233edb48cf87b7867015c tests/baseline | tar -x -C .impl-7d6a257
+          node tests/baseline/selftest.mjs --impl .impl-7d6a257/tests/baseline || true
 
   capture:
     needs: plan

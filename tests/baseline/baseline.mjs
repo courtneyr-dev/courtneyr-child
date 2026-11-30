@@ -31,11 +31,12 @@
 // diff (diff.mjs): refuses (exit 2) unless both builds hold the complete inventory with fresh
 // captures, required artifacts and a scoped privacy result, in the same environment. The gate
 // compares the structured records exactly and in order; a text run whose contrast fell gets its
-// own record naming any 4.5:1 or 3:1 threshold it crossed. Pixels are an advisory exact diff with
-// regions. Only nonces and Able Player's generated IDs are normalized; feed items are compared by
-// GUID. Lab LCP is advisory unless --strict-lab; CLS fails past +0.02. Exit 1 when any
-// non-advisory difference has no matching ledger row (privacy, status, theme-check and font-load
-// can't be approved). --partial compares named routes only and is labeled a diagnostic.
+// own record naming any 4.5:1 or 3:1 threshold it crossed, hovered text included. Pixels are an
+// exact diff: every changed region fails, with a crop. Only nonces and Able Player's generated IDs
+// are normalized; feed items are compared by GUID. Lab LCP is advisory unless --strict-lab; CLS
+// fails past +0.02. Exit 1 when any non-advisory difference has no matching ledger row (privacy,
+// status, theme-check, font-load and coverage can't be approved). --partial compares named routes
+// only, refuses an unknown or empty selection, and is labeled a diagnostic.
 //
 // Ledger rows (intended-changes.json): { route, view, kind, target, before, after, reason,
 // approved_by }. route globs the route name or path; view globs "<viewport>/<scheme>/<auth>"; target

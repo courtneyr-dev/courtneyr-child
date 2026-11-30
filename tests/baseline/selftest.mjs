@@ -88,6 +88,12 @@ const PAGE = `<!doctype html>
 	@media (forced-colors: active) { .fc { forced-color-adjust: none; color: #000; background: #fff; } }
 	.badge::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #1b5e20; }
 	.thr { color: #767676; }
+	@font-face { font-family: 'Probe'; src: url(/font2.woff2) format('woff2'); font-display: block   ; }
+	@font-face { font-family: 'Alias'; src: local(Times); }
+	.probe { font: 20px/1.2 'Probe', monospace; }
+	.alias { font: 16px 'Alias', monospace; }
+	#hv { background: #eee; color: #111; border: 0; padding: 4px 8px; }
+	#hv:hover { background: #030; color: #fff; }
 </style>
 <link rel="stylesheet" href="/style">
 <div class="stage"><div id="icon"></div><div id="block"></div></div>
@@ -110,6 +116,9 @@ const PAGE = `<!doctype html>
 	<p class="fc">Forced colors text</p>
 	<p><svg class="icon" width="24" height="24" aria-hidden="true"><path d="M0 0h24v24H0z" fill="#2e7d32"/></svg> <span class="badge">Badge</span> <img src="/img/a.png" width="20" height="20" alt="Swatch"></p>
 	<p class="thr">Threshold text</p>
+	<p><svg class="tri" width="24" height="24" aria-hidden="true"><path d="M0 0V24H24Z" fill="#111"/></svg> <button id="hv" type="button">Hover for actions</button></p>
+	<p class="probe">WEBFONT PROBE</p>
+	<p class="alias">Alias text</p>
 	<div class="pair"><h2 style="order:1">Related cards</h2><h2 style="order:2">More reading</h2></div>
 	<div class="cards">
 		<article class="card"><h3>First card</h3><p>Card text.</p></article>
@@ -140,6 +149,8 @@ const rep = ( ...pairs ) => ( s ) => {
 	return s;
 };
 
+// Two early links with the same tag, class and label, then a third whose focus ring a case changes.
+const DUP = ( ring ) => `<style>.third:focus-visible { outline: 3px solid ${ ring }; }</style><p><a class="more" href="/one/">Read more</a> <a class="more" href="/two/">Read more</a> <a class="third" href="/three/">Third link</a></p>\n`;
 const VARIANTS = {
 	base: {},
 	padding: { page: rep( '<article class="card"><h3>Second', '<article class="card" style="padding:18px"><h3>Second' ) },
@@ -194,6 +205,16 @@ const VARIANTS = {
 	// Privacy cases change only the private page the privacy check reads.
 	'privacy-entity': { private: rep( '<p>Somewhere private.</p>', `<p data-venue="${ [ ...MARKER ].map( ( c ) => `&#${ c.codePointAt( 0 ) };` ).join( '' ) }">Somewhere private.</p>` ) },
 	'privacy-js': { private: rep( '</body>', `<script>addEventListener( 'load', function () { var d = document.createElement( 'div' ); d.hidden = true; d.textContent = String.fromCharCode( ${ [ ...MARKER ].map( ( c ) => c.charCodeAt( 0 ) ).join( ', ' ) } ); document.body.append( d ); } );</script></body>` ) },
+	// Round 3.
+	'img-bytes': { imgA: true },
+	'svg-path': { page: rep( '<path d="M0 0V24H24Z"', '<path d="M0 0H24V24Z"' ) },
+	'hover-bg': { page: rep( '#hv:hover { background: #030;', '#hv:hover { background: #fff;' ) },
+	'font-policy': { page: rep( 'font-display: block   ;', 'font-display: optional;' ) },
+	'font-src': { page: rep( 'src: local(Times);', 'src: local(Arial);' ) },
+	'dup-base': { page: rep( '<body>\n', `<body>\n${ DUP( '#000' ) }` ) },
+	'dup-ring': { page: rep( '<body>\n', `<body>\n${ DUP( '#fff' ) }` ) },
+	'many-stops': { page: rep( '<footer>', `<p>${ Array.from( { length: 410 }, ( _, i ) => `<a href="/l/${ i }/">l${ i }</a>` ).join( ' ' ) }</p>\n<footer>` ) },
+	gone: { status404: true },
 	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
 };
 let current = VARIANTS.base;
@@ -204,6 +225,16 @@ const JS = { '/a.js': `/* a */${ ' '.repeat( 490 ) }`, '/b.js': `/* b */${ ' '.r
 const server = http.createServer( async ( req, res ) => {
 	const url = new URL( req.url, 'http://x' );
 	const v = current;
+	if ( url.pathname === '/font2.woff2' ) {
+		await new Promise( ( ok ) => setTimeout( ok, 300 ) );
+		return res.writeHead( 200, { 'content-type': 'font/woff2' } ).end( font );
+	}
+	if ( url.pathname === '/img/a.png' && v.imgA ) {
+		return res.writeHead( 200, { 'content-type': 'image/png' } ).end( swatch( 255, 255, 255 ) );
+	}
+	if ( url.pathname === '/post/' && v.status404 ) {
+		return res.writeHead( 404, { 'content-type': 'text/html' } ).end( v.page ? v.page( PAGE ) : PAGE );
+	}
 	if ( url.pathname === '/font.woff2' ) {
 		await new Promise( ( ok ) => setTimeout( ok, v.fontDelay || 0 ) );
 		return v.font404 ? res.writeHead( 404 ).end() : res.writeHead( 200, { 'content-type': 'font/woff2' } ).end( font );
@@ -322,7 +353,10 @@ await build( 'two-regions' );
 	const r = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row ] ) );
 	check( 'Sol 2: a row for one change approves another', 1, r.code, legacy || ( failing( r, 'element', ( d ) => d.target.startsWith( 'div#block' ) ) && ! failing( r, 'element', ( d ) => d.target.startsWith( 'div#icon' ) ) ), summary( r ) );
 	const both = legacy ? { ...row, target: '180,0,50,50', reason: 'block recolor' } : { ...row, target: 'div#block|*', reason: 'block recolor' };
-	const r2 = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, both ] ) );
+	// Pixels fail too, so the approval names each changed region exactly.
+	const probe = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, both ] ) );
+	const px = legacy ? [] : ( probe.report?.diffs || [] ).filter( ( d ) => d.kind === 'pixels' ).map( ( d ) => ( { route: 'post', view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: 'pixels', target: d.target, before: '*', after: '*', reason: 'icon and block recolor', approved_by: 'selftest' } ) );
+	const r2 = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, both, ...px ] ) );
 	check( 'control: a row per change approves both', 0, r2.code, true, summary( r2 ) );
 }
 
@@ -392,6 +426,55 @@ if ( ! legacy ) {
 		const exact = ( rt.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && d.target.startsWith( 'div.tile' ) ).map( ( d ) => ( { route: 'post', view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: 'element', target: d.target.replace( /[*?[\]]/g, '?' ), before: d.before.replace( /[*?[\]]/g, '?' ), after: d.after.replace( /[*?[\]]/g, '?' ), reason: 'exact tile tint', approved_by: 'selftest' } ) );
 		const r2 = run( 'base', 'tile-moved', '--ledger', ledgerFile( exact ) );
 		check( 'self-check 5: exact rows for a tint leave the moved tile failing', 1, r2.code, exact.length > 0 && failing( r2, 'element', ( d ) => d.target.startsWith( 'div.tile' ) ), summary( r2 ) );
+	}
+}
+
+// Round 3 (the last Sol review): changes the structured fields didn't record, and should-fixes.
+{
+	for ( const name of [ 'img-bytes', 'svg-path', 'hover-bg', 'font-policy', 'font-src', 'dup-base', 'dup-ring' ] ) {
+		await build( name );
+	}
+	await build( 'many-a', 'many-stops' );
+	await build( 'many-b', 'many-stops' );
+	await build( 'gone-a', 'gone' );
+	await build( 'gone-b', 'gone' );
+	for ( const [ a, b, label, kind, pred = () => true ] of [
+		[ 'base', 'img-bytes', 'Sol r3 blocker 1: the same image URL serves a white PNG instead of a green one', 'pixels' ],
+		[ 'base', 'svg-path', 'Sol r3 blocker 1: an SVG path draws the opposite triangle in the same 24px box', 'pixels' ],
+		[ 'base', 'hover-bg', 'Sol r3 blocker 2: a button\'s hover background turns white under white text', 'contrast', ( d ) => d.target.startsWith( 'hover' ) && d.crossed?.includes( '4.5:1' ) ],
+		[ 'base', 'font-policy', 'Sol r3 blocker 3a: a face changes font-display block to optional', 'fonts', ( d ) => /display optional/.test( d.after ) ],
+		[ 'base', 'font-src', 'Sol r3 blocker 3b: a face\'s src changes local(Times) to local(Arial)', 'fonts', ( d ) => /local\(Arial\)/.test( d.after ) ],
+		[ 'dup-base', 'dup-ring', 'Sol r3 blocker 4: two "Read more" links share tag, class and label; the third link\'s ring turns white', 'focus', ( d ) => /third/.test( d.target ) ],
+		[ 'many-a', 'many-b', 'Sol r3: a page with 410 focus stops reaches the 400-stop limit', 'coverage' ],
+		[ 'gone-a', 'gone-b', 'Sol r3 should-fix: both builds serve HTTP 404 for a route that expects 200', 'status' ],
+	] ) {
+		const r = run( a, b );
+		check( label, 1, r.code, failing( r, kind, pred ), summary( r ) );
+	}
+	{
+		fs.cpSync( path.join( dir, 'base-again' ), path.join( dir, 'lane-old' ), { recursive: true } );
+		const f = path.join( dir, 'lane-old', 'post', fs.readdirSync( path.join( dir, 'lane-old', 'post' ) ).find( ( x ) => /^1280x800-light-out\.json$/.test( x ) ) );
+		const raw = fs.readFileSync( f );
+		const gz = raw[ 0 ] === 0x1f && raw[ 1 ] === 0x8b;
+		const j = JSON.parse( ( gz ? zlib.gunzipSync( raw ) : raw ).toString( 'utf8' ) );
+		j.format -= 1;
+		fs.writeFileSync( f, gz ? zlib.gzipSync( JSON.stringify( j ) ) : JSON.stringify( j ) );
+		const r = run( 'base', 'lane-old' );
+		check( 'Sol r3 should-fix: one lane record in an older format under a current manifest', 2, r.code, /format/.test( r.out ), summary( r ) );
+	}
+	{
+		const r = run( 'base', 'base-again', '--partial', 'typo-route' );
+		check( 'Sol r3 should-fix: --partial with a route the routes file doesn\'t have', 2, r.code, /partial/.test( r.out ), summary( r ) );
+	}
+	{
+		await build( 'imgres', 'base' );
+		const code = await build( 'imgres', 'img-bytes' );
+		if ( code === 0 ) {
+			const r = run( 'base', 'imgres' );
+			check( 'Sol r3: a build resumed after only an image body changed', 2, r.code, false, summary( r ) );
+		} else {
+			check( 'Sol r3: a build resumed after only an image body changed', 2, code, /assets/.test( buildErrors.imgres || '' ), buildErrors.imgres?.slice( 0, 160 ) );
+		}
 	}
 }
 

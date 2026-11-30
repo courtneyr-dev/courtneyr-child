@@ -102,6 +102,21 @@ global $wpdb;
 $fixed = '2025-01-01 00:00:00';
 $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_date = %s, post_date_gmt = %s WHERE post_date > '2026-11-28'", $fixed, $fixed ) );
 $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->comments} SET comment_date = %s, comment_date_gmt = %s WHERE comment_date > '2026-11-28'", $fixed, $fixed ) );
+// One local avatar for every user and commenter: Gravatar is a third-party origin the capture
+// blocks, and the blocked image painted the admin bar's avatar differently between shards.
+$avatar = wp_upload_dir()['basedir'] . '/cr-baseline-avatar.svg';
+file_put_contents( $avatar, '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#7a6f9b"/></svg>' );
+wp_mkdir_p( WPMU_PLUGIN_DIR );
+file_put_contents( WPMU_PLUGIN_DIR . '/cr-baseline-avatar.php', <<<'MU'
+<?php
+// Baseline fixture: one local avatar, so no capture waits on a blocked Gravatar request.
+add_filter( 'pre_get_avatar_data', function ( $args ) {
+	$args['url'] = wp_upload_dir()['baseurl'] . '/cr-baseline-avatar.svg';
+	$args['found_avatar'] = true;
+	return $args;
+} );
+MU
+);
 require '/wordpress/baseline-tool/ci/seed.php';
 $wpdb->query( "UPDATE {$wpdb->posts} SET post_modified = post_date, post_modified_gmt = post_date_gmt" );
 wp_cache_flush();
