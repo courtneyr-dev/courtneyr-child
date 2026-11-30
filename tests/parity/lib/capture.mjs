@@ -117,9 +117,17 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	return out;
 }
 
-// Load every face the keyed nodes use, then let two frames pass.
+// Load every image in the subject (lazy ones made eager) and every face the keyed nodes use, then let
+// two frames pass.
 function settleFonts() {
 	return ( async () => {
+		const imgs = [ ...document.querySelectorAll( '.parity-subject img' ) ];
+		for ( const img of imgs ) if ( img.loading === 'lazy' ) img.loading = 'eager';
+		await Promise.all( imgs.map( ( img ) => ( img.complete ? Promise.resolve() : new Promise( ( r ) => {
+			img.addEventListener( 'load', r, { once: true } );
+			img.addEventListener( 'error', r, { once: true } );
+			setTimeout( r, 15000 );
+		} ) ).then( () => img.decode?.().catch( () => {} ) ) ) );
 		const specs = [ ...new Set( [ ...document.querySelectorAll( '[data-parity-key]' ) ].map( ( el ) => {
 			const cs = getComputedStyle( el );
 			return `${ cs.fontStyle } ${ cs.fontWeight } ${ cs.fontSize } ${ cs.fontFamily }`;
