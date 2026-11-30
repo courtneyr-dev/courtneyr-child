@@ -9,11 +9,16 @@ const UNRECORDABLE = ( f ) => f.scope === 'run' || f.kind === 'font-failed';
 const what = ( f ) => f.property || f.class || f.kind;
 
 // Several attempts of one matrix go in together: a share or region keeps the highest value any attempt
-// measured in a view, and an exact difference whose values disagree between attempts is pushed onto
-// `conflicts` (it would fail one of them), not overwritten.
+// measured in a view. An exact difference whose values disagree between attempts, or that only some attempts
+// showed, is pushed onto `conflicts` (it would fail one of them, or go stale), not recorded as it stands.
 export function recordGaps( results, { sha, date, expires = '2027-03-31', conflicts = [] } ) {
 	const byKey = new Map();
+	const ran = new Map(); // subject|view -> results
+	const hits = new Map(); // entry key|view -> results that showed the exact difference
 	for ( const r of results ) {
+		const rv = `${ r.subject }|${ viewOf( r ) }`;
+		ran.set( rv, ( ran.get( rv ) || 0 ) + 1 );
+		const counted = new Set();
 		const items = [ ...r.failures, ...( r.allowed || [] ).filter( ( a ) => String( a.entry ).startsWith( 'gap-' ) ) ];
 		for ( const f of items ) {
 			if ( UNRECORDABLE( f ) ) continue;
@@ -40,11 +45,20 @@ export function recordGaps( results, { sha, date, expires = '2027-03-31', confli
 			if ( f.scope === 'pixel' && VALUE_KINDS.has( f.kind ) ) {
 				entry.views[ view ] = { max: Math.max( entry.views[ view ]?.max ?? 0, f.value ) };
 			} else {
+				if ( ! counted.has( k ) ) counted.add( k ), hits.set( `${ k }|${ view }`, ( hits.get( `${ k }|${ view }` ) || 0 ) + 1 );
 				const v = { editor: f.editor, front: f.front, ...( f.count !== undefined ? { count: f.count } : {} ) };
 				const had = entry.views[ view ];
 				if ( had && JSON.stringify( had ) !== JSON.stringify( v ) ) conflicts.push( { id: entry.id, view, values: [ had, v ] } );
 				else entry.views[ view ] = v;
 			}
+		}
+	}
+	for ( const [ hv, n ] of hits ) {
+		const [ subject, , , , , view ] = hv.split( '|' );
+		const of = ran.get( `${ subject }|${ view }` );
+		if ( n < of ) {
+			const k = hv.slice( 0, hv.lastIndexOf( '|' ) );
+			conflicts.push( { id: byKey.get( k ).id, view, values: [ byKey.get( k ).views[ view ] ], shown: `${ n } of ${ of } attempts` } );
 		}
 	}
 	const seen = new Map();

@@ -392,6 +392,21 @@
 			"reason": "Nondeterministic at a fixed SHA: passed in both attempts of CI run 46452211098, then at Pixel 7 light in run 46468750417 the front painted the block’s dark fill (26,23,20) from row 5 while the editor showed 33,26,60 there (2.38% of pixels, a 140.77 CSS px² region). Its differences are captured and listed as quarantined but do not gate. Find why the fill differs between runs, then delete this entry.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-style-core-quote--comment-card",
+			"scope": "quarantine",
+			"subject": "style-core-quote--comment-card",
+			"views": [
+				"desktop light"
+			],
+			"kinds": [
+				"unstable"
+			],
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: in record run 46515965533 at 77252ea, attempt 1 found the editor capture never repeated itself in 5 tries at desktop light (render unstable), while attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Give the harness a readiness signal for this block or make it settle, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
 		}
 	]
 }
