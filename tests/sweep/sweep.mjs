@@ -543,6 +543,35 @@ async function attachOwners( session, res, canvasSurface, page ) {
 		lookup[ attr ] = await markedNodes( session, docId, attr ).catch( () => new Map() );
 	}
 	const defaultOwner = res.surface.startsWith( 'front' ) ? 'theme' : canvasSurface ? 'core' : res.screenOwner || 'core';
+	// Who set the fill the text is measured on: the element's own fill in the measured state when it
+	// has one, else the nearest ancestor with an opaque-enough fill, at rest. A rule for the element's
+	// own transparent background says nothing about the color behind it.
+	let fills = 0;
+	const fillSource = async ( attr, value, nodeId, states ) => {
+		if ( canvasSurface || value === undefined ) {
+			return null;
+		}
+		if ( nodeId && states.length ) {
+			const own = await declOwner( session, nodeId, 'background-color', states ).catch( () => null );
+			if ( own && own.value && ! /^(transparent|none|initial|inherit|unset)$|rgba?\([^)]*,\s*0\s*\)|\/\s*0%?\s*\)/i.test( String( own.value ).trim() ) ) {
+				return own;
+			}
+		}
+		const key = `o${ fills++ }`;
+		const found = await page.evaluate( ( [ a, v, k ] ) => {
+			const el = document.querySelector( `[${ a }~="${ CSS.escape( v ) }"]` );
+			for ( let n = el; n && n.nodeType === 1; n = n.parentElement ) {
+				const m = getComputedStyle( n ).backgroundColor.match( /[\d.]+/g );
+				if ( m && ( m.length < 4 || Number( m[ 3 ] ) > 0 ) ) {
+					n.setAttribute( 'data-cr-sweep-o', k );
+					return true;
+				}
+			}
+			return false;
+		}, [ attr, String( value ), key ] ).catch( () => false );
+		const node = found ? await nodeBy( session, docId, `[data-cr-sweep-o="${ key }"]` ) : null;
+		return node ? declOwner( session, node, 'background-color' ).catch( () => null ) : null;
+	};
 	for ( const fail of res.failures ) {
 		let nodeId = null;
 		let states = [];
@@ -558,7 +587,11 @@ async function attachOwners( session, res, canvasSurface, page ) {
 		const prop = { 'focus-indicator-contrast': fail.indicator === 'outline' ? 'outline-color' : fail.indicator === 'box-shadow' ? 'box-shadow' : 'color', 'field-boundary': 'border-bottom-color', 'focus-visible': 'outline-style' }[ fail.check ] || 'color';
 		const contrastLike = /contrast|placeholder|field-boundary|focus-visible/.test( fail.check );
 		const layoutLike = fail.check === 'focus-obscured' || ( fail.check === 'focus-visible' && /outside|no size/.test( fail.note ) );
+		const [ markAttr, markValue ] = fail.fmark !== undefined ? [ 'data-cr-sweep-f', fail.fmark ] : fail.i !== undefined ? [ 'data-cr-sweep-i', String( fail.i ) ] : [ 'data-cr-sweep-a', fail.mark ];
 		if ( fail.ownersLive ) {
+			if ( ! fail.bgSource && /contrast|placeholder/.test( fail.check ) ) {
+				fail.bgSource = await fillSource( markAttr, markValue, nodeId, states );
+			}
 			fail.owner = pairOwner( fail.fgSource, fail.bgSource, res, fail );
 			fail.ownerUnresolved = unresolved( fail.fgSource, fail.bgSource, res );
 		} else if ( layoutLike ) {
@@ -594,7 +627,7 @@ async function attachOwners( session, res, canvasSurface, page ) {
 			fail.ownerBy = cover ? 'cover' : rule ? 'layout' : undefined;
 		} else if ( nodeId && contrastLike ) {
 			const fg = await declOwner( session, nodeId, prop, states ).catch( () => null );
-			const bg = /contrast|placeholder/.test( fail.check ) ? await declOwner( session, nodeId, 'background-color', states ).catch( () => null ) : null;
+			const bg = /contrast|placeholder/.test( fail.check ) ? ( await fillSource( markAttr, markValue, nodeId, states ) ) || ( await declOwner( session, nodeId, 'background-color', states ).catch( () => null ) ) : null;
 			fail.fgSource = fg;
 			fail.bgSource = bg;
 			fail.owner = pairOwner( fg, bg, res, fail );
@@ -605,8 +638,7 @@ async function attachOwners( session, res, canvasSurface, page ) {
 		// A color no stylesheet DevTools can name (CSS-in-JS, an inline <style> with no handle) takes
 		// the owner of the markup around it, as an axe failure does, when that is known.
 		if ( fail.ownerUnresolved && ! canvasSurface ) {
-			const [ attr, value ] = fail.fmark !== undefined ? [ 'data-cr-sweep-f', fail.fmark ] : fail.i !== undefined ? [ 'data-cr-sweep-i', String( fail.i ) ] : [ 'data-cr-sweep-a', fail.mark ];
-			const byMarkup = value !== undefined ? await page.evaluate( ( [ a, v ] ) => window.__crSweep.markupOwner( a, v ), [ attr, value ] ).catch( () => null ) : null;
+			const byMarkup = markValue !== undefined ? await page.evaluate( ( [ a, v ] ) => window.__crSweep.markupOwner( a, v ), [ markAttr, markValue ] ).catch( () => null ) : null;
 			if ( byMarkup ) {
 				fail.owner = byMarkup;
 				fail.ownerBy = 'markup';

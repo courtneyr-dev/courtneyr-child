@@ -16,7 +16,10 @@
 	/* Third-party plugins' boxes (Sol, PR 407 reviews). */
 	.tp-white { padding: 8px; background: #fff; }
 	.tp-dark { padding: 8px; color: #f0f0f0; background: #202020; }
-	.tp-grad { padding: 8px; background: linear-gradient(oklch(100% 0 0), oklch(100% 0 0)); }
+	.tp-grad { padding: 8px; background: linear-gradient(oklch(100% 0 0), oklch(86% 0 0)); }
+	.tp-grad-rgb { padding: 8px; background: linear-gradient(to right, rgb(255 255 255), rgb(214, 214, 214)); }
+	.tp-veil { padding: 8px; background: rgba(255, 255, 255, 0.6); }
+	.tp-tint { padding: 8px; background: rgb(0 0 0 / 5%); }
 	.tp-trigger.on + .tp-sib { background: #fff; }
 	.tp-label { padding: 2px 4px; color: var(--wp-admin-theme-color); background: #ddd; }
 </style>
@@ -29,10 +32,13 @@
 		<p class="cr-check">A third-party plugin's notice</p>
 		<div class="tp-white"><p class="cr-check">A plugin's white box inside the notice</p></div>
 		<div class="tp-dark"><p class="cr-check">A plugin's dark box with its own ink</p></div>
+		<div class="tp-veil"><p class="cr-check">A plugin's translucent white box in the notice</p></div>
 	</div>
 	<div class="postbox"><div class="inside">
 		<p class="cr-check">A third-party plugin's meta box</p>
 		<div class="tp-grad"><p class="cr-check">A card painted with an oklch() gradient</p></div>
+		<div class="tp-grad-rgb"><p class="cr-check">A card painted with an rgb() gradient</p></div>
+		<div class="tp-tint"><p class="cr-check">A card with a 5% black tint</p></div>
 		<div class="tp-trigger" id="trigger">Trigger</div>
 		<div class="tp-sib"><p class="cr-check">A card its previous sibling's class restyles</p></div>
 	</div></div>
