@@ -10,7 +10,6 @@
    plugin's initials, hidden from assistive technology. */
 
 .cr-chat {
-  --cr-chat-panel: var(--cr-surface-elevated);
   --cr-chat-panel-border: var(--wp--preset--color--border-light, var(--cr-rule));
   --cr-chat-bubble-ink: var(--cr-photocopier-blk);
   --cr-chat-1-bg: var(--wp--preset--color--border-light, var(--cr-periwinkle));
@@ -74,11 +73,9 @@
   --pfbt-format-chat-meta-fg: var(--cr-ink-soft);
   --pfbt-format-chat-highlight-bg: var(--cr-chat-self-bg);
 
-  padding: var(--cr-space-lg) var(--cr-space-md);
-  background: var(--cr-chat-panel);
+  padding: 0; /* no panel: the bubbles sit on the post and line up with its text */
+  background: transparent;
   color: var(--cr-ink);
-  border: 1px solid var(--cr-chat-panel-border);
-  border-radius: var(--cr-radius-md);
 }
 
 .cr-chat-speaker-1 { --pfbt-format-chat-row-bg-even: var(--cr-chat-1-bg); --cr-chat-avatar: var(--cr-chat-1-avatar); --cr-chat-avatar-ink: var(--cr-chat-1-avatar-ink); }
@@ -123,10 +120,6 @@
 }
 
 @container (max-width: 30rem) {
-
-  .cr-chat .chatlog {
-    padding: var(--cr-space-md) var(--cr-space-sm);
-  }
 
   /* Beats the plugin's 70% bubble width (.chatlog--bubbles … :not(--system) .chatlog-body). */
   .cr-chat .chatlog--bubbles .chatlog-message:not(.chatlog-message--system) .chatlog-body {
