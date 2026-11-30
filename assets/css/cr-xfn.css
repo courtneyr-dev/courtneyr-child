@@ -26,7 +26,14 @@
 
 .wp-block-xfn-blogroll .xfn-blogroll__group-title {
 	margin-block: var(--cr-space-md) var(--cr-space-xs);
+	padding-block-end: var(--cr-space-2xs);
 	border-block-end: 2px solid var(--cr-russian-violet);
+	font-size: 15px;
+}
+
+.wp-block-xfn-blogroll .xfn-blogroll__entry {
+	margin-inline-start: var(--cr-space-md);
+	padding-block: 6px;
 }
 
 .wp-block-xfn-blogroll .xfn-blogroll__group-title:first-child {

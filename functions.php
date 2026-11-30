@@ -155,3 +155,4 @@ require_once __DIR__ . '/inc/table.php';
 require_once __DIR__ . '/inc/follow.php';
 require_once __DIR__ . '/inc/single-follow.php';
 require_once __DIR__ . '/inc/stream-follow.php';
+require_once __DIR__ . '/inc/plugin-paint.php';
