@@ -12,6 +12,43 @@
 			"reason": "Core adds is-dark-theme to the editor iframe body when the canvas background is dark (block-editor useDarkThemeBodyClassName). The front never prints it. Theme CSS must not key on it; core block-library CSS does.",
 			"date": "2026-11-30",
 			"expires": "2027-05-30"
+		},
+		{
+			"id": "core-block-wrapper-position",
+			"scope": "style",
+			"subject": "*",
+			"key": "*",
+			"property": "position",
+			"editor": "relative",
+			"front": "static",
+			"owner": "courtneyr-dev",
+			"reason": "Core block-editor CSS sets .block-editor-block-list__block { position: relative } on every block wrapper so toolbars and drop zones can anchor. Front blocks keep static. Applies only where the front computes static.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30"
+		},
+		{
+			"id": "core-editor-styles-wrapper-body-class",
+			"scope": "context",
+			"subject": "*",
+			"class": "editor-styles-wrapper",
+			"editor": "present",
+			"front": "absent",
+			"owner": "courtneyr-dev",
+			"reason": "Core's editor iframe body class. Theme CSS that also loads on the front names it to scope editor-only rules; the front never prints it.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30"
+		},
+		{
+			"id": "core-post-type-body-class",
+			"scope": "context",
+			"subject": "*",
+			"class": "post-type-post",
+			"editor": "present",
+			"front": "absent",
+			"owner": "courtneyr-dev",
+			"reason": "Core's editor iframe body class for the edited post type. Front CSS names it for editor-only rules; the front prints single-post instead.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30"
 		}
 	]
 }

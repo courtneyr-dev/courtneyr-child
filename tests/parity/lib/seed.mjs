@@ -15,7 +15,8 @@ export async function seed( browser, url, storageState, subjects ) {
 			const catIds = cats.filter( ( c ) => [ 'wordpress', 'accessibility', 'indieweb' ].includes( c.slug ) ).map( ( c ) => c.id );
 			const build = ( [ name, attrs, inner ] ) => wp.blocks.createBlock( name, attrs || {}, ( inner || [] ).map( build ) );
 			const out = {};
-			for ( const s of list ) {
+			// Four at a time: Playground serves six PHP workers.
+			const one = async ( s ) => {
 				try {
 					let blocks;
 					if ( s.markup ) {
@@ -39,7 +40,11 @@ export async function seed( browser, url, storageState, subjects ) {
 				} catch ( e ) {
 					out[ s.id ] = { error: `seed: ${ e.message }` };
 				}
-			}
+			};
+			let next = 0;
+			await Promise.all( Array.from( { length: 4 }, async () => {
+				while ( next < list.length ) await one( list[ next++ ] );
+			} ) );
 			return out;
 		}, payload );
 	} finally {

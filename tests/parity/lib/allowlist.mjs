@@ -26,7 +26,7 @@ export function allowed( entries, subjectId, diff ) {
 	return entries.find( ( e ) => {
 		if ( e.scope !== diff.scope || ! subjectMatches( e.subject, subjectId ) ) return false;
 		if ( diff.scope === 'context' ) return e.class === diff.class && e.editor === diff.editor && e.front === diff.front;
-		if ( diff.scope === 'style' ) return ( e.key ?? '*' ) === diff.key && e.property === diff.property && e.editor === diff.editor && e.front === diff.front;
+		if ( diff.scope === 'style' ) return ( e.key === '*' || e.key === diff.key ) && e.property === diff.property && e.editor === diff.editor && e.front === diff.front;
 		// Pixel: same failure kind; sizes must match exactly, a share or a region must stay at or under the entry's max.
 		if ( e.kind !== diff.kind ) return false;
 		if ( diff.kind === 'size-mismatch' ) return e.editor === diff.editor && e.front === diff.front;

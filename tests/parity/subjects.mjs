@@ -24,7 +24,8 @@ export const GLOBAL_SOURCES = [
 	'assets/css/tokens.css', 'assets/css/components.css', 'assets/css/editor*.css', 'assets/fonts/**',
 	'assets/js/editor-parity.js', 'assets/js/editor-canvas-theme.js', 'assets/js/theme-toggle/**',
 	'inc/enqueue.php', 'inc/editor-parity.php', 'inc/block-styles.php', 'inc/aside-scrap.php',
-	'tests/parity/**', '.github/workflows/editor-parity.yml',
+	'tests/parity/run.mjs', 'tests/parity/subjects.mjs', 'tests/parity/lib/**', 'tests/parity/allowlist.json',
+	'tests/parity/parity.lock.json', 'tests/parity/package.json', 'tests/parity/package-lock.json',
 ];
 
 const slugify = ( id ) => `parity-${ id.replace( /[^a-z0-9]+/gi, '-' ).toLowerCase() }`.slice( 0, 180 );
@@ -52,8 +53,12 @@ const CORE = {
 // Plugin blocks: the kind of post each one belongs in (Post Kinds cards read their post's kind).
 const PLUGIN_KIND = ( name ) => {
 	const m = /^post-kinds-indieweb\/([a-z]+)-(card|detail|dashboard|feed|item)$/.exec( name );
-	return m ? { venue: 'checkin', checkins: 'checkin', collection: 'collection' }[ m[ 1 ] ] || m[ 1 ] : 'article';
+	return m ? { venue: 'checkin', checkins: 'checkin', collection: 'collection', comic: 'comics' }[ m[ 1 ] ] || m[ 1 ] : 'article';
 };
+// The format Post Formats for Block Themes assigns each kind on save (PFBT_Post_Kinds_Integration::
+// init_mappings()). A subject asks for that format explicitly, and the seed refuses any other result.
+const KIND_FORMAT = { note: 'aside', reply: 'aside', like: 'aside', repost: 'aside', favorite: 'aside', rsvp: 'aside', bookmark: 'link', photo: 'image', watch: 'video', video: 'video', listen: 'audio', checkin: 'status', eat: 'status', drink: 'status', mood: 'status', play: 'status', read: 'status', jam: 'status', wish: 'status', acquisition: 'status' };
+const formatFor = ( kind ) => KIND_FORMAT[ kind ] || 'standard';
 
 const subjects = [];
 const add = ( s ) => subjects.push( { format: 'standard', postKind: 'article', keys: {}, masks: [], sources: [], covers: [], ...s, slug: slugify( s.id ) } );
@@ -125,6 +130,7 @@ for ( const id of knownStyles ) {
 			attributes: { ...pluginBlocks[ block ].attributes, className: cls },
 			inner: pluginBlocks[ block ].inner,
 			postKind: PLUGIN_KIND( block ),
+			format: formatFor( PLUGIN_KIND( block ) ),
 			root: `.${ blockClass( block ) }.${ cls }`,
 			sources: [ 'inc/**', 'assets/css/**' ],
 			covers: [ `style:${ id }` ],
@@ -140,6 +146,7 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		attributes: ex.attributes || {},
 		inner: ex.inner,
 		postKind: PLUGIN_KIND( name ),
+		format: formatFor( PLUGIN_KIND( name ) ),
 		root: `.${ blockClass( name ) }`,
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],

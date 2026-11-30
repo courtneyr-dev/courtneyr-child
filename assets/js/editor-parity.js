@@ -124,7 +124,7 @@
 		}
 
 		return {
-			bodyClasses: format && Array.isArray( format.classes ) ? format.classes.slice() : [],
+			bodyClasses: ( ( data && data.postBody ) || [] ).concat( format && Array.isArray( format.classes ) ? format.classes : [] ),
 			wrappers: levels.slice( 0, -1 ),
 			rootClasses: levels[ levels.length - 1 ].className.split( ' ' ).filter( Boolean ),
 		};

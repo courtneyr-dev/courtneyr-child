@@ -204,6 +204,7 @@ function editor_data(): array {
 		'formats'     => formats( $post instanceof \WP_Post ? $post : null ),
 		'entries'     => entry_wrappers(),
 		'postContent' => post_content_classes(),
+		'postBody'    => array( 'wp-singular', 'single', 'single-post' ),
 	);
 }
 

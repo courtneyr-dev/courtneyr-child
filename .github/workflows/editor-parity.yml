@@ -9,7 +9,8 @@
 #   filter, so a required check always reports. It runs the subjects whose sources the change touches
 #   (every subject when a global file such as theme.json or tokens.css changes) plus the smoke set, at
 #   1280 px and Pixel 7, light and dark, and checks the coverage manifest.
-# - "Editor parity full matrix" runs every subject nightly and on demand, sharded across runners.
+# - "Editor parity full matrix" runs every subject nightly, on demand, and on a pull request labeled
+#   "parity: full matrix" (run it before a wave closes), sharded across runners.
 #
 # A comparison failure is never retried: no job, step or Playwright retry.
 
@@ -17,6 +18,7 @@ name: Editor parity
 
 on:
   pull_request:
+    types: [ opened, synchronize, reopened, labeled ]
   push:
     branches: [ main ]
   schedule:
@@ -31,13 +33,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: editor-parity-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: editor-parity-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.action }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   required-ready:
     name: Editor parity (changed subjects + smoke)
-    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' || ( github.event_name == 'pull_request' && github.event.action != 'labeled' ) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -83,7 +85,7 @@ jobs:
 
   plan:
     name: Editor parity shards
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || ( github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'parity: full matrix' ) }}
     runs-on: ubuntu-24.04
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
