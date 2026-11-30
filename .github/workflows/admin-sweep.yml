@@ -13,7 +13,7 @@ on:
       sets:
         description: Comma list of sets from tests/sweep/ci/screens.json
         required: true
-        default: rerun-84,post-kinds-dark,control-no-admin-dark
+        default: rerun-84,post-kinds-dark,control-no-admin-dark,post-kinds-control
   push:
     branches: [ feat/admin-dark-mode ]
     paths:
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: m
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark' }}
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark,post-kinds-control' }}
         run: |
           matrix=$(node -e '
             const c = require("./tests/sweep/ci/screens.json");
@@ -109,7 +109,7 @@ jobs:
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           echo "sweep exit $code"
       - name: Focus probe
-        if: always() && matrix.set == 'post-kinds-dark' && steps.sweep.outcome == 'success'
+        if: always() && startsWith( matrix.set, 'post-kinds' ) && steps.sweep.outcome == 'success'
         run: |
           CR_BASE_URL=http://127.0.0.1:9400 CR_SWEEP_USER=cr-sweep-admin CR_SWEEP_PASS="$(cat "$WORK/pass")" \
             node tests/sweep/ci/focusprobe.mjs tests/sweep/ci/focus-targets.json "$OUT/focusprobe.json"
@@ -157,7 +157,7 @@ jobs:
       - name: Coverage, baseline rows gone, and candidate rows per set
         shell: bash
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark' }}
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,post-kinds-dark,control-no-admin-dark,post-kinds-control' }}
         run: |
           mkdir -p "$RUNNER_TEMP/summary"
           code=0

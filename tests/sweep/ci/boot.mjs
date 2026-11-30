@@ -112,7 +112,15 @@ $id = wp_insert_user( array( 'user_login' => 'cr-sweep-admin', 'user_email' => '
 if ( is_wp_error( $id ) ) { throw new RuntimeException( $id->get_error_message() ); }
 update_user_meta( $id, 'admin_color', 'modern' );
 wp_mkdir_p( WPMU_PLUGIN_DIR );
-file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-offline.php', "<?php\\nadd_filter( 'pre_wp_mail', '__return_true' );\\n" );
+// Offline, as the ds-admin fixture's ds-offline.php: no mail, and no outbound HTTP, so the theme and
+// plugin directories don't load live wordpress.org results (theme-install's infinite list ran the
+// Tab scan into its cap) and no screen waits on a remote API.
+file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-offline.php', <<<'MU'
+<?php
+add_filter( 'pre_wp_mail', '__return_true' );
+add_filter( 'pre_http_request', static fn( $r ) => false !== $r ? $r : new WP_Error( 'offline', 'Network disabled in the sweep fixture.' ), PHP_INT_MAX );
+MU
+);
 if ( ${ JSON.stringify( variant ) } === 'no-admin-dark' ) {
 	file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-no-admin-dark.php', <<<'MU'
 <?php

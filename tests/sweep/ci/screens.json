@@ -13,6 +13,13 @@
 			"screensFrom": "rerun-84",
 			"gate": false
 		},
+		"post-kinds-control": {
+			"$comment": "Evidence, not gated: post-kinds-dark's screens in dark mode with the theme's admin dark mode unhooked.",
+			"mode": "dark",
+			"variant": "no-admin-dark",
+			"screensFrom": "post-kinds-dark",
+			"gate": false
+		},
 		"post-kinds-dark": {
 			"mode": "dark",
 			"screens": [ "post-kinds-for-indieweb-in-block-themes", "post-kinds-indieweb-apis", "post-kinds-indieweb-import", "post-kinds-indieweb-webhooks", "post-kinds-indieweb-quick-post", "post-kinds-indieweb-syndication", "post-kinds-indieweb-checkins", "edit-tags-taxonomy=kind", "edit-tags-taxonomy=pkiw_venue" ]
