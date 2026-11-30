@@ -8,7 +8,7 @@ export async function seed( browser, url, storageState, subjects ) {
 	try {
 		await page.goto( `${ url }/wp-admin/post-new.php` );
 		await page.waitForFunction( () => window.wp?.blocks?.getBlockTypes?.().length > 50 && window.wp?.apiFetch );
-		const payload = subjects.map( ( s ) => ( { id: s.id, slug: s.slug, markup: s.markup, block: s.block, attributes: s.attributes, inner: s.inner, wrap: s.wrap, format: s.format, postKind: s.postKind } ) );
+		const payload = subjects.map( ( s ) => ( { id: s.id, slug: s.slug, markup: s.markup, block: s.block, attributes: s.attributes, inner: s.inner, wrap: s.wrap, format: s.format, postKind: s.postKind, excerpt: s.excerpt } ) );
 		return await page.evaluate( async ( list ) => {
 			const kinds = await wp.apiFetch( { path: '/wp/v2/kind?per_page=100&hide_empty=false&_fields=id,slug' } );
 			const cats = await wp.apiFetch( { path: '/wp/v2/categories?per_page=100&_fields=id,slug' } );
@@ -31,7 +31,7 @@ export async function seed( browser, url, storageState, subjects ) {
 					const content = wp.blocks.serialize( [ group ] );
 					const kind = kinds.find( ( k ) => k.slug === s.postKind );
 					if ( s.postKind && ! kind ) throw new Error( `kind term ${ s.postKind } does not exist` );
-					const post = await wp.apiFetch( { path: '/wp/v2/posts', method: 'POST', data: { title: s.id, slug: s.slug, status: 'publish', content, format: s.format, categories: catIds, ...( kind ? { kind: [ kind.id ] } : {} ) } } );
+					const post = await wp.apiFetch( { path: '/wp/v2/posts', method: 'POST', data: { title: s.id, slug: s.slug, status: 'publish', content, format: s.format, categories: catIds, ...( s.excerpt ? { excerpt: s.excerpt } : {} ), ...( kind ? { kind: [ kind.id ] } : {} ) } } );
 					const back = await wp.apiFetch( { path: `/wp/v2/posts/${ post.id }?context=edit&_fields=id,format,kind,link` } );
 					const storedKind = kinds.find( ( k ) => k.id === ( back.kind || [] )[ 0 ] )?.slug || '';
 					const entry = { id: back.id, link: back.link, format: back.format, kind: storedKind };

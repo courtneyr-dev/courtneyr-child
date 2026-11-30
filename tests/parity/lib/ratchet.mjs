@@ -1,0 +1,77 @@
+// The gap ratchet: differences main already had, recorded per subject and per view. An entry allows a
+// difference only in a view it recorded, with the same observed values; a pixel share or region may not
+// exceed the value measured in that view. Entries a full matrix no longer uses are stale.
+export const viewOf = ( r ) => `${ r.viewport } ${ r.scheme }`;
+export const VALUE_KINDS = new Set( [ 'diff', 'region', 'mask-cap' ] );
+// Never recorded: a run error or a font that failed to load is a fault, not a known gap.
+const UNRECORDABLE = ( f ) => f.scope === 'run' || f.kind === 'font-failed';
+
+const what = ( f ) => f.property || f.class || f.kind;
+
+export function recordGaps( results, { sha, date, expires = '2027-03-31' } ) {
+	const byKey = new Map();
+	for ( const r of results ) {
+		const items = [ ...r.failures, ...( r.allowed || [] ).filter( ( a ) => String( a.entry ).startsWith( 'gap-' ) ) ];
+		for ( const f of items ) {
+			if ( UNRECORDABLE( f ) ) continue;
+			const k = [ r.subject, f.scope, f.key || '', what( f ), f.side || '' ].join( '|' );
+			if ( ! byKey.has( k ) ) {
+				byKey.set( k, {
+					id: `gap-${ r.subject }-${ f.scope }-${ ( f.key ? `${ f.key }-` : '' ) + what( f ) }${ f.side ? `-${ f.side }` : '' }`.replace( /[^a-z0-9-]+/gi, '-' ).toLowerCase(),
+					scope: f.scope,
+					subject: r.subject,
+					...( f.key ? { key: f.key } : {} ),
+					...( f.scope === 'style' ? { property: f.property } : {} ),
+					...( f.scope === 'context' ? { class: f.class } : {} ),
+					...( f.scope === 'pixel' || f.scope === 'render' ? { kind: f.kind } : {} ),
+					...( f.side ? { side: f.side } : {} ),
+					views: {},
+					owner: 'courtneyr-dev',
+					reason: `Pre-existing on main at ${ sha } when the parity harness landed (full matrix ${ date }). Fix it in the wave that owns this subject, then delete this entry.`,
+					date,
+					expires,
+				} );
+			}
+			const entry = byKey.get( k );
+			const view = viewOf( r );
+			if ( f.scope === 'pixel' && VALUE_KINDS.has( f.kind ) ) {
+				entry.views[ view ] = { max: Math.max( entry.views[ view ]?.max ?? 0, f.value ) };
+			} else {
+				entry.views[ view ] = { editor: f.editor, front: f.front, ...( f.count !== undefined ? { count: f.count } : {} ) };
+			}
+		}
+	}
+	const seen = new Map();
+	return [ ...byKey.values() ].map( ( e ) => {
+		const n = ( seen.get( e.id ) || 0 ) + 1;
+		seen.set( e.id, n );
+		return n > 1 ? { ...e, id: `${ e.id }-${ n }` } : e;
+	} );
+}
+
+// Does a recorded gap entry allow this difference in this view?
+export function gapAllows( e, subjectId, diff, view ) {
+	if ( e.subject !== subjectId || e.scope !== diff.scope || ( e.key || '' ) !== ( diff.key || '' ) ) return false;
+	if ( what( e ) !== what( diff ) || ( e.side || '' ) !== ( diff.side || '' ) ) return false;
+	const v = e.views?.[ view ];
+	if ( ! v ) return false;
+	if ( diff.scope === 'pixel' && VALUE_KINDS.has( diff.kind ) ) return typeof v.max === 'number' && diff.value <= v.max;
+	return v.editor === diff.editor && v.front === diff.front && ( v.count === undefined || v.count === diff.count );
+}
+
+// Gap entries with a recorded view that a result for that subject and view didn't use.
+export function staleEntries( entries, results ) {
+	const used = new Set();
+	const ran = new Set();
+	for ( const r of results ) {
+		ran.add( `${ r.subject }|${ viewOf( r ) }` );
+		for ( const a of r.allowed || [] ) used.add( `${ a.entry }|${ viewOf( r ) }` );
+	}
+	const stale = [];
+	for ( const e of entries ) {
+		if ( ! e.views || Array.isArray( e.views ) ) continue;
+		const views = Object.keys( e.views ).filter( ( v ) => ran.has( `${ e.subject }|${ v }` ) && ! used.has( `${ e.id }|${ v }` ) );
+		if ( views.length ) stale.push( { ...e, staleViews: views } );
+	}
+	return stale;
+}

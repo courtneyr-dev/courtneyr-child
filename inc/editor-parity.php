@@ -136,16 +136,18 @@ function formats( ?\WP_Post $post = null ): array {
 	);
 
 	if ( isset( $base['aside'] ) && function_exists( '\Courtneyr\Child\AsideScrap\scrap_style' ) ) {
-		$style = '';
-		if ( $post instanceof \WP_Post ) {
-			// scrap_style() returns the whole attribute: style="…".
-			$style = trim( substr( \Courtneyr\Child\AsideScrap\scrap_style( \Courtneyr\Child\Stamps\seed( (string) $post->ID, $post->post_title ) ), 6 ), '"' );
-		}
-		$base['aside']['kinds']    = \Courtneyr\Child\AsideScrap\TEXT_KINDS;
+		$base['aside']['kinds'] = \Courtneyr\Child\AsideScrap\TEXT_KINDS;
+		// editor-parity.js seeds the paper and tilt from the saved title, as scrap_style() does.
+		$base['aside']['scrap']    = array(
+			'papers'     => \Courtneyr\Child\AsideScrap\PAPERS,
+			'tilts'      => \Courtneyr\Child\AsideScrap\TILTS,
+			'paperShift' => 4,
+			'tiltShift'  => 6,
+		);
 		$base['aside']['wrappers'] = array(
 			array(
 				'className' => 'cr-scrap-artifact cr-scrap-artifact--single',
-				'style'     => $style,
+				'style'     => '',
 			),
 			array(
 				'className' => 'cr-scrap cr-scrap--single',

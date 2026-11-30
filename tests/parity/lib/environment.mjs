@@ -14,9 +14,14 @@ export const ADMIN = { user: 'admin', pass: 'parity-admin' };
 const git = ( cwd, args, opts = {} ) => execFileSync( 'git', args, { cwd, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ], ...opts } ).trim();
 
 // Shallow-fetch each pinned repo at its SHA. A clone that already sits at the SHA is reused.
-export function pinRepos( workDir, lock = LOCK ) {
+// overrides: { name: sha } replaces a pinned SHA for one run, as a plugin pull request's candidate check
+// does; the result records the SHA that ran.
+export function pinRepos( workDir, lock = LOCK, overrides = {} ) {
 	const out = {};
-	for ( const [ name, spec ] of Object.entries( lock.repos ) ) {
+	for ( const unknown of Object.keys( overrides ).filter( ( n ) => ! lock.repos[ n ] ) ) throw new Error( `--pin ${ unknown }: no such repo in parity.lock.json` );
+	for ( const [ name, pinned ] of Object.entries( lock.repos ) ) {
+		const spec = overrides[ name ] ? { ...pinned, sha: overrides[ name ], candidate: true } : pinned;
+		if ( ! /^[0-9a-f]{40}$/.test( spec.sha ) ) throw new Error( `${ name }: SHA must be 40 hex characters` );
 		const dir = path.join( workDir, 'deps', name );
 		let at = '';
 		try {
@@ -107,9 +112,8 @@ file_put_contents( ABSPATH . 'parity-provenance.json', wp_json_encode( array(
 		features: { networking: false },
 		steps: [
 			{ step: 'activateTheme', themeFolderName: 'courtneyr-child' },
-			{ step: 'activatePlugin', pluginPath: `${ path.basename( lock.repos[ 'post-kinds' ].mount ) }/${ lock.repos[ 'post-kinds' ].header }` },
-			{ step: 'activatePlugin', pluginPath: `${ path.basename( lock.repos[ 'post-formats' ].mount ) }/${ lock.repos[ 'post-formats' ].header }` },
-			{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child parity' } },
+			...Object.values( lock.repos ).filter( ( r ) => r.mount.includes( '/plugins/' ) ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
+			{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child parity', ...( lock.options || {} ) } },
 			{ step: 'runPHP', code: php },
 		],
 	};
@@ -182,6 +186,8 @@ export async function provenance( request, url, { child, deps, lock = LOCK } ) {
 		ollie: { sha: deps.ollie.sha, version: site.theme.parentVersion },
 		postKinds: { sha: deps[ 'post-kinds' ].sha, version: plugin( 'post-kinds' )?.version, active: plugin( 'post-kinds' )?.active },
 		postFormats: { sha: deps[ 'post-formats' ].sha, version: plugin( 'post-formats' )?.version, active: plugin( 'post-formats' )?.active },
+		xfn: { sha: deps.xfn.sha, version: plugin( 'xfn' )?.version, active: plugin( 'xfn' )?.active },
+		candidates: Object.entries( deps ).filter( ( [ , d ] ) => d.candidate ).map( ( [ n, d ] ) => `${ n }@${ d.sha }` ),
 		image: site.image,
 		blockStyles: site.blockStyles,
 	};

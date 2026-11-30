@@ -12,12 +12,12 @@
 // failure is never retried. Exit 0 only when every pair passes or matches an allowlist entry.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { HERE, REPO, LOCK, pinRepos, exportChild, boot, provenance } from './lib/environment.mjs';
 import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor } from './lib/capture.mjs';
 import { compareStyles } from './lib/compare.mjs';
 import { comparePixels, readPng, writePng } from './lib/pixels.mjs';
 import { loadAllowlist, allowed, contextDiffs } from './lib/allowlist.mjs';
+import { changedFiles, changedSelection } from './lib/select.mjs';
 import { seed } from './lib/seed.mjs';
 
 const args = process.argv.slice( 2 );
@@ -34,37 +34,18 @@ const [ shardIndex, shardCount ] = opt( '--shard', '1/1' ).split( '/' ).map( Num
 fs.mkdirSync( OUT, { recursive: true } );
 fs.mkdirSync( WORK, { recursive: true } );
 
-const globRe = ( g ) => new RegExp( '^' + g.replace( /[.+^${}()|[\]\\]/g, '\\$&' ).replace( /\*\*/g, '\u0000' ).replace( /\*/g, '[^/]*' ).replace( /\u0000/g, '.*' ) + '$' );
-const matchesAny = ( file, globs ) => globs.some( ( g ) => globRe( g ).test( file ) );
-
-// null when git can't diff against the base (a new branch, a missing ref): the caller runs everything.
-function changedFiles( base ) {
-	let out;
-	try {
-		out = execFileSync( 'git', [ 'diff', '--name-only', `${ base }...HEAD` ], { cwd: REPO, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] } );
-	} catch {
-		return null;
-	}
-	const dirty = execFileSync( 'git', [ 'diff', '--name-only', 'HEAD' ], { cwd: REPO, encoding: 'utf8' } );
-	return [ ...new Set( [ ...out.split( '\n' ), ...dirty.split( '\n' ) ].filter( Boolean ) ) ];
-}
-
-async function select( all, globalSources ) {
+async function select( all ) {
 	const mode = opt( '--subjects', 'all' );
 	const parts = new Set( mode.split( '+' ) );
 	if ( parts.has( 'all' ) ) return { mode, picked: all };
 	const picked = new Map();
-	if ( parts.has( 'smoke' ) ) for ( const s of all.filter( ( x ) => x.smoke ) ) picked.set( s.id, s );
 	if ( parts.has( 'changed' ) ) {
-		const files = changedFiles( opt( '--base', 'origin/main' ) );
-		if ( ! files ) {
-			console.log( `changed: git could not diff against ${ opt( '--base', 'origin/main' ) }; every subject` );
-			return { mode, picked: all };
-		}
-		const global = files.filter( ( f ) => matchesAny( f, globalSources ) );
-		for ( const s of all ) if ( global.length || files.some( ( f ) => matchesAny( f, s.sources ) ) ) picked.set( s.id, s );
-		console.log( `changed: ${ files.length } files${ global.length ? `, ${ global.length } global (${ global.slice( 0, 3 ).join( ', ' ) }…): every subject` : '' }` );
+		const files = changedFiles( REPO, opt( '--base', 'origin/main' ) );
+		const chosen = changedSelection( files, all );
+		for ( const s of chosen ) picked.set( s.id, s );
+		console.log( files === null ? `changed: git could not diff against ${ opt( '--base', 'origin/main' ) }; every subject` : `changed: ${ files.length } files; ${ chosen.length === all.length ? 'a render-affecting file changed: every subject' : 'no render-affecting file: smoke set only' }` );
 	}
+	if ( parts.has( 'smoke' ) ) for ( const s of all.filter( ( x ) => x.smoke ) ) picked.set( s.id, s );
 	if ( ! [ ...parts ].some( ( p ) => [ 'smoke', 'changed' ].includes( p ) ) ) {
 		for ( const id of list( mode ) ) {
 			const s = all.find( ( x ) => x.id === id );
@@ -98,6 +79,7 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 	const dpr = device.deviceScaleFactor || 1;
 	const tag = `${ subject.id }--${ viewport }-${ scheme }`;
 	const r = { subject: subject.id, viewport, scheme, pass: false, failures: [], allowed: [] };
+	const view = `${ viewport } ${ scheme }`;
 	const t0 = Date.now();
 	const frontCtx = await newContext( browser, { url, device, scheme } );
 	const editorCtx = await newContext( browser, { url, device, scheme, storageState: state } );
@@ -111,6 +93,9 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		r.painted = { editor: editor.painted, front: front.painted };
 		r.canvas = editor.canvas;
 		const diffs = [
+			// A webfont that failed to load fails the pair on its own, even when both sides fell back alike.
+			...( editor.fontFailures.length ? [ { scope: 'render', key: 'root', kind: 'font-failed', side: 'editor', editor: editor.fontFailures.join( '; ' ), front: '' } ] : [] ),
+			...( front.fontFailures.length ? [ { scope: 'render', key: 'root', kind: 'font-failed', side: 'front', editor: '', front: front.fontFailures.join( '; ' ) } ] : [] ),
 			...compareStyles( editor.probe.nodes, front.probe.nodes ).map( ( d ) => ( { scope: 'style', ...d } ) ),
 			...contextDiffs( editor.probe.context, front.probe.context ),
 		];
@@ -128,7 +113,7 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		r.pixel = { diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, empty: pixel.empty, reasons: pixel.reasons };
 		for ( const d of pixel.failures ) diffs.push( { scope: 'pixel', key: 'root', ...d } );
 		for ( const d of diffs ) {
-			const entry = allowed( allow, subject.id, d );
+			const entry = allowed( allow, subject.id, d, view );
 			if ( entry ) r.allowed.push( { entry: entry.id, ...d } );
 			else r.failures.push( d );
 		}
@@ -144,17 +129,12 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		// A root that renders on one side only is a parity failure; anything else is a run error.
 		if ( e.parity ) {
 			const d = { ...e.parity, editor: e.parity.side === 'editor' ? String( e.message ).split( '\n' )[ 0 ] : 'present', front: e.parity.side === 'front' ? String( e.message ).split( '\n' )[ 0 ] : 'not reached' };
-			const entry = allowed( allow, subject.id, d );
+			const entry = allowed( allow, subject.id, d, view );
 			if ( entry ) r.allowed.push( { entry: entry.id, ...d } );
 			else r.failures.push( d );
-			r.pass = r.failures.length === 0;
-		}
-		else {
-			const d = { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' };
-			const q = allow.find( ( x ) => x.scope === 'quarantine' && x.subject === subject.id );
-			if ( q ) r.allowed.push( { entry: q.id, ...d } );
-			else r.failures.push( d );
-			r.pass = r.failures.length === 0;
+		} else {
+			// A crash is never allowed, quarantined subject or not.
+			r.failures.push( { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' } );
 		}
 		if ( e.shot ) {
 			const dir = path.join( OUT, 'artifacts', tag );
@@ -166,6 +146,9 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		await editorCtx.close();
 	}
 	r.ms = Date.now() - t0;
+	// pass, fail, or quarantined: no failures, but a quarantine entry absorbed at least one difference.
+	r.pass = r.failures.length === 0;
+	r.status = ! r.pass ? 'fail' : r.allowed.some( ( a ) => String( a.entry ).startsWith( 'quarantine-' ) ) ? 'quarantined' : 'pass';
 	return r;
 }
 
@@ -174,9 +157,13 @@ function report( result ) {
 	const p = result.provenance;
 	lines.push( `WordPress ${ p.wordpress.version }, PHP ${ p.php.version }, child ${ p.child.sha.slice( 0, 12 ) }${ p.child.dirty ? ' (dirty)' : '' } v${ p.child.version }, Ollie ${ p.ollie.sha.slice( 0, 12 ) } v${ p.ollie.version }, Post Kinds ${ p.postKinds.sha.slice( 0, 12 ) } v${ p.postKinds.version }, Post Formats ${ p.postFormats.sha.slice( 0, 12 ) } v${ p.postFormats.version }.`, '' );
 	const s = result.summary;
-	lines.push( `Subjects ${ s.subjects } (${ result.selection }), pairs ${ s.pairs }, passed ${ s.passed }, failed ${ s.failed }. Boot ${ ( result.timing.bootMs / 1000 ).toFixed( 1 ) } s, total ${ ( result.timing.totalMs / 1000 ).toFixed( 1 ) } s, shard ${ result.shard }.`, '' );
-	const quarantined = result.results.filter( ( r ) => r.allowed?.some( ( a ) => a.entry.startsWith( 'quarantine-' ) ) );
-	if ( quarantined.length ) lines.push( `Quarantined pairs (differences recorded, not gating): ${ quarantined.length }: ${ [ ...new Set( quarantined.map( ( r ) => r.subject ) ) ].join( ', ' ) }.`, '' );
+	lines.push( `Subjects ${ s.subjects } (${ result.selection }), pairs ${ s.pairs }, passed ${ s.passed }, quarantined ${ s.quarantined }, failed ${ s.failed }. Boot ${ ( result.timing.bootMs / 1000 ).toFixed( 1 ) } s, total ${ ( result.timing.totalMs / 1000 ).toFixed( 1 ) } s, shard ${ result.shard }.`, '' );
+	const quarantined = result.results.filter( ( r ) => r.status === 'quarantined' );
+	if ( quarantined.length ) {
+		lines.push( '## Quarantined (recorded, not gating)', '', '| Subject | View | Difference |', '|---|---|---|' );
+		for ( const r of quarantined ) for ( const a of r.allowed.filter( ( x ) => x.entry.startsWith( 'quarantine-' ) ) ) lines.push( `| ${ r.subject } | ${ r.viewport } ${ r.scheme } | ${ a.scope } ${ a.key ? `${ a.key }.` : '' }${ a.property || a.class || a.kind }: ${ String( a.editor ?? a.value ?? '' ).replace( /\|/g, '\\|' ) } / ${ String( a.front ?? '' ).replace( /\|/g, '\\|' ) } |` );
+		lines.push( '' );
+	}
 	if ( result.coverage ) lines.push( `Coverage: ${ result.coverage.rows } rows, ${ result.coverage.required } required, ${ result.coverage.covered } covered, ${ result.coverage.excluded } excluded, ${ result.coverage.missing } missing.`, '' );
 	if ( result.problems.length ) lines.push( '## Run problems', '', ...result.problems.map( ( x ) => `- ${ x }` ), '' );
 	const failed = result.results.filter( ( r ) => ! r.pass );
@@ -203,12 +190,14 @@ async function main() {
 		allow.entries.push( ...a.entries );
 		problems.push( ...a.problems.map( ( p ) => `${ file }: ${ p }` ) );
 	}
-	const { subjects, GLOBAL_SOURCES } = await import( './subjects.mjs' );
-	const { mode, picked } = await select( subjects, GLOBAL_SOURCES );
+	const { subjects } = await import( './subjects.mjs' );
+	const { mode, picked } = await select( subjects );
 	const mine = picked.slice().sort( ( a, b ) => a.id.localeCompare( b.id ) ).filter( ( _s, i ) => i % shardCount === shardIndex - 1 );
 	console.log( `subjects: ${ mine.length } of ${ picked.length } selected (${ mode }), shard ${ shardIndex }/${ shardCount }; ${ viewports.join( '+' ) } × ${ schemes.join( '+' ) }` );
 
-	const deps = pinRepos( WORK );
+	// --pin post-kinds=<sha>[,xfn=<sha>]: a plugin pull request's candidate SHAs replace the lock's for this run.
+	const pins = Object.fromEntries( list( opt( '--pin', '' ) ).map( ( x ) => x.split( '=' ) ) );
+	const deps = pinRepos( WORK, LOCK, pins );
 	const child = exportChild( WORK );
 	const srv = await boot( { workDir: WORK, port: PORT, child, deps } );
 	console.log( `boot: ${ ( srv.bootMs / 1000 ).toFixed( 1 ) } s at ${ srv.url }` );
@@ -220,7 +209,7 @@ async function main() {
 		await probeCtx.close();
 		fs.writeFileSync( path.join( WORK, 'provenance.json' ), JSON.stringify( prov ) );
 		if ( prov.wordpress.version !== LOCK.wordpress ) problems.push( `WordPress ${ prov.wordpress.version } booted; parity.lock.json asks for ${ LOCK.wordpress }` );
-		if ( ! prov.postKinds.active || ! prov.postFormats.active ) problems.push( 'Post Kinds or Post Formats is not active' );
+		if ( ! prov.postKinds.active || ! prov.postFormats.active || ! prov.xfn.active ) problems.push( 'Post Kinds, Post Formats or Link Extension for XFN is not active' );
 		if ( prov.image !== 'gd' ) problems.push( 'no GD in Playground PHP: the image fixtures have no image' );
 
 		let coverage = null;
@@ -246,7 +235,7 @@ async function main() {
 		for ( const s of mine ) {
 			const info = seeded[ s.id ] || { error: 'seed: no result' };
 			if ( info.error ) {
-				for ( const viewport of viewports ) for ( const scheme of schemes ) results.push( { subject: s.id, viewport, scheme, pass: false, failures: [ { scope: 'run', kind: 'seed', editor: info.error, front: '' } ], allowed: [] } );
+				for ( const viewport of viewports ) for ( const scheme of schemes ) results.push( { subject: s.id, viewport, scheme, pass: false, status: 'fail', failures: [ { scope: 'run', kind: 'seed', editor: info.error, front: '' } ], allowed: [] } );
 				continue;
 			}
 			const subject = { ...s, postId: info.id, link: info.link };
@@ -259,7 +248,9 @@ async function main() {
 			return r;
 		} ) );
 		const pairsMs = Date.now() - tPairs;
-		const passed = results.filter( ( r ) => r.pass ).length;
+		const passed = results.filter( ( r ) => r.status === 'pass' ).length;
+		const quarantined = results.filter( ( r ) => r.status === 'quarantined' ).length;
+		const failedPairs = results.filter( ( r ) => ! r.pass ).length;
 		result = {
 			schema: 'courtneyr-child/editor-parity@1',
 			when: new Date().toISOString(),
@@ -268,7 +259,7 @@ async function main() {
 			provenance: { ...prov, blockStyles: undefined },
 			coverage,
 			problems,
-			summary: { pass: ! problems.length && passed === results.length, subjects: mine.length, pairs: results.length, passed, failed: results.length - passed },
+			summary: { pass: ! problems.length && ! failedPairs, subjects: mine.length, pairs: results.length, passed, quarantined, failed: failedPairs },
 			timing: {
 				bootMs: srv.bootMs, seedMs, pairsMs, totalMs: Date.now() - t0, concurrency: CONCURRENCY,
 				pairMs: stats( results.map( ( r ) => r.ms ) ), editorMs: stats( results.map( ( r ) => r.timing?.editorMs ) ), frontMs: stats( results.map( ( r ) => r.timing?.frontMs ) ),

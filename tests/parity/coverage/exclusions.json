@@ -1,117 +1,150 @@
 {
-	"$comment": "Rows the parity run does not cover yet, each with the reason, an owner and the date. A row listed here counts as excluded, not covered. Remove an entry when its row gets a fixture. An entry whose id ends in * covers every row with that prefix.",
+	"$comment": "Rows the parity run does not cover yet, each with a kind, the reason, an owner and the date. kind is one of: template-tier (renders only in a template; needs the Site Editor tier), dependency-absent (needs a plugin or data the parity site doesn't install), unregistered (ships a block.json the plugin doesn't register), harness-unstable (crashes the capture; can't be quarantined), no-fixture-media (needs a media file the site doesn't have). An excluded row counts as excluded, not covered. An entry whose id ends in * covers every row with that prefix.",
 	"exclusions": [
 		{
 			"id": "style:post-kinds-indieweb/stream-card/*",
 			"reason": "Stream cards render inside the Stream and kind-archive Query Loops. Their cr- presentation comes from render_block filters gated on is_stream_surface() (for example inc/aside-scrap.php stream_card()), so a card in post content shows neither the filter's markup nor the page's CSS scope. Needs the Site Editor tier (template subjects), not built in wave 2.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/exercise-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-exercise-archive.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/follow-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-follow-archive.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/itinerary-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-kind-query-variations.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/trip-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-kind-query-variations.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/note-entry/*",
 			"reason": "Kind-archive Query Loop entry; renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/quote-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-kind-query-variations.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/rsvp-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-kind-query-variations.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/presentation-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-kind-query-variations.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/tag-entry/*",
 			"reason": "Kind-archive Query Loop entry (PKIW class-tag-archive.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "style:post-kinds-indieweb/medal-row/*",
 			"reason": "Exercise archive medal row (PKIW class-exercise-medals.php); renders only in its archive template. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "block:courtneyr/archive-identity",
 			"reason": "Reads the queried archive (inc/archives.php); recipes.mjs places it in: template. Prints nothing in a single post. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "block:courtneyr/series-guide",
 			"reason": "Needs a series taxonomy from PublishPress Series, which the parity site does not install, so every view prints nothing (recipes.mjs empty note). Template-held for its post-header view.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "dependency-absent"
 		},
 		{
 			"id": "block:courtneyr/contact-form",
 			"reason": "Renders the cr_contact_form shortcode, which needs a contact-form plugin the parity site does not install; a visitor gets no markup (recipes.mjs empty note).",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "dependency-absent"
 		},
 		{
 			"id": "pattern:courtneyr-child/cr-browse-all",
 			"reason": "Kind-archive pattern (recipes.mjs in: template); its Query Loop reads the archive's query. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "pattern:courtneyr-child/cr-read-shelf-loop",
 			"reason": "Kind-archive pattern (recipes.mjs in: template); its Query Loop reads the archive's query. Needs the Site Editor tier.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
-		},
-		{
-			"id": "style:core/post-content/long-form",
-			"reason": "Section style for the long-form template's Post Content block. A Post Content block can't sit inside a post's own content. Needs the Site Editor tier.",
-			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "template-tier"
 		},
 		{
 			"id": "block:post-formats-for-block-themes/post-format",
 			"reason": "The pinned Post Formats ships this block.json but does not register the block: wp.blocks.getBlockType() returns undefined in the editor, so no post can hold it.",
 			"owner": "courtneyr-dev",
-			"date": "2026-11-30"
+			"date": "2026-11-30",
+			"kind": "unregistered"
 		},
 		{
 			"id": "block:post-formats/format-icon",
 			"reason": "The pinned Post Formats ships this block.json but does not register the block: wp.blocks.getBlockType() returns undefined in the editor, so no post can hold it.",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"kind": "unregistered"
+		},
+		{
+			"id": "block:post-formats/format-badge",
+			"kind": "harness-unstable",
+			"reason": "In two CI runs at a fixed SHA its editor root went away mid-capture and the element screenshot timed out at Pixel 7. A crash can't be quarantined, so the row is excluded until the block's editor preview settles or the harness gets a readiness signal for it.",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30"
+		},
+		{
+			"id": "style:core/post-content/*",
+			"kind": "template-tier",
+			"reason": "Post Content styles (Post Formats' format-* styles and the child's long-form section) style the template's Post Content block, which can't sit inside a post's own content. Needs the Site Editor tier.",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30"
+		},
+		{
+			"id": "style:core/video/*",
+			"kind": "no-fixture-media",
+			"reason": "The parity site has no video file; Playground runs with networking off, so no remote source either. Add a short local video fixture to cover it.",
 			"owner": "courtneyr-dev",
 			"date": "2026-11-30"
 		}

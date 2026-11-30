@@ -101,19 +101,58 @@
 		};
 	};
 
+	// crc32 over UTF-8 bytes, as PHP's crc32() hashes a string: Stamps\seed() is crc32 of the parts joined by |.
+	var CRC_TABLE = null;
+	api.crc32 = function ( text ) {
+		var bytes;
+		var crc = -1;
+		var i;
+		var j;
+		var c;
+		if ( ! CRC_TABLE ) {
+			CRC_TABLE = [];
+			for ( i = 0; i < 256; i++ ) {
+				c = i;
+				for ( j = 0; j < 8; j++ ) {
+					c = c & 1 ? 0xedb88320 ^ ( c >>> 1 ) : c >>> 1;
+				}
+				CRC_TABLE[ i ] = c >>> 0;
+			}
+		}
+		bytes = unescape( encodeURIComponent( String( text ) ) );
+		for ( i = 0; i < bytes.length; i++ ) {
+			crc = ( crc >>> 8 ) ^ CRC_TABLE[ ( crc ^ bytes.charCodeAt( i ) ) & 0xff ];
+		}
+		return ( crc ^ -1 ) >>> 0;
+	};
+
+	// The aside scrap's paper and tilt, as AsideScrap\scrap_style( Stamps\seed( id, title ) ) prints them.
+	api.scrapStyle = function ( postId, title, scrap ) {
+		var seed = api.crc32( String( postId ) + '|' + ( title || '' ) );
+		var pick = function ( shift, list ) {
+			return list[ ( ( seed >>> shift ) & 0x7fffffff ) % Math.max( 1, list.length ) ];
+		};
+		return '--cr-scrap-paper:' + pick( scrap.paperShift, scrap.papers ) + ';--cr-scrap-tilt:' + pick( scrap.tiltShift, scrap.tilts );
+	};
+
 	// The levels the front prints from the post-content block down to the element
 	// that holds the post's blocks: post-content, then the format's wrappers (the
 	// aside scrap) when they apply to the kind, then Post Kinds' h-entry and its
 	// content element. The canvas root plays the last level; the rest become real
 	// elements around it, so descendant and child selectors match as on the front.
-	api.planFor = function ( kindSlug, formatSlug, data ) {
+	api.planFor = function ( kindSlug, formatSlug, data, post ) {
 		var format = data && data.formats ? data.formats[ formatSlug || 'standard' ] : null;
 		var entry = kindSlug && data && data.entries ? data.entries[ kindSlug ] : null;
 		var levels = [ { className: ( ( data && data.postContent ) || [] ).join( ' ' ), style: '' } ];
 
 		if ( format && Array.isArray( format.wrappers ) && format.wrappers.length && Array.isArray( format.kinds ) && format.kinds.indexOf( kindSlug || '' ) !== -1 ) {
-			format.wrappers.forEach( function ( wrapper ) {
-				levels.push( { className: wrapper.className || '', style: wrapper.style || '' } );
+			format.wrappers.forEach( function ( wrapper, i ) {
+				// The first scrap wrapper carries the seeded paper and tilt, from the saved title.
+				var style = wrapper.style || '';
+				if ( 0 === i && format.scrap && post ) {
+					style = api.scrapStyle( post.id, post.title, format.scrap );
+				}
+				levels.push( { className: wrapper.className || '', style: style } );
 			} );
 		}
 		if ( entry ) {
@@ -358,6 +397,16 @@
 			return editor.getEditedPostAttribute( 'format' ) || 'standard';
 		}
 
+		// The saved title, not the edited one: the visitor render seeds from what is saved, so the canvas
+		// re-seeds when a save changes the title.
+		function savedPost( select ) {
+			var editor = select( 'core/editor' );
+			return {
+				id: editor.getCurrentPostId(),
+				title: editor.getCurrentPostAttribute( 'title' ) || '',
+			};
+		}
+
 		var observed = null;
 		var observer = null;
 
@@ -395,7 +444,7 @@
 				body = doc ? doc.body : null;
 				slug = currentKindSlug( wp.data.select );
 				format = postOnlyFormat( wp.data.select );
-				plan = null === format ? null : api.planFor( slug, format, data );
+				plan = null === format ? null : api.planFor( slug, format, data, savedPost( wp.data.select ) );
 				wanted = api.classesFor( slug, data.kinds ).concat( plan ? plan.bodyClasses : [] ).filter( function ( c, i, all ) {
 					return all.indexOf( c ) === i;
 				} );

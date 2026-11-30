@@ -118,8 +118,9 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 }
 
 // Load every image in the subject (lazy ones made eager) and every face the keyed nodes use, then let
-// two frames pass.
-function settleFonts() {
+// two frames pass. Returns the font specs it loaded and every font face whose load failed: a face that
+// fails fails the pair, even when both sides fall back to the same font.
+export function settleFonts() {
 	return ( async () => {
 		const imgs = [ ...document.querySelectorAll( '.parity-subject img' ) ];
 		for ( const img of imgs ) if ( img.loading === 'lazy' ) img.loading = 'eager';
@@ -132,14 +133,20 @@ function settleFonts() {
 			const cs = getComputedStyle( el );
 			return `${ cs.fontStyle } ${ cs.fontWeight } ${ cs.fontSize } ${ cs.fontFamily }`;
 		} ) ) ];
+		const failed = new Set();
 		for ( const spec of specs ) {
 			try {
 				await document.fonts.load( spec );
-			} catch {}
+			} catch ( e ) {
+				failed.add( `${ spec }: ${ e?.name || 'load error' }` );
+			}
 		}
 		await document.fonts.ready;
+		for ( const face of document.fonts ) {
+			if ( face.status === 'error' ) failed.add( `${ face.family.replace( /^["']|["']$/g, '' ) } ${ face.weight } ${ face.style }: failed to load` );
+		}
 		await new Promise( ( r ) => requestAnimationFrame( () => requestAnimationFrame( r ) ) );
-		return specs;
+		return { specs, failed: [ ...failed ].sort() };
 	} )();
 }
 
@@ -206,15 +213,16 @@ async function stable( frame, locate, args, dpr, side ) {
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
 	let prev = null;
+	const fontFailures = new Set();
 	for ( let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ ) {
-		await frame.evaluate( settleFonts );
+		( await frame.evaluate( settleFonts ) ).failed.forEach( ( f ) => fontFailures.add( f ) );
 		const probe = await frame.evaluate( stampAndProbe, args );
 		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
 		const empty = ! probe.box.width || ! probe.box.height;
 		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt };
+			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort() };
 		}
 		prev = { sig, png };
 	}
