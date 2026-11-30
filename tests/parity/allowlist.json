@@ -112,6 +112,15 @@
 			"reason": "Nondeterministic in the editor at a fixed SHA (the editor root went away mid-capture in one run and timed out in another). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31"
+		},
+		{
+			"id": "quarantine-plugin-post-kinds-indieweb-sleep-card",
+			"scope": "quarantine",
+			"subject": "plugin-post-kinds-indieweb-sleep-card",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic in the editor at a fixed SHA (root padding and size changed between CI runs: Pixel 7 light in one comparison, desktop light padding-top 0px / 32px in another, matching the recorded gap in the rest). Its differences are captured and listed as quarantined but do not fail the run. Make the block's editor preview settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
 		}
 	]
 }
