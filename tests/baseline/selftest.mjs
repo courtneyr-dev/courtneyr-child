@@ -1,8 +1,8 @@
 // `npm run baseline:selftest`: proves baseline.mjs catches what it claims to. A local server returns
 // one fixture page, a private page, a stream page and a feed; each case is served as its own build,
-// captured with capture(), then diffed by running the CLI. Every case from the PR #406 review (Sol,
-// round 1) is here, built the way Sol built it so only the signal under test changes, with the exit
-// code it must produce. No WordPress needed. Exit 1 on a miss.
+// captured with capture(), then diffed by running the CLI. Every case from the PR #406 reviews
+// (Sol, rounds 1 and 2) is here, built the way Sol built it so only the signal under test changes,
+// with the exit code it must produce. No WordPress needed. Exit 1 on a miss.
 //
 //   node tests/baseline/selftest.mjs [--impl <folder holding another baseline.mjs>]
 //
@@ -12,6 +12,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -19,13 +21,15 @@ const here = fs.realpathSync( path.dirname( fileURLToPath( import.meta.url ) ) )
 const implArg = process.argv.indexOf( '--impl' );
 const impl = implArg > -1 ? fs.realpathSync( process.argv[ implArg + 1 ] ) : here;
 const legacy = impl !== here;
+// 7d55b7b had one module and read its privacy spec from its own folder; later copies take privacySpec.
+const singleModule = ! fs.existsSync( path.join( impl, 'capture.mjs' ) );
 const { capture } = await import( path.join( impl, 'baseline.mjs' ) );
 const font = fs.readFileSync( path.join( here, '..', '..', 'assets', 'fonts', 'barlow-400.woff2' ) );
 const MARKER = 'Zephyrine Selftest Marker';
 const TITLE = 'Baseline self-test post';
 const PRIVATE_TITLE = 'Private check-in';
 const privacySpec = { single: '/private/', stream: '/stream/', feed: '/feed/', title: PRIVATE_TITLE, strings: { venue: MARKER } };
-if ( legacy ) {
+if ( singleModule ) {
 	// The older tool reads its spec from its own folder, in its own shape.
 	fs.writeFileSync( path.join( impl, 'privacy.json' ), JSON.stringify( { slug: 'private', title: PRIVATE_TITLE, surfaces: [ '/private/', '/stream/', '/feed/' ], strings: { venue: MARKER } } ) );
 }
@@ -68,7 +72,13 @@ const PAGE = `<!doctype html>
 	.rail > div { width: 550px; height: 20px; background: linear-gradient(90deg, #999, #ddd); }
 	.dots { border-top: 1px dotted #000; width: 300px; margin: 16px 0; }
 	.pair { display: flex; flex-direction: column; }
+	.tile { width: 160px; height: 90px; background: #fff; }
+	.ring { width: 120px; height: 40px; border: 2px solid #333; }
+	.band { background: #fff; padding: 8px; }
+	.band p { color: #757575; font-size: 16px; }
+	.late:focus-visible { outline: 3px solid #000; }
 </style>
+<link rel="stylesheet" href="/style">
 <div class="stage"><div id="icon"></div><div id="block"></div></div>
 <header><nav aria-label="Primary"><a href="/">Home</a> <a href="/stream/">Stream</a></nav></header>
 <main class="h-entry">
@@ -78,6 +88,10 @@ const PAGE = `<!doctype html>
 	<p class="e-content">A paragraph with <a href="/elsewhere/">a link</a> and a <a class="cta" href="/cta/">call to action</a>.</p>
 	<div class="dots"></div>
 	<div class="rail"><div></div></div>
+	<div class="tile"></div>
+	<div class="ring"></div>
+	<section class="band"><p>Band text on a section background.</p></section>
+	<nav aria-label="More"><a href="/m1/">m1</a> <a href="/m2/">m2</a> <a href="/m3/">m3</a> <a href="/m4/">m4</a> <a href="/m5/">m5</a> <a href="/m6/">m6</a> <a class="late" href="/m7/">m7</a></nav>
 	<div class="pair"><h2 style="order:1">Related cards</h2><h2 style="order:2">More reading</h2></div>
 	<div class="cards">
 		<article class="card"><h3>First card</h3><p>Card text.</p></article>
@@ -136,6 +150,16 @@ const VARIANTS = {
 	// The same 497 JS bytes split across three files instead of one.
 	'js-files': { page: rep( '<script src="/b.js"></script>', '<script src="/b1.js"></script><script src="/b2.js"></script><script src="/b3.js"></script>' ) },
 	// A renamed class plus a property that doesn't paint at rest (no outline until focus).
+	// Round 2.
+	tile: { page: rep( '.tile { width: 160px; height: 90px; background: #fff; }', '.tile { width: 160px; height: 90px; background: #e7e7e7; }' ) },
+	ring: { page: rep( '.ring { width: 120px; height: 40px; border: 2px solid #333; }', '.ring { width: 120px; height: 40px; border: 2px solid #fff; }' ) },
+	band: { page: rep( '.band { background: #fff;', '.band { background: #e7e7e7;' ) },
+	edge: { page: rep( 'border: 1px solid #333; background: #4a90d9;', 'border: 1px solid #181818; background: #4a90d9;' ) },
+	'font-slow': { fontDelay: 1000 },
+	'third-party': { page: rep( '</footer>', '</footer>\n<script src="https://third.example.invalid/embed.js"></script>' ) },
+	'focus-late': { page: rep( '.late:focus-visible { outline: 3px solid #000; }', '.late:focus-visible { outline: 3px solid #fff; }' ) },
+	'asset-change': { css: 'h1 { color: #c00; }' },
+	'privacy-late': { private: rep( '</body>', `<script>setTimeout( function () { var p = document.createElement( 'p' ); p.textContent = String.fromCharCode( ${ [ ...MARKER ].map( ( c ) => c.charCodeAt( 0 ) ).join( ', ' ) } ); document.querySelector( 'main' ).append( p ); }, 1800 );</script></body>` ) },
 	identity: { page: rep( '<a class="cta" href="/cta/">', '<a class="cta2" href="/cta/" style="outline-color:#c00">' ) },
 	// Privacy cases change only the private page the privacy check reads.
 	'privacy-entity': { private: rep( '<p>Somewhere private.</p>', `<p data-venue="${ [ ...MARKER ].map( ( c ) => `&#${ c.codePointAt( 0 ) };` ).join( '' ) }">Somewhere private.</p>` ) },
@@ -150,6 +174,9 @@ const server = http.createServer( async ( req, res ) => {
 	if ( url.pathname === '/font.woff2' ) {
 		await new Promise( ( ok ) => setTimeout( ok, v.fontDelay || 0 ) );
 		return v.font404 ? res.writeHead( 404 ).end() : res.writeHead( 200, { 'content-type': 'font/woff2' } ).end( font );
+	}
+	if ( url.pathname === '/style' ) {
+		return res.writeHead( 200, { 'content-type': 'text/css' } ).end( v.css || 'h1 { color: #333; }' );
 	}
 	if ( JS[ url.pathname ] ) {
 		return res.writeHead( 200, { 'content-type': 'text/javascript' } ).end( JS[ url.pathname ] );
@@ -182,7 +209,7 @@ const SHAPE_FLAGS = [ '--views', '1280x800', '--schemes', 'light,dark', '--auth'
 async function build( name, variant = name, extra = {} ) {
 	current = VARIANTS[ variant ];
 	try {
-		await capture( legacy ? { ...shape, build: name, privacy: extra.privacySpec !== null, ...extra } : { ...shape, build: name, privacySpec, ...extra } );
+		await capture( singleModule ? { ...shape, build: name, privacy: extra.privacySpec !== null, ...extra } : { ...shape, build: name, privacySpec, ...extra } );
 		return 0;
 	} catch ( e ) {
 		if ( e.constructor.name === 'InputError' || /Another capture|different site state/.test( e.message ) ) {
@@ -218,11 +245,11 @@ function check( name, want, got, ok, detail ) {
 	console.log( `${ pass ? 'PASS' : 'FAIL' }  ${ name }  (want exit ${ want }, got ${ got })${ detail ? `\n      ${ detail }` : '' }` );
 }
 
-// Baseline, its repeat (the icon's border redrawn in another color: noise on its 196 perimeter
-// pixels), and an identical rebuild.
+// Baseline, a repeat whose icon edge rendered black (efec147 used <base>-repeat as noise evidence;
+// this version ignores it), and an identical rebuild.
 await build( 'base' );
 await build( 'base-repeat', 'base', { inject: { js: () => {
-	document.getElementById( 'icon' ).style.borderColor = '#c33';
+	document.getElementById( 'icon' ).style.borderColor = '#000';
 } } } );
 await build( 'base-again', 'base' );
 {
@@ -231,47 +258,56 @@ await build( 'base-again', 'base' );
 }
 
 // The four faults the first self-test covered.
-for ( const [ name, kinds ] of [ [ 'padding', [ 'pixels', 'style' ] ], [ 'color', [ 'pixels', 'style', 'text' ] ], [ 'heading', [ 'outline', 'names' ] ], [ 'feed', [ 'feed' ] ] ] ) {
+for ( const [ name, kinds ] of [ [ 'padding', [ 'element', 'style' ] ], [ 'color', [ 'element', 'text' ] ], [ 'heading', [ 'outline', 'names' ] ], [ 'feed', [ 'feed' ] ] ] ) {
 	await build( name );
 	const r = run( 'base', name );
 	check( `control: ${ name } change fails`, 1, r.code, kinds.every( ( k ) => failing( r, k ) ), summary( r ) );
 }
 
-// Sol 1: a repeat that changed only the icon's perimeter can't hide a change to its interior.
+// Sol 1: a repeat whose icon edge differed can't hide a change to the icon's interior.
 await build( 'mask-change' );
 {
 	const r = run( 'base', 'mask-change' );
-	check( 'Sol 1: perimeter noise in the repeat hides an interior change', 1, r.code, failing( r, 'pixels', ( d ) => d.pixels >= 2304 ), summary( r ) );
-	const r2 = run( 'base', 'mask-change', '--noise', 'mask-change' );
-	check( 'Sol 1: the candidate used as its own noise evidence', 2, r2.code, true, summary( r2 ) );
+	check( 'Sol 1: noise in the repeat hides an interior change', 1, r.code, failing( r, 'element', ( d ) => d.target.startsWith( 'div#icon' ) ), summary( r ) );
 }
 
-// Sol 2: approving the icon's region leaves the separate block's change failing.
+// Sol 2: approving the icon's change leaves the separate block's change failing.
 await build( 'two-regions' );
 {
-	const row = { route: 'post', view: '*', kind: 'pixels', target: '0,0,100,100', before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' };
+	const row = legacy
+		? { route: 'post', view: '*', kind: 'pixels', target: '0,0,100,100', before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' }
+		: { route: 'post', view: '*', kind: 'element', target: 'div#icon|*', before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' };
 	const r = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row ] ) );
-	check( 'Sol 2: a row for one region approves another', 1, r.code, failing( r, 'pixels', ( d ) => d.region[ 0 ] >= 180 ) && ! failing( r, 'pixels', ( d ) => d.region[ 0 ] < 100 ), summary( r ) );
-	const r2 = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, { ...row, target: '180,0,50,50', reason: 'block recolor' } ] ) );
-	check( 'control: a row per region approves both', 0, r2.code, true, summary( r2 ) );
+	check( 'Sol 2: a row for one change approves another', 1, r.code, legacy || ( failing( r, 'element', ( d ) => d.target.startsWith( 'div#block' ) ) && ! failing( r, 'element', ( d ) => d.target.startsWith( 'div#icon' ) ) ), summary( r ) );
+	const both = legacy ? { ...row, target: '180,0,50,50', reason: 'block recolor' } : { ...row, target: 'div#block|*', reason: 'block recolor' };
+	const r2 = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, both ] ) );
+	check( 'control: a row per change approves both', 0, r2.code, true, summary( r2 ) );
 }
 
 for ( const [ name, label, kind, want = 1 ] of [
 	// Sol 3: native rendering.
 	[ 'font-optional', 'Sol 3: font-display swap to optional on a font delayed 1000 ms', 'fonts' ],
-	[ 'font-404', 'control: a font that fails to load paints the fallback', 'font-fallback' ],
+	[ 'font-404', 'control: a font that fails to load', 'font-load' ],
 	[ 'scroll-hidden', 'Sol 3: a scrollable rail made overflow hidden', 'scroll' ],
 	[ 'theme-ignored', 'Sol 3: a stored dark preference ignored', 'theme-check' ],
 	[ 'focus-white', 'Sol 3: the focus outline drawn white on white', 'focus' ],
 	// Sol 4: small changes.
-	[ 'dots-removed', 'Sol 4: a 300px dashed separator turned invisible', 'pixels' ],
-	[ 'contrast', 'Sol 4: paragraph #757575 to #858585 (4.61:1 to 3.69:1)', 'text' ],
+	[ 'dots-removed', 'Sol 4: a 300px dashed separator turned invisible', 'element' ],
+	[ 'contrast', 'Sol 4: paragraph #757575 to #858585 (4.61:1 to 3.69:1)', 'contrast' ],
 	// Sol 7 and 9: content kept exact, in order and with its owner.
 	[ 'numbers', 'Sol 7: release-41 to release-99 in an aria-label, a link URL and og:url', 'names' ],
 	[ 'order', 'Sol 7: heading DOM order and script order swapped, same pixels', 'outline' ],
 	[ 'rss-swap', 'Sol 7: two site feed items swap descriptions', 'feed' ],
 	[ 'mf-move', 'Sol 9: u-url moves to another value', 'microformats' ],
 	[ 'js-files', 'Sol 9: the same JS bytes split across three files', 'bytes' ],
+	// Round 2.
+	[ 'tile', 'Sol r2: an empty tile white to #e7e7e7 (every channel moves 24)', 'element' ],
+	[ 'ring', 'Sol r2: a 2px border turns white on white', 'element' ],
+	[ 'band', 'Sol r2: a section background to #e7e7e7 behind #757575 text (4.61:1 to 3.73:1)', 'contrast' ],
+	[ 'edge', 'Sol r2: icon edge #333 to #181818 while the repeat showed #000', 'element' ],
+	[ 'font-slow', 'Sol r2: the same font delivered 1000 ms late', 'font-load' ],
+	[ 'focus-late', 'Sol r2: the ring on the ninth focus stop turns white on white', 'focus' ],
+	[ 'third-party', 'control: a new third-party origin', 'requests' ],
 ] ) {
 	await build( name );
 	const r = run( 'base', name );
@@ -303,10 +339,19 @@ await build( 'identity' );
 	await build( 'no-privacy', 'base', { privacySpec: null } );
 	const r2 = run( 'base', 'no-privacy' );
 	check( 'Sol 5: a candidate without a privacy result', 2, r2.code, true, summary( r2 ) );
+	// Round 2: an extensionless stylesheet changes while the HTML stays the same.
+	await build( 'asset', 'base' );
+	const third = await build( 'asset', 'asset-change' );
+	if ( third === 0 ) {
+		const r3 = run( 'base', 'asset' );
+		check( 'Sol r2: a build resumed after only a stylesheet changed', 2, r3.code, false, summary( r3 ) );
+	} else {
+		check( 'Sol r2: a build resumed after only a stylesheet changed', 2, third, true );
+	}
 }
 
 // Sol 6: privacy checks what renders and where the post is.
-for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an attribute, written as HTML entities' ], [ 'privacy-js', 'Sol 6: the marker inserted by JavaScript after load' ], [ 'privacy-wrong', 'Sol 6: a 503 private page that mentions the title outside the post' ] ] ) {
+for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an attribute, written as HTML entities' ], [ 'privacy-js', 'Sol 6: the marker inserted by JavaScript after load' ], [ 'privacy-wrong', 'Sol 6: a 503 private page that mentions the title outside the post' ], [ 'privacy-late', 'Sol r2: the marker rendered 1800 ms after load' ] ] ) {
 	await build( name );
 	const r = run( 'base', name );
 	check( label, 1, r.code, failing( r, 'privacy' ), summary( r ) );
@@ -315,11 +360,13 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 // Sol 10: a missing LCP sample fails in strict mode.
 {
 	fs.cpSync( path.join( dir, 'base-again' ), path.join( dir, 'lab-missing' ), { recursive: true } );
-	for ( const f of fs.readdirSync( path.join( dir, 'lab-missing', 'post' ) ).filter( ( x ) => /^[0-9].*\.json$/.test( x ) ) ) {
+	for ( const f of fs.readdirSync( path.join( dir, 'lab-missing', 'post' ) ).filter( ( x ) => /^[0-9].*\.json(\.gz)?$/.test( x ) ) ) {
 		const p = path.join( dir, 'lab-missing', 'post', f );
-		const j = JSON.parse( fs.readFileSync( p, 'utf8' ) );
+		const raw = fs.readFileSync( p );
+		const gz = raw[ 0 ] === 0x1f && raw[ 1 ] === 0x8b;
+		const j = JSON.parse( ( gz ? zlib.gunzipSync( raw ) : raw ).toString( 'utf8' ) );
 		j.lab.lcp = null;
-		fs.writeFileSync( p, JSON.stringify( j ) );
+		fs.writeFileSync( p, gz ? zlib.gzipSync( JSON.stringify( j ) ) : JSON.stringify( j ) );
 	}
 	const r = run( 'base', 'lab-missing', '--strict-lab' );
 	check( 'Sol 10: a missing LCP sample with --strict-lab', 1, r.code, failing( r, 'lcp' ), summary( r ) );
@@ -334,6 +381,17 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	} );
 	const codes = await Promise.all( [ child( 'x' ), child( 'y' ) ] );
 	check( 'Sol 11: two processes capture one site at once', 2, Math.max( ...codes ), Math.min( ...codes ) === 0, `exit codes ${ codes.join( ', ' ) }` );
+}
+
+// Sol r2: an empty lock file (another process mid-create) counts as live.
+{
+	const lock = path.join( os.tmpdir(), `cr-baseline-${ crypto.createHash( 'sha1' ).update( new URL( base ).origin ).digest( 'hex' ).slice( 0, 12 ) }.lock` );
+	fs.writeFileSync( lock, '' );
+	const code = await build( 'lock-empty', 'base' );
+	if ( fs.existsSync( lock ) && fs.readFileSync( lock, 'utf8' ) === '' ) {
+		fs.rmSync( lock );
+	}
+	check( 'Sol r2: a capture while another holds an empty, fresh lock', 2, code, true );
 }
 
 // The ledger still refuses an unsigned row.

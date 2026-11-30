@@ -1,18 +1,22 @@
-// Capture half of the published-page baseline. Pages render natively: no font-display rewrite, no
-// scrollbar styling, no forced theme. What a check can't see in a resting screenshot gets its own
-// record: font faces and the fonts that painted key text, the theme the stored preference produced,
-// horizontal overflow, a keyboard focus pass and a text-style inventory.
+// Capture half of the published-page baseline. The gate compares structured records, so each
+// capture keeps them: every rendered element's box and paint properties, every text run's painted
+// background and contrast, every keyboard focus stop, the fonts each page fetched and how, the
+// third-party origins it asked for, and the theme the stored preference produced. The full-page
+// PNG feeds an advisory pixel report only.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
-import { decodePng } from './png.mjs';
 import { AUTHS, FORMAT, InputError, SCHEMES, VIEWS, assertDisk, decodeEntities, feedItems, inventory, keyOf, readJson, sha1, treeHash, volatile, writeJson } from './common.mjs';
 
-const CHANNEL_TOLERANCE = 24;
-const ALTERNATES_MAX = 2500;
-const FOCUS_STEPS = 8;
+const FOCUS_MAX = 400;
+// A font slower than this to arrive from the served build fails: on a cold visit it misses
+// font-display's window and paints the fallback.
+const FONT_SLOW_MS = 500;
+const PRIVACY_WATCH_MS = 5000;
 const SELECTORS = {
 	body: 'body',
 	h1: 'h1',
@@ -28,22 +32,38 @@ const SELECTORS = {
 };
 const PER_SELECTOR = 12;
 export const PROPS = [ 'display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-transform', 'text-decoration-line', 'text-align', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-color', 'border-top-left-radius', 'outline-color', 'box-shadow', 'gap', 'width', 'max-width' ];
-// Only the caret and smooth scrolling are neutralized; motion stays off through reducedMotion and
-// screenshot({ animations: 'disabled' }).
 const FREEZE_CSS = '*,*::before,*::after{scroll-behavior:auto!important;caret-color:transparent!important}';
+
+// Gzipped JSON under the plain .json name, so a recapture overwrites an older capture in place.
+export const captureFile = ( root, key ) => path.join( root, `${ key }.json` );
+export const readCapture = ( file ) => {
+	if ( ! fs.existsSync( file ) ) {
+		return null;
+	}
+	const buf = fs.readFileSync( file );
+	return JSON.parse( ( buf[ 0 ] === 0x1f && buf[ 1 ] === 0x8b ? zlib.gunzipSync( buf ) : buf ).toString( 'utf8' ) );
+};
+const writeCapture = ( file, v ) => {
+	fs.mkdirSync( path.dirname( file ), { recursive: true } );
+	fs.writeFileSync( file, zlib.gzipSync( JSON.stringify( v ) ) );
+};
 
 // ---------------------------------------------------------------- lock and temporary admin
 
-// One capture per site at a time, wherever its output goes: the lock file is named after the site
-// origin and created with O_EXCL. A lock left by a dead process is moved aside atomically first.
+// One capture per site at a time. The lock is published with link(), which fails if the name
+// exists, from a temp file that already holds the PID, so no reader ever sees an empty lock. An
+// empty or unreadable lock (another tool, or a crash mid-write) counts as live until it is a
+// minute old. A dead owner's lock is moved aside by rename, and put back if the moved file turns
+// out to be someone else's newer lock.
 function acquireLock( base ) {
 	const origin = new URL( base ).origin;
 	const file = path.join( os.tmpdir(), `cr-baseline-${ sha1( origin ).slice( 0, 12 ) }.lock` );
-	for ( let attempt = 0; attempt < 3; attempt++ ) {
+	for ( let attempt = 0; attempt < 5; attempt++ ) {
+		const tmp = `${ file }.${ process.pid }.${ crypto.randomBytes( 4 ).toString( 'hex' ) }`;
+		fs.writeFileSync( tmp, String( process.pid ) );
 		try {
-			const fd = fs.openSync( file, 'wx' );
-			fs.writeSync( fd, String( process.pid ) );
-			fs.closeSync( fd );
+			fs.linkSync( tmp, file );
+			fs.unlinkSync( tmp );
 			return () => {
 				try {
 					if ( fs.readFileSync( file, 'utf8' ) === String( process.pid ) ) {
@@ -52,22 +72,41 @@ function acquireLock( base ) {
 				} catch {}
 			};
 		} catch ( e ) {
+			fs.unlinkSync( tmp );
 			if ( e.code !== 'EEXIST' ) {
 				throw e;
 			}
-			const pid = Number( fs.readFileSync( file, 'utf8' ) || 0 );
-			let alive = false;
-			try {
-				alive = pid > 0 && process.kill( pid, 0 );
-			} catch {}
-			if ( alive ) {
-				throw new InputError( `Another capture (pid ${ pid }) is running against ${ origin }.` );
-			}
-			try {
-				fs.renameSync( file, `${ file }.stale-${ process.pid }` );
-				fs.unlinkSync( `${ file }.stale-${ process.pid }` );
-			} catch {}
 		}
+		let content = '';
+		let age = 0;
+		try {
+			content = fs.readFileSync( file, 'utf8' );
+			age = Date.now() - fs.statSync( file ).mtimeMs;
+		} catch {
+			continue;
+		}
+		const pid = Number( content );
+		let alive = ! ( pid > 0 ) && age < 60000;
+		try {
+			alive = alive || ( pid > 0 && process.kill( pid, 0 ) );
+		} catch {}
+		if ( alive ) {
+			throw new InputError( `Another capture (${ pid > 0 ? `pid ${ pid }` : 'lock still being written' }) is running against ${ origin }.` );
+		}
+		const aside = `${ file }.stale.${ process.pid }`;
+		try {
+			fs.renameSync( file, aside );
+		} catch {
+			continue;
+		}
+		if ( fs.readFileSync( aside, 'utf8' ) !== content ) {
+			try {
+				fs.linkSync( aside, file );
+			} catch {}
+			fs.unlinkSync( aside );
+			throw new InputError( `Another capture took the lock for ${ origin } while a stale one was cleared.` );
+		}
+		fs.unlinkSync( aside );
 	}
 	throw new InputError( `Could not take the capture lock for ${ origin }.` );
 }
@@ -76,7 +115,7 @@ const wpCli = ( args ) => execFileSync( process.env.CR_BASELINE_WP, args, { enco
 
 // The temporary administrator has the same login, email and display name on every run, because
 // pages print them (the comment form's "logged in as" link). Only the run holding the site lock
-// creates or deletes it, so runs can't log each other out.
+// creates or deletes it.
 const ADMIN_LOGIN = 'cr-baseline-admin';
 function createAdmin() {
 	const passFile = process.env.CR_BASELINE_ADMIN_PASS_FILE;
@@ -84,15 +123,14 @@ function createAdmin() {
 		throw new InputError( '--auth in needs CR_BASELINE_WP and CR_BASELINE_ADMIN_PASS_FILE.' );
 	}
 	const pass = fs.readFileSync( passFile, 'utf8' ).trim();
-	const login = ADMIN_LOGIN;
 	try {
-		const old = wpCli( [ 'user', 'get', login, '--field=ID' ] );
+		const old = wpCli( [ 'user', 'get', ADMIN_LOGIN, '--field=ID' ] );
 		if ( old ) {
 			wpCli( [ 'user', 'delete', old, '--yes', '--reassign=1' ] );
 		}
 	} catch {}
-	const id = wpCli( [ 'user', 'create', login, `${ login }@example.invalid`, '--role=administrator', '--display_name=Baseline Admin', `--user_pass=${ pass }`, '--porcelain' ] ).split( /\s+/ ).pop();
-	return { id, login, pass };
+	const id = wpCli( [ 'user', 'create', ADMIN_LOGIN, `${ ADMIN_LOGIN }@example.invalid`, '--role=administrator', '--display_name=Baseline Admin', `--user_pass=${ pass }`, '--porcelain' ] ).split( /\s+/ ).pop();
+	return { id, login: ADMIN_LOGIN, pass };
 }
 function deleteAdmin( admin ) {
 	try {
@@ -125,10 +163,10 @@ async function login( browser, base, admin ) {
 	throw new Error( `Login failed after 3 attempts: ${ last.message }` );
 }
 
-// ---------------------------------------------------------------- environment and fingerprint
+// ---------------------------------------------------------------- environment, fonts, network
 
 // Scrollbar style follows a macOS setting that flips when a mouse connects. Captures record it and
-// diff refuses to compare different environments instead of styling it away.
+// diff refuses to compare different environments.
 async function environment( browser ) {
 	const page = await browser.newPage( { viewport: { width: 400, height: 300 } } );
 	await page.setContent( '<style>html{scrollbar-gutter:stable}body{margin:0}</style><div style="height:2000px"></div><div id="s" style="width:100px;height:50px;overflow:scroll"></div>' );
@@ -150,9 +188,72 @@ function gitSha( dir ) {
 	}
 }
 
-// Everything that decides what the pages look like. Same parts, same fingerprint; any change
-// refuses a resume and makes diff refuse the pair.
-async function fingerprint( { base, routes, views, schemes, auths, themeDir, env } ) {
+// Font files are fetched from the served build once per run, with their status and how long
+// they took, then replayed from memory so every capture paints the same fonts. The status and
+// timing of that real fetch are what each capture's font check reads.
+function fontRoute( fontCache ) {
+	return async ( route ) => {
+		const url = route.request().url();
+		if ( ! fontCache.has( url ) ) {
+			const t0 = Date.now();
+			const res = await route.fetch();
+			fontCache.set( url, { status: res.status(), headers: res.headers(), body: await res.body(), ms: Date.now() - t0 } );
+		}
+		const f = fontCache.get( url );
+		await route.fulfill( { status: f.status, headers: { ...f.headers, 'content-length': String( f.body.length ) }, body: f.body } );
+	};
+}
+
+// Requests to any other origin are aborted, so captures stay offline and repeatable; each
+// capture records the set of origins the page asked for.
+async function blockThirdParty( ctx, base ) {
+	const origin = new URL( base ).origin;
+	ctx.crOrigins = new Set();
+	await ctx.route( ( u ) => u.origin !== origin && /^https?:$/.test( u.protocol ), ( route ) => {
+		ctx.crOrigins.add( new URL( route.request().url() ).origin );
+		return route.abort( 'blockedbyclient' );
+	} );
+}
+
+async function newContext( browser, { base, view, scheme, auth, state, fontCache } ) {
+	const [ width, height ] = VIEWS[ view ];
+	const ctx = await browser.newContext( {
+		viewport: { width, height },
+		deviceScaleFactor: 1,
+		locale: 'en-US',
+		timezoneId: 'UTC',
+		colorScheme: scheme === 'system-dark' ? 'dark' : 'light',
+		reducedMotion: 'reduce',
+		serviceWorkers: 'block',
+		storageState: auth === 'in' ? state : undefined,
+	} );
+	await ctx.route( /\.(woff2?|ttf|otf)(\?|$)/i, fontRoute( fontCache ) );
+	await blockThirdParty( ctx, base );
+	await ctx.addInitScript( ( pref ) => {
+		try {
+			window.localStorage.setItem( 'courtneyr-theme', pref );
+		} catch {}
+		window.__crLab = { lcp: null, cls: 0 };
+		try {
+			new PerformanceObserver( ( l ) => {
+				for ( const e of l.getEntries() ) {
+					window.__crLab.lcp = e.startTime;
+				}
+			} ).observe( { type: 'largest-contentful-paint', buffered: true } );
+			new PerformanceObserver( ( l ) => {
+				for ( const e of l.getEntries() ) {
+					window.__crLab.cls += e.hadRecentInput ? 0 : e.value;
+				}
+			} ).observe( { type: 'layout-shift', buffered: true } );
+		} catch {}
+	}, { light: 'light', dark: 'dark', 'system-dark': 'system' }[ scheme ] );
+	return ctx;
+}
+
+// Everything that decides what the pages look like: theme files, plugins, WordPress, the browser
+// environment, every route's HTML, and the bytes of every same-origin stylesheet, script and font
+// those pages load. Any change refuses a resume. The pass also fills the run's font cache.
+async function fingerprint( { browser, base, routes, views, schemes, auths, themeDir, env, fontCache } ) {
 	const parts = { format: FORMAT, base, env, inventory: { routes: routes.map( ( r ) => `${ r.name } ${ r.path }` ), views, schemes, auths } };
 	parts.theme = themeDir ? { sha: gitSha( themeDir ), tree: treeHash( themeDir ), version: ( fs.readFileSync( path.join( themeDir, 'style.css' ), 'utf8' ).match( /^Version:\s*(.+)$/m ) || [] )[ 1 ]?.trim() || null } : null;
 	if ( process.env.CR_BASELINE_WP ) {
@@ -164,16 +265,41 @@ async function fingerprint( { base, routes, views, schemes, auths, themeDir, env
 		};
 	}
 	parts.html = {};
+	const assets = new Map();
+	const origin = new URL( base ).origin;
 	for ( const r of routes ) {
 		const p = await fetchText( base + r.path );
 		parts.html[ r.name ] = `${ p.status } ${ sha1( volatile( p.text ) ) }`;
+		const ctx = await newContext( browser, { base, view: '1280x800', scheme: 'light', auth: 'out', fontCache } );
+		const page = await ctx.newPage();
+		const pending = [];
+		page.on( 'response', ( res ) => {
+			const t = res.request().resourceType();
+			if ( [ 'stylesheet', 'script' ].includes( t ) && new URL( res.url() ).origin === origin ) {
+				pending.push( res.body().then( ( b ) => assets.set( res.url(), `${ res.status() } ${ sha1( b ) }` ) ).catch( () => assets.set( res.url(), `${ res.status() } unreadable` ) ) );
+			}
+		} );
+		await page.goto( base + r.path, { waitUntil: 'load', timeout: 90000 } ).catch( () => {} );
+		await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
+		// Load every face the page declares (every unicode-range subset too), so no capture is the
+		// first to fetch a font.
+		await page.evaluate( () => Promise.all( [ ...document.fonts ].map( ( f ) => f.load().catch( () => {} ) ) ) ).catch( () => {} );
+		await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
+		await Promise.all( pending );
+		await ctx.close();
 	}
+	for ( const [ url, f ] of fontCache ) {
+		if ( new URL( url ).origin === origin ) {
+			assets.set( url, `${ f.status } ${ sha1( f.body ) }` );
+		}
+	}
+	parts.assets = [ ...assets ].map( ( [ u, h ] ) => `${ u } ${ h }` ).sort();
 	const feed = await fetchText( `${ base }/feed/` );
 	parts.html._feed = `${ feed.status } ${ sha1( volatile( feed.text.replace( /<lastBuildDate>.*?<\/lastBuildDate>/, '' ) ) ) }`;
 	return { fingerprint: sha1( JSON.stringify( parts ) ), parts };
 }
 
-function explainMismatch( a, b, prefix = '' ) {
+export function explainMismatch( a, b, prefix = '' ) {
 	const out = [];
 	for ( const k of new Set( [ ...Object.keys( a || {} ), ...Object.keys( b || {} ) ] ) ) {
 		const x = a?.[ k ];
@@ -189,13 +315,13 @@ function explainMismatch( a, b, prefix = '' ) {
 	}
 	return out;
 }
-export { explainMismatch };
 
 // ---------------------------------------------------------------- in-page collectors
 
 function collect( { selectors, props, per } ) {
 	const sig = ( el ) => el.tagName.toLowerCase() + ( el.id ? `#${ el.id }` : '' ) + [ ...el.classList ].filter( ( c ) => ! /^wp-container-|^is-layout-|-is-layout-/.test( c ) ).slice( 0, 3 ).map( ( c ) => `.${ c }` ).join( '' );
 	const text = ( s ) => ( s || '' ).replace( /\s+/g, ' ' ).trim();
+	const r2 = ( n ) => Math.round( n * 100 ) / 100;
 	const styles = {};
 	for ( const [ name, sel ] of Object.entries( selectors ) ) {
 		styles[ name ] = [ ...document.querySelectorAll( sel ) ].slice( 0, per ).map( ( el ) => {
@@ -223,45 +349,136 @@ function collect( { selectors, props, per } ) {
 			outline.push( `${ pad }[${ el.getAttribute( 'role' ) || el.tagName.toLowerCase() }]${ label( el ) ? ` "${ label( el ) }"` : '' }${ hidden }` );
 		}
 	}
-	// Every visible element with text of its own: what it says and how it's drawn, in document
-	// order. Catches color changes below the pixel threshold and content past PER_SELECTOR.
-	const textStyles = [];
-	// Horizontal overflow: the document and every element whose content is wider than its box,
-	// with the overflow mode that decides whether the rest is reachable (auto, scroll) or cut
-	// (hidden, clip).
+
+	// Every rendered element with a box, in document order: geometry in page coordinates and every
+	// property that paints it. Compared exactly.
+	const elements = [];
 	const scroll = [ `document|${ document.documentElement.scrollWidth > document.documentElement.clientWidth ? 'overflows' : 'fits' }|${ document.documentElement.scrollWidth }x${ document.documentElement.clientWidth }` ];
-	for ( const el of document.querySelectorAll( 'body *' ) ) {
-		if ( el.closest( 'script,style,noscript,template,svg' ) ) {
+	const texts = [];
+	for ( const el of document.querySelectorAll( 'body, body *' ) ) {
+		if ( el.closest( 'script,style,noscript,template' ) || ( el.closest( 'svg' ) && el.tagName.toLowerCase() !== 'svg' ) ) {
 			continue;
 		}
 		const cs = getComputedStyle( el );
-		if ( el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible' && scroll.length < 150 ) {
-			scroll.push( `${ sig( el ) }|${ cs.overflowX }|${ el.scrollWidth }x${ el.clientWidth }` );
-		}
-		const own = text( [ ...el.childNodes ].filter( ( n ) => n.nodeType === 3 ).map( ( n ) => n.textContent ).join( ' ' ) );
-		if ( ! own || textStyles.length >= 2500 || cs.visibility !== 'visible' || cs.display === 'none' ) {
+		if ( cs.display === 'none' ) {
 			continue;
 		}
 		const r = el.getBoundingClientRect();
-		if ( ! r.width || ! r.height ) {
+		if ( ! r.width && ! r.height ) {
 			continue;
 		}
-		textStyles.push( `${ sig( el ) }|${ own.slice( 0, 60 ) }|${ cs.color }|${ cs.fontSize }|${ cs.fontWeight }|${ cs.fontStyle }|${ cs.fontFamily.split( ',' )[ 0 ].trim() }|${ cs.textDecorationLine }|${ cs.opacity }` );
+		const sides = [ 'top', 'right', 'bottom', 'left' ].map( ( s ) => `${ cs.getPropertyValue( `border-${ s }-width` ) } ${ cs.getPropertyValue( `border-${ s }-style` ) } ${ cs.getPropertyValue( `border-${ s }-color` ) }` );
+		elements.push( [
+			sig( el ),
+			`${ r2( r.left + scrollX ) },${ r2( r.top + scrollY ) },${ r2( r.width ) },${ r2( r.height ) }`,
+			`bg ${ cs.backgroundColor }${ cs.backgroundImage !== 'none' ? ` ${ cs.backgroundImage.slice( 0, 240 ) }` : '' }`,
+			`border ${ new Set( sides ).size === 1 ? sides[ 0 ] : sides.join( ' / ' ) }`,
+			`outline ${ cs.outlineStyle } ${ cs.outlineWidth } ${ cs.outlineColor } ${ cs.outlineOffset }`,
+			`shadow ${ cs.boxShadow }`,
+			`color ${ cs.color }`,
+			`font ${ cs.fontFamily.split( ',' )[ 0 ].trim() } ${ cs.fontWeight } ${ cs.fontStyle } ${ cs.fontSize }/${ cs.lineHeight }`,
+			`opacity ${ cs.opacity } ${ cs.visibility }`,
+		].join( '|' ) );
+		if ( el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible' && scroll.length < 150 ) {
+			scroll.push( `${ sig( el ) }|${ cs.overflowX }|${ el.scrollWidth }x${ el.clientWidth }` );
+		}
+		const own = [ ...el.childNodes ].filter( ( n ) => n.nodeType === 3 && n.textContent.trim() );
+		if ( own.length && cs.visibility === 'visible' ) {
+			const range = document.createRange();
+			range.selectNodeContents( own[ 0 ] );
+			const tr = range.getClientRects()[ 0 ] || r;
+			texts.push( { el, cs, text: text( own.map( ( n ) => n.textContent ).join( ' ' ) ).slice( 0, 60 ), x: tr.left + Math.min( tr.width, 4 ) / 2 + scrollX, y: tr.top + tr.height / 2 + scrollY } );
+		}
 	}
+
+	// Each text run's painted background: the elements under its first glyph in paint order
+	// (document.elementsFromPoint, so positioned layers count, not only ancestors), composited
+	// down to the first opaque fill; a background image on the way makes it "image". Then the WCAG
+	// contrast ratio of the text color over that background.
+	const parse = ( c ) => {
+		const m = c.match( /rgba?\(([^)]+)\)/ );
+		if ( ! m ) {
+			return [ 0, 0, 0, 0 ];
+		}
+		const v = m[ 1 ].split( /[\s,/]+/ ).filter( Boolean ).map( Number );
+		return [ v[ 0 ], v[ 1 ], v[ 2 ], v.length > 3 ? v[ 3 ] : 1 ];
+	};
+	const over = ( top, bottom ) => {
+		const a = top[ 3 ] + bottom[ 3 ] * ( 1 - top[ 3 ] );
+		return a ? [ 0, 1, 2 ].map( ( i ) => ( top[ i ] * top[ 3 ] + bottom[ i ] * bottom[ 3 ] * ( 1 - top[ 3 ] ) ) / a ).concat( a ) : [ 0, 0, 0, 0 ];
+	};
+	const lum = ( c ) => {
+		const [ r, g, b ] = c.slice( 0, 3 ).map( ( v ) => ( v / 255 <= 0.03928 ? v / 255 / 12.92 : ( ( v / 255 + 0.055 ) / 1.055 ) ** 2.4 ) );
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
+	const ratio = ( a, b ) => {
+		const [ x, y ] = [ lum( a ), lum( b ) ].sort( ( p, q ) => q - p );
+		return ( x + 0.05 ) / ( y + 0.05 );
+	};
+	const backdrop = ( stack ) => {
+		const layers = [];
+		for ( const e of stack ) {
+			const s = getComputedStyle( e );
+			if ( s.backgroundImage !== 'none' ) {
+				return null;
+			}
+			const c = parse( s.backgroundColor );
+			if ( c[ 3 ] > 0 ) {
+				layers.push( c );
+				if ( c[ 3 ] >= 1 ) {
+					break;
+				}
+			}
+		}
+		let color = [ 255, 255, 255, 1 ];
+		for ( let i = layers.length - 1; i >= 0; i-- ) {
+			color = over( layers[ i ], color );
+		}
+		return color;
+	};
+	const sx = scrollX;
+	const sy = scrollY;
+	const step = innerHeight;
+	const textStyles = new Array( texts.length );
+	for ( let top = 0; top < document.documentElement.scrollHeight; top += step ) {
+		window.scrollTo( 0, top );
+		const y0 = scrollY;
+		texts.forEach( ( t, i ) => {
+			if ( textStyles[ i ] || t.y < y0 || t.y >= y0 + step ) {
+				return;
+			}
+			const stack = document.elementsFromPoint( t.x - scrollX, t.y - y0 );
+			const at = stack.findIndex( ( e ) => e === t.el || t.el.contains( e ) );
+			const under = at > -1 ? stack.slice( stack.indexOf( t.el ) > -1 ? stack.indexOf( t.el ) : at ) : ( () => {
+				const chain = [];
+				for ( let p = t.el; p; p = p.parentElement ) {
+					chain.push( p );
+				}
+				return chain;
+			} )();
+			const bg = backdrop( under );
+			const fg = parse( t.cs.color );
+			const shown = bg ? over( fg, bg ) : null;
+			textStyles[ i ] = `${ sig( t.el ) }|${ t.text }|${ t.cs.color }|bg ${ bg ? `rgb(${ bg.slice( 0, 3 ).map( Math.round ).join( ', ' ) })` : 'image' }|contrast ${ bg ? ratio( shown, bg ).toFixed( 2 ) : 'n/a' }|${ t.cs.fontSize } ${ t.cs.fontWeight } ${ t.cs.fontStyle }|${ t.cs.fontFamily.split( ',' )[ 0 ].trim() }|${ t.cs.textDecorationLine }|${ t.cs.opacity }`;
+		} );
+	}
+	window.scrollTo( sx, sy );
+	texts.forEach( ( t, i ) => {
+		if ( ! textStyles[ i ] ) {
+			textStyles[ i ] = `${ sig( t.el ) }|${ t.text }|${ t.cs.color }|bg unknown|contrast n/a|${ t.cs.fontSize } ${ t.cs.fontWeight } ${ t.cs.fontStyle }|${ t.cs.fontFamily.split( ',' )[ 0 ].trim() }|${ t.cs.textDecorationLine }|${ t.cs.opacity }`;
+		}
+	} );
+
 	// Microformats with their values and owning entry, in document order.
 	const isRoot = ( el ) => [ ...el.classList ].some( ( c ) => /^h-[a-z0-9-]+$/.test( c ) );
 	const roots = [ ...document.querySelectorAll( '[class]' ) ].filter( isRoot );
 	const microformats = [];
 	for ( const el of document.querySelectorAll( '[class]' ) ) {
 		const types = [ ...el.classList ].filter( ( c ) => /^h-[a-z0-9-]+$/.test( c ) );
-		const owner = el.parentElement?.closest( '[class]' ) ? ( () => {
-			for ( let p = el.parentElement; p; p = p.parentElement ) {
-				if ( p.classList && isRoot( p ) ) {
-					return p;
-				}
-			}
-			return null;
-		} )() : null;
+		let owner = null;
+		for ( let p = el.parentElement; p && ! owner; p = p.parentElement ) {
+			owner = p.classList && isRoot( p ) ? p : null;
+		}
 		const ownerId = owner ? `${ roots.indexOf( owner ) }:${ [ ...owner.classList ].filter( ( c ) => /^h-/.test( c ) ).join( ' ' ) }` : 'top';
 		for ( const c of el.classList ) {
 			let value = null;
@@ -283,21 +500,10 @@ function collect( { selectors, props, per } ) {
 		}
 	}
 	const fontFaces = [ ...new Set( [ ...document.fonts ].map( ( f ) => `${ f.family }|${ f.weight }|${ f.style }|${ f.display }|${ f.status }` ) ) ].sort();
-	return {
-		styles,
-		outline,
-		textStyles,
-		scroll,
-		microformats,
-		fontFaces,
-		title: document.title,
-		adminBar: !! document.getElementById( 'wpadminbar' ),
-		height: document.documentElement.scrollHeight,
-	};
+	return { styles, outline, elements, textStyles, scroll, microformats, fontFaces, title: document.title, adminBar: !! document.getElementById( 'wpadminbar' ), height: document.documentElement.scrollHeight };
 }
 
-// The theme the stored preference produced, measured, never forced: the root data-theme, the
-// page background's luminance and the toggle's pressed state.
+// The theme the stored preference produced, measured, never forced.
 function themeState( scheme ) {
 	const lum = ( c ) => {
 		const m = c.match( /[\d.]+/g )?.map( Number ) || [ 255, 255, 255, 0 ];
@@ -339,23 +545,19 @@ function inlineBytes() {
 	return { inlineCss: css, inlineJs: js };
 }
 
-// Which fonts painted the text of a few key elements (Chromium's CSS.getPlatformFontsForNode).
-// The declared first family must have painted: a web font must show as a custom font, a local
-// family by name. A fallback fails the capture's font check.
+// Which fonts painted a few key elements (CSS.getPlatformFontsForNode). Advisory: the gate checks
+// how each font arrived, not which glyphs a given load happened to paint.
 async function paintedFonts( page ) {
 	const marks = await page.evaluate( () => {
-		const generic = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|BlinkMacSystemFont|emoji|math)$/i;
 		const out = [];
 		const seen = new Set();
 		for ( const sel of [ 'h1', 'h2', 'h3', '.wp-block-site-title a', 'nav a', 'main p', 'main a', 'button', 'footer p', 'li' ] ) {
 			const el = [ ...document.querySelectorAll( sel ) ].find( ( e ) => ! seen.has( e ) && e.checkVisibility?.() && [ ...e.childNodes ].some( ( n ) => n.nodeType === 3 && n.textContent.trim() ) );
-			if ( ! el ) {
-				continue;
+			if ( el ) {
+				seen.add( el );
+				el.setAttribute( 'data-cr-font', String( out.length ) );
+				out.push( { sel, declared: getComputedStyle( el ).fontFamily.split( ',' )[ 0 ].trim().replace( /^["']|["']$/g, '' ) } );
 			}
-			seen.add( el );
-			const declared = getComputedStyle( el ).fontFamily.split( ',' )[ 0 ].trim().replace( /^["']|["']$/g, '' );
-			el.setAttribute( 'data-cr-font', String( out.length ) );
-			out.push( { sel, declared, generic: generic.test( declared ), webFont: [ ...document.fonts ].some( ( f ) => f.family.replace( /^["']|["']$/g, '' ) === declared ) } );
 		}
 		return out;
 	} );
@@ -368,155 +570,88 @@ async function paintedFonts( page ) {
 		const { attributes } = await cdp.send( 'DOM.getAttributes', { nodeId } );
 		const m = marks[ Number( attributes[ attributes.indexOf( 'data-cr-font' ) + 1 ] ) ];
 		const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
-		m.painted = fonts.map( ( f ) => ( { family: f.familyName, custom: f.isCustomFont, glyphs: f.glyphCount } ) );
-		m.fallback = ! m.generic && ( m.webFont ? ! fonts.some( ( f ) => f.isCustomFont ) : ! fonts.some( ( f ) => f.familyName.toLowerCase() === m.declared.toLowerCase() ) );
+		m.painted = fonts.map( ( f ) => f.familyName );
 	}
 	await cdp.detach();
 	await page.evaluate( () => document.querySelectorAll( '[data-cr-font]' ).forEach( ( e ) => e.removeAttribute( 'data-cr-font' ) ) );
 	return marks;
 }
 
-// Keyboard focus: Tab from the top through the first FOCUS_STEPS stops. For each, the focused
-// element, its outline and box-shadow, and how many pixels around it change between focused and
-// blurred (0 means no visible indicator).
-async function focusPass( page, width, height ) {
-	const out = [];
+// Every keyboard focus stop, from the top until focus leaves the page, wraps, or FOCUS_MAX stops: the element and
+// what draws its focus (outline, shadow, background, color), plus the outline's contrast against
+// what is painted behind the element. Structured, so a ring that turns white on white fails.
+async function focusPass( page ) {
 	await page.evaluate( () => {
 		window.scrollTo( 0, 0 );
 		document.activeElement?.blur?.();
 	} );
-	for ( let i = 0; i < FOCUS_STEPS; i++ ) {
+	const out = [];
+	let first = null;
+	for ( let i = 0; i < FOCUS_MAX; i++ ) {
 		await page.keyboard.press( 'Tab' );
 		const info = await page.evaluate( () => {
 			const el = document.activeElement;
 			if ( ! el || el === document.body ) {
 				return null;
 			}
-			el.scrollIntoView( { block: 'center', inline: 'nearest' } );
-			const r = el.getBoundingClientRect();
 			const cs = getComputedStyle( el );
+			const parse = ( c ) => ( c.match( /[\d.]+/g ) || [ 0, 0, 0, 0 ] ).map( Number ).concat( 1 ).slice( 0, 4 );
+			let bg = [ 255, 255, 255 ];
+			for ( let p = el.parentElement; p; p = p.parentElement ) {
+				const s = getComputedStyle( p );
+				const c = parse( s.backgroundColor );
+				if ( s.backgroundImage !== 'none' ) {
+					bg = null;
+					break;
+				}
+				if ( c[ 3 ] >= 1 ) {
+					bg = c.slice( 0, 3 );
+					break;
+				}
+			}
+			const lum = ( c ) => {
+				const [ r, g, b ] = c.map( ( v ) => ( v / 255 <= 0.03928 ? v / 255 / 12.92 : ( ( v / 255 + 0.055 ) / 1.055 ) ** 2.4 ) );
+				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			};
+			const oc = parse( cs.outlineColor ).slice( 0, 3 );
+			const [ x, y ] = bg ? [ lum( oc ), lum( bg ) ].sort( ( p, q ) => q - p ) : [ 0, 0 ];
 			return {
-				el: el.tagName.toLowerCase() + ( el.id ? `#${ el.id }` : '' ) + [ ...el.classList ].slice( 0, 2 ).map( ( c ) => `.${ c }` ).join( '' ),
-				name: ( el.getAttribute( 'aria-label' ) || el.textContent || '' ).replace( /\s+/g, ' ' ).trim().slice( 0, 40 ),
-				rect: [ r.x, r.y, r.width, r.height ],
-				outline: `${ cs.outlineStyle } ${ cs.outlineWidth } ${ cs.outlineColor } ${ cs.outlineOffset }`,
-				shadow: cs.boxShadow,
-				focusVisible: el.matches( ':focus-visible' ),
+				id: el.tagName.toLowerCase() + ( el.id ? `#${ el.id }` : '' ) + [ ...el.classList ].slice( 0, 2 ).map( ( c ) => `.${ c }` ).join( '' ) + ` "${ ( el.getAttribute( 'aria-label' ) || el.textContent || '' ).replace( /\s+/g, ' ' ).trim().slice( 0, 40 ) }"`,
+				draw: `visible ${ el.matches( ':focus-visible' ) }|outline ${ cs.outlineStyle } ${ cs.outlineWidth } ${ cs.outlineColor } ${ cs.outlineOffset }|outline contrast ${ bg && cs.outlineStyle !== 'none' ? ( ( x + 0.05 ) / ( y + 0.05 ) ).toFixed( 2 ) : 'n/a' }|shadow ${ cs.boxShadow }|bg ${ cs.backgroundColor }|color ${ cs.color }|border ${ cs.borderTopColor }`,
 			};
 		} );
 		if ( ! info ) {
-			out.push( null );
-			continue;
-		}
-		// The focused element's box plus 8px, clamped to the viewport. An element with no box inside
-		// the viewport (hidden, or fixed off-screen) records "offscreen" instead of a pixel count.
-		const [ rx, ry, rw, rh ] = info.rect;
-		const x0 = Math.max( 0, Math.floor( rx - 8 ) );
-		const y0 = Math.max( 0, Math.floor( ry - 8 ) );
-		const x1 = Math.min( width, Math.ceil( rx + rw + 8 ) );
-		const y1 = Math.min( height, Math.ceil( ry + rh + 8 ) );
-		delete info.rect;
-		if ( rw <= 0 || rh <= 0 || x1 - x0 < 1 || y1 - y0 < 1 ) {
-			await page.evaluate( () => document.activeElement?.blur?.() );
-			out.push( { ...info, indicatorPx: 'offscreen' } );
-			continue;
-		}
-		const clip = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-		let on;
-		let off;
-		try {
-			on = decodePng( await page.screenshot( { clip, animations: 'disabled', caret: 'hide', timeout: 15000 } ) );
-			await page.evaluate( () => document.activeElement?.blur?.() );
-			off = decodePng( await page.screenshot( { clip, animations: 'disabled', caret: 'hide', timeout: 15000 } ) );
-		} catch ( e ) {
-			out.push( { ...info, indicatorPx: `error: ${ e.message.split( '\n' )[ 0 ] }` } );
-			continue;
-		}
-		let px = 0;
-		for ( let o = 0; o < on.data.length; o += 4 ) {
-			if ( Math.abs( on.data[ o ] - off.data[ o ] ) > CHANNEL_TOLERANCE || Math.abs( on.data[ o + 1 ] - off.data[ o + 1 ] ) > CHANNEL_TOLERANCE || Math.abs( on.data[ o + 2 ] - off.data[ o + 2 ] ) > CHANNEL_TOLERANCE ) {
-				px++;
+			if ( out[ out.length - 1 ] === '(no focus)' ) {
+				break;
 			}
+			out.push( '(no focus)' );
+			continue;
 		}
-		out.push( { ...info, indicatorPx: px } );
+		if ( first === info.id && out.length ) {
+			break;
+		}
+		first ??= info.id;
+		out.push( `${ info.id }|${ info.draw }` );
 	}
 	return out;
 }
 
 // ---------------------------------------------------------------- one capture
 
-// Font files come from a run-wide cache filled while the routes are warmed, so a font that loads
-// at all loads inside font-display: optional's window on every capture, as for a returning visitor.
-function fontRoute( fontCache ) {
-	return async ( route ) => {
-		const url = route.request().url();
-		if ( ! fontCache.has( url ) ) {
-			const res = await route.fetch();
-			fontCache.set( url, { status: res.status(), headers: res.headers(), body: await res.body() } );
-		}
-		const f = fontCache.get( url );
-		await route.fulfill( { status: f.status, headers: { ...f.headers, 'content-length': String( f.body.length ) }, body: f.body } );
-	};
-}
-
-// Requests to any other origin are aborted and recorded (host and path), so captures stay offline
-// and repeatable and a new third-party request still shows up in the diff.
-async function blockThirdParty( ctx, base ) {
-	const origin = new URL( base ).origin;
-	ctx.crBlocked = [];
-	await ctx.route( ( u ) => u.origin !== origin && /^https?:$/.test( u.protocol ), ( route ) => {
-		const u = new URL( route.request().url() );
-		ctx.crBlocked.push( `${ route.request().resourceType() } ${ u.host }${ u.pathname }` );
-		return route.abort( 'blockedbyclient' );
-	} );
-}
-
-async function newContext( browser, { base, view, scheme, auth, state, fontCache } ) {
-	const [ width, height ] = VIEWS[ view ];
-	const ctx = await browser.newContext( {
-		viewport: { width, height },
-		deviceScaleFactor: 1,
-		locale: 'en-US',
-		timezoneId: 'UTC',
-		colorScheme: scheme === 'system-dark' ? 'dark' : 'light',
-		reducedMotion: 'reduce',
-		serviceWorkers: 'block',
-		storageState: auth === 'in' ? state : undefined,
-	} );
-	await ctx.route( /\.(woff2?|ttf|otf)(\?|$)/i, fontRoute( fontCache ) );
-	await blockThirdParty( ctx, base );
-	await ctx.addInitScript( ( pref ) => {
-		try {
-			window.localStorage.setItem( 'courtneyr-theme', pref );
-		} catch {}
-		window.__crLab = { lcp: null, cls: 0 };
-		try {
-			new PerformanceObserver( ( l ) => {
-				for ( const e of l.getEntries() ) {
-					window.__crLab.lcp = e.startTime;
-				}
-			} ).observe( { type: 'largest-contentful-paint', buffered: true } );
-			new PerformanceObserver( ( l ) => {
-				for ( const e of l.getEntries() ) {
-					window.__crLab.cls += e.hadRecentInput ? 0 : e.value;
-				}
-			} ).observe( { type: 'layout-shift', buffered: true } );
-		} catch {}
-	}, { light: 'light', dark: 'dark', 'system-dark': 'system' }[ scheme ] );
-	return ctx;
-}
-
 async function shoot( browser, base, route, view, scheme, auth, state, inject, fontCache ) {
-	const [ width, height ] = VIEWS[ view ];
 	const ctx = await newContext( browser, { base, view, scheme, auth, state, fontCache } );
 	const page = await ctx.newPage();
 	const errors = [];
 	const files = { css: 0, js: 0, font: 0, cssFiles: 0, jsFiles: 0, fontFiles: 0 };
+	const fontsFetched = new Set();
 	const pending = [];
 	page.on( 'console', ( m ) => m.type() === 'error' && errors.push( m.text() ) );
 	page.on( 'pageerror', ( e ) => errors.push( `pageerror: ${ e.message }` ) );
 	page.on( 'requestfinished', ( req ) => {
 		const t = { stylesheet: 'css', script: 'js', font: 'font' }[ req.resourceType() ];
+		if ( t === 'font' ) {
+			fontsFetched.add( req.url() );
+		}
 		if ( t ) {
 			pending.push( req.sizes().then( ( s ) => {
 				files[ t ] += s.responseBodySize;
@@ -526,6 +661,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			} ) );
 		}
 	} );
+	page.on( 'requestfailed', ( req ) => req.resourceType() === 'font' && fontsFetched.add( req.url() ) );
 	try {
 		const response = await page.goto( base + route.path, { waitUntil: 'load', timeout: 90000 } );
 		await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
@@ -551,55 +687,31 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			await Promise.race( [ Promise.all( waiting ), new Promise( ( ok ) => setTimeout( ok, 8000 ) ) ] );
 			await document.fonts.ready;
 		} );
-		// At least 4 full-page screenshots, until the last two match (at most 6). Pixels that still
-		// change after the second are this capture's alternates: the values diff may accept at
-		// those exact pixels when this capture is the baseline. A candidate's own alternates are
-		// never used.
-		const shots = [];
+		// The PNG feeds the advisory pixel report: the last of up to 6 screenshots, once two match.
+		let png = null;
 		let stable = false;
-		while ( shots.length < 6 && ! ( stable && shots.length >= 4 ) ) {
-			const png = await page.screenshot( { fullPage: true, animations: 'disabled', caret: 'hide' } );
-			stable = shots.length > 0 && shots[ shots.length - 1 ].equals( png );
-			shots.push( png );
-			await page.waitForTimeout( 200 );
+		for ( let i = 0; i < 6 && ! stable; i++ ) {
+			const next = await page.screenshot( { fullPage: true, animations: 'disabled', caret: 'hide' } );
+			stable = !! png && png.equals( next );
+			png = next;
 		}
-		const final = shots[ shots.length - 1 ];
-		const alternates = alternatesOf( shots.slice( 2 ), final );
 		const data = await page.evaluate( collect, { selectors: SELECTORS, props: PROPS, per: PER_SELECTOR } );
-		const fonts = await paintedFonts( page );
+		const painted = await paintedFonts( page );
 		const names = await page.locator( 'body' ).ariaSnapshot( { timeout: 30000 } ).catch( ( e ) => `ariaSnapshot failed: ${ e.message }` );
-		const focus = await focusPass( page, width, height );
+		const focus = await focusPass( page );
+		const faceErrors = data.fontFaces.filter( ( f ) => f.endsWith( '|error' ) );
+		const fonts = [ ...fontsFetched ].sort().map( ( u ) => {
+			const f = fontCache.get( u );
+			const status = f ? f.status : 'failed';
+			return { url: u, status, ms: f?.ms ?? null, ok: !! f && f.status < 400 && f.ms <= FONT_SLOW_MS };
+		} );
 		return {
-			png: final,
-			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, shots: shots.length, alternates, lab, bytes, errors, names, theme, fonts, focus, blocked: [ ...new Set( ctx.crBlocked ) ].sort(), ...data },
+			png,
+			meta: { route: route.name, path: route.path, view, scheme, auth, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
 		};
 	} finally {
 		await ctx.close();
 	}
-}
-
-function alternatesOf( shots, final ) {
-	const F = decodePng( final );
-	const seen = new Map();
-	for ( const s of shots ) {
-		if ( s.equals( final ) ) {
-			continue;
-		}
-		const S = decodePng( s );
-		if ( S.width !== F.width || S.height !== F.height ) {
-			return { overflow: true, size: [ S.width, S.height ] };
-		}
-		for ( let o = 0; o < F.data.length; o += 4 ) {
-			if ( Math.abs( S.data[ o ] - F.data[ o ] ) > CHANNEL_TOLERANCE || Math.abs( S.data[ o + 1 ] - F.data[ o + 1 ] ) > CHANNEL_TOLERANCE || Math.abs( S.data[ o + 2 ] - F.data[ o + 2 ] ) > CHANNEL_TOLERANCE ) {
-				const k = `${ ( o / 4 ) % F.width },${ Math.floor( o / 4 / F.width ) },${ S.data[ o ] },${ S.data[ o + 1 ] },${ S.data[ o + 2 ] }`;
-				seen.set( k, true );
-				if ( seen.size > ALTERNATES_MAX ) {
-					return { overflow: true, count: seen.size };
-				}
-			}
-		}
-	}
-	return { pixels: [ ...seen.keys() ] };
 }
 
 // ---------------------------------------------------------------- per route and per build
@@ -616,9 +728,9 @@ async function capturePage( base, route, inject ) {
 }
 
 // The private check-in on each surface: the response succeeds, the post itself is there (its own
-// heading on the single, a link to it on the stream, its own item in the feed), and none of the
-// private strings appear in the raw or entity-decoded response, the rendered DOM, its visible text,
-// any attribute, or any decoded feed field.
+// heading on the single, a link to it on the stream, its own item in the feed), and no private
+// string appears in the raw or entity-decoded response, nor in the rendered DOM, its visible text
+// or any attribute: scanned at network idle and again on every DOM mutation for 5 seconds.
 async function privacyCheck( browser, base, spec, state ) {
 	const strings = Object.entries( spec.strings );
 	const results = [];
@@ -627,12 +739,29 @@ async function privacyCheck( browser, base, spec, state ) {
 		const raw = await fetchText( base + url );
 		const ctx = await browser.newContext( storage ? { storageState: storage } : {} );
 		await blockThirdParty( ctx, base );
+		await ctx.addInitScript( ( list ) => {
+			window.__crLeaks = new Set();
+			window.__crScan = () => {
+				if ( ! document.documentElement ) {
+					return;
+				}
+				const hay = [ document.documentElement.outerHTML, document.body?.innerText || '', [ ...document.querySelectorAll( '*' ) ].flatMap( ( e ) => [ ...e.attributes ].map( ( a ) => a.value ) ).join( '\n' ) ];
+				for ( const [ k, s ] of list ) {
+					if ( hay.some( ( h ) => h.includes( s ) ) ) {
+						window.__crLeaks.add( k );
+					}
+				}
+			};
+			new MutationObserver( () => window.__crScan() ).observe( document, { subtree: true, childList: true, attributes: true, characterData: true } );
+		}, strings );
 		try {
 			const page = await ctx.newPage();
 			const res = await page.goto( base + url, { waitUntil: 'load' } );
 			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
-			await page.waitForTimeout( 500 );
+			await page.evaluate( () => window.__crScan() );
+			await page.waitForTimeout( PRIVACY_WATCH_MS );
 			const dom = await page.evaluate( ( { title, single, kind: k } ) => {
+				window.__crScan();
 				const t = ( s ) => ( s || '' ).replace( /\s+/g, ' ' ).trim();
 				const present = k === 'single'
 					? [ ...document.querySelectorAll( 'h1' ) ].some( ( h ) => t( h.textContent ) === title )
@@ -643,15 +772,10 @@ async function privacyCheck( browser, base, spec, state ) {
 							return false;
 						}
 					} );
-				return {
-					present,
-					text: document.body.innerText,
-					attrs: [ ...document.querySelectorAll( '*' ) ].flatMap( ( e ) => [ ...e.attributes ].map( ( a ) => a.value ) ).join( '\n' ),
-					html: document.documentElement.outerHTML,
-				};
+				return { present, leaks: [ ...window.__crLeaks ] };
 			}, { title: spec.title, single: spec.single, kind } );
 			const status = res?.status() ?? null;
-			results.push( { where, status, present: status === 200 && dom.present, leaks: leaksIn( [ raw.text, decodeEntities( raw.text ), dom.html, dom.text, dom.attrs ] ) } );
+			results.push( { where, status, present: status === 200 && dom.present, leaks: [ ...new Set( [ ...leaksIn( [ raw.text, decodeEntities( raw.text ) ] ), ...dom.leaks ] ) ] } );
 		} finally {
 			await ctx.close();
 		}
@@ -687,7 +811,8 @@ export async function capture( opts ) {
 	let skipped = 0;
 	try {
 		const env = await environment( browser );
-		const fp = await fingerprint( { base, routes, views, schemes, auths, themeDir, env } );
+		const fontCache = new Map();
+		const fp = await fingerprint( { browser, base, routes, views, schemes, auths, themeDir, env, fontCache } );
 		const manifestFile = path.join( root, 'manifest.json' );
 		const old = readJson( manifestFile, null );
 		if ( old && old.fingerprint !== fp.fingerprint && ! fresh ) {
@@ -700,29 +825,17 @@ export async function capture( opts ) {
 			admin = createAdmin();
 		}
 		const state = admin ? await login( browser, base, admin ) : null;
-		// Warm the font cache from every route this run shoots: load every face each page declares
-		// (every unicode-range subset too), so no capture fetches a font for the first time.
-		const fontCache = new Map();
-		for ( const route of only ) {
-			const ctx = await newContext( browser, { base, view: '1280x800', scheme: 'light', auth: 'out', fontCache } );
-			const page = await ctx.newPage();
-			await page.goto( base + route.path, { waitUntil: 'load', timeout: 90000 } ).catch( () => {} );
-			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
-			await page.evaluate( () => Promise.all( [ ...document.fonts ].map( ( f ) => f.load().catch( () => {} ) ) ) ).catch( () => {} );
-			await page.waitForLoadState( 'networkidle', { timeout: 15000 } ).catch( () => {} );
-			await ctx.close();
-		}
 		const site = path.join( root, '_site' );
 		const feed = await fetchText( `${ base }/feed/` );
 		writeJson( path.join( site, 'feed.json' ), { fingerprint: fp.fingerprint, status: feed.status, xml: feed.text.replace( /<lastBuildDate>.*?<\/lastBuildDate>/, '' ) } );
 		if ( privacySpec ) {
 			const p = await privacyCheck( browser, base, privacySpec, auths.includes( 'in' ) ? state : null );
-			writeJson( path.join( site, 'privacy.json' ), { fingerprint: fp.fingerprint, scope: { surfaces: [ privacySpec.single, privacySpec.stream, privacySpec.feed ], loggedIn: auths.includes( 'in' ) }, ...p } );
+			writeJson( path.join( site, 'privacy.json' ), { fingerprint: fp.fingerprint, scope: { surfaces: [ privacySpec.single, privacySpec.stream, privacySpec.feed ], loggedIn: auths.includes( 'in' ), watchMs: PRIVACY_WATCH_MS }, ...p } );
 			if ( ! p.ok ) {
 				console.error( `PRIVACY FAILURE in ${ build }: ${ JSON.stringify( p.results.filter( ( r ) => r.status !== 200 || ! r.present || r.leaks.length ) ) }` );
 				process.exitCode = 1;
 			} else {
-				log( `privacy: ${ p.results.length } surfaces return 200, show the post, and leak nothing` );
+				log( `privacy: ${ p.results.length } surfaces return 200, show the post, and leak nothing for ${ PRIVACY_WATCH_MS / 1000 } s after network idle` );
 			}
 		}
 		for ( const route of only ) {
@@ -735,8 +848,8 @@ export async function capture( opts ) {
 				for ( const view of views ) {
 					for ( const scheme of schemes ) {
 						const key = keyOf( view, scheme, auth );
-						const jsonFile = path.join( rdir, `${ key }.json` );
-						if ( ! fresh && readJson( jsonFile, {} ).fingerprint === fp.fingerprint ) {
+						const file = captureFile( rdir, key );
+						if ( ! fresh && readCapture( file )?.fingerprint === fp.fingerprint ) {
 							skipped++;
 							continue;
 						}
@@ -754,10 +867,10 @@ export async function capture( opts ) {
 						}
 						fs.mkdirSync( rdir, { recursive: true } );
 						fs.writeFileSync( path.join( rdir, `${ key }.png` ), png );
-						writeJson( jsonFile, { fingerprint: fp.fingerprint, format: FORMAT, capturedAt: new Date().toISOString(), ...meta, ms: Date.now() - t0 } );
+						writeCapture( file, { fingerprint: fp.fingerprint, format: FORMAT, capturedAt: new Date().toISOString(), ...meta, ms: Date.now() - t0 } );
 						shot++;
-						const flags = [ meta.theme.ok ? '' : 'THEME', meta.fonts.some( ( f ) => f.fallback ) ? 'FONT-FALLBACK' : '', meta.stable ? '' : `alternates ${ meta.alternates.pixels?.length ?? 'overflow' }` ].filter( Boolean ).join( ' ' );
-						log( `${ build } ${ route.name } ${ key } ${ meta.status } ${ flags || 'ok' } ${ Date.now() - t0 }ms` );
+						const flags = [ meta.theme.ok ? '' : 'THEME', meta.fonts.some( ( f ) => ! f.ok ) || meta.faceErrors.length ? 'FONT-LOAD' : '' ].filter( Boolean ).join( ' ' );
+						log( `${ build } ${ route.name } ${ key } ${ meta.status } ${ flags || 'ok' } ${ meta.elements.length } elements ${ meta.focus.length } stops ${ Date.now() - t0 }ms` );
 					}
 				}
 			}
