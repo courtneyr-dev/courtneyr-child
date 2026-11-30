@@ -25,13 +25,18 @@ on:
       - 'theme.json'
       - 'tests/baseline/**'
       - '.github/workflows/published-baseline.yml'
+  # Noise probe: a push to baseline-probe captures main twice (the pushed commit's tool) for the
+  # shards its commit message names ("probe-shards: 0 6"; all 8 when absent) and diffs them, with
+  # no self-tests. Used to test a same-build fix on one shard before a full run.
+  push:
+    branches: [ baseline-probe ]
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: published-baseline-${{ github.event.pull_request.number || github.event.inputs.ref }}
+  group: published-baseline-${{ github.event.pull_request.number || github.event.inputs.ref || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -54,16 +59,22 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           main=$(git rev-parse origin/main)
-          if [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
+          shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            candidate=$main
+            pick=$(git log -1 --format=%B "$GITHUB_SHA" | sed -n 's/^probe-shards: *//p' | head -1)
+            [ -n "$pick" ] && shards=$(node -e 'console.log(JSON.stringify(process.argv[1].trim().split(/[ ,]+/).map(Number).filter((n)=>n>=0&&n<+process.env.SHARDS)))' "$pick")
+          elif [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
           echo "main=$main" >> "$GITHUB_OUTPUT"
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
-          echo "shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')" >> "$GITHUB_OUTPUT"
-          echo "main $main, candidate $candidate"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          echo "main $main, candidate $candidate, shards $shards"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
   # The "7d6a257" leg runs the same cases against the tool as of round 3 of the review, so each
   # new case is shown failing there; it reports and never fails the run.
   selftest:
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -188,9 +199,15 @@ jobs:
       - name: Diff the candidate against main
         env:
           CR_BASELINE_DIR: ${{ runner.temp }}/captures
+          SHARD_LIST: ${{ needs.plan.outputs.shards }}
         run: |
           set +e
-          node tests/baseline/baseline.mjs diff main candidate --routes-file tests/baseline/ci/routes.json --out "$RUNNER_TEMP/report.md"
+          # A probe compares only the routes of the shards it captured.
+          extra=()
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            extra=( --partial "$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const s=JSON.parse(process.env.SHARD_LIST);console.log(r.filter((_,k)=>s.includes(k%+process.env.SHARDS)).join(","))')" )
+          fi
+          node tests/baseline/baseline.mjs diff main candidate --routes-file tests/baseline/ci/routes.json --out "$RUNNER_TEMP/report.md" "${extra[@]}"
           code=$?
           [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
           echo "diff exit $code"
