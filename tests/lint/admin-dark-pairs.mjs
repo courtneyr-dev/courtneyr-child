@@ -14,6 +14,10 @@
 //   - targets leaf elements only: the subject of every selector names a text-level or control
 //     element (LEAF_TAGS) or a core leaf class (LEAF_CLASSES), so no container hands its ink to
 //     a box a third-party plugin prints inside it.
+// Focus rings in the chrome. In #adminmenu and #wpadminbar core's ID selectors set a negative
+// outline-offset (-1px on #adminmenu a:focus, -4px on the toolbar's items), which beats the
+// ring rule's offset, so the ring is drawn on the element's own fill. Every fill a rule here
+// paints on a focused item there must keep the ring that applies there at 3:1 or more.
 // 0.7.176.1 failed all three: body.wp-admin { color } and .wrap p { color } with no fill, and no
 // screen scope. Exit 1 on any violation.
 import fs from 'node:fs';
@@ -174,6 +178,87 @@ export function isLeaf( compound ) {
 // More classes on body (a screen's own class) narrow the scope, so they count as inside it.
 export const scoped = ( sel ) => sel.startsWith( SCOPE ) && /^(\.[\w-]+)*( |$)/.test( sel.slice( SCOPE.length ) );
 
+const hexOf = ( value, tokens ) => {
+	const v = String( value || '' ).trim().toLowerCase();
+	const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec( v );
+	if ( m ) {
+		return tokens.has( m[ 1 ] ) ? hexOf( tokens.get( m[ 1 ] ), tokens ) : hexOf( m[ 2 ], tokens );
+	}
+	const h = /^#([0-9a-f]{6}|[0-9a-f]{3})$/.exec( v );
+	return h ? ( h[ 1 ].length === 3 ? h[ 1 ].replace( /./g, '$&$&' ) : h[ 1 ] ) : null;
+};
+export function contrast( a, b ) {
+	const lum = ( h ) => {
+		const c = [ 0, 2, 4 ].map( ( i ) => parseInt( h.slice( i, i + 2 ), 16 ) / 255 ).map( ( v ) => ( v <= 0.04045 ? v / 12.92 : ( ( v + 0.055 ) / 1.055 ) ** 2.4 ) );
+		return ( 0.2126 * c[ 0 ] ) + ( 0.7152 * c[ 1 ] ) + ( 0.0722 * c[ 2 ] );
+	};
+	const [ x, y ] = [ lum( a ), lum( b ) ].sort( ( p, q ) => q - p );
+	return ( x + 0.05 ) / ( y + 0.05 );
+}
+const CHROME = [ 'adminmenu', 'wpadminbar' ];
+// The ring color a :focus-visible rule sets (outline or outline-color), or null.
+const ringOf = ( decls, tokens ) => {
+	let ring = null;
+	for ( const d of decls ) {
+		if ( d.name === 'outline-color' ) {
+			ring = hexOf( d.value, tokens ) || ring;
+		} else if ( d.name === 'outline' ) {
+			ring = d.value.split( /\s+(?![^(]*\))/ ).map( ( w ) => hexOf( w, tokens ) ).find( Boolean ) || ring;
+		}
+	}
+	return ring;
+};
+
+export function chromeRings( css, file = 'admin-dark.css' ) {
+	const all = rules( css );
+	const tokens = new Map();
+	for ( const r of all ) {
+		for ( const d of declarations( r.body ) ) {
+			if ( d.name.startsWith( '--' ) ) {
+				tokens.set( d.name, d.value );
+			}
+		}
+	}
+	// Later rules win: the cascade's order for two !important rings of equal standing, and an
+	// area ring (its selector names the area's id) outranks the page ring by specificity.
+	let page = null;
+	const area = {};
+	for ( const r of all ) {
+		const ring = ringOf( declarations( r.body ), tokens );
+		if ( ! ring ) {
+			continue;
+		}
+		for ( const s of selectors( r.selector ).filter( ( x ) => x.includes( ':focus-visible' ) ) ) {
+			const ids = CHROME.filter( ( id ) => s.includes( `#${ id }` ) );
+			if ( ids.length ) {
+				ids.forEach( ( id ) => ( area[ id ] = ring ) );
+			} else {
+				page = ring;
+			}
+		}
+	}
+	const problems = [];
+	for ( const r of all ) {
+		const fill = hexOf( effectiveFill( declarations( r.body ) ), tokens );
+		if ( ! fill ) {
+			continue;
+		}
+		for ( const s of selectors( r.selector ) ) {
+			if ( ! /:focus(?!-within)/.test( s ) ) {
+				continue;
+			}
+			for ( const id of CHROME.filter( ( x ) => s.includes( `#${ x }` ) ) ) {
+				const ring = area[ id ] || page;
+				const ratio = ring ? contrast( ring, fill ) : 0;
+				if ( ratio < 3 ) {
+					problems.push( `${ file }:${ r.line } the focus ring in #${ id } (${ ring ? `#${ ring }` : 'none' }) is ${ ratio.toFixed( 2 ) }:1 on the focus fill #${ fill } it's inset onto (\`${ s.slice( 0, 90 ) }\`); 3:1 needed` );
+				}
+			}
+		}
+	}
+	return problems;
+}
+
 export function lint( css, file = 'admin-dark.css' ) {
 	const problems = [];
 	const all = rules( css );
@@ -217,7 +302,7 @@ if ( process.argv[ 1 ] && path.resolve( process.argv[ 1 ] ) === fileURLToPath( i
 	for ( const f of files ) {
 		const css = fs.readFileSync( f, 'utf8' );
 		count += rules( css ).length;
-		problems = problems.concat( lint( css, path.relative( root, f ) || f ) );
+		problems = problems.concat( lint( css, path.relative( root, f ) || f ), chromeRings( css, path.relative( root, f ) || f ) );
 	}
 	problems.forEach( ( p ) => console.log( `FAIL ${ p }` ) );
 	console.log( `admin-dark-pairs: ${ count } rules, ${ problems.length } violations` );

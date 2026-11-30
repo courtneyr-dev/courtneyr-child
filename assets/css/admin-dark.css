@@ -234,6 +234,13 @@
 	outline-offset: 2px;
 }
 
+/* In the menu and the toolbar core's ID selectors inset the ring (outline-offset -1px on
+   #adminmenu a, -4px on the toolbar's items), so it sits on the focus fill below, #3d2f6e,
+   where #5f73aa is 2.47:1. Sky blue there is 6.42:1 on that fill and 8.76:1 on the menu. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#adminmenu, #wpadminbar) :is(a, button, [tabindex]:not([tabindex="-1"])):focus-visible {
+	outline-color: var(--cr-admin-link) !important;
+}
+
 /* ============ Admin menu ============ */
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
 	background-color: var(--cr-admin-chrome);
