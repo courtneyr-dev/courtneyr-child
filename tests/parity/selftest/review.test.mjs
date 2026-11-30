@@ -140,3 +140,12 @@ test( 'D2: a share or region under its bar in one run is idle, not stale; an exa
 	assert.deepEqual( staleEntries( entries, clean ).map( ( e ) => e.property ), [ 'color' ] );
 	assert.deepEqual( idleEntries( entries, clean ).map( ( e ) => e.kind ), [ 'region' ] );
 } );
+
+test( 'C2: quarantine covers a capture that never repeated only when the entry names it; a missing root stays refused', () => {
+	const unstable = { scope: 'render', key: 'root', kind: 'unstable', side: 'editor', count: 5, editor: 'x', front: 'not reached' };
+	const named = [ { id: 'q', scope: 'quarantine', subject: 's', views: [ 'desktop dark' ], kinds: [ 'unstable' ] } ];
+	const unnamed = [ { id: 'q', scope: 'quarantine', subject: 's', views: [ 'desktop dark' ], kinds: [ 'size-mismatch' ] } ];
+	assert.equal( allowed( named, 's', unstable, 'desktop dark' )?.id, 'q' );
+	assert.equal( allowed( unnamed, 's', unstable, 'desktop dark' ), null );
+	assert.equal( allowed( named, 's', { ...unstable, kind: 'root-count', count: 0 }, 'desktop dark' ), null );
+} );

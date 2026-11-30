@@ -25,10 +25,11 @@ export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 
 
 const subjectMatches = ( pattern, id ) => pattern === '*' || pattern === id || ( pattern.endsWith( '*' ) && id.startsWith( pattern.slice( 0, -1 ) ) );
 
-// What a quarantine may cover: unstable measurements, including which face painted. Never a missing root or node, an ambiguous key,
+// What a quarantine may cover: unstable measurements, including which face painted and a capture that
+// never repeated itself (unstable). Never a missing root or node, an ambiguous key,
 // a render or run error, or a failed font.
-const QUARANTINABLE = new Set( [ 'size-mismatch', 'diff', 'region', 'style', 'painted-font', 'context' ] );
-const quarantineKind = ( d ) => ( d.scope === 'pixel' ? d.kind : d.scope === 'style' && [ 'style', 'painted-font' ].includes( d.kind ) ? d.kind : d.scope === 'context' ? 'context' : null );
+const QUARANTINABLE = new Set( [ 'size-mismatch', 'diff', 'region', 'style', 'painted-font', 'context', 'unstable' ] );
+const quarantineKind = ( d ) => ( d.scope === 'render' && d.kind === 'unstable' ? 'unstable' : d.scope === 'pixel' ? d.kind : d.scope === 'style' && [ 'style', 'painted-font' ].includes( d.kind ) ? d.kind : d.scope === 'context' ? 'context' : null );
 
 // Which entry allows this difference in this view, or null. Run errors and failed fonts are never allowed.
 // Gap entries (baseline-gaps.json) match only a view they recorded, with its values. Quarantine entries
