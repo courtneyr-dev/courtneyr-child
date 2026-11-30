@@ -1081,7 +1081,7 @@ hr.is-style-cr-marker-bar-short { width: 8rem; height: 6px; transform: rotate(va
 }
 
 .site-header__brand .wp-block-site-title {
-	font-family: var(--wp--preset--font-family--secondary, serif);
+	font-family: var(--wp--preset--font-family--accent);
 	letter-spacing: 0.01em;
 }
 
@@ -1412,7 +1412,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 }
 
 .site-footer__brand .wp-block-site-title a {
-	font-family: var(--wp--preset--font-family--secondary, serif);
+	font-family: var(--wp--preset--font-family--accent);
 	color: inherit;
 	text-decoration: none;
 }
@@ -1629,7 +1629,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
    ============================================================ */
 
 .single-post__title {
-	font-size: var(--wp--preset--font-size--x-large, 2.25rem);
+	font-size: var(--wp--preset--font-size--xxxl);
 	line-height: 1.15;
 	margin-bottom: var(--wp--preset--spacing--small);
 }
@@ -1662,7 +1662,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 }
 
 .wp-block-indieblocks-facepile {
-	padding-bottom: var(--wp--preset--spacing--x-large, 3rem);
+	padding-bottom: var(--wp--preset--spacing--2-xl);
 }
 
 /* Comments — main-accent background distinguishes from peach tertiary tags */
@@ -1686,7 +1686,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
    ============================================================ */
 
 .related-posts__heading {
-	font-size: var(--wp--preset--font-size--large, 1.5rem);
+	font-size: var(--wp--preset--font-size--xl);
 	margin-bottom: var(--wp--preset--spacing--medium);
 }
 
@@ -1694,7 +1694,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
    avatar and the title/date stack visually balance. flex-wrap:nowrap
    keeps the avatar from popping below the text on narrow cards. */
 .related-post {
-	gap: var(--wp--preset--spacing--small, 0.75rem);
+	gap: var(--wp--preset--spacing--sm);
 	align-items: center;
 	/* v0.5.71 — anchor for the stretched-link below. */
 	position: relative;
@@ -1782,11 +1782,11 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 .editor-post-title,
 .editor-post-title__input {
 	font-family: var(--cr-font-accent, serif) !important;
-	font-size: var(--wp--preset--font-size--x-large, 2.25rem) !important;
+	font-size: var(--wp--preset--font-size--xxxl) !important;
 	line-height: 1.15 !important;
 	font-weight: 700 !important;
 	color: var(--cr-ink, #241c4a) !important;
-	margin-bottom: var(--wp--preset--spacing--small, 0.5rem) !important;
+	margin-bottom: var(--wp--preset--spacing--xs) !important;
 	max-width: var(--cr-measure, 720px);
 }
 
@@ -1904,7 +1904,7 @@ ul.relsyn li {
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: var(--cr-periwinkle, #bcb5e3); /* softer than full ivory for hierarchy */
-	margin-bottom: var(--wp--preset--spacing--medium, 1rem);
+	margin-bottom: var(--wp--preset--spacing--md);
 }
 
 .site-footer .site-footer__colophon a {
@@ -1940,7 +1940,7 @@ ul.relsyn li {
    ============================================================ */
 
 .site-header__nav .wp-block-navigation__container {
-	gap: var(--wp--preset--spacing--medium, 1rem);
+	gap: var(--wp--preset--spacing--md);
 }
 
 .site-header__nav .wp-block-navigation-item__content {
@@ -2008,7 +2008,7 @@ ul.relsyn li {
 
 .related-posts__heading {
 	color: var(--cr-russian-violet, #241c4a);
-	margin-bottom: var(--wp--preset--spacing--large, 1.5rem);
+	margin-bottom: var(--wp--preset--spacing--lg);
 }
 
 .related-post__title a {
@@ -2429,12 +2429,12 @@ body.home button[type="submit"]:active {
 
 .home-stream__head .cr-eyebrow {
 	color: var(--cr-marker, var(--cr-ut-orange, #fb8500));
-	margin-bottom: var(--wp--preset--spacing--2x-small, 0.25rem);
+	margin-bottom: var(--wp--preset--spacing--2-xs);
 }
 
 .home-stream__title {
 	font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
-	margin: 0 0 var(--wp--preset--spacing--medium, 1rem);
+	margin: 0 0 var(--wp--preset--spacing--md);
 	color: var(--cr-ink);
 }
 
@@ -2504,7 +2504,7 @@ body.home button[type="submit"]:active {
 }
 
 .home-stream__more {
-	margin-top: var(--wp--preset--spacing--medium, 1rem);
+	margin-top: var(--wp--preset--spacing--md);
 }
 
 .home-stream__more a {
@@ -2539,12 +2539,12 @@ hr.cr-marker-bar.wp-block-separator {
 
 /* (8) Homepage main padding — give breathing room around content */
 body.home .homepage {
-	padding-inline: var(--wp--preset--spacing--medium, 1rem);
+	padding-inline: var(--wp--preset--spacing--md);
 }
 
 @media (min-width: 768px) {
 	body.home .homepage {
-		padding-inline: var(--wp--preset--spacing--large, 1.5rem);
+		padding-inline: var(--wp--preset--spacing--lg);
 	}
 }
 
@@ -3194,7 +3194,7 @@ body.home .wp-block-cover.has-primary-alt-background-color:not(:has(.wp-block-he
 }
 
 body.home main.homepage {
-	gap: var(--wp--preset--spacing--large, 1.5rem);
+	gap: var(--wp--preset--spacing--lg);
 }
 
 /* (H) Style the home-stream__more "See all posts →" link as a CTA */
@@ -3353,8 +3353,8 @@ body.home main.homepage > .wp-block-cover,
 body.home .wp-block-post-content > .alignfull,
 body.home .wp-block-post-content > .wp-block-cover,
 body.home .wp-block-post-content > .wp-block-group.alignfull {
-	padding-top: var(--wp--preset--spacing--xx-large, 3rem) !important;
-	padding-bottom: var(--wp--preset--spacing--xx-large, 3rem) !important;
+	padding-top: var(--wp--preset--spacing--2-xl) !important;
+	padding-bottom: var(--wp--preset--spacing--2-xl) !important;
 }
 
 @media (min-width: 768px) {
@@ -3561,7 +3561,7 @@ body.home .wp-block-latest-posts {
 	background-color: var(--cr-callout-bg, #fee2c3);
 	color: var(--cr-callout-ink, #241c4a);
 	margin-top: 0 !important;
-	padding: 0 var(--wp--preset--spacing--medium, 1rem) var(--wp--preset--spacing--xx-large, 3rem) !important;
+	padding: 0 var(--wp--preset--spacing--md) var(--wp--preset--spacing--2-xl) !important;
 }
 
 body.home .wp-block-latest-posts li {
@@ -3596,7 +3596,7 @@ body.home .has-tertiary-background-color h1,
 body.home .has-tertiary-background-color h2,
 body.home .has-tertiary-background-color h3 {
 	margin-bottom: 0 !important;
-	padding-bottom: var(--wp--preset--spacing--medium, 1rem) !important;
+	padding-bottom: var(--wp--preset--spacing--md) !important;
 }
 
 /* Dark mode flip — the peach band on Recent Posts goes dark */
@@ -5133,7 +5133,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--inverse {
 	background-color: var(--cr-night-elevated, #251f1c) !important;
 	color: var(--cr-printer-ivory, #fbfaf5) !important;
-	padding: var(--wp--preset--spacing--xx-large, 3rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--2-xl) var(--wp--preset--spacing--lg);
 }
 
 .is-style-cr-inverse h1,
@@ -5166,7 +5166,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--journey {
 	background-color: var(--cr-sky-blue, #8ecae6) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
-	padding: var(--wp--preset--spacing--xx-large, 3rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--2-xl) var(--wp--preset--spacing--lg);
 	position: relative;
 }
 
@@ -5241,7 +5241,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--notebook {
 	background-color: var(--cr-tertiary, #fee2c3) !important;
 	color: var(--cr-russian-violet, #241c4a);
-	padding: var(--wp--preset--spacing--xx-large, 3rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--2-xl) var(--wp--preset--spacing--lg);
 	background-image: linear-gradient(
 		0deg,
 		transparent 0,
@@ -5265,7 +5265,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--tape {
 	background-color: var(--cr-selective-yellow, #ffb703) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
-	padding: var(--wp--preset--spacing--medium, 1rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--md) var(--wp--preset--spacing--lg);
 	transform: rotate(-0.6deg);
 	box-shadow: 0 4px 0 rgba(36, 28, 74, 0.15);
 }
@@ -7338,7 +7338,7 @@ body.home .wp-block-cover:has(img[src*="courtney-pirate"]) .is-style-cr-tape-lab
 	.cr-newsletter-banner__inner {
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--wp--preset--spacing--medium, 1rem);
+		gap: var(--wp--preset--spacing--md);
 	}
 	.cr-newsletter-banner__cta {
 		width: 100%;
@@ -7356,14 +7356,14 @@ body.home .wp-block-cover:has(img[src*="courtney-pirate"]) .is-style-cr-tape-lab
 	   --spacing--x-large) which the !important here overrides. */
 	.cr-newsletter-banner.alignfull,
 	.cr-newsletter-banner {
-		margin-left: var(--wp--preset--spacing--medium, 1rem) !important;
-		margin-right: var(--wp--preset--spacing--medium, 1rem) !important;
-		max-width: calc(100vw - 2 * var(--wp--preset--spacing--medium, 1rem)) !important;
+		margin-left: var(--wp--preset--spacing--md) !important;
+		margin-right: var(--wp--preset--spacing--md) !important;
+		max-width: calc(100vw - 2 * var(--wp--preset--spacing--md)) !important;
 		width: auto !important;
-		padding-top: var(--wp--preset--spacing--medium, 1rem) !important;
-		padding-bottom: var(--wp--preset--spacing--medium, 1rem) !important;
-		padding-left: var(--wp--preset--spacing--medium, 1rem) !important;
-		padding-right: var(--wp--preset--spacing--medium, 1rem) !important;
+		padding-top: var(--wp--preset--spacing--md) !important;
+		padding-bottom: var(--wp--preset--spacing--md) !important;
+		padding-left: var(--wp--preset--spacing--md) !important;
+		padding-right: var(--wp--preset--spacing--md) !important;
 	}
 	.cr-newsletter-banner__copy {
 		flex: 0 0 auto;
@@ -7899,8 +7899,8 @@ body.single-format-video main.single-post   { background-color: var(--cr-type-vi
 .format-quote .cr-stream-item,
 .format-status .cr-stream-item,
 .format-video .cr-stream-item {
-	padding-inline: var(--wp--preset--spacing--medium, 1rem);
-	padding-block: var(--wp--preset--spacing--small, 0.75rem);
+	padding-inline: var(--wp--preset--spacing--md);
+	padding-block: var(--wp--preset--spacing--sm);
 	border-radius: 0.5rem;
 	border-inline-start: 4px solid currentColor;
 }

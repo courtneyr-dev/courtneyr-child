@@ -27,7 +27,7 @@
 				<span class="cr-icon-avatar cr-icon-avatar--blog related-post__avatar" aria-hidden="true" role="presentation" data-cr-related-avatar="placeholder"><svg viewBox="0 0 24 24" width="1.5em" height="1.5em" focusable="false"><use href="#post-icon-blog"></use></svg></span>
 				<!-- /wp:html -->
 
-				<!-- wp:group {"className":"related-post__text","style":{"spacing":{"blockGap":"var:preset|spacing|2x-small"}},"layout":{"type":"flex","orientation":"vertical","justifyContent":"left"}} -->
+				<!-- wp:group {"className":"related-post__text","style":{"spacing":{"blockGap":"var:preset|spacing|2xs"}},"layout":{"type":"flex","orientation":"vertical","justifyContent":"left"}} -->
 				<div class="wp-block-group related-post__text">
 					<!-- wp:post-title {"isLink":true,"className":"related-post__title is-style-show-format-title p-name cr-u-url","style":{"spacing":{"margin":{"top":"0","bottom":"0"}},"typography":{"fontStyle":"normal","fontWeight":"600","textDecoration":"none","lineHeight":"1.3"}},"fontSize":"medium","fontFamily":"accent"} /-->
 					<!-- wp:post-date {"format":"F j, Y","className":"related-post__date cr-dt-published","fontSize":"x-small"} /-->

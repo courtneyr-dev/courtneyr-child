@@ -2918,7 +2918,7 @@ body.single-post:is(.kind-checkin, .kind-watch, .kind-read, .kind-eat, .kind-dri
 /* A featured image the block does not carry stays, as a snapshot. */
 body.single-post.kind-checkin .single-post__featured {
 	max-width: 24rem;
-	margin: var(--wp--preset--spacing--medium, 1.5rem) auto 1rem;
+	margin: var(--wp--preset--spacing--lg) auto 1rem;
 	transform: rotate(-1.2deg);
 }
 
@@ -3548,7 +3548,7 @@ body.single-post.kind-listen .single-post__content .pk-card.k-listen .pk-meta ti
    group hides when neither value is stored. */
 body.single-post .cr-listen-sources {
 	gap: 0.5rem 0.9rem;
-	margin-block: var(--wp--preset--spacing--medium, 1rem);
+	margin-block: var(--wp--preset--spacing--md);
 }
 
 body.single-post .cr-listen-sources__label {

@@ -445,6 +445,45 @@
 						"min": "2.5rem",
 						"max": "3.75rem"
 					}
+				},
+				{
+					"slug": "x-small",
+					"name": "X Small (Ollie alias of sm)",
+					"size": "0.875rem",
+					"fluid": false
+				},
+				{
+					"slug": "small",
+					"name": "Small (Ollie alias of body)",
+					"size": "1rem",
+					"fluid": false
+				},
+				{
+					"slug": "medium",
+					"name": "Medium (Ollie alias of xl)",
+					"size": "1.5rem",
+					"fluid": {
+						"min": "1.25rem",
+						"max": "1.5rem"
+					}
+				},
+				{
+					"slug": "large",
+					"name": "Large (Ollie alias of xxxl)",
+					"size": "2.25rem",
+					"fluid": {
+						"min": "1.75rem",
+						"max": "2.25rem"
+					}
+				},
+				{
+					"slug": "x-large",
+					"name": "X Large (Ollie alias of display)",
+					"size": "3rem",
+					"fluid": {
+						"min": "2.25rem",
+						"max": "3rem"
+					}
 				}
 			]
 		},
@@ -511,6 +550,31 @@
 				{
 					"slug": "4xl",
 					"name": "4X Large",
+					"size": "6rem"
+				},
+				{
+					"slug": "small",
+					"name": "Small (Ollie alias of md)",
+					"size": "1rem"
+				},
+				{
+					"slug": "medium",
+					"name": "Medium (Ollie alias of xl)",
+					"size": "2rem"
+				},
+				{
+					"slug": "large",
+					"name": "Large (Ollie alias of 2xl)",
+					"size": "3rem"
+				},
+				{
+					"slug": "x-large",
+					"name": "X Large (Ollie alias of 3xl)",
+					"size": "4.5rem"
+				},
+				{
+					"slug": "xx-large",
+					"name": "XX Large (Ollie alias of 4xl)",
 					"size": "6rem"
 				}
 			],
@@ -1145,6 +1209,11 @@
 				},
 				"border": {
 					"radius": "var(--cr-radius-sm, 0.5rem)"
+				}
+			},
+			"core/preformatted": {
+				"typography": {
+					"fontFamily": "var:preset|font-family|mono"
 				}
 			},
 			"core/separator": {

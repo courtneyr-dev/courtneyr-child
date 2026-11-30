@@ -1,6 +1,6 @@
 # PHPCS (WordPress Coding Standards) and stylelint against their checked-in
-# baselines, the theme.json schema check, and the dark/light token parity
-# check. The evidence and Playwright capture scripts need a running site, so
+# baselines, the theme.json schema check, the preset slug check, and the
+# dark/light token parity check. The evidence and Playwright capture scripts need a running site, so
 # they stay local (docs/testing.md); the sweep self-test needs none and runs
 # in its own job.
 
@@ -46,6 +46,23 @@ jobs:
       - name: theme.json and styles/*.json against the pinned schema
         if: ${{ !cancelled() }}
         run: npm run lint:theme-json
+
+      # Ollie's theme.json supplies the presets the child doesn't replace, and its templates, parts
+      # and patterns register beside the child's. Same pin and checksum as php-tests.yml.
+      - name: Ollie 1.6.5 for the preset slug check
+        if: ${{ !cancelled() }}
+        env:
+          OLLIE_VERSION: '1.6.5'
+          OLLIE_SHA256: 66a050e5225ba3a43806a148adc3079c366b46cfc8396c8a6e44742f8958ddc7
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/ollie.zip" "https://downloads.wordpress.org/theme/ollie.$OLLIE_VERSION.zip"
+          echo "$OLLIE_SHA256  $RUNNER_TEMP/ollie.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/ollie.zip" -d "$RUNNER_TEMP"
+          echo "OLLIE_DIR=$RUNNER_TEMP/ollie" >> "$GITHUB_ENV"
+
+      - name: every referenced preset slug is defined by theme.json or Ollie's
+        if: ${{ !cancelled() }}
+        run: npm run lint:presets
 
       - name: dark/light token parity in tokens.css
         if: ${{ !cancelled() }}
