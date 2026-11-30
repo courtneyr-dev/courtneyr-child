@@ -35,18 +35,18 @@ export async function login( browser, url ) {
 async function forceFontBlock( ctx, url, counter ) {
 	const origin = new URL( url ).origin;
 	await ctx.route( ( u ) => u.origin === origin && ! /\.(woff2?|ttf|otf|png|jpe?g|gif|svg|webp|avif|ico)$/i.test( u.pathname ), async ( route ) => {
-		let res;
+		// A page or context that closes mid-request disposes the response; drop that request quietly.
 		try {
-			res = await route.fetch();
+			const res = await route.fetch();
+			const type = res.headers()[ 'content-type' ] || '';
+			if ( ! /html|javascript|json|css/.test( type ) ) return await route.fulfill( { response: res } );
+			const raw = await res.text();
+			const body = raw.replace( /font-display:(\s*)optional/g, 'font-display:$1block' ).replace( /(\\?"fontDisplay\\?":\s*\\?")optional/g, '$1block' );
+			if ( body !== raw ) counter.rewrites++;
+			return await route.fulfill( { response: res, body } );
 		} catch {
 			return route.continue().catch( () => {} );
 		}
-		const type = res.headers()[ 'content-type' ] || '';
-		if ( ! /html|javascript|json|css/.test( type ) ) return route.fulfill( { response: res } );
-		const raw = await res.text();
-		const body = raw.replace( /font-display:(\s*)optional/g, 'font-display:$1block' ).replace( /(\\?"fontDisplay\\?":\s*\\?")optional/g, '$1block' );
-		if ( body !== raw ) counter.rewrites++;
-		return route.fulfill( { response: res, body } );
 	} );
 }
 
@@ -272,6 +272,9 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await step( 'the subject group in the canvas', canvas.locator( '.parity-subject' ).first() );
 		await step( `html[data-theme="${ ctx.scheme }"] in the canvas`, canvas.locator( `html[data-theme="${ ctx.scheme }"]` ) );
 		await step( 'body[data-cr-editor-parity] (editor-parity.js)', canvas.locator( 'body[data-cr-editor-parity]' ) );
+		// editor-parity.js sets the attribute before the kind terms load; wait for the classes themselves.
+		if ( subject.postKind ) await step( `body.kind-${ subject.postKind } (editor-parity.js)`, canvas.locator( `body.kind-${ subject.postKind }` ) );
+		await step( `body.single-format-${ subject.format || 'standard' } (editor-parity.js)`, canvas.locator( `body.single-format-${ subject.format || 'standard' }` ) );
 		if ( expectWrapper ) await step( 'the format wrapper around the canvas root', canvas.locator( '[data-cr-editor-parity-wrap] [data-cr-editor-parity-root]' ) );
 		try {
 			await page.waitForFunction( ( sel ) => {
