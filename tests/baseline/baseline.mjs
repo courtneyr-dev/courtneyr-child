@@ -695,7 +695,6 @@ export function diff( { dir, a, b, ledger = [], cropLimit = 150, log = console.l
 	const rootA = path.join( dir, a );
 	const rootB = path.join( dir, b );
 	const outDir = path.join( dir, 'diffs', `${ a }--${ b }` );
-	fs.rmSync( path.join( outDir, 'crops' ), { recursive: true, force: true } );
 	fs.mkdirSync( path.join( outDir, 'crops' ), { recursive: true } );
 	const keysA = listKeys( rootA );
 	const keysB = listKeys( rootB );
