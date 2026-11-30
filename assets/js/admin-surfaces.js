@@ -6,15 +6,19 @@
  * This marks every such box data-cr-surface="light", and admin-dark.css gives
  * its subtree core's light ink back. Text a plugin colored for a light page
  * that now sits on the dark canvas gets data-cr-ink="repair" instead. A fill a
- * plugin paints only on hover or focus is marked while it shows.
- * Buttons keep the ink their own rules give them. It runs only in dark mode, again after any DOM change (React screens render
+ * plugin paints only on hover or focus is marked while it shows. A link, button
+ * or badge that paints its own fill (any fill but this sheet's dark tokens) is
+ * marked too, so it keeps the ink its plugin chose for that fill. It runs only in dark mode, again after any DOM change (React screens render
  * late), and undoes its marks when the scheme turns light. */
 ( function () {
 	var root = document.documentElement;
 	// Everything but core's menu and toolbar: plugins append modals and React portals to <body>.
 	var CHROME = '#adminmenumain, #wpadminbar';
 	var IVORY = { r: 251, g: 250, b: 245, a: 1 };
-	var SKIP = { INPUT: 1, SELECT: 1, TEXTAREA: 1, BUTTON: 1, IMG: 1, OPTION: 1, svg: 1, SVG: 1 };
+	var SKIP = { INPUT: 1, SELECT: 1, TEXTAREA: 1, IMG: 1, OPTION: 1, svg: 1, SVG: 1 };
+	// The fills admin-dark.css paints itself; read from its custom properties.
+	var OURS = [ '--cr-admin-canvas', '--cr-admin-surface', '--cr-admin-surface-raised', '--cr-admin-chrome', '--cr-admin-chrome-hover', '--cr-admin-marker' ];
+	var ours = null;
 	var BUTTONISH = /(^|[\s_-])(button|btn)([\s_-]|$)/;
 	var queued = false;
 
@@ -60,9 +64,28 @@
 	function buttonish( el ) {
 		return el.getAttribute( 'role' ) === 'button' || BUTTONISH.test( String( el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className ) );
 	}
-	function tooLight( el ) {
+	function hex( value ) {
+		var m = /^#([0-9a-f]{6})$/i.exec( ( value || '' ).trim() );
+		return m ? { r: parseInt( m[ 1 ].slice( 0, 2 ), 16 ), g: parseInt( m[ 1 ].slice( 2, 4 ), 16 ), b: parseInt( m[ 1 ].slice( 4 ), 16 ), a: 1 } : null;
+	}
+	function isOurs( bg ) {
+		if ( ! ours ) {
+			var cs = getComputedStyle( root );
+			ours = OURS.map( function ( name ) {
+				return hex( cs.getPropertyValue( name ) );
+			} ).filter( Boolean );
+		}
+		return ours.some( function ( c ) {
+			return Math.abs( c.r - bg.r ) + Math.abs( c.g - bg.g ) + Math.abs( c.b - bg.b ) < 4;
+		} );
+	}
+	// A box that needs light-mode ink: a fill too light for ivory, or a control's own fill.
+	function lightSurface( el ) {
 		var bg = rgba( getComputedStyle( el ).backgroundColor );
-		return !! bg && bg.a >= 0.5 && ratio( IVORY, bg ) < 4.5;
+		if ( ! bg || bg.a < 0.5 || isOurs( bg ) ) {
+			return false;
+		}
+		return ratio( IVORY, bg ) < 4.5 || el.tagName === 'A' || el.tagName === 'BUTTON' || buttonish( el );
 	}
 	function inLight( el ) {
 		var up = el.parentElement && el.parentElement.closest( '[data-cr-surface="light"]' );
@@ -82,21 +105,26 @@
 			clear();
 			return;
 		}
+		ours = null;
 		var all = Array.prototype.filter.call( document.body.querySelectorAll( '*' ), function ( el ) {
 			return ! el.closest( CHROME );
 		} );
 		// Pass 1: boxes painted too light for ivory ink become light surfaces.
 		all.forEach( function ( el ) {
-			if ( SKIP[ el.tagName ] || el.hasAttribute( 'data-cr-surface' ) || buttonish( el ) || inLight( el ) ) {
+			if ( SKIP[ el.tagName ] || el.hasAttribute( 'data-cr-surface' ) || inLight( el ) ) {
 				return;
 			}
-			if ( tooLight( el ) ) {
+			if ( lightSurface( el ) ) {
 				el.setAttribute( 'data-cr-surface', 'light' );
 			}
 		} );
 		// Pass 2: text a plugin colored dark, left on the dark canvas.
 		all.forEach( function ( el ) {
-			if ( el.closest( '[data-cr-surface="light"]' ) || ! ownText( el ) ) {
+			if ( el.closest( '[data-cr-surface="light"]' ) ) {
+				el.removeAttribute( 'data-cr-ink' );
+				return;
+			}
+			if ( ! ownText( el ) ) {
 				return;
 			}
 			var cs = getComputedStyle( el );
@@ -122,7 +150,7 @@
 			return;
 		}
 		for ( var depth = 0; el && el !== document.body && depth < 4; depth++, el = el.parentElement ) {
-			if ( ! SKIP[ el.tagName ] && ! buttonish( el ) && tooLight( el ) ) {
+			if ( ! SKIP[ el.tagName ] && lightSurface( el ) ) {
 				el.setAttribute( 'data-cr-surface', 'light' );
 				el.setAttribute( 'data-cr-surface-state', '1' );
 				return;

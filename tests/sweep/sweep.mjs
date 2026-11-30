@@ -256,6 +256,7 @@ export async function measurePage( page, job ) {
 	}
 	res.dataTheme = await page.evaluate( () => document.documentElement.getAttribute( 'data-theme' ) );
 	res.adminScheme = await page.evaluate( () => document.documentElement.getAttribute( 'data-cr-admin-scheme' ) );
+	res.adminWrap = await page.evaluate( () => !! document.getElementById( 'wpwrap' ) );
 	await target.addScriptTag( { content: probeSource } );
 
 	// axe
@@ -490,7 +491,8 @@ export async function measurePage( page, job ) {
 	if ( job.surface === 'editor-chrome' && ( res.themeSheets || [] ).some( ( x ) => /assets\/css\/admin-dark(\.min)?\.css/.test( x ) ) ) {
 		res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'link[href*="courtneyr-child/assets/css/admin-dark.css"]', note: 'the admin dark sheet loads in the block editor, whose chrome stays core\'s light scheme' } );
 	}
-	if ( job.surface === 'admin-screen' && ! forced ) {
+	// A screen that redirected out of the admin (an upsell link) has no admin scheme to check.
+	if ( job.surface === 'admin-screen' && ! forced && res.adminWrap ) {
 		const want = job.mode === 'light' ? 'light' : 'dark';
 		if ( res.adminScheme !== want ) {
 			res.failures.push( { check: 'theme-admin-scheme', sc: '1.4.3', owner: 'theme', selector: 'html[data-cr-admin-scheme]', note: `admin scheme is ${ res.adminScheme ?? 'unset' } in ${ job.mode } mode, expected ${ want }` } );

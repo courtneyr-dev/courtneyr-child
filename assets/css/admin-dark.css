@@ -65,7 +65,7 @@
 }
 
 /* Text a plugin colored for a light page, sitting on this file's dark fill. */
-:root[data-cr-admin-scheme="dark"] [data-cr-ink="repair"] {
+:root[data-cr-admin-scheme="dark"] [data-cr-ink="repair"]:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
 	color: var(--cr-admin-ink) !important;
 }
 
@@ -206,7 +206,7 @@
 
 /* ============ Fields ============ */
 :root[data-cr-admin-scheme="dark"] :is(input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="tel"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="time"], input[type="color"], input:not([type]), textarea, select):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
-	border-color: var(--cr-admin-line);
+	border: 1px solid var(--cr-admin-line);
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
 }
@@ -217,10 +217,13 @@
 	color: var(--cr-admin-ink);
 }
 
-/* Core draws field focus in a fixed #3858e9 (2.90:1 on the surface); dark fields ring in sky blue. */
-:root[data-cr-admin-scheme="dark"] :is(input, textarea, select):focus:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
-	border-color: var(--cr-admin-link);
-	box-shadow: 0 0 0 1px var(--cr-admin-link);
+/* Core rings focus in a fixed #3858e9 (2.90:1 on the dark surface): the controls this
+   sheet paints get a sky-blue outline instead (9.09:1 on #251f1c). Checkboxes and radios
+   keep core's ring, so a plugin's visually hidden toggle stays the plugin's to show. */
+:root[data-cr-admin-scheme="dark"] :is(input:not([type="checkbox"], [type="radio"]), textarea, select, .wp-core-ui .button, .nav-tab, .health-check-accordion-trigger, .privacy-settings-accordion-trigger, .handlediv, .handle-order-higher, .handle-order-lower):focus:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	outline: 2px solid var(--cr-admin-link);
+	outline-offset: 0;
+	box-shadow: none;
 }
 
 :root[data-cr-admin-scheme="dark"] :is(input, textarea):not([data-cr-surface="light"], [data-cr-surface="light"] *)::placeholder {
@@ -250,18 +253,14 @@
 	color: var(--cr-admin-link-hover);
 }
 
-:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:not([data-cr-surface="light"], [data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .page-title-action:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
-	border-color: var(--cr-admin-link);
-	background-color: var(--cr-admin-link);
-	color: var(--cr-admin-canvas);
+/* Primary buttons stay core's: --wp-admin-theme-color above under white text (4.77:1). */
+
+:root[data-cr-admin-scheme="dark"] .notice-dismiss:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	color: var(--cr-admin-ink-muted);
 }
 
-:root[data-cr-admin-scheme="dark"] .wp-core-ui .button-primary:is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *),
-:root[data-cr-admin-scheme="dark"] .page-title-action:is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
-	border-color: var(--cr-admin-link-hover);
-	background-color: var(--cr-admin-link-hover);
-	color: var(--cr-admin-canvas);
+:root[data-cr-admin-scheme="dark"] .notice-dismiss:is(:hover, :focus):not([data-cr-surface="light"], [data-cr-surface="light"] *) {
+	color: var(--cr-admin-link-hover);
 }
 
 :root[data-cr-admin-scheme="dark"] .wp-core-ui .button-link:not([data-cr-surface="light"], [data-cr-surface="light"] *) {
