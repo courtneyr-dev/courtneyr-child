@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'COURTNEYR_CHILD_VERSION', '0.7.187' );
+define( 'COURTNEYR_CHILD_VERSION', '0.7.190' );
 define( 'COURTNEYR_CHILD_DIR', __DIR__ );
 define( 'COURTNEYR_CHILD_URI', get_stylesheet_directory_uri() );
 
@@ -149,9 +149,11 @@ require_once __DIR__ . '/inc/event-calendar.php';
 require_once __DIR__ . '/inc/event.php';
 require_once __DIR__ . '/inc/footnotes.php';
 require_once __DIR__ . '/inc/toc.php';
+require_once __DIR__ . '/inc/chatlog.php';
 require_once __DIR__ . '/inc/single-navigation.php';
 require_once __DIR__ . '/inc/stream-stories.php';
 require_once __DIR__ . '/inc/table.php';
 require_once __DIR__ . '/inc/follow.php';
 require_once __DIR__ . '/inc/single-follow.php';
 require_once __DIR__ . '/inc/stream-follow.php';
+require_once __DIR__ . '/inc/plugin-paint.php';

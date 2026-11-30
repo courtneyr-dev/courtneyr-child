@@ -1,0 +1,14 @@
+{
+	"single": "/w0-checkin-private/",
+	"stream": "/stream/",
+	"feed": "/feed/",
+	"title": "Checked in somewhere private",
+	"strings": {
+		"venue": "Zephyrine Hollow Safehouse",
+		"address": "4417 Quillfeather Lane",
+		"locality": "Marrowbridge",
+		"postal": "60699",
+		"latitude": "41.887415",
+		"longitude": "-87.621933"
+	}
+}
