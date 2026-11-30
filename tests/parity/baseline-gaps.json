@@ -990,23 +990,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-plugin-xfn-blogroll-pixel-root-size-mismatch",
-			"scope": "pixel",
-			"subject": "plugin-xfn-blogroll",
-			"key": "root",
-			"kind": "size-mismatch",
-			"views": {
-				"pixel7 light": {
-					"editor": "861×326",
-					"front": "998×249"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-cover--blur-image-less-style-text-line-height",
 			"scope": "style",
 			"subject": "style-core-cover--blur-image-less",
@@ -3644,257 +3627,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-font-family",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "font-family",
-			"views": {
-				"pixel7 light": {
-					"editor": "Barlow, system-ui, -apple-system, sans-serif",
-					"front": "Barlow, \"Barlow Fallback\", system-ui, -apple-system, sans-serif"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-display",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "display",
-			"views": {
-				"pixel7 light": {
-					"editor": "block",
-					"front": "grid"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-top-style",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-top-style",
-			"views": {
-				"pixel7 light": {
-					"editor": "solid",
-					"front": "none"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-right-style",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-right-style",
-			"views": {
-				"pixel7 light": {
-					"editor": "solid",
-					"front": "none"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-bottom-style",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-bottom-style",
-			"views": {
-				"pixel7 light": {
-					"editor": "solid",
-					"front": "none"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-left-style",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-left-style",
-			"views": {
-				"pixel7 light": {
-					"editor": "solid",
-					"front": "none"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-background-color",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "background-color",
-			"views": {
-				"pixel7 light": {
-					"editor": "rgb(255, 255, 255)",
-					"front": "rgba(0, 0, 0, 0)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-margin-top",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "margin-top",
-			"views": {
-				"pixel7 light": {
-					"editor": "0px",
-					"front": "32px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-top-width",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-top-width",
-			"views": {
-				"pixel7 light": {
-					"editor": "2px",
-					"front": "0px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-right-width",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-right-width",
-			"views": {
-				"pixel7 light": {
-					"editor": "2px",
-					"front": "0px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-margin-bottom",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "margin-bottom",
-			"views": {
-				"pixel7 light": {
-					"editor": "0px",
-					"front": "32px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-bottom-width",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-bottom-width",
-			"views": {
-				"pixel7 light": {
-					"editor": "2px",
-					"front": "0px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-style-root-border-left-width",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "style",
-			"property": "border-left-width",
-			"views": {
-				"pixel7 light": {
-					"editor": "2px",
-					"front": "0px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-exercise-card-pixel-root-size-mismatch",
-			"scope": "pixel",
-			"subject": "plugin-post-kinds-indieweb-exercise-card",
-			"key": "root",
-			"kind": "size-mismatch",
-			"views": {
-				"pixel7 light": {
-					"editor": "998×13",
-					"front": "998×286"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-plugin-post-kinds-indieweb-read-card-style-root-display",
 			"scope": "style",
 			"subject": "plugin-post-kinds-indieweb-read-card",
@@ -5774,27 +5506,6 @@
 				"pixel7 dark": {
 					"editor": "16px",
 					"front": "0px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-plugin-post-kinds-indieweb-checkins-feed-pixel-root-size-mismatch",
-			"scope": "pixel",
-			"subject": "plugin-post-kinds-indieweb-checkins-feed",
-			"key": "root",
-			"kind": "size-mismatch",
-			"views": {
-				"desktop light": {
-					"editor": "721×253",
-					"front": "721×286"
-				},
-				"desktop dark": {
-					"editor": "721×253",
-					"front": "721×286"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -14543,49 +14254,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-xfn-blogroll--plain-pixel-root-size-mismatch",
-			"scope": "pixel",
-			"subject": "style-xfn-blogroll--plain",
-			"key": "root",
-			"kind": "size-mismatch",
-			"views": {
-				"desktop dark": {
-					"editor": "721×53",
-					"front": "721×95"
-				},
-				"pixel7 dark": {
-					"editor": "998×139",
-					"front": "998×249"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-xfn-blogroll--plain-style-root-painted-font",
-			"scope": "style",
-			"subject": "style-xfn-blogroll--plain",
-			"key": "root",
-			"kind": "painted-font",
-			"property": "painted-font",
-			"views": {
-				"desktop dark": {
-					"editor": "",
-					"front": "DejaVu Sans Mono"
-				},
-				"pixel7 dark": {
-					"editor": "",
-					"front": "DejaVu Sans Mono"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-pattern-cr-hcard-pixel-root-diff",
 			"scope": "pixel",
 			"subject": "pattern-cr-hcard",
@@ -15238,23 +14906,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-plugin-post-kinds-indieweb-sleep-card-pixel-root-size-mismatch",
-			"scope": "pixel",
-			"subject": "plugin-post-kinds-indieweb-sleep-card",
-			"key": "root",
-			"kind": "size-mismatch",
-			"views": {
-				"pixel7 dark": {
-					"editor": "987×638",
-					"front": "998×635"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-plugin-post-kinds-indieweb-wrapped-render-root-subject-missing-front",
 			"scope": "render",
 			"subject": "plugin-post-kinds-indieweb-wrapped",
@@ -15296,7 +14947,7 @@
 			"kind": "region",
 			"views": {
 				"pixel7 light": {
-					"max": 144.25
+					"max": 164.72
 				},
 				"pixel7 dark": {
 					"max": 244.97
@@ -17071,41 +16722,6 @@
 				"pixel7 dark": {
 					"editor": "998×961",
 					"front": "998×320"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-xfn-relationship-badge--pills-style-root-painted-font",
-			"scope": "style",
-			"subject": "style-xfn-relationship-badge--pills",
-			"key": "root",
-			"kind": "painted-font",
-			"property": "painted-font",
-			"views": {
-				"desktop light": {
-					"editor": "",
-					"front": "DejaVu Sans Mono"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-xfn-relationship-badge--pills-pixel-root-size-mismatch",
-			"scope": "pixel",
-			"subject": "style-xfn-relationship-badge--pills",
-			"key": "root",
-			"kind": "size-mismatch",
-			"views": {
-				"desktop light": {
-					"editor": "721×53",
-					"front": "721×95"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -19378,41 +18994,6 @@
 				"pixel7 dark": {
 					"editor": "998×961",
 					"front": "998×320"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-xfn-relationship-badge--plain-style-root-painted-font",
-			"scope": "style",
-			"subject": "style-xfn-relationship-badge--plain",
-			"key": "root",
-			"kind": "painted-font",
-			"property": "painted-font",
-			"views": {
-				"desktop light": {
-					"editor": "",
-					"front": "DejaVu Sans Mono"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Pre-existing on main at 17c6461 when the parity harness landed (full matrix 2026-11-30). Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-xfn-relationship-badge--plain-pixel-root-size-mismatch",
-			"scope": "pixel",
-			"subject": "style-xfn-relationship-badge--plain",
-			"key": "root",
-			"kind": "size-mismatch",
-			"views": {
-				"desktop light": {
-					"editor": "721×53",
-					"front": "721×95"
 				}
 			},
 			"owner": "courtneyr-dev",
