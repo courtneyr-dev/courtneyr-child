@@ -166,14 +166,25 @@
 			return;
 		}
 		var el = e.target;
-		if ( el.closest( CHROME ) || el.closest( '[data-cr-surface]' ) ) {
+		if ( el.closest( CHROME ) ) {
 			return;
 		}
+		// A control marked at rest may change fill on hover (a switch turning blue): re-mark it
+		// for the state and restore the resting mark when the state ends.
 		for ( var depth = 0; el && el !== document.body && depth < 4; depth++, el = el.parentElement ) {
+			if ( inMarked( el ) ) {
+				return;
+			}
 			var mark = SKIP[ el.tagName ] ? null : surfaceFor( el );
-			if ( mark ) {
+			var had = el.getAttribute( 'data-cr-surface' );
+			if ( mark && mark !== had ) {
+				if ( ! el.hasAttribute( 'data-cr-surface-state' ) ) {
+					el.setAttribute( 'data-cr-surface-state', had || 'none' );
+				}
 				el.setAttribute( 'data-cr-surface', mark );
-				el.setAttribute( 'data-cr-surface-state', '1' );
+				return;
+			}
+			if ( had ) {
 				return;
 			}
 		}
@@ -181,7 +192,12 @@
 	function leave( e ) {
 		var el = e.target.closest && e.target.closest( '[data-cr-surface-state]' );
 		if ( el && ! el.matches( ':hover, :focus-within' ) ) {
-			el.removeAttribute( 'data-cr-surface' );
+			var rest = el.getAttribute( 'data-cr-surface-state' );
+			if ( rest === 'none' ) {
+				el.removeAttribute( 'data-cr-surface' );
+			} else {
+				el.setAttribute( 'data-cr-surface', rest );
+			}
 			el.removeAttribute( 'data-cr-surface-state' );
 		}
 	}

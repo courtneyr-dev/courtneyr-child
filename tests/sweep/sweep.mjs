@@ -485,6 +485,16 @@ export async function measurePage( page, job ) {
 
 	// owners: which stylesheet set the failing color, outline or border
 	await attachOwners( session, res, canvasSurface, page );
+	// A focus that paints nothing on a stop something covers: the cover hides any indicator, so
+	// the failure belongs to whoever owns the cover, not to whoever styled the indicator.
+	for ( const f of res.failures ) {
+		const cover = f.noVisibleChange && f.fmark !== undefined && res.failures.find( ( x ) => x.check === 'focus-obscured' && x.fmark === f.fmark );
+		if ( cover ) {
+			f.owner = cover.owner;
+			f.ownerBy = 'obscured';
+			f.ownerUnresolved = cover.ownerUnresolved;
+		}
+	}
 	// What of this theme's CSS the page loaded: the baseline admits a failure only from a page with none.
 	res.themeSheets = await themeSheets( session ).catch( () => null );
 	// admin.css styles the front end's admin bar; in wp-admin it repainted every screen (0.7.176.1).

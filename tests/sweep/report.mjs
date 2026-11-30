@@ -52,7 +52,8 @@ export const baselineKey = ( x ) => [ x.owner, x.version ?? '', x.surface, x.scr
 // Status on every raw failure (see the top of this file); returns the baseline entries nothing
 // matched, so a fixed or moved failure shows up as a stale entry.
 // A third-party failure in a dark mode that fails the same way in light mode on the same page
-// (owner, surface, route, width, check, selector, ratio within 0.01) isn't the dark mode's doing.
+// (owner, surface, route, width, check, selector), at a ratio no better in light than in dark,
+// isn't the dark mode's doing.
 // A dark-mode failure the theme's sheet is named for gets the light-mode owner back when the same
 // element fails the same check on the same page in light mode, where the admin dark sheet is
 // inert, under a third-party owner and at a ratio no better than in dark: the theme's rule is the
@@ -84,7 +85,7 @@ export function markInLight( results ) {
 				f.ownerFrom = 'light';
 			}
 			const k = at( row, f );
-			f.inLight = f.owner !== 'theme' && ! f.ownerUnresolved && light.has( k ) && ( typeof f.ratio !== 'number' || typeof light.get( k ) !== 'number' || Math.abs( f.ratio - light.get( k ) ) <= 0.01 );
+			f.inLight = f.owner !== 'theme' && ! f.ownerUnresolved && light.has( k ) && ( typeof f.ratio !== 'number' || typeof light.get( k ) !== 'number' || light.get( k ) <= f.ratio + 0.01 );
 		}
 	}
 }
@@ -165,7 +166,7 @@ export function report( meta, results, baseline = { entries: [] } ) {
 	lines.push( `Target ${ meta.base }, theme commit \`${ meta.commit }\`, active theme \`${ meta.theme ?? 'unknown' }\`, ${ meta.at }. Versions: ${ Object.entries( meta.versions || {} ).map( ( [ k, v ] ) => `${ k } ${ v }` ).join( ', ' ) || 'unknown' }. axe tags: ${ meta.tags.join( ', ' ) }. ${ results.length } pages.`, '' );
 	lines.push( `**Exit ${ exitCode }.** Unique failures: ${ counts.theme } theme-owned, ${ counts.unresolved } with no owner, ${ counts.new } new and ${ counts.worsened } worse third-party (exit 1 if any); ${ counts.reviewed } reviewed third-party in the baseline (listed, not blocking). ${ errors.length } pages didn't load. ${ problems.length } run problems (exit 2 if no failure blocks). ${ stale.length } baseline entries matched nothing.`, '' );
 	if ( darkThird.length ) {
-		lines.push( `Dark modes: ${ darkThird.length } unique third-party failures, ${ sameInLight.length } of them identical in light mode on the same page (listed under "Third-party failures also in light"); ${ darkThird.length - sameInLight.length } only in a dark mode.`, '' );
+		lines.push( `Dark modes: ${ darkThird.length } unique third-party failures, ${ sameInLight.length } of them also failing in light mode on the same page at the same or a lower ratio (listed under "Third-party failures also in light"); ${ darkThird.length - sameInLight.length } only in a dark mode.`, '' );
 	}
 	if ( problems.length ) {
 		lines.push( '## Run problems', '', 'Each one means the evidence is incomplete, whoever owns the page.', '' );
@@ -217,7 +218,7 @@ export function report( meta, results, baseline = { entries: [] } ) {
 		table( fromLight );
 	}
 	if ( sameInLight.length ) {
-		lines.push( '## Third-party failures also in light', '', 'Dark-mode failures a core or plugin rule causes that fail the same way, at the same ratio, in light mode on the same page.', '' );
+		lines.push( '## Third-party failures also in light', '', 'Dark-mode failures a core or plugin rule causes that fail the same way in light mode on the same page, at the same or a lower ratio there.', '' );
 		table( sameInLight );
 	}
 

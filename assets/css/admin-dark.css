@@ -240,10 +240,11 @@
 
 /* Core, plugins and Yoast ring focus in colors chosen for a light page (#3858e9 2.90:1,
    #005fcc 2.98:1, #a61e69 2.56:1 on the dark surface). Everything focusable outside a
-   marked surface gets a sky-blue outline instead (9.09:1 on #251f1c, 9.98:1 on the canvas).
+   marked surface gets a sky-blue outline instead (9.09:1 on #251f1c, 9.98:1 on the canvas),
+   a control that paints its own fill too, since its ring sits on the dark fill around it.
    Checkboxes, radios and file inputs keep theirs: plugins often hide them and show focus
    on the label. */
-:root[data-cr-admin-scheme="dark"] :is(a, button, summary, select, textarea, [tabindex]:not([tabindex="-1"]), input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"])):focus-visible:not([data-cr-surface], [data-cr-surface] *) {
+:root[data-cr-admin-scheme="dark"] :is(a, button, summary, select, textarea, [tabindex]:not([tabindex="-1"]), input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"])):focus-visible:not([data-cr-surface] *) {
 	outline: 2px solid var(--cr-admin-link) !important;
 	outline-offset: 1px;
 }
