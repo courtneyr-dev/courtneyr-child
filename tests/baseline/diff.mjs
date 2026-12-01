@@ -512,10 +512,12 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 
 		// Elements: an old and a new line at the same DOM path, with the same tag, are one element;
 		// their records name the fields that differ. A line with no partner is an element that
-		// appeared or disappeared: "presence".
+		// appeared or disappeared: "presence". Lines are compared path by path first, so identical
+		// rows that moved can't cancel each other across paths (#417: two rows of footer links
+		// shifted one row height and 408 records failed as presence).
 		{
 			const tag = ( l ) => l.split( '|' )[ 0 ].match( /^[^#.:]*/ )[ 0 ];
-			const e = diffLines( ja.elements || [], jb.elements || [] );
+			const e = pathFirst( ja.elements || [], jb.elements || [], ja.elementPaths, jb.elementPaths );
 			const pe = pairByPath( e.removed, e.added, ja.elementPaths, jb.elementPaths, ( x, y ) => tag( x ) === tag( y ) );
 			emit( base, 'element', e, pe, ( o, n ) => changedFields( elementFields( o ), elementFields( n ) ) );
 		}
