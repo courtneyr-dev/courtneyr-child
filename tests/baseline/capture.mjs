@@ -417,6 +417,15 @@ function collect( { selectors, props, per } ) {
 	const sig = ( el ) => el.tagName.toLowerCase() + ( el.id ? `#${ el.id }` : '' ) + [ ...el.classList ].filter( ( c ) => ! /^wp-container-|^is-layout-|-is-layout-/.test( c ) ).slice( 0, 3 ).map( ( c ) => `.${ c }` ).join( '' );
 	const text = ( s ) => ( s || '' ).replace( /\s+/g, ' ' ).trim();
 	const r2 = ( n ) => Math.round( n * 100 ) / 100;
+	// Element identity for the diff: the child index at each level below <body>. The diff pairs an
+	// old record with a new one by this path, so two runs with the same text are never confused.
+	const pathOf = ( el ) => {
+		const p = [];
+		for ( let e = el; e && e !== document.body && e.parentElement; e = e.parentElement ) {
+			p.push( [ ...e.parentElement.children ].indexOf( e ) );
+		}
+		return [ 'body', ...p.reverse() ].join( '>' );
+	};
 	const styles = {};
 	for ( const [ name, sel ] of Object.entries( selectors ) ) {
 		styles[ name ] = [ ...document.querySelectorAll( sel ) ].slice( 0, per ).map( ( el ) => {
@@ -448,6 +457,7 @@ function collect( { selectors, props, per } ) {
 	// Every rendered element with a box, in document order: geometry in page coordinates and every
 	// property that paints it. Compared exactly.
 	const elements = [];
+	const elementPaths = [];
 	const scroll = [ `document|${ document.documentElement.scrollWidth > document.documentElement.clientWidth ? 'overflows' : 'fits' }|${ document.documentElement.scrollWidth }x${ document.documentElement.clientWidth }` ];
 	const texts = [];
 	for ( const el of document.querySelectorAll( 'body, body *' ) ) {
@@ -484,11 +494,13 @@ function collect( { selectors, props, per } ) {
 			} )() }` ] : [] ),
 			...( cs.backgroundImage !== 'none' ? [ `bgpos ${ cs.backgroundPosition } ${ cs.backgroundSize } ${ cs.backgroundRepeat }` ] : [] ),
 		].join( '|' ) );
+		elementPaths.push( pathOf( el ) );
 		// ::before and ::after paint content of their own (icons, rules, badges).
 		for ( const pe of [ '::before', '::after' ] ) {
 			const ps = getComputedStyle( el, pe );
 			if ( ps.content && ! [ 'none', 'normal' ].includes( ps.content ) && ps.display !== 'none' ) {
 				elements.push( [ `${ sig( el ) }${ pe }`, `content ${ ps.content.slice( 0, 80 ) }`, `size ${ ps.width } ${ ps.height }`, `bg ${ ps.backgroundColor }${ ps.backgroundImage !== 'none' ? ` ${ ps.backgroundImage.slice( 0, 160 ) }` : '' }`, `border ${ ps.borderTopWidth } ${ ps.borderTopStyle } ${ ps.borderTopColor }`, `color ${ ps.color }`, `font ${ ps.fontSize } ${ ps.fontWeight }`, `opacity ${ ps.opacity }`, `transform ${ ps.transform }` ].join( '|' ) );
+				elementPaths.push( `${ pathOf( el ) }${ pe }` );
 			}
 		}
 		if ( el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible' && scroll.length < 150 ) {
@@ -639,7 +651,8 @@ function collect( { selectors, props, per } ) {
 		}
 	}
 	const fontFaces = [ ...new Set( [ ...document.fonts ].map( ( f ) => `${ f.family }|${ f.weight }|${ f.style }|${ f.display }|${ f.status }` ) ) ].sort();
-	return { styles, outline, elements, textStyles, scroll, microformats, fontFaces, title: document.title, adminBar: !! document.getElementById( 'wpadminbar' ), height: document.documentElement.scrollHeight };
+	const textPaths = texts.map( ( t ) => pathOf( t.el ) );
+	return { styles, outline, elements, elementPaths, textStyles, textPaths, scroll, microformats, fontFaces, title: document.title, adminBar: !! document.getElementById( 'wpadminbar' ), height: document.documentElement.scrollHeight };
 }
 
 // The theme the stored preference produced, measured, never forced.
@@ -1024,9 +1037,10 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		// Forced colors (Windows High Contrast): the text inventory again under forced-colors: active,
 		// once per route and view, on the light logged-out capture.
 		let forced = null;
+		let forcedPaths = null;
 		if ( scheme === 'light' && auth === 'out' ) {
 			await page.emulateMedia( { forcedColors: 'active' } );
-			forced = ( await page.evaluate( collect, { selectors: {}, props: [], per: 0 } ) ).textStyles;
+			( { textStyles: forced, textPaths: forcedPaths } = await page.evaluate( collect, { selectors: {}, props: [], per: 0 } ) );
 			await page.emulateMedia( { forcedColors: 'none' } );
 		}
 		const painted = await paintedFonts( page );
@@ -1042,7 +1056,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		} );
 		return {
 			png,
-			meta: { route: route.name, path: route.path, view, scheme, auth, cpu: os.cpus()[ 0 ]?.model ?? null, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
+			meta: { route: route.name, path: route.path, view, scheme, auth, cpu: os.cpus()[ 0 ]?.model ?? null, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, forcedPaths, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
 		};
 	} finally {
 		await ctx.close();

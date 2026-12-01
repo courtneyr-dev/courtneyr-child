@@ -6,8 +6,9 @@
 //
 //   node tests/baseline/selftest.mjs [--impl <folder holding another baseline.mjs>]
 //
-// --impl runs the same cases against another copy of the tool (for example the one at 7d55b7b)
-// and prints what it returned, so a fix can be shown failing before and passing after.
+// --impl runs the same cases against another copy of the tool (for example the one at 99a7bf2)
+// and prints what it returned, so a fix can be shown failing before and passing after. Ledger rows
+// carry every field the current format needs; an older copy ignores the ones it doesn't know.
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -149,6 +150,13 @@ const rep = ( ...pairs ) => ( s ) => {
 	return s;
 };
 
+// Four "November 27, 2026" runs with one tag and class, alternating 4.54:1 and 7.00:1 on a white
+// block in every scheme, each in a fixed 24px box so a font-size change moves nothing else.
+const DATES = ( { size = 14, wrap = false, dark = false } = {} ) => {
+	const c = dark ? [ '#333333', '#222222' ] : [ '#767676', '#595959' ];
+	const t = [ 0, 1, 2, 3 ].map( ( i ) => `<time class="dt-published" style="color:${ c[ i % 2 ] }">November 27, 2026</time>` ).join( '' );
+	return `<style>.dates { background: #ffffff; } .dates time { display: block; height: 24px; overflow: hidden; font-size: ${ size }px; }</style><p class="dates">${ wrap ? `<span style="display:contents">${ t }</span>` : t }</p>\n`;
+};
 // Two early links with the same tag, class and label, then a third whose focus ring a case changes.
 const DUP = ( ring ) => `<style>.third:focus-visible { outline: 3px solid ${ ring }; }</style><p><a class="more" href="/one/">Read more</a> <a class="more" href="/two/">Read more</a> <a class="third" href="/three/">Third link</a></p>\n`;
 const VARIANTS = {
@@ -216,6 +224,11 @@ const VARIANTS = {
 	'dup-ring': { page: rep( '<body>\n', `<body>\n${ DUP( '#fff' ) }` ) },
 	'many-stops': { page: rep( '<footer>', `<p>${ Array.from( { length: 410 }, ( _, i ) => `<a href="/l/${ i }/">l${ i }</a>` ).join( ' ' ) }</p>\n<footer>` ) },
 	gone: { status404: true },
+	// Pairing and ledger (PR #405's review of the gate).
+	'dates-base': { page: rep( '<body>\n', `<body>\n${ DATES() }` ) },
+	'dates-big': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15 } ) }` ) },
+	'dates-wrapped': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15, wrap: true } ) }` ) },
+	'dates-repaint': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15, dark: true } ) }` ) },
 	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
 };
 let current = VARIANTS.base;
@@ -276,6 +289,10 @@ const routes = [ { name: 'post', path: '/post/', single: true } ];
 fs.writeFileSync( routesFile, JSON.stringify( routes ) );
 const shape = { base, dir, routes, views: [ '1280x800' ], schemes: [ 'light', 'dark' ], auths: [ 'out' ], log: () => {} };
 const SHAPE_FLAGS = [ '--views', '1280x800', '--schemes', 'light,dark', '--auth', 'out' ];
+// The comparison every run claims to be: rows bound to it are active, any other row is stale.
+const BINDING = { base: 'abc1234def5678abc1234def5678abc1234def56', pr: 1 };
+const BIND_FLAGS = [ '--base', BINDING.base, '--pr', String( BINDING.pr ) ];
+const bound = ( row, binding = BINDING ) => ( { binding, ...row } );
 
 const buildErrors = {};
 async function build( name, variant = name, extra = {} ) {
@@ -301,7 +318,7 @@ const ledgerFile = ( rows ) => {
 const empty = ledgerFile( [] );
 function run( a, b, ...flags ) {
 	const ledger = flags.includes( '--ledger' ) ? [] : [ '--ledger', empty ];
-	const r = spawnSync( process.execPath, [ path.join( impl, 'baseline.mjs' ), 'diff', a, b, '--dir', dir, '--routes-file', routesFile, ...SHAPE_FLAGS, ...ledger, ...flags ], { encoding: 'utf8' } );
+	const r = spawnSync( process.execPath, [ path.join( impl, 'baseline.mjs' ), 'diff', a, b, '--dir', dir, '--routes-file', routesFile, ...SHAPE_FLAGS, ...BIND_FLAGS, ...ledger, ...flags ], { encoding: 'utf8' } );
 	const file = path.join( dir, 'diffs', `${ a }--${ b }`, 'report.json' );
 	const report = r.status !== 2 && fs.existsSync( file ) ? JSON.parse( fs.readFileSync( file, 'utf8' ) ) : null;
 	if ( fs.existsSync( file ) && ! process.env.CR_SELFTEST_KEEP ) {
@@ -349,14 +366,14 @@ await build( 'mask-change' );
 await build( 'two-regions' );
 {
 	const row = legacy
-		? { route: 'post', view: '*', kind: 'pixels', target: '0,0,100,100', before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' }
-		: { route: 'post', view: '*', kind: 'element', target: 'div#icon|*', before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' };
+		? bound( { route: 'post', view: '*', kind: 'pixels', target: '0,0,100,100', fields: [ 'pixels' ], before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' } )
+		: bound( { route: 'post', view: '*', kind: 'element', target: 'div#icon|*', fields: [ 'background' ], before: '*', after: '*', reason: 'icon recolor', approved_by: 'selftest' } );
 	const r = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row ] ) );
 	check( 'Sol 2: a row for one change approves another', 1, r.code, legacy || ( failing( r, 'element', ( d ) => d.target.startsWith( 'div#block' ) ) && ! failing( r, 'element', ( d ) => d.target.startsWith( 'div#icon' ) ) ), summary( r ) );
 	const both = legacy ? { ...row, target: '180,0,50,50', reason: 'block recolor' } : { ...row, target: 'div#block|*', reason: 'block recolor' };
 	// Pixels fail too, so the approval names each changed region exactly.
 	const probe = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, both ] ) );
-	const px = legacy ? [] : ( probe.report?.diffs || [] ).filter( ( d ) => d.kind === 'pixels' ).map( ( d ) => ( { route: 'post', view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: 'pixels', target: d.target, before: '*', after: '*', reason: 'icon and block recolor', approved_by: 'selftest' } ) );
+	const px = legacy ? [] : ( probe.report?.diffs || [] ).filter( ( d ) => d.kind === 'pixels' ).map( ( d ) => bound( { route: 'post', view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: 'pixels', target: d.target, fields: [ 'pixels' ], before: '*', after: '*', reason: 'icon and block recolor', approved_by: 'selftest' } ) );
 	const r2 = run( 'base', 'two-regions', '--noise', 'none', '--ledger', ledgerFile( [ row, both, ...px ] ) );
 	check( 'control: a row per change approves both', 0, r2.code, true, summary( r2 ) );
 }
@@ -420,11 +437,11 @@ if ( ! legacy ) {
 	await build( 'tile' );
 	await build( 'tile-moved' );
 	{
-		const lightOnly = { route: 'post', view: '1280x800/light/out', kind: 'element', target: 'div.tile|*', before: '*', after: '*', reason: 'tile tint in light', approved_by: 'selftest' };
+		const lightOnly = bound( { route: 'post', view: '1280x800/light/out', kind: 'element', target: 'div.tile|*', fields: [ 'background' ], before: '*', after: '*', reason: 'tile tint in light', approved_by: 'selftest' } );
 		const r = run( 'base', 'tile', '--ledger', ledgerFile( [ lightOnly ] ) );
 		check( 'self-check 5: a row for the light view leaves the dark view failing', 1, r.code, failing( r, 'element', ( d ) => d.scheme === 'dark' ) && ! failing( r, 'element', ( d ) => d.scheme === 'light' ), summary( r ) );
 		const rt = run( 'base', 'tile' );
-		const exact = ( rt.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && d.target.startsWith( 'div.tile' ) ).map( ( d ) => ( { route: 'post', view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: 'element', target: d.target.replace( /[*?[\]]/g, '?' ), before: d.before.replace( /[*?[\]]/g, '?' ), after: d.after.replace( /[*?[\]]/g, '?' ), reason: 'exact tile tint', approved_by: 'selftest' } ) );
+		const exact = ( rt.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && d.target.startsWith( 'div.tile' ) ).map( ( d ) => bound( { route: 'post', view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: 'element', target: d.target.replace( /[*?[\]]/g, '?' ), fields: d.fields, before: d.before.replace( /[*?[\]]/g, '?' ), after: d.after.replace( /[*?[\]]/g, '?' ), reason: 'exact tile tint', approved_by: 'selftest' } ) );
 		const r2 = run( 'base', 'tile-moved', '--ledger', ledgerFile( exact ) );
 		check( 'self-check 5: exact rows for a tint leave the moved tile failing', 1, r2.code, exact.length > 0 && failing( r2, 'element', ( d ) => d.target.startsWith( 'div.tile' ) ), summary( r2 ) );
 	}
@@ -482,7 +499,7 @@ if ( ! legacy ) {
 // Sol 8: approving an element's new identity still compares its properties.
 await build( 'identity' );
 {
-	const row = { route: 'post', view: '*', kind: 'style', target: 'a[*]|element', before: '*', after: '*', reason: 'class rename', approved_by: 'selftest' };
+	const row = bound( { route: 'post', view: '*', kind: 'style', target: 'a[*]|element', fields: [ 'identity' ], before: '*', after: '*', reason: 'class rename', approved_by: 'selftest' } );
 	const r = run( 'base', 'identity', '--ledger', ledgerFile( [ row ] ) );
 	check( 'Sol 8: an approved identity change skips its properties', 1, r.code, failing( r, 'style', ( d ) => /\|outline-color$/.test( d.target ) ), summary( r ) );
 }
@@ -558,9 +575,51 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	check( 'Sol r2: a capture while another holds an empty, fresh lock', 2, code, /Another capture/.test( buildErrors[ 'lock-empty' ] || '' ), buildErrors[ 'lock-empty' ]?.slice( 0, 120 ) );
 }
 
+// PR #405's review of the gate: text runs pair by DOM path, and ledger rows bind to one comparison,
+// approve named fields only, and fail when unused. Each case fails against the tool at 99a7bf2.
+{
+	for ( const name of [ 'dates-base', 'dates-big', 'dates-wrapped', 'dates-repaint' ] ) {
+		await build( name );
+	}
+	const TYPE = [ 'font-size', 'line-height', 'x', 'y', 'width', 'height' ];
+	const row = ( kind, fields, extra = {} ) => bound( { route: 'post', view: '*', kind, target: '*', fields, before: '*', after: '*', reason: `type: ${ kind }`, approved_by: 'selftest', ...extra } );
+	const typeRows = ( more = [] ) => [ row( 'element', [ ...TYPE, ...more ] ), row( 'text', [ 'font-size', ...more ] ), row( 'forced-colors', [ 'font-size', ...more ] ), row( 'pixels', [ 'pixels' ] ) ];
+	{
+		const r = run( 'dates-base', 'dates-big', '--ledger', ledgerFile( typeRows() ) );
+		check( '#405 pairing: four same-text runs (4.54:1, 7.00:1, 4.54:1, 7.00:1) keep their contrast through a font-size change', 0, r.code, ! r.report?.diffs.some( ( d ) => d.kind === 'contrast' ), summary( r ) );
+	}
+	{
+		const r = run( 'dates-base', 'dates-wrapped', '--ledger', ledgerFile( [ ...typeRows( [ 'presence' ] ), row( 'contrast', [ 'contrast' ] ) ] ) );
+		check( '#405 pairing: a wrapper moves the four runs off their paths; the contrast verdict depends on the pairing', 1, r.code, failing( r, 'pairing' ), summary( r ) );
+	}
+	{
+		const r = run( 'dates-base', 'dates-repaint', '--ledger', ledgerFile( typeRows() ) );
+		check( '#405 ledger: a repaint (text #767676 to #333333) under rows that approve type fields only', 1, r.code, failing( r, 'text', ( d ) => d.fields?.includes( 'color' ) ), summary( r ) );
+	}
+	{
+		const glob = row( 'pixels', [ 'pixels' ] );
+		const r = run( 'base', 'img-bytes', '--ledger', ledgerFile( [ glob ] ) );
+		check( '#405 ledger: a pixels row with a view glob, on views with no approved structured change', 1, r.code, failing( r, 'pixels' ), summary( r ) );
+		const named = [ 'light', 'dark' ].map( ( s ) => row( 'pixels', [ 'pixels' ], { view: `1280x800/${ s }/out` } ) );
+		const r2 = run( 'base', 'img-bytes', '--ledger', ledgerFile( named ) );
+		check( 'control: pixels rows that name each view', 0, r2.code, true, summary( r2 ) );
+	}
+	{
+		const rows = ( binding ) => [ bound( { route: 'post', view: '*', kind: 'element', target: 'div.tile|*', fields: [ 'background' ], before: '*', after: '*', reason: 'tile tint', approved_by: 'selftest' }, binding ), bound( { route: 'post', view: '*', kind: 'pixels', target: '*', fields: [ 'pixels' ], before: '*', after: '*', reason: 'tile tint pixels', approved_by: 'selftest' }, binding ) ];
+		const r = run( 'base', 'tile', '--ledger', ledgerFile( rows( { base: '1111111', pr: BINDING.pr } ) ) );
+		check( '#405 ledger: rows bound to an earlier base are stale', 1, r.code, failing( r, 'element' ) && r.report?.ledger?.stale.length === 2, summary( r ) );
+		const r2 = run( 'base', 'tile', '--ledger', ledgerFile( rows( BINDING ) ) );
+		check( 'control: the same rows bound to this base and pull request', 0, r2.code, true, summary( r2 ) );
+	}
+	{
+		const r = run( 'base', 'base-again', '--ledger', ledgerFile( [ row( 'element', [ 'background' ], { target: 'div.nothing|*' } ) ] ) );
+		check( '#405 ledger: a row that matches nothing', 1, r.code, failing( r, 'ledger' ), summary( r ) );
+	}
+}
+
 // The ledger still refuses an unsigned row.
 {
-	const r = run( 'base', 'color', '--ledger', ledgerFile( [ { route: '*', view: '*', kind: '*', target: '*', before: '*', after: '*', reason: 'no approver', approved_by: '' } ] ) );
+	const r = run( 'base', 'color', '--ledger', ledgerFile( [ bound( { route: '*', view: '*', kind: '*', target: '*', fields: [ 'pixels' ], before: '*', after: '*', reason: 'no approver', approved_by: '' } ) ] ) );
 	check( 'control: a ledger row without approved_by is refused', 2, r.code, /approved_by/.test( r.out ), summary( r ) );
 }
 
