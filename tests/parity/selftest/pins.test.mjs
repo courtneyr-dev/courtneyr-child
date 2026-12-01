@@ -1,0 +1,90 @@
+// Class B (round 2): a ceiling that stores only an area or a share can't tell a known gap from new paint
+// in the same region. The first test checks that premise; the rest check the pinned gap that replaces it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PNG } from 'pngjs';
+import { comparePixels } from '../lib/pixels.mjs';
+import { pin, checkPins } from '../lib/pins.mjs';
+
+const W = 300;
+const H = 300;
+const blank = () => {
+	const p = new PNG( { width: W, height: H } );
+	for ( let i = 0; i < W * H; i++ ) p.data.set( [ 250, 250, 250, 255 ], i * 4 );
+	return p;
+};
+const paint = ( p, x0, y0, w, h, rgb ) => {
+	for ( let y = y0; y < y0 + h; y++ ) for ( let x = x0; x < x0 + w; x++ ) p.data.set( [ ...rgb, 255 ], ( y * W + x ) * 4 );
+	return p;
+};
+// The known gap: the front has a 3 px gray strip along the bottom that the editor lacks (Plaque's shape).
+const editor = () => blank();
+const front = ( strip = [ 128, 128, 128 ] ) => paint( blank(), 0, 290, W, 3, strip );
+const cmp = ( e, f ) => comparePixels( { png: e, masks: [] }, { png: f, masks: [] } );
+
+test( 'B premise: the known gap and a red strip in the same place measure the same area and share', () => {
+	const known = cmp( editor(), front() );
+	const red = cmp( editor(), front( [ 255, 0, 0 ] ) );
+	assert.equal( known.pass, false );
+	assert.equal( red.largestRegion.cssPx2, known.largestRegion.cssPx2 );
+	assert.equal( red.diffPct, known.diffPct );
+	// So any ceiling on area or share alone either waives both or neither.
+} );
+
+const recorded = () => pin( [ cmp( editor(), front() ).evidence, cmp( editor(), front() ).evidence ] );
+
+test( 'B: a pinned gap accepts the recorded difference again', () => {
+	const p = recorded();
+	assert.equal( p.ok, true, p.reason );
+	const r = checkPins( p.view, p, cmp( editor(), front() ).evidence );
+	assert.equal( r.ok, true, r.reasons.join( '; ' ) );
+} );
+
+test( 'B: new paint inside the pinned pixels fails, though its area equals the recorded one', () => {
+	const p = recorded();
+	const r = checkPins( p.view, p, cmp( editor(), front( [ 255, 0, 0 ] ) ).evidence );
+	assert.equal( r.ok, false );
+	assert.match( r.reasons.join( '; ' ), /front: 900 pinned px left their recorded color/ );
+} );
+
+test( 'B: a 20×20 square away from the gap fails, though the largest region stays the recorded one', () => {
+	const p = recorded();
+	const plant = cmp( editor(), paint( front(), 100, 100, 20, 20, [ 255, 0, 0 ] ) );
+	assert.equal( plant.largestRegion.cssPx2, 900 );
+	const r = checkPins( p.view, p, plant.evidence );
+	assert.equal( r.ok, false );
+	assert.match( r.reasons.join( '; ' ), /outside the pinned pixels one connected change of 400 CSS px²/ );
+} );
+
+test( 'B: a change to the editor pixel a pinned front pixel was compared with fails', () => {
+	const p = recorded();
+	const r = checkPins( p.view, p, cmp( paint( editor(), 0, 290, W, 3, [ 0, 0, 255 ] ), front() ).evidence );
+	assert.equal( r.ok, false );
+	assert.match( r.reasons.join( '; ' ), /editor: \d+ pinned px left/ );
+} );
+
+test( 'B: a moved alignment or a new size fails before any pixel is read', () => {
+	const p = recorded();
+	const taller = new PNG( { width: W, height: H + 6 } );
+	for ( let i = 0; i < W * ( H + 6 ); i++ ) taller.data.set( [ 250, 250, 250, 255 ], i * 4 );
+	const r = checkPins( p.view, p, cmp( editor(), taller ).evidence );
+	assert.equal( r.ok, false );
+	assert.match( r.reasons[ 0 ], /alignment or size moved/ );
+} );
+
+test( 'B: the tolerance comes from the attempts: a pixel that varied between them gets that spread, others the floor', () => {
+	const a = cmp( editor(), front( [ 128, 128, 128 ] ) ).evidence;
+	const b = cmp( editor(), front( [ 140, 128, 128 ] ) ).evidence;
+	const p = pin( [ a, b ] );
+	const i = ( 291 * W + 10 ) * 4;
+	assert.equal( 255 - p.front.data[ i + 3 ], 12 + 3 );
+	assert.equal( checkPins( p.view, p, cmp( editor(), front( [ 143, 128, 128 ] ) ).evidence ).ok, true );
+	assert.equal( checkPins( p.view, p, cmp( editor(), front( [ 147, 128, 128 ] ) ).evidence ).ok, false );
+	assert.equal( 255 - p.editor.data[ i + 3 ], 3 );
+} );
+
+test( 'B: attempts that disagree on alignment are refused, not pinned', () => {
+	const shifted = paint( blank(), 0, 291, W, 3, [ 128, 128, 128 ] );
+	const r = pin( [ cmp( editor(), front() ).evidence, cmp( paint( blank(), 0, 0, W, 1, [ 0, 0, 0 ] ), shifted ).evidence ] );
+	assert.equal( r.ok, false );
+} );

@@ -12,7 +12,7 @@ import { comparePixels } from '../lib/pixels.mjs';
 import { propertyMatches } from '../lib/compare.mjs';
 import { allowed, loadAllowlist } from '../lib/allowlist.mjs';
 import os from 'node:os';
-import { recordGaps, staleEntries, idleEntries } from '../lib/ratchet.mjs';
+import { recordGaps, staleEntries } from '../lib/ratchet.mjs';
 import { changedSelection } from '../lib/select.mjs';
 import { settleFonts } from '../lib/capture.mjs';
 
@@ -34,6 +34,20 @@ test( 'C1: a 3 px edge added at the top is not cropped away by the alignment sea
 	assert.ok( r.largestRegion.cssPx2 >= 300, `region ${ r.largestRegion.cssPx2 }` );
 } );
 
+test( 'C1 (round 2): thinning an existing 4 px top edge to 1 px is not slid into place by the alignment', () => {
+	const edge = ( rows ) => {
+		const p = solid( 100, 100 );
+		for ( let y = 0; y < rows; y++ ) for ( let x = 0; x < 100; x++ ) p.data.set( [ 0, 0, 0, 255 ], ( y * 100 + x ) * 4 );
+		return p;
+	};
+	for ( const dpr of [ 1, 2.625 ] ) {
+		const r = comparePixels( { png: edge( 4 ), masks: [] }, { png: edge( 1 ), masks: [] }, { dpr } );
+		const changed = Math.max( r.evidence.editor.count, r.evidence.front.count );
+		assert.ok( changed >= 200, `dpr ${ dpr }: ${ changed } changed device px with shift ${ JSON.stringify( r.shift ) }` );
+		if ( dpr === 1 ) assert.equal( r.pass, false, `passed at ${ r.diffPct }%` );
+	}
+} );
+
 test( 'C1 control: a pure 3 px drift of interior content still passes', () => {
 	const a = solid( 100, 100 );
 	const b = solid( 100, 100 );
@@ -44,7 +58,7 @@ test( 'C1 control: a pure 3 px drift of interior content still passes', () => {
 } );
 
 test( 'C2: quarantine never accepts a missing root, a missing node, an ambiguous node or a crash', () => {
-	const entries = [ { id: 'quarantine-feed', scope: 'quarantine', subject: 'feed', views: [ 'pixel7 light' ], kinds: [ 'size-mismatch' ] } ];
+	const entries = [ { id: 'quarantine-feed', scope: 'quarantine', subject: 'feed', views: [ 'pixel7 light' ], kinds: [ 'size-mismatch' ], bounds: { 'size-mismatch': { maxDeltaWidth: 0, maxDeltaHeight: 8 } } } ];
 	assert.equal( allowed( entries, 'feed', { scope: 'render', key: 'root', kind: 'root-count', side: 'front', count: 0, editor: 'present', front: 'x' }, 'pixel7 light' ), null );
 	assert.equal( allowed( entries, 'feed', { scope: 'style', key: 'title', kind: 'unpaired', editor: 1, front: 0 }, 'pixel7 light' ), null );
 	assert.equal( allowed( entries, 'feed', { scope: 'style', key: 'title', kind: 'ambiguous', editor: 1, front: 2 }, 'pixel7 light' ), null );
@@ -101,17 +115,16 @@ test( 'D1: a template, part, pattern, theme.json, styles, CSS, JS, fixture or ba
 	assert.equal( changedSelection( [ 'docs/testing.md', 'tests/php/x-test.php', 'storybook/recipes.md' ], all ).length, 4 );
 } );
 
-test( 'D2: a gap entry matches only its recorded view, and a larger region or share fails', () => {
+test( 'D2: a gap entry matches only its recorded view; a region or share is never recorded or matched as a number', () => {
 	const entries = recordGaps( [
 		{ subject: 'weather', viewport: 'desktop', scheme: 'light', failures: [ { scope: 'style', key: 'root', kind: 'style', property: 'display', editor: 'grid', front: 'block' } ], allowed: [] },
 		{ subject: 'accent', viewport: 'desktop', scheme: 'light', failures: [ { scope: 'pixel', key: 'root', kind: 'region', value: 1432 } ], allowed: [] },
-	], { sha: 'abc', date: '2026-11-30' } );
+	], { checkout: 'abc', date: '2026-11-30' } );
 	const style = { scope: 'style', key: 'root', kind: 'style', property: 'display', editor: 'grid', front: 'block' };
 	assert.ok( allowed( entries, 'weather', style, 'desktop light' ) );
 	assert.equal( allowed( entries, 'weather', style, 'pixel7 light' ), null );
-	assert.ok( allowed( entries, 'accent', { scope: 'pixel', key: 'root', kind: 'region', value: 1432 }, 'desktop light' ) );
-	assert.equal( allowed( entries, 'accent', { scope: 'pixel', key: 'root', kind: 'region', value: 1575.2 }, 'desktop light' ), null );
-	assert.equal( allowed( entries, 'accent', { scope: 'pixel', key: 'root', kind: 'region', value: 1432 }, 'pixel7 light' ), null );
+	assert.equal( entries.some( ( e ) => e.subject === 'accent' ), false );
+	assert.equal( allowed( entries, 'accent', { scope: 'pixel', key: 'root', kind: 'region', value: 1432 }, 'desktop light' ), null );
 } );
 
 test( 'D2: a gap entry that a full matrix no longer needs is reported stale', () => {
@@ -125,26 +138,30 @@ test( 'D2: a gap entry in the old view-list format is refused, so it cannot matc
 	assert.ok( loadAllowlist( file, '2026-11-30' ).problems.some( ( p ) => p.includes( 'per view' ) ) );
 } );
 
-test( 'D2: a recorded missing key (unpaired) matches itself in its view, and nothing else', () => {
+test( 'D2: a missing key (unpaired) is never recorded; only an unavailable entry with its counts covers it', () => {
 	const unpaired = { scope: 'style', key: 'button', kind: 'unpaired', editor: 0, front: 1 };
-	const entries = recordGaps( [ { subject: 'search', viewport: 'desktop', scheme: 'light', failures: [ unpaired ], allowed: [] } ], { sha: 'abc', date: '2026-11-30' } );
-	assert.ok( allowed( entries, 'search', unpaired, 'desktop light' ) );
-	assert.equal( allowed( entries, 'search', { ...unpaired, front: 2 }, 'desktop light' ), null );
-	assert.equal( allowed( entries, 'search', { ...unpaired, kind: 'ambiguous' }, 'desktop light' ), null );
-	assert.equal( allowed( entries, 'search', unpaired, 'pixel7 light' ), null );
+	const entries = recordGaps( [ { subject: 'search', viewport: 'desktop', scheme: 'light', failures: [ unpaired ], allowed: [] } ], { checkout: 'abc', date: '2026-11-30' } );
+	assert.deepEqual( entries, [] );
+	const un = [ { id: 'unavailable-search-button', scope: 'unavailable', subject: 'search', views: [ 'desktop light' ], kind: 'unpaired', key: 'button', editor: 0, front: 1 } ];
+	assert.ok( allowed( un, 'search', unpaired, 'desktop light' ) );
+	assert.equal( allowed( un, 'search', { ...unpaired, front: 2 }, 'desktop light' ), null );
+	assert.equal( allowed( un, 'search', { ...unpaired, kind: 'ambiguous' }, 'desktop light' ), null );
+	assert.equal( allowed( un, 'search', unpaired, 'pixel7 light' ), null );
 } );
 
-test( 'D2: a share or region under its bar in one run is idle, not stale; an exact difference that is gone is stale', () => {
-	const entries = recordGaps( [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [ { scope: 'pixel', key: 'root', kind: 'region', value: 140 }, { scope: 'style', key: 'root', kind: 'style', property: 'color', editor: 'x', front: 'y' } ], allowed: [] } ], { sha: 'abc', date: '2026-11-30' } );
+test( 'D2 (round 2): an unused pixel gap is stale like an exact one', () => {
+	const entries = [
+		{ id: 'gap-a-pixels', scope: 'pixel', kind: 'pinned', subject: 'a', views: { 'desktop light': { dir: 'gaps/a--desktop-light' } } },
+		...recordGaps( [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [ { scope: 'style', key: 'root', kind: 'style', property: 'color', editor: 'x', front: 'y' } ], allowed: [] } ], { checkout: 'abc', date: '2026-11-30' } ),
+	];
 	const clean = [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [], allowed: [] } ];
-	assert.deepEqual( staleEntries( entries, clean ).map( ( e ) => e.property ), [ 'color' ] );
-	assert.deepEqual( idleEntries( entries, clean ).map( ( e ) => e.kind ), [ 'region' ] );
+	assert.deepEqual( staleEntries( entries, clean ).map( ( e ) => e.id ).sort(), [ 'gap-a-pixels', 'gap-a-style-root-color' ] );
 } );
 
 test( 'C2: quarantine covers a capture that never repeated only when the entry names it; a missing root stays refused', () => {
 	const unstable = { scope: 'render', key: 'root', kind: 'unstable', side: 'editor', count: 5, editor: 'x', front: 'not reached' };
-	const named = [ { id: 'q', scope: 'quarantine', subject: 's', views: [ 'desktop dark' ], kinds: [ 'unstable' ] } ];
-	const unnamed = [ { id: 'q', scope: 'quarantine', subject: 's', views: [ 'desktop dark' ], kinds: [ 'size-mismatch' ] } ];
+	const named = [ { id: 'q', scope: 'quarantine', subject: 's', views: [ 'desktop dark' ], kinds: [ 'unstable' ], bounds: { unstable: { side: 'editor' } } } ];
+	const unnamed = [ { id: 'q', scope: 'quarantine', subject: 's', views: [ 'desktop dark' ], kinds: [ 'size-mismatch' ], bounds: { 'size-mismatch': { maxDeltaWidth: 0, maxDeltaHeight: 0 } } } ];
 	assert.equal( allowed( named, 's', unstable, 'desktop dark' )?.id, 'q' );
 	assert.equal( allowed( unnamed, 's', unstable, 'desktop dark' ), null );
 	assert.equal( allowed( named, 's', { ...unstable, kind: 'root-count', count: 0 }, 'desktop dark' ), null );
