@@ -675,7 +675,9 @@
 					continue;
 				}
 			}
-			if ( ! e.__crFid ) {
+			// A container that hands focus to a child (a roving-tabindex radio group) is reached when
+			// the child is.
+			if ( ! e.__crFid && ! [ ...e.querySelectorAll( '*' ) ].some( ( d ) => d.__crFid ) ) {
 				left.push( selectorFor( e ) );
 			}
 		}

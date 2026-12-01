@@ -217,7 +217,14 @@ function required( large ) {
 	return large ? 3 : 4.5;
 }
 
-async function focusPaints( page, rect ) {
+async function focusPaints( page, rect0 ) {
+	// Where the focused element is now: focus scrolled the page, and core's sticky admin menu moves
+	// itself after the scroll, so the rect read at the Tab press can point at pixels it has left.
+	await page.waitForTimeout( 100 );
+	const rect = ( await page.evaluate( () => {
+		const r = document.activeElement?.getBoundingClientRect();
+		return r && r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
+	} ).catch( () => null ) ) || rect0;
 	const vp = page.viewportSize();
 	const x = Math.max( 0, Math.floor( rect.x - 12 ) );
 	const y = Math.max( 0, Math.floor( rect.y - 12 ) );
@@ -509,7 +516,9 @@ export async function measurePage( page, job ) {
 				continue;
 			}
 			let key = s.fid;
-			if ( seen.has( key ) && key !== lastKey ) {
+			// The same stop twice running is a control keeping Tab (handled above), except the first
+			// stop: on a page with one control Tab wraps straight back to it.
+			if ( seen.has( key ) && ( key !== lastKey || key === first ) ) {
 				if ( key === first && leftPage ) {
 					cycled = true;
 					break;
