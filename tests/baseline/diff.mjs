@@ -16,11 +16,12 @@ const LCP_FLOOR_MS = 250;
 const LCP_FLOOR_SHARE = 0.25;
 const CLS_FLOOR = 0.02;
 
-export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'hover', 'coverage', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts', 'pairing', 'ledger' ];
+export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'hover', 'coverage', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts', 'pairing', 'ledger', 'version', 'stale-cache' ];
 // Failures of a check, not changes a ledger can approve. "pairing": a text run the diff can't pair
 // with one old run, where the contrast verdict depends on which. "ledger": an active row that
-// matched nothing.
-const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage', 'pairing', 'ledger' ];
+// matched nothing. "stale-cache": an asset whose bytes changed under an unchanged ver query, so a
+// browser that cached the old file keeps serving it.
+const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage', 'pairing', 'ledger', 'stale-cache' ];
 // The fields a record can name. Layout and type fields move or resize what paints; paint fields
 // change what it looks like. A record is approved only when a row names every field it changed, so
 // a row naming layout or type fields never approves a paint change. Kinds without fields of their
@@ -28,8 +29,18 @@ const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverag
 export const LAYOUT_FIELDS = [ 'x', 'y', 'width', 'height', 'font-size', 'line-height', 'font-family', 'font-weight', 'font-style', 'transform', 'display', 'letter-spacing', 'text-transform', 'text-align', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'gap', 'max-width' ];
 export const PAINT_FIELDS = [ 'presence', 'identity', 'text', 'color', 'background', 'background-color', 'border', 'border-top-color', 'border-top-left-radius', 'outline', 'outline-color', 'shadow', 'box-shadow', 'opacity', 'svg-paint', 'src', 'content', 'filter', 'text-decoration', 'text-decoration-line', 'contrast' ];
 export const FIELDS = [ ...new Set( [ ...LAYOUT_FIELDS, ...PAINT_FIELDS, ...PROPS, ...KINDS ] ) ];
-// Reported, never failing.
-const ADVISORY = [ 'painted-fonts' ];
+// Reported, never failing. "version": a theme asset URL in <head> whose only change is its ver
+// query moving from the old build's theme version to the new build's, as style.css declares them.
+const ADVISORY = [ 'painted-fonts', 'version' ];
+
+// A theme asset URL's ver value, when it equals the theme version, replaced by a placeholder; any
+// other ver (a plugin's, core's, or a theme URL with another value) stays as it is.
+const THEME_VER = /((?:href|src)=["'][^"']*\/wp-content\/themes\/[^"'?]*\?(?:[^"']*?&(?:amp;)?)?ver=)([^&"'#]+)/g;
+const themeVer = ( line, version ) => ( version ? line.replace( THEME_VER, ( m, pre, value ) => ( value === version ? `${ pre }<theme-version>` : m ) ) : line );
+const assetMap = ( m ) => new Map( ( m?.parts?.assets || [] ).map( ( s ) => {
+	const at = s.indexOf( ' ' );
+	return [ s.slice( 0, at ), s.slice( at + 1 ) ];
+} ) );
 
 // ---------------------------------------------------------------- pixels
 
@@ -313,6 +324,49 @@ function pairByPath( removed, added, pathsA, pathsB, check ) {
 	return { pairs, loneRemoved: removed.filter( ( r ) => ! used.has( r ) ), loneAdded };
 }
 
+// Changed lines, compared path by path. A line diff over the whole list lets identical text at
+// different paths cancel out (#405 run 46581773002: four identical gallery hover lines swapped sizes,
+// so the leftovers sat at different paths and failed as presence). Here a line counts as unchanged
+// only when its path partner has the same text; lines without a path partner on the other side
+// cancel only against an identical unpartnered line.
+function pathFirst( la, lb, pathsA, pathsB ) {
+	if ( ! pathsA || ! pathsB ) {
+		return orderedDiff( la, lb );
+	}
+	const at = new Map( lb.map( ( l, j ) => [ pathsB[ j ], j ] ) );
+	const partnered = new Set();
+	const removed = [];
+	const added = [];
+	const loneA = [];
+	la.forEach( ( l, i ) => {
+		const j = at.get( pathsA[ i ] );
+		if ( j === undefined ) {
+			loneA.push( i );
+			return;
+		}
+		partnered.add( j );
+		if ( l !== lb[ j ] ) {
+			removed.push( { line: l, at: i } );
+			added.push( { line: lb[ j ], at: j } );
+		}
+	} );
+	const loneB = new Map();
+	lb.forEach( ( l, j ) => {
+		if ( ! partnered.has( j ) ) {
+			( loneB.get( l ) || loneB.set( l, [] ).get( l ) ).push( j );
+		}
+	} );
+	for ( const i of loneA ) {
+		if ( loneB.get( la[ i ] )?.length ) {
+			loneB.get( la[ i ] ).shift();
+		} else {
+			removed.push( { line: la[ i ], at: i } );
+		}
+	}
+	loneB.forEach( ( js, l ) => js.forEach( ( j ) => added.push( { line: l, at: j } ) ) );
+	return { removed, added: added.sort( ( p, q ) => p.at - q.at ) };
+}
+
 // ---------------------------------------------------------------- diff
 
 const sameLength = ( a, b ) => {
@@ -386,15 +440,15 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	const diffLines = ( la, lb ) => orderedDiff( la.map( volatile ), lb.map( volatile ) );
 	// Records for one kind of line: both records of a pair name the fields that changed; an
 	// unpaired line is "presence".
-	const emit = ( base, kind, { removed, added }, { pairs }, fieldsOf ) => {
+	const emit = ( base, kind, { removed, added }, { pairs }, fieldsOf, pathsA = null, pathsB = null ) => {
 		const f = new Map();
 		for ( const [ o, n ] of pairs ) {
 			const changed = fieldsOf( o.line, n.line );
 			f.set( o, changed.length ? changed : [ 'presence' ] );
 			f.set( n, f.get( o ) );
 		}
-		removed.forEach( ( r ) => push( base, kind, r.line, r.line, '', { at: r.at, fields: f.get( r ) || [ 'presence' ] } ) );
-		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at, fields: f.get( r ) || [ 'presence' ] } ) );
+		removed.forEach( ( r ) => push( base, kind, r.line, r.line, '', { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsA ? { node: pathsA[ r.at ] } : {} ) } ) );
+		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsB ? { node: pathsB[ r.at ] } : {} ) } ) );
 	};
 	// For each added line, every unpaired removed line with the same key.
 	const pairByKey = ( removed, added, keyOf, each ) => {
@@ -496,18 +550,19 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		lines( base, 'focus', ja.focus || [], jb.focus || [] );
 		// Hover: every changed line fails; a hovered text run whose contrast fell also gets a contrast
 		// record naming any WCAG threshold it crossed.
-		// Hover lines carry no DOM path: an old and a new line pair when their target and node are the
-		// only ones with that key on each side; any other changed line is "presence". Hovered
-		// contrast follows the text-run rule.
+		// Hover lines pair like text runs: by the DOM path of the hover target and the changed node, the
+		// target and node key checking the pair. A line with no partner is "presence". Hovered
+		// contrast follows the text-run rule: paired lines compare their own ratios, and an unpaired
+		// line whose verdict depends on which same-key line it was fails as "pairing".
 		{
-			const hv = diffLines( ja.hover || [], jb.hover || [] );
 			const hoverKey = ( l ) => hoverParts( l ).key;
-			const count = ( list ) => list.reduce( ( m, r ) => m.set( hoverKey( r.line ), ( m.get( hoverKey( r.line ) ) || 0 ) + 1 ), new Map() );
-			const nA = count( hv.removed );
-			const nB = count( hv.added );
-			const pairs = hv.added.filter( ( r ) => nA.get( hoverKey( r.line ) ) === 1 && nB.get( hoverKey( r.line ) ) === 1 ).map( ( r ) => [ hv.removed.find( ( o ) => hoverKey( o.line ) === hoverKey( r.line ) ), r ] );
-			emit( base, 'hover', hv, { pairs }, ( o, n ) => changedFields( hoverParts( o ).fields, hoverParts( n ).fields ) );
-			pairByKey( hv.removed, hv.added, hoverKey, ( key, candidates, n ) => judge( base, `hover ${ key }`, candidates.map( ( c ) => contrastOf( c.line + '|' ) ), contrastOf( n.line + '|' ) ) );
+			const hv = pathFirst( ( ja.hover || [] ).map( volatile ), ( jb.hover || [] ).map( volatile ), ja.hoverPaths, jb.hoverPaths );
+			const ph = pairByPath( hv.removed, hv.added, ja.hoverPaths, jb.hoverPaths, ( x, y ) => hoverKey( x ) === hoverKey( y ) );
+			emit( base, 'hover', hv, ph, ( o, n ) => changedFields( hoverParts( o ).fields, hoverParts( n ).fields ), ja.hoverPaths, jb.hoverPaths );
+			for ( const [ o, n ] of ph.pairs ) {
+				contrastDrop( base, `hover ${ hoverKey( n.line ) }`, contrastOf( o.line + '|' ), contrastOf( n.line + '|' ) );
+			}
+			pairByKey( ph.loneRemoved, ph.loneAdded, hoverKey, ( key, candidates, n ) => judge( base, `hover ${ key }`, candidates.map( ( c ) => contrastOf( c.line + '|' ) ), contrastOf( n.line + '|' ) ) );
 		}
 		for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
 			if ( j.focusCapped ) {
@@ -604,7 +659,31 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		const pa = readJson( path.join( A.root, r.name, '_page.json' ) );
 		const pb = readJson( path.join( B.root, r.name, '_page.json' ) );
 		const base = { route: r.name, path: r.path, view: '*', scheme: '*', auth: 'out' };
-		lines( base, 'head', splitHtml( pa.head ), splitHtml( pb.head ) );
+		// <head>: theme asset URLs whose ver moved from the old theme version to the new one are a
+		// version bump, recorded as "version"; every other change fails as "head".
+		{
+			const ha = splitHtml( pa.head ).map( volatile );
+			const hb = splitHtml( pb.head ).map( volatile );
+			const na = ha.map( ( l ) => themeVer( l, A.m.parts.theme?.version ) );
+			const nb = hb.map( ( l ) => themeVer( l, B.m.parts.theme?.version ) );
+			const h = orderedDiff( na, nb );
+			h.removed.forEach( ( r ) => push( base, 'head', ha[ r.at ], ha[ r.at ], '', { at: r.at } ) );
+			h.added.forEach( ( r ) => push( base, 'head', hb[ r.at ], '', hb[ r.at ], { at: r.at } ) );
+			const gone = new Set( h.removed.map( ( r ) => r.at ) );
+			const came = new Set( h.added.map( ( r ) => r.at ) );
+			const waiting = new Map();
+			nb.forEach( ( l, j ) => {
+				if ( ! came.has( j ) && l !== hb[ j ] ) {
+					( waiting.get( l ) || waiting.set( l, [] ).get( l ) ).push( j );
+				}
+			} );
+			na.forEach( ( l, i ) => {
+				const j = ! gone.has( i ) && l !== ha[ i ] ? waiting.get( l )?.shift() : undefined;
+				if ( j !== undefined && ha[ i ] !== hb[ j ] ) {
+					push( base, 'version', l, ha[ i ], hb[ j ], { fields: [ 'version' ] } );
+				}
+			} );
+		}
 		if ( r.single ) {
 			if ( pa.feedStatus !== pb.feedStatus ) {
 				push( base, 'status', 'feed', pa.feedStatus, pb.feedStatus );
@@ -613,6 +692,17 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		}
 	}
 	const site = { route: '_site', path: '/feed/', view: '*', scheme: '*', auth: 'out' };
+	// The cache-busting guard: an asset with a ver query whose URL is the same in both builds must
+	// serve the same bytes.
+	{
+		const xa = assetMap( A.m );
+		const xb = assetMap( B.m );
+		for ( const [ url, hash ] of xa ) {
+			if ( /[?&]ver=/.test( url ) && xb.has( url ) && xb.get( url ) !== hash ) {
+				push( { ...site, path: '' }, 'stale-cache', url, hash, xb.get( url ), { fields: [ 'stale-cache' ] } );
+			}
+		}
+	}
 	const fa = readJson( path.join( A.root, '_site', 'feed.json' ) );
 	const fb = readJson( path.join( B.root, '_site', 'feed.json' ) );
 	if ( fa.status !== fb.status ) {

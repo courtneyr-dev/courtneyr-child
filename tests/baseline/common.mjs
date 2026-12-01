@@ -13,8 +13,8 @@ export const repoRoot = path.resolve( here, '..', '..' );
 // paint as loaded (optional becomes block), the pointer is parked, every face loads before status.
 // 6: deterministic raster flags, hover states, declared font faces, focus by node identity.
 // 7: a DOM path beside every element, text run and forced-colors run, so the diff pairs records
-// by node instead of by text.
-export const FORMAT = 7;
+// by node instead of by text. 8: the same for every hover line (the target's path and the node's).
+export const FORMAT = 8;
 export const VIEWS = { '1280x800': [ 1280, 800 ], '412x839': [ 412, 839 ], '320x800': [ 320, 800 ] };
 export const SCHEMES = [ 'light', 'dark', 'system-dark' ];
 export const AUTHS = [ 'out', 'in' ];

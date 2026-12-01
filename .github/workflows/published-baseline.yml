@@ -72,8 +72,8 @@ jobs:
           echo "main $main, candidate $candidate, shards $shards"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
-  # The "99a7bf2" leg runs the same cases against the tool as merged in #406, so each case added
-  # for #405's review is shown failing there; it reports and never fails the run.
+  # The "9ec3942" leg runs the same cases against the tool as merged in #415, so each case added
+  # since is shown failing there; it reports and never fails the run.
   selftest:
     if: github.event_name != 'push'
     runs-on: ubuntu-24.04
@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        impl: [ head, 99a7bf2 ]
+        impl: [ head, 9ec3942 ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,16 +96,16 @@ jobs:
       - name: Self-test
         if: matrix.impl == 'head'
         run: node tests/baseline/selftest.mjs
-      - name: Self-test cases against the tool at 99a7bf2
-        if: matrix.impl == '99a7bf2'
+      - name: Self-test cases against the tool at 9ec3942
+        if: matrix.impl == '9ec3942'
         # git archive skips tests/ (export-ignore in .gitattributes), so copy each file with git show.
         run: |
-          rev=99a7bf2861b102677de0f69a60ac9ea01bf2859a
+          rev=9ec3942cd51cd7f15dac8640a66b6329ec80a78f
           git ls-tree -r --name-only "$rev" tests/baseline | while read -r f; do
-            mkdir -p ".impl-99a7bf2/$(dirname "$f")"
-            git show "$rev:$f" > ".impl-99a7bf2/$f"
+            mkdir -p ".impl-9ec3942/$(dirname "$f")"
+            git show "$rev:$f" > ".impl-9ec3942/$f"
           done
-          node tests/baseline/selftest.mjs --impl .impl-99a7bf2/tests/baseline || true
+          node tests/baseline/selftest.mjs --impl .impl-9ec3942/tests/baseline || true
 
   # Each shard captures main and then the candidate on the same runner. Runners differ in CPU,
   # and a rotated card's text rasterized 1 px apart between two runners (run 46504901721: 215 px

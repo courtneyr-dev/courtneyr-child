@@ -33,12 +33,14 @@
 // compares the structured records exactly and in order; a text run whose contrast fell gets its
 // own record naming any 4.5:1 or 3:1 threshold it crossed, hovered text included. Pixels are an
 // exact diff: every changed region fails, with a crop. Only nonces and Able Player's generated IDs
-// are normalized; feed items are compared by GUID. Old and new element lines and text runs pair by
+// are normalized; feed items are compared by GUID. Old and new element, text and hover lines pair by
 // DOM path; each record names the fields that changed. A new text run that can't be paired with one
 // old run, when the contrast verdict depends on which, fails as "pairing". Lab LCP is advisory
 // unless --strict-lab; CLS fails past +0.02. Exit 1 when any non-advisory difference has no
 // matching ledger row (privacy, status, theme-check, font-load, coverage, pairing and ledger can't
-// be approved). --partial compares named routes only, refuses an unknown or empty selection, and is
+// be approved, nor stale-cache: an asset whose bytes changed under the same ver URL). A theme asset
+// URL in <head> whose ver moves from one build's style.css version to the other's is reported as
+// "version" and passes. --partial compares named routes only, refuses an unknown or empty selection, and is
 // labeled a diagnostic.
 //
 // Ledger rows (intended-changes.json; format and approval rules in README.md here): { binding:

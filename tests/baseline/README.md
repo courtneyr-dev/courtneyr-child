@@ -34,7 +34,7 @@ Only Courtney fills in `approved_by`. An agent or contributor can propose rows i
 A row approves a record only when all of these hold:
 
 1. **The binding matches the run.** A row bound to another base commit or pull request is stale: the gate ignores it and lists it under "Stale ledger rows" in the report. When main moves, the next run captures a new base, so every row goes stale until you check the new diff and update `binding.base`. After the pull request merges, its rows stay stale on every later run; delete them whenever convenient.
-2. **The row names every field the record changed.** The diff pairs each old element line, text run and forced-colors run with the new one at the same DOM path and lists the fields that differ. The report's "Fields" column shows them. A row naming `font-size` approves a record that changed only `font-size`. The same element repainted shows `color` too, and that row doesn't approve it.
+2. **The row names every field the record changed.** The diff pairs each old element line, text run, forced-colors run and hover line with the new one at the same DOM path and lists the fields that differ. The report's "Fields" column shows them. A row naming `font-size` approves a record that changed only `font-size`. The same element repainted shows `color` too, and that row doesn't approve it.
 3. **Pixels have structure behind them.** A `pixels` row whose `view` contains a glob approves pixels only on a capture (route and view) that also holds a structured record the ledger approved. To approve pixels on a capture with no structured change, name the view outright, one row per view.
 
 An active row that matches no record fails the run as `ledger`, the same as an unused baseline entry.
@@ -51,7 +51,12 @@ Kinds without fields of their own name their kind: `focus`, `scroll`, `outline`,
 
 ## Never approvable
 
-`privacy`, `status`, `theme-check`, `font-load` and `coverage` are failures of a check. So are these two:
+`privacy`, `status`, `theme-check`, `font-load` and `coverage` are failures of a check. So are these three:
 
 - `pairing`: a new text run with no old run at its DOM path, where the old runs with the same element and text have different contrast ratios and the verdict depends on which one it was. The gate reports every candidate ratio and doesn't pick one.
 - `ledger`: an active row that matched nothing.
+- `stale-cache`: an asset whose URL has a `ver` query and is the same in both builds, but whose bytes differ. A browser that cached the old file keeps serving it, so the change has to bump the theme version.
+
+## Version bumps need no row
+
+A theme asset URL in `<head>` (under `/wp-content/themes/`) whose only change is its `ver` value, moving from the old build's theme version to the new build's as each `style.css` declares it, is recorded as `version`. It's reported and passes without a row. Any other `ver` change fails as `head`: a plugin's or core's asset, or a theme URL whose `ver` isn't the theme version on both sides. A row can approve those like any other `head` record.

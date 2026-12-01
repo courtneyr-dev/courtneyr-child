@@ -47,6 +47,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${ TITLE }</title>
 <meta property="og:url" content="http://127.0.0.1/notes/release-41/">
+<!--ASSETS-->
 </head>
 <body>
 <script>
@@ -151,11 +152,27 @@ const rep = ( ...pairs ) => ( s ) => {
 };
 
 // Four "November 27, 2026" runs with one tag and class, alternating 4.54:1 and 7.00:1 on a white
-// block in every scheme, each in a fixed 24px box so a font-size change moves nothing else.
+// block in every scheme, each in a fixed 24px box so a font-size change moves nothing else. A
+// system font: the web font swapping in would reflow the text and move lab CLS between builds.
 const DATES = ( { size = 14, wrap = false, dark = false } = {} ) => {
 	const c = dark ? [ '#333333', '#222222' ] : [ '#767676', '#595959' ];
 	const t = [ 0, 1, 2, 3 ].map( ( i ) => `<time class="dt-published" style="color:${ c[ i % 2 ] }">November 27, 2026</time>` ).join( '' );
-	return `<style>.dates { background: #ffffff; } .dates time { display: block; height: 24px; overflow: hidden; font-size: ${ size }px; }</style><p class="dates">${ wrap ? `<span style="display:contents">${ t }</span>` : t }</p>\n`;
+	return `<style>.dates { background: #ffffff; } .dates time { display: block; height: 24px; overflow: hidden; font-family: serif; font-size: ${ size }px; }</style><p class="dates">${ wrap ? `<span style="display:contents">${ t }</span>` : t }</p>\n`;
+};
+// Repeated hover targets: n "Edit" links with one tag, class and label, each in a fixed 24px line
+// box. The third link's hover background is its own rule, so a case can repaint only that one.
+const EDITS = ( { size = 14, n = 4, third = '#e8e8e8' } = {} ) => `<style>.edits { background: #ffffff; } .edits a { display: inline-block; padding: 2px 6px; line-height: 20px; font-family: serif; font-size: ${ size }px; color: #1a1a1a; background: #ffffff; } .edits a:hover { background: #e8e8e8; } .edits a:nth-child(3):hover { background: ${ third }; }</style><p class="edits">${ Array.from( { length: n }, ( _, i ) => `<a class="edit" href="/e/${ i + 1 }/">Edit</a>` ).join( ' ' ) }</p>\n`;
+// Four identical hover links whose two sizes swap between builds (#405 run 46581773002, the
+// format-gallery thumbnails): links 1 and 2 are 136x136 in one build and links 3 and 4 in the other.
+// The size selectors have the same length either way, so inline CSS bytes don't change. The links
+// hold no text, so the web font swapping in shifts nothing inside them (lab CLS stays the same).
+const SHUF = ( { big = '1), .shuf a:nth-child(2', n = 4 } = {} ) => `<style>.shuf a { display: inline-block; vertical-align: top; width: 85.33px; height: 85.33px; background: #ffffff; color: #1a1a1a; } .shuf a:hover { background: #e8e8e8; } .shuf a:nth-child(${ big }) { width: 136px; height: 136px; }</style><p class="shuf">${ Array.from( { length: n }, ( _, i ) => `<a href="/g/${ i + 1 }/" aria-label="Photo"></a>` ).join( '' ) }</p>\n`;
+// Versioned assets in <head>: two theme stylesheets and one plugin stylesheet, each with a ver
+// query, the way WordPress enqueues them. Cases change a ver value or a file's bytes.
+const ASSETS = { x: '1.0.0', z: '1.0.0', plugin: '2.0.0', xCss: '.cr-x { color: #000000; }' };
+const withAssets = ( v ) => {
+	const a = { ...ASSETS, ...v.assets };
+	return ( v.page ? v.page( PAGE ) : PAGE ).replace( '<!--ASSETS-->', `<link rel="stylesheet" id="cr-x-css" href="/wp-content/themes/courtneyr-child/assets/x.css?ver=${ a.x }" media="all">\n<link rel="stylesheet" id="cr-z-css" href="/wp-content/themes/courtneyr-child/assets/z.css?ver=${ a.z }" media="all">\n<link rel="stylesheet" id="demo-css" href="/wp-content/plugins/demo/demo.css?ver=${ a.plugin }" media="all">` );
 };
 // Two early links with the same tag, class and label, then a third whose focus ring a case changes.
 const DUP = ( ring ) => `<style>.third:focus-visible { outline: 3px solid ${ ring }; }</style><p><a class="more" href="/one/">Read more</a> <a class="more" href="/two/">Read more</a> <a class="third" href="/three/">Third link</a></p>\n`;
@@ -229,6 +246,20 @@ const VARIANTS = {
 	'dates-big': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15 } ) }` ) },
 	'dates-wrapped': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15, wrap: true } ) }` ) },
 	'dates-repaint': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15, dark: true } ) }` ) },
+	// Repeated hover keys (#405 run 46559723061: "Edit" and comment-date links).
+	'edits-base': { page: rep( '<body>\n', `<body>\n${ EDITS() }` ) },
+	'edits-big': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15 } ) }` ) },
+	'edits-third': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, third: '#333333' } ) }` ) },
+	'edits-fewer': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, n: 3 } ) }` ) },
+	// Theme version bumps and the cache-busting guard (#407: 318 URLs moved ver=0.7.190 to 0.7.191).
+	'shuf-a': { page: rep( '<body>\n', `<body>\n${ SHUF() }` ) },
+	'shuf-b': { page: rep( '<body>\n', `<body>\n${ SHUF( { big: '3), .shuf a:nth-child(4' } ) }` ) },
+	'shuf-gone': { page: rep( '<body>\n', `<body>\n${ SHUF( { big: '3), .shuf a:nth-child(4', n: 3 } ) }` ) },
+	'ver-base': {},
+	'ver-bump': { assets: { x: '1.0.1', z: '1.0.1' } },
+	'ver-stale': { assets: { xCss: '.cr-x { color: #111111; }' } },
+	'ver-wrong': { assets: { x: '1.0.1', z: '9.9.9' } },
+	'ver-plugin': { assets: { x: '1.0.1', z: '1.0.1', plugin: '2.0.1' } },
 	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
 };
 let current = VARIANTS.base;
@@ -247,7 +278,7 @@ const server = http.createServer( async ( req, res ) => {
 		return res.writeHead( 200, { 'content-type': 'image/png' } ).end( swatch( 255, 255, 255 ) );
 	}
 	if ( url.pathname === '/post/' && v.status404 ) {
-		return res.writeHead( 404, { 'content-type': 'text/html' } ).end( v.page ? v.page( PAGE ) : PAGE );
+		return res.writeHead( 404, { 'content-type': 'text/html' } ).end( withAssets( v ) );
 	}
 	if ( url.pathname === '/font.woff2' ) {
 		await new Promise( ( ok ) => setTimeout( ok, v.fontDelay || 0 ) );
@@ -258,6 +289,9 @@ const server = http.createServer( async ( req, res ) => {
 	}
 	if ( url.pathname === '/post/' && v.status500 ) {
 		return res.writeHead( 500, { 'content-type': 'text/html' } ).end( '<!doctype html><title>Error</title><p>Error</p>' );
+	}
+	if ( url.pathname.startsWith( '/wp-content/' ) && url.pathname.endsWith( '.css' ) ) {
+		return res.writeHead( 200, { 'content-type': 'text/css' } ).end( url.pathname.endsWith( '/x.css' ) ? { ...ASSETS, ...v.assets }.xCss : '.cr-other { color: #000000; }' );
 	}
 	if ( url.pathname === '/style' ) {
 		return res.writeHead( 200, { 'content-type': 'text/css' } ).end( v.css || 'h1 { color: #333; }' );
@@ -272,7 +306,7 @@ const server = http.createServer( async ( req, res ) => {
 	if ( url.searchParams.get( 'feed' ) === 'rss2' ) {
 		return res.writeHead( 200, { 'content-type': 'application/rss+xml' } ).end( feedXml( items.filter( ( i ) => i.link === url.pathname ) ) );
 	}
-	const pages = { '/post/': [ 200, v.page ? v.page( PAGE ) : PAGE ], '/private/': [ v.privateStatus || 200, v.private ? v.private( PRIVATE ) : PRIVATE ], '/stream/': [ 200, STREAM ] };
+	const pages = { '/post/': [ 200, withAssets( v ) ], '/private/': [ v.privateStatus || 200, v.private ? v.private( PRIVATE ) : PRIVATE ], '/stream/': [ 200, STREAM ] };
 	if ( pages[ url.pathname ] ) {
 		return res.writeHead( pages[ url.pathname ][ 0 ], { 'content-type': 'text/html' } ).end( pages[ url.pathname ][ 1 ] );
 	}
@@ -327,11 +361,17 @@ function run( a, b, ...flags ) {
 	return { code: r.status, out: ( r.stdout + r.stderr ).trim().split( '\n' ).pop(), report };
 }
 const failing = ( r, kind, pred = () => true ) => !! r.report?.diffs.some( ( d ) => d.kind === kind && d.approved === null && ! d.advisory && pred( d ) );
+// The exit a run would have without lab CLS records. Lab CLS between two captures of the local
+// fixture moved past 0.02 in runs 46600786686 and 46604547051 with no layout change, so cases that
+// test pairing or versions, not lab metrics, judge the exit without it.
+const labFree = ( r ) => ( r.code === 1 && r.report && ! r.report.diffs.some( ( d ) => d.approved === null && ! d.advisory && d.kind !== 'cls' ) ? 0 : r.code );
 const summary = ( r ) => `exit ${ r.code }${ r.report ? `; failing ${ JSON.stringify( r.report.unmatchedCounts ) }` : `; ${ r.out.slice( 0, 160 ) }` }`;
 
 const results = [];
-function check( name, want, got, ok, detail ) {
-	const pass = legacy ? got === want : ok && got === want;
+// strict: the record check counts against an older copy too, for cases where both copies exit the
+// same way but only one fails for the right reason.
+function check( name, want, got, ok, detail, strict = false ) {
+	const pass = legacy && ! strict ? got === want : ok && got === want;
 	results.push( { name, want, got, pass } );
 	console.log( `${ pass ? 'PASS' : 'FAIL' }  ${ name }  (want exit ${ want }, got ${ got })${ detail ? `\n      ${ detail }` : '' }` );
 }
@@ -586,7 +626,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const typeRows = ( more = [] ) => [ row( 'element', [ ...TYPE, ...more ] ), row( 'text', [ 'font-size', ...more ] ), row( 'forced-colors', [ 'font-size', ...more ] ), row( 'pixels', [ 'pixels' ] ) ];
 	{
 		const r = run( 'dates-base', 'dates-big', '--ledger', ledgerFile( typeRows() ) );
-		check( '#405 pairing: four same-text runs (4.54:1, 7.00:1, 4.54:1, 7.00:1) keep their contrast through a font-size change', 0, r.code, ! r.report?.diffs.some( ( d ) => d.kind === 'contrast' ), summary( r ) );
+		check( '#405 pairing: four same-text runs (4.54:1, 7.00:1, 4.54:1, 7.00:1) keep their contrast through a font-size change', 0, labFree( r ), ! r.report?.diffs.some( ( d ) => d.kind === 'contrast' ), summary( r ) );
 	}
 	{
 		const r = run( 'dates-base', 'dates-wrapped', '--ledger', ledgerFile( [ ...typeRows( [ 'presence' ] ), row( 'contrast', [ 'contrast' ] ) ] ) );
@@ -602,18 +642,106 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		check( '#405 ledger: a pixels row with a view glob, on views with no approved structured change', 1, r.code, failing( r, 'pixels' ), summary( r ) );
 		const named = [ 'light', 'dark' ].map( ( s ) => row( 'pixels', [ 'pixels' ], { view: `1280x800/${ s }/out` } ) );
 		const r2 = run( 'base', 'img-bytes', '--ledger', ledgerFile( named ) );
-		check( 'control: pixels rows that name each view', 0, r2.code, true, summary( r2 ) );
+		check( 'control: pixels rows that name each view', 0, labFree( r2 ), true, summary( r2 ) );
 	}
 	{
 		const rows = ( binding ) => [ bound( { route: 'post', view: '*', kind: 'element', target: 'div.tile|*', fields: [ 'background' ], before: '*', after: '*', reason: 'tile tint', approved_by: 'selftest' }, binding ), bound( { route: 'post', view: '*', kind: 'pixels', target: '*', fields: [ 'pixels' ], before: '*', after: '*', reason: 'tile tint pixels', approved_by: 'selftest' }, binding ) ];
 		const r = run( 'base', 'tile', '--ledger', ledgerFile( rows( { base: '1111111', pr: BINDING.pr } ) ) );
 		check( '#405 ledger: rows bound to an earlier base are stale', 1, r.code, failing( r, 'element' ) && r.report?.ledger?.stale.length === 2, summary( r ) );
 		const r2 = run( 'base', 'tile', '--ledger', ledgerFile( rows( BINDING ) ) );
-		check( 'control: the same rows bound to this base and pull request', 0, r2.code, true, summary( r2 ) );
+		check( 'control: the same rows bound to this base and pull request', 0, labFree( r2 ), true, summary( r2 ) );
 	}
 	{
 		const r = run( 'base', 'base-again', '--ledger', ledgerFile( [ row( 'element', [ 'background' ], { target: 'div.nothing|*' } ) ] ) );
 		check( '#405 ledger: a row that matches nothing', 1, r.code, failing( r, 'ledger' ), summary( r ) );
+	}
+}
+
+// #405 run 46559723061: hover lines with one repeated key pair by DOM path. Against 6351d2e every
+// repeated line was "presence"; each case fails there.
+{
+	for ( const name of [ 'edits-base', 'edits-big', 'edits-third', 'edits-fewer' ] ) {
+		await build( name );
+	}
+	const TYPE = [ 'font-size', 'line-height', 'x', 'y', 'width', 'height' ];
+	const row = ( kind, fields ) => bound( { route: 'post', view: '*', kind, target: '*', fields, before: '*', after: '*', reason: `size: ${ kind }`, approved_by: 'selftest' } );
+	const sizeRows = [ row( 'element', TYPE ), row( 'text', [ 'font-size' ] ), row( 'forced-colors', [ 'font-size' ] ), row( 'style', TYPE ), row( 'hover', [ 'width', 'height' ] ), row( 'pixels', [ 'pixels' ] ) ];
+	// body > style, p.edits > the third link: the target and the changed node are the same element.
+	const THIRD = 'body>1>2 > body>1>2';
+	const hoverFails = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'hover' && d.approved === null && ! d.advisory );
+	{
+		const r = run( 'edits-base', 'edits-big', '--ledger', ledgerFile( sizeRows ) );
+		check( 'hover identity: four "Edit" links with one key, a size-only change, a hover size row', 0, labFree( r ), ! hoverFails( r ).length, summary( r ) );
+	}
+	{
+		const r = run( 'edits-base', 'edits-third', '--ledger', ledgerFile( sizeRows ) );
+		const f = hoverFails( r );
+		check( 'hover identity: the same four links, the third one\'s hover background turns #333333', 1, r.code, f.length > 0 && f.every( ( d ) => d.node === THIRD && d.fields.includes( 'background' ) ), `${ summary( r ) }; failing hover paths ${ [ ...new Set( f.map( ( d ) => d.node ) ) ].join( ', ' ) }`, true );
+	}
+	{
+		const r = run( 'edits-base', 'edits-fewer', '--ledger', ledgerFile( sizeRows ) );
+		const f = hoverFails( r );
+		// One record per capture (light, dark), each the removed fourth link's old line.
+		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 2 && f.every( ( d ) => d.fields.join() === 'presence' && d.before !== '' && d.node === 'body>1>3 > body>1>3' ), `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.node } ${ d.fields }` ).join( '; ' ) }`, true );
+	}
+}
+
+// #405 run 46581773002: identical hover lines whose sizes swap between paths. Each path changes size
+// only; the line diff must not cancel identical text across paths first.
+{
+	for ( const name of [ 'shuf-a', 'shuf-b', 'shuf-gone' ] ) {
+		await build( name );
+	}
+	const TYPE = [ 'font-size', 'line-height', 'x', 'y', 'width', 'height' ];
+	const row = ( kind, fields ) => bound( { route: 'post', view: '*', kind, target: '*', fields, before: '*', after: '*', reason: `size swap: ${ kind }`, approved_by: 'selftest' } );
+	const rows = [ row( 'element', TYPE ), row( 'style', TYPE ), row( 'hover', [ 'width', 'height' ] ), row( 'pixels', [ 'pixels' ] ) ];
+	const hoverFails = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'hover' && d.approved === null && ! d.advisory );
+	{
+		const r = run( 'shuf-a', 'shuf-b', '--ledger', ledgerFile( rows ) );
+		check( 'hover sizes: four identical links swap 136x136 and 85.33x85.33 between paths, under a size row', 0, labFree( r ), ! hoverFails( r ).length, summary( r ) );
+	}
+	{
+		const r = run( 'shuf-a', 'shuf-gone', '--ledger', ledgerFile( rows ) );
+		const f = hoverFails( r );
+		check( 'hover sizes: the same swap with the fourth link removed', 1, r.code, f.length > 0 && f.every( ( d ) => d.fields.join() === 'presence' && d.node === 'body>1>3 > body>1>3' ), `${ summary( r ) }; failing hover ${ [ ...new Set( f.map( ( d ) => `${ d.node } ${ d.fields }` ) ) ].join( '; ' ) }`, true );
+	}
+}
+
+// #407: a theme version bump moves every theme asset's ver. It's recorded as "version" and
+// passes; bytes changed under an unchanged ver fail as "stale-cache"; any other ver change fails.
+{
+	// A theme folder per version: the diff reads the theme version from its style.css.
+	const themeDir = ( version ) => {
+		const d = path.join( dir, `theme-${ version }` );
+		fs.mkdirSync( d, { recursive: true } );
+		fs.writeFileSync( path.join( d, 'style.css' ), `/*\nTheme Name: Selftest\nVersion: ${ version }\n*/\n` );
+		return d;
+	};
+	for ( const [ name, version ] of [ [ 'ver-base', '1.0.0' ], [ 'ver-bump', '1.0.1' ], [ 'ver-stale', '1.0.0' ], [ 'ver-wrong', '1.0.1' ], [ 'ver-plugin', '1.0.1' ] ] ) {
+		await build( name, name, { themeDir: themeDir( version ) } );
+	}
+	const fails = ( r, kind ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === kind && d.approved === null && ! d.advisory );
+	const versions = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'version' );
+	{
+		const r = run( 'ver-base', 'ver-bump' );
+		check( '#407 version: the theme bumps 1.0.0 to 1.0.1 and its asset URLs change only in ver', 0, labFree( r ), versions( r ).length > 0, `${ summary( r ) }; ${ versions( r ).length } version records` );
+	}
+	{
+		const r = run( 'ver-base', 'ver-stale' );
+		check( '#407 version: a theme stylesheet\'s bytes change under an unchanged ver', 1, r.code, failing( r, 'stale-cache', ( d ) => /\/x\.css\?ver=1\.0\.0$/.test( d.target ) ), summary( r ) );
+	}
+	{
+		const r = run( 'ver-base', 'ver-wrong' );
+		const h = fails( r, 'head' );
+		check( '#407 version: one theme asset\'s ver moves to 9.9.9, not the theme version 1.0.1', 1, r.code, h.length > 0 && h.every( ( d ) => /z\.css/.test( d.target ) ) && versions( r ).some( ( d ) => /x\.css/.test( d.target ) ), `${ summary( r ) }; failing head ${ h.map( ( d ) => d.target.match( /[xz]\.css\?ver=[\d.]+|demo\.css\?ver=[\d.]+/ )?.[ 0 ] ).join( ', ' ) }`, true );
+	}
+	{
+		const r = run( 'ver-base', 'ver-plugin' );
+		const h = fails( r, 'head' );
+		check( '#407 version: a plugin asset\'s ver changes 2.0.0 to 2.0.1 during a theme bump', 1, r.code, h.length > 0 && h.every( ( d ) => /plugins\/demo/.test( d.target ) ) && versions( r ).length > 0, `${ summary( r ) }; failing head ${ h.length }`, true );
+		const row = bound( { route: 'post', view: '*', kind: 'head', target: '*/wp-content/plugins/demo/*', fields: [ 'head' ], before: '*', after: '*', reason: 'demo plugin update', approved_by: 'selftest' } );
+		const r2 = run( 'ver-base', 'ver-plugin', '--ledger', ledgerFile( [ row ] ) );
+		check( '#407 version: the same plugin ver change under a ledger row for it', 0, labFree( r2 ), true, summary( r2 ) );
 	}
 }
 
