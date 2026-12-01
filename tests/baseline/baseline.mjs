@@ -4,8 +4,8 @@
 //   node tests/baseline/baseline.mjs capture --build <label> [--routes a,b] [--views 1280x800,...]
 //        [--schemes light,dark,system-dark] [--auth out,in] [--theme-dir <checkout the site serves>]
 //        [--fresh]
-//   node tests/baseline/baseline.mjs diff <buildA> <buildB> [--ledger <file>] [--out <report.md>]
-//        [--strict-lab] [--partial a,b] [--views|--schemes|--auth ...]
+//   node tests/baseline/baseline.mjs diff <buildA> <buildB> [--base <sha>] [--pr <number>]
+//        [--ledger <file>] [--out <report.md>] [--strict-lab] [--partial a,b] [--views|--schemes|--auth ...]
 //
 // Config (environment): CR_BASELINE_MIN_FREE_GIB (disk floor, default 8), CR_BASE_URL (a local site; tests/routes.mjs refuses a remote host),
 // CR_BASELINE_DIR (captures, outside git; --dir overrides), CR_BASELINE_WP (a wp-cli executable for
@@ -33,16 +33,22 @@
 // compares the structured records exactly and in order; a text run whose contrast fell gets its
 // own record naming any 4.5:1 or 3:1 threshold it crossed, hovered text included. Pixels are an
 // exact diff: every changed region fails, with a crop. Only nonces and Able Player's generated IDs
-// are normalized; feed items are compared by GUID. Lab LCP is advisory unless --strict-lab; CLS
-// fails past +0.02. Exit 1 when any non-advisory difference has no matching ledger row (privacy,
-// status, theme-check, font-load and coverage can't be approved). --partial compares named routes
-// only, refuses an unknown or empty selection, and is labeled a diagnostic.
+// are normalized; feed items are compared by GUID. Old and new element lines and text runs pair by
+// DOM path; each record names the fields that changed. A new text run that can't be paired with one
+// old run, when the contrast verdict depends on which, fails as "pairing". Lab LCP is advisory
+// unless --strict-lab; CLS fails past +0.02. Exit 1 when any non-advisory difference has no
+// matching ledger row (privacy, status, theme-check, font-load, coverage, pairing and ledger can't
+// be approved). --partial compares named routes only, refuses an unknown or empty selection, and is
+// labeled a diagnostic.
 //
-// Ledger rows (intended-changes.json): { route, view, kind, target, before, after, reason,
-// approved_by }. route globs the route name or path; view globs "<viewport>/<scheme>/<auth>"; target
-// globs the record: the element or text line, "<text key>" for contrast, "<selector>[i]
-// <element>|<property>" for style, the counter for bytes; before and after glob its old and new
-// values. Each row approves only the records it matches.
+// Ledger rows (intended-changes.json; format and approval rules in README.md here): { binding:
+// { base, pr }, route, view, kind, target, fields, before, after, reason, approved_by }. A row is
+// active only when binding.base is the commit captured as <buildA> (--base) and binding.pr is
+// --pr; other rows are reported as stale and ignored. route globs the route name or path; view
+// globs "<viewport>/<scheme>/<auth>"; target, before and after glob the record; fields lists every
+// field the row approves, and a record passes only when the row names all the fields it changed.
+// Pixels pass only on a capture with an approved structured change, unless the row's view has no
+// glob. An active row that matches nothing fails.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,7 +98,12 @@ async function main() {
 		const { diff, loadLedger } = await import( './diff.mjs' );
 		const ledger = loadLedger( opt( 'ledger', path.join( here, 'intended-changes.json' ) ) );
 		const shape = { views: list( 'views', Object.keys( VIEWS ) ), schemes: list( 'schemes', SCHEMES ), auths: list( 'auth', AUTHS ) };
-		const { unmatched, md } = diff( { dir, a: args[ 1 ], b: args[ 2 ], routes, shape, ledger, strictLab: args.includes( '--strict-lab' ), partial: opt( 'partial' ) ? opt( 'partial' ).split( ',' ) : null } );
+		const pr = opt( 'pr' );
+		if ( ( pr && ! /^[1-9]\d*$/.test( pr ) ) || ( opt( 'base' ) && ! /^[0-9a-f]{7,40}$/i.test( opt( 'base' ) ) ) ) {
+			throw new InputError( '--pr takes a pull request number and --base a commit SHA (7 to 40 hex).' );
+		}
+		const binding = { base: opt( 'base' ), pr: pr ? Number( pr ) : null };
+		const { unmatched, md } = diff( { dir, a: args[ 1 ], b: args[ 2 ], routes, shape, ledger, binding, strictLab: args.includes( '--strict-lab' ), partial: opt( 'partial' ) ? opt( 'partial' ).split( ',' ) : null } );
 		if ( opt( 'out' ) ) {
 			fs.writeFileSync( opt( 'out' ), md );
 		}

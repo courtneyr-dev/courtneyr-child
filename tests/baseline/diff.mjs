@@ -2,7 +2,8 @@
 // rendered element's box and paint, every text run's painted background and contrast, every focus
 // stop, every hover state, declared and loaded fonts, third-party origins, theme, outline, names,
 // feed, head and bytes. Pixels are compared exactly too: any changed pixel fails, reported as
-// regions with a crop each, unless a ledger row approves that region.
+// regions with a crop each, unless a ledger row approves that region. Records are paired by DOM path,
+// and each names the fields that changed, so a ledger row approves only the fields it names.
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodePng, encodePng } from './png.mjs';
@@ -15,9 +16,18 @@ const LCP_FLOOR_MS = 250;
 const LCP_FLOOR_SHARE = 0.25;
 const CLS_FLOOR = 0.02;
 
-export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'hover', 'coverage', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts' ];
-// Failures of a check, not changes a ledger can approve.
-const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage' ];
+export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'hover', 'coverage', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts', 'pairing', 'ledger' ];
+// Failures of a check, not changes a ledger can approve. "pairing": a text run the diff can't pair
+// with one old run, where the contrast verdict depends on which. "ledger": an active row that
+// matched nothing.
+const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage', 'pairing', 'ledger' ];
+// The fields a record can name. Layout and type fields move or resize what paints; paint fields
+// change what it looks like. A record is approved only when a row names every field it changed, so
+// a row naming layout or type fields never approves a paint change. Kinds without fields of their
+// own (focus, head, bytes and the rest) name their kind.
+export const LAYOUT_FIELDS = [ 'x', 'y', 'width', 'height', 'font-size', 'line-height', 'font-family', 'font-weight', 'font-style', 'transform', 'display', 'letter-spacing', 'text-transform', 'text-align', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'gap', 'max-width' ];
+export const PAINT_FIELDS = [ 'presence', 'identity', 'text', 'color', 'background', 'background-color', 'border', 'border-top-color', 'border-top-left-radius', 'outline', 'outline-color', 'shadow', 'box-shadow', 'opacity', 'svg-paint', 'src', 'content', 'filter', 'text-decoration', 'text-decoration-line', 'contrast' ];
+export const FIELDS = [ ...new Set( [ ...LAYOUT_FIELDS, ...PAINT_FIELDS, ...PROPS, ...KINDS ] ) ];
 // Reported, never failing.
 const ADVISORY = [ 'painted-fonts' ];
 
@@ -119,19 +129,35 @@ function writeCrop( file, B, mask, W, [ bx, by, bw, bh ] ) {
 
 // ---------------------------------------------------------------- ledger
 
-const glob = ( pattern, value ) => new RegExp( `^${ String( pattern ?? '*' ).replace( /[.+^${}()|[\]\\]/g, '\\$&' ).replace( /\*/g, '.*' ).replace( /\?/g, '.' ) }$`, 's' ).test( String( value ?? '' ) );
+const globs = new Map();
+const glob = ( pattern, value ) => {
+	const p = String( pattern ?? '*' );
+	if ( ! globs.has( p ) ) {
+		globs.set( p, new RegExp( `^${ p.replace( /[.+^${}()|[\]\\]/g, '\\$&' ).replace( /\*/g, '.*' ).replace( /\?/g, '.' ) }$`, 's' ) );
+	}
+	return globs.get( p ).test( String( value ?? '' ) );
+};
+const hasGlob = ( p ) => /[*?]/.test( String( p ?? '' ) );
 
 // A row approves one difference record: one element line, one contrast change, one style
-// property, one focus stop, one byte counter.
+// property, one focus stop, one byte counter, and only when it names every field the record changed.
 export function matchRow( row, d ) {
-	if ( UNAPPROVABLE.includes( d.kind ) || ( row.kind !== '*' && row.kind !== d.kind ) ) {
+	if ( UNAPPROVABLE.includes( d.kind ) || ( row.kind !== '*' && row.kind !== d.kind ) || ! Array.isArray( row.fields ) ) {
 		return false;
 	}
 	if ( ! glob( row.route, d.route ) && ! glob( row.route, d.path ) ) {
 		return false;
 	}
+	if ( ! ( d.fields || [ d.kind ] ).every( ( f ) => row.fields.includes( f ) ) ) {
+		return false;
+	}
 	return glob( row.view, `${ d.view }/${ d.scheme }/${ d.auth }` ) && glob( row.target, d.target ) && glob( row.before, d.before ) && glob( row.after, d.after );
 }
+
+// A row is active only for the comparison it was written for: the base commit captured as the old
+// build and the pull request under test. Any other row is stale and ignored.
+const sameSha = ( x, y ) => !! x && !! y && x.length >= 7 && y.length >= 7 && ( x.toLowerCase().startsWith( y.toLowerCase() ) || y.toLowerCase().startsWith( x.toLowerCase() ) );
+export const isActive = ( row, binding ) => !! binding?.base && Number.isInteger( binding?.pr ) && sameSha( row.binding?.base, binding.base ) && row.binding?.pr === binding.pr;
 
 export function loadLedger( file ) {
 	const rows = readJson( file, null );
@@ -147,6 +173,12 @@ export function loadLedger( file ) {
 		}
 		if ( r.kind !== '*' && ! KINDS.includes( r.kind ) ) {
 			throw new InputError( `${ file } row ${ i }: unknown kind "${ r.kind }".` );
+		}
+		if ( typeof r.binding?.base !== 'string' || ! /^[0-9a-f]{7,40}$/i.test( r.binding.base ) || ! Number.isInteger( r.binding?.pr ) || r.binding.pr < 1 ) {
+			throw new InputError( `${ file } row ${ i }: "binding" must be { "base": "<main commit the diff compares against, 7 to 40 hex>", "pr": <pull request number> }.` );
+		}
+		if ( ! Array.isArray( r.fields ) || ! r.fields.length || r.fields.some( ( f ) => ! FIELDS.includes( f ) ) ) {
+			throw new InputError( `${ file } row ${ i }: "fields" must list the fields the row approves, each one of: ${ FIELDS.join( ', ' ) }.` );
 		}
 	} );
 	return rows;
@@ -196,6 +228,91 @@ function checkBuild( dir, build, expected, partial ) {
 	return { root, m, priv, problems };
 }
 
+// ---------------------------------------------------------------- fields
+
+// A record line split into named fields. Element lines: sig, box, then keyword segments.
+const FONT_RE = /^font (.+) (\S+) (\S+) (\S+)\/(\S+)$/;
+function elementFields( line ) {
+	const segs = line.split( '|' );
+	const out = { identity: segs[ 0 ] };
+	const pseudo = /::(before|after)$/.test( segs[ 0 ] );
+	segs.slice( 1 ).forEach( ( seg, i ) => {
+		const word = seg.split( ' ' )[ 0 ];
+		const rest = seg.slice( word.length + 1 );
+		if ( i === 0 && ! pseudo ) {
+			[ out.x, out.y, out.width, out.height ] = seg.split( ',' );
+		} else if ( word === 'size' ) {
+			[ out.width, out.height ] = rest.split( ' ' );
+		} else if ( word === 'font' ) {
+			const m = seg.match( FONT_RE );
+			if ( m && ! pseudo ) {
+				[ , out[ 'font-family' ], out[ 'font-weight' ], out[ 'font-style' ], out[ 'font-size' ], out[ 'line-height' ] ] = m;
+			} else {
+				[ out[ 'font-size' ], out[ 'font-weight' ] ] = rest.split( ' ' );
+			}
+		} else {
+			const name = { bg: 'background', bgpos: 'background', svg: 'svg-paint' }[ word ] || word;
+			out[ name ] = out[ name ] === undefined ? rest : `${ out[ name ] }|${ rest }`;
+		}
+	} );
+	return out;
+}
+// Text runs: sig|text|color|bg|contrast|size weight style|family|decoration|opacity. The text can
+// hold "|", so the seven fixed fields are read from the end.
+function textParts( line ) {
+	const segs = line.split( '|' );
+	const tail = segs.slice( -7 );
+	const text = segs.slice( 1, -7 ).join( '|' );
+	const [ size, weight, style ] = ( tail[ 3 ] || '' ).split( ' ' );
+	return { sig: segs[ 0 ], text, fields: { identity: segs[ 0 ], text, color: tail[ 0 ], background: tail[ 1 ], contrast: tail[ 2 ], 'font-size': size, 'font-weight': weight, 'font-style': style, 'font-family': tail[ 4 ], 'text-decoration': tail[ 5 ], opacity: tail[ 6 ] } };
+}
+// Hover lines: `<target> > <node>|size WxH|bg ...|...|<painted bg>|contrast X`. The target label
+// quotes text that can hold "|", so the key runs up to the first "size" segment.
+function hoverParts( line ) {
+	const segs = line.split( '|' );
+	const at = segs.findIndex( ( x ) => x.startsWith( 'size ' ) );
+	if ( at < 0 ) {
+		return { key: line, fields: { presence: line } };
+	}
+	const fields = {};
+	for ( const seg of segs.slice( at ) ) {
+		const word = seg.split( ' ' )[ 0 ];
+		const rest = seg.slice( word.length + 1 );
+		if ( word === 'size' ) {
+			[ fields.width, fields.height ] = rest.split( 'x' );
+		} else {
+			const name = { bg: 'background', svg: 'svg-paint', decoration: 'text-decoration', no: 'contrast' }[ word ] || word;
+			fields[ name ] = fields[ name ] === undefined ? rest : `${ fields[ name ] }|${ rest }`;
+		}
+	}
+	return { key: segs.slice( 0, at ).join( '|' ), fields };
+}
+const changedFields = ( x, y ) => [ ...new Set( [ ...Object.keys( x ), ...Object.keys( y ) ] ) ].filter( ( k ) => x[ k ] !== y[ k ] );
+
+// Pairs each removed record with the added record at the same DOM path when the check agrees
+// (same text for runs, same tag for elements). Returns the pairs and the lines left unpaired.
+function pairByPath( removed, added, pathsA, pathsB, check ) {
+	const byPath = new Map();
+	for ( const r of removed ) {
+		if ( pathsA?.[ r.at ] !== undefined ) {
+			byPath.set( pathsA[ r.at ], r );
+		}
+	}
+	const pairs = [];
+	const used = new Set();
+	const loneAdded = [];
+	for ( const r of added ) {
+		const o = pathsB?.[ r.at ] === undefined ? null : byPath.get( pathsB[ r.at ] );
+		if ( o && ! used.has( o ) && check( o.line, r.line ) ) {
+			used.add( o );
+			pairs.push( [ o, r ] );
+		} else {
+			loneAdded.push( r );
+		}
+	}
+	return { pairs, loneRemoved: removed.filter( ( r ) => ! used.has( r ) ), loneAdded };
+}
+
 // ---------------------------------------------------------------- diff
 
 const sameLength = ( a, b ) => {
@@ -217,11 +334,15 @@ const contrastOf = ( line ) => {
 	const m = line.match( /\|contrast ([\d.]+)\|/ );
 	return m ? Number( m[ 1 ] ) : null;
 };
-const textKey = ( line ) => line.split( '|' ).slice( 0, 2 ).join( '|' );
+const textKey = ( line ) => {
+	const t = textParts( line );
+	return `${ t.sig }|${ t.text }`;
+};
 
 // opts: dir, a, b, routes, shape ({ views, schemes, auths }: the full matrix unless declared),
-// ledger, strictLab, partial (route names: diagnostic, not a gate).
-export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = false, partial = null, cropLimit = 600, log = console.log } ) {
+// ledger, binding ({ base, pr }: the comparison under test; only rows bound to it are active),
+// strictLab, partial (route names: diagnostic, not a gate).
+export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = null, strictLab = false, partial = null, cropLimit = 600, log = console.log } ) {
 	const { views = Object.keys( VIEWS ), schemes = SCHEMES, auths = AUTHS } = shape;
 	if ( partial ) {
 		const unknown = partial.filter( ( n ) => ! routes.some( ( r ) => r.name === n ) );
@@ -262,6 +383,51 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at } ) );
 		return { removed, added };
 	};
+	const diffLines = ( la, lb ) => orderedDiff( la.map( volatile ), lb.map( volatile ) );
+	// Records for one kind of line: both records of a pair name the fields that changed; an
+	// unpaired line is "presence".
+	const emit = ( base, kind, { removed, added }, { pairs }, fieldsOf ) => {
+		const f = new Map();
+		for ( const [ o, n ] of pairs ) {
+			const changed = fieldsOf( o.line, n.line );
+			f.set( o, changed.length ? changed : [ 'presence' ] );
+			f.set( n, f.get( o ) );
+		}
+		removed.forEach( ( r ) => push( base, kind, r.line, r.line, '', { at: r.at, fields: f.get( r ) || [ 'presence' ] } ) );
+		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at, fields: f.get( r ) || [ 'presence' ] } ) );
+	};
+	// For each added line, every unpaired removed line with the same key.
+	const pairByKey = ( removed, added, keyOf, each ) => {
+		const by = new Map();
+		for ( const r of removed ) {
+			const k = keyOf( r.line );
+			( by.get( k ) || by.set( k, [] ).get( k ) ).push( r );
+		}
+		for ( const n of added ) {
+			const c = by.get( keyOf( n.line ) );
+			if ( c?.length ) {
+				each( keyOf( n.line ), c, n );
+			}
+		}
+	};
+	const contrastDrop = ( base, key, ca, cb ) => {
+		if ( ca !== null && cb !== null && cb < ca ) {
+			push( base, 'contrast', key, ca, cb, { crossed: [ 4.5, 3 ].filter( ( x ) => ca >= x && cb < x ).map( ( x ) => `${ x }:1` ), fields: [ 'contrast' ] } );
+		}
+	};
+	// A new run with several old candidates: no record when it isn't below any of them, a contrast
+	// record when every candidate has one ratio above it, else "pairing".
+	const judge = ( base, key, candidates, cb ) => {
+		const ca = candidates.filter( ( x ) => x !== null );
+		if ( cb === null || ! ca.length || ca.every( ( x ) => cb >= x ) ) {
+			return;
+		}
+		if ( new Set( ca ).size === 1 ) {
+			contrastDrop( base, key, ca[ 0 ], cb );
+		} else {
+			push( base, 'pairing', `ambiguous pairing: ${ key }`, ca.join( ', ' ), cb, { fields: [ 'pairing' ], candidates: ca.length } );
+		}
+	};
 
 	for ( const k of expected ) {
 		const [ route, key ] = k.split( '/' );
@@ -283,19 +449,28 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 			}
 		}
 
-		lines( base, 'element', ja.elements || [], jb.elements || [] );
-		// Text runs: every change fails as text; a run whose contrast fell also gets a contrast
-		// record naming both ratios and any WCAG threshold (4.5:1, 3:1) it crossed.
-		const t = lines( base, 'text', ja.textStyles || [], jb.textStyles || [] );
-		const was = new Map( t.removed.map( ( r ) => [ textKey( r.line ), r.line ] ) );
-		for ( const r of t.added ) {
-			const before = was.get( textKey( r.line ) );
-			const ca = before && contrastOf( before );
-			const cb = contrastOf( r.line );
-			if ( ca !== null && ca !== undefined && cb !== null && cb < ca ) {
-				const crossed = [ 4.5, 3 ].filter( ( x ) => ca >= x && cb < x ).map( ( x ) => `${ x }:1` );
-				push( base, 'contrast', textKey( r.line ), ca, cb, { crossed } );
+		// Elements: an old and a new line at the same DOM path, with the same tag, are one element;
+		// their records name the fields that differ. A line with no partner is an element that
+		// appeared or disappeared: "presence".
+		{
+			const tag = ( l ) => l.split( '|' )[ 0 ].match( /^[^#.:]*/ )[ 0 ];
+			const e = diffLines( ja.elements || [], jb.elements || [] );
+			const pe = pairByPath( e.removed, e.added, ja.elementPaths, jb.elementPaths, ( x, y ) => tag( x ) === tag( y ) );
+			emit( base, 'element', e, pe, ( o, n ) => changedFields( elementFields( o ), elementFields( n ) ) );
+		}
+		// Text runs: every change fails as text. A run whose contrast fell also gets a contrast record
+		// naming both ratios and any WCAG threshold (4.5:1, 3:1) it crossed. Old and new runs pair by
+		// DOM path, the text checking the pair. A run without a path partner is compared with every
+		// unpaired old run of the same element and text; when the verdict depends on which one, the
+		// record is "pairing", which fails and can't be approved.
+		{
+			const t = diffLines( ja.textStyles || [], jb.textStyles || [] );
+			const pt = pairByPath( t.removed, t.added, ja.textPaths, jb.textPaths, ( x, y ) => textParts( x ).text === textParts( y ).text );
+			emit( base, 'text', t, pt, ( o, n ) => changedFields( textParts( o ).fields, textParts( n ).fields ) );
+			for ( const [ o, n ] of pt.pairs ) {
+				contrastDrop( base, textKey( n.line ), contrastOf( o.line ), contrastOf( n.line ) );
 			}
+			pairByKey( pt.loneRemoved, pt.loneAdded, textKey, ( key, candidates, n ) => judge( base, key, candidates.map( ( c ) => contrastOf( c.line ) ), contrastOf( n.line ) ) );
 		}
 		for ( const name of new Set( [ ...Object.keys( ja.styles || {} ), ...Object.keys( jb.styles || {} ) ] ) ) {
 			const la = ja.styles?.[ name ] || [];
@@ -305,15 +480,15 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 				const eb = lb[ i ];
 				const sel = `${ name }[${ i }]`;
 				if ( ! ea || ! eb ) {
-					push( base, 'style', `${ sel }|element`, ea ? volatile( ea._el ) : '(none)', eb ? volatile( eb._el ) : '(none)' );
+					push( base, 'style', `${ sel }|element`, ea ? volatile( ea._el ) : '(none)', eb ? volatile( eb._el ) : '(none)', { fields: [ 'presence' ] } );
 					continue;
 				}
 				if ( volatile( ea._el ) !== volatile( eb._el ) ) {
-					push( base, 'style', `${ sel }|element`, volatile( ea._el ), volatile( eb._el ) );
+					push( base, 'style', `${ sel }|element`, volatile( ea._el ), volatile( eb._el ), { fields: [ 'identity' ] } );
 				}
 				for ( const p of PROPS ) {
 					if ( ! sameLength( ea[ p ], eb[ p ] ) ) {
-						push( base, 'style', `${ sel } ${ volatile( eb._el ) }|${ p }`, ea[ p ], eb[ p ] );
+						push( base, 'style', `${ sel } ${ volatile( eb._el ) }|${ p }`, ea[ p ], eb[ p ], { fields: [ p ] } );
 					}
 				}
 			}
@@ -321,16 +496,18 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 		lines( base, 'focus', ja.focus || [], jb.focus || [] );
 		// Hover: every changed line fails; a hovered text run whose contrast fell also gets a contrast
 		// record naming any WCAG threshold it crossed.
-		const hv = lines( base, 'hover', ja.hover || [], jb.hover || [] );
-		const hoverKey = ( l ) => l.split( '|' )[ 0 ];
-		const hoverWas = new Map( hv.removed.map( ( r ) => [ hoverKey( r.line ), r.line ] ) );
-		for ( const r of hv.added ) {
-			const before = hoverWas.get( hoverKey( r.line ) );
-			const ca = before && contrastOf( before + '|' );
-			const cb = contrastOf( r.line + '|' );
-			if ( ca !== null && ca !== undefined && cb !== null && cb < ca ) {
-				push( base, 'contrast', `hover ${ hoverKey( r.line ) }`, ca, cb, { crossed: [ 4.5, 3 ].filter( ( x ) => ca >= x && cb < x ).map( ( x ) => `${ x }:1` ) } );
-			}
+		// Hover lines carry no DOM path: an old and a new line pair when their target and node are the
+		// only ones with that key on each side; any other changed line is "presence". Hovered
+		// contrast follows the text-run rule.
+		{
+			const hv = diffLines( ja.hover || [], jb.hover || [] );
+			const hoverKey = ( l ) => hoverParts( l ).key;
+			const count = ( list ) => list.reduce( ( m, r ) => m.set( hoverKey( r.line ), ( m.get( hoverKey( r.line ) ) || 0 ) + 1 ), new Map() );
+			const nA = count( hv.removed );
+			const nB = count( hv.added );
+			const pairs = hv.added.filter( ( r ) => nA.get( hoverKey( r.line ) ) === 1 && nB.get( hoverKey( r.line ) ) === 1 ).map( ( r ) => [ hv.removed.find( ( o ) => hoverKey( o.line ) === hoverKey( r.line ) ), r ] );
+			emit( base, 'hover', hv, { pairs }, ( o, n ) => changedFields( hoverParts( o ).fields, hoverParts( n ).fields ) );
+			pairByKey( hv.removed, hv.added, hoverKey, ( key, candidates, n ) => judge( base, `hover ${ key }`, candidates.map( ( c ) => contrastOf( c.line + '|' ) ), contrastOf( n.line + '|' ) ) );
 		}
 		for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
 			if ( j.focusCapped ) {
@@ -341,7 +518,9 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 			}
 		}
 		if ( ja.forced || jb.forced ) {
-			lines( base, 'forced-colors', ja.forced || [ '(not captured)' ], jb.forced || [ '(not captured)' ] );
+			const f = diffLines( ja.forced || [ '(not captured)' ], jb.forced || [ '(not captured)' ] );
+			const pf = pairByPath( f.removed, f.added, ja.forcedPaths, jb.forcedPaths, ( x, y ) => textParts( x ).text === textParts( y ).text );
+			emit( base, 'forced-colors', f, pf, ( o, n ) => changedFields( textParts( o ).fields, textParts( n ).fields ) );
 		}
 		lines( base, 'outline', ja.outline || [], jb.outline || [] );
 		lines( base, 'names', String( ja.names ).split( '\n' ), String( jb.names ).split( '\n' ) );
@@ -384,7 +563,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 				writeCrop( path.join( outDir, crop ), imgB, pd.mask, pd.W, r.box );
 				crops++;
 			}
-			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop } );
+			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop, fields: [ 'pixels' ] } );
 		}
 		if ( pd.regions.length > REGIONS_PER_CAPTURE ) {
 			push( base, 'pixels', `${ pd.regions.length - REGIONS_PER_CAPTURE } more regions`, '', `${ pd.changed } px in all` );
@@ -446,12 +625,37 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], strictLab = 
 		}
 	}
 
-	for ( const d of diffs ) {
-		const row = ledger.findIndex( ( r ) => matchRow( r, d ) );
-		d.approved = row > -1 ? row : null;
+	// Ledger. Rows bound to another base or pull request are stale and ignored. Structured records
+	// are matched first, then pixels: a row approves pixels only on a capture that also holds an
+	// approved structured change, unless its view names one view outright. An active row that
+	// matched nothing fails.
+	const bound = { base: binding?.base || A.m.parts.theme?.sha || null, pr: Number.isInteger( binding?.pr ) ? binding.pr : null };
+	const active = ledger.map( ( r, i ) => ( { r, i } ) ).filter( ( { r } ) => isActive( r, bound ) );
+	const stale = ledger.map( ( r, i ) => ( { row: i, binding: r.binding, reason: r.reason } ) ).filter( ( { row } ) => ! active.some( ( x ) => x.i === row ) );
+	const used = new Set();
+	const capKey = ( d ) => `${ d.route }|${ d.view }|${ d.scheme }|${ d.auth }`;
+	const approve = ( d, ok ) => {
+		d.approved = null;
+		for ( const { r, i } of active ) {
+			if ( matchRow( r, d ) && ok( r ) ) {
+				used.add( i );
+				d.approved ??= i;
+			}
+		}
+	};
+	diffs.filter( ( d ) => d.kind !== 'pixels' ).forEach( ( d ) => approve( d, () => true ) );
+	const structured = new Set( diffs.filter( ( d ) => d.kind !== 'pixels' && d.approved !== null ).map( capKey ) );
+	diffs.filter( ( d ) => d.kind === 'pixels' ).forEach( ( d ) => approve( d, ( r ) => ! hasGlob( r.view ) || structured.has( capKey( d ) ) ) );
+	const unused = active.filter( ( { i } ) => ! used.has( i ) );
+	for ( const { r, i } of unused ) {
+		// A partial run compares some routes only, so an unused row there is reported, not failed.
+		push( { route: '_ledger', path: '', view: '*', scheme: '*', auth: '*' }, 'ledger', `row ${ i }`, '', `matched no difference (${ r.kind } ${ r.route } ${ r.target }: ${ r.reason })`, { fields: [ 'ledger' ], approved: null, ...( partial ? { advisory: true } : {} ) } );
+	}
+	if ( stale.length ) {
+		log( `${ stale.length } ledger rows are stale (bound to another base or pull request than ${ bound.base ?? '(no base)' } #${ bound.pr ?? '(no pr)' }) and were ignored.` );
 	}
 	const unmatched = diffs.filter( ( d ) => d.approved === null && ! d.advisory );
-	const report = { a, b, partial, strictLab, at: new Date().toISOString(), compared: expected.length, manifests: { [ a ]: { theme: A.m.parts.theme, env: A.m.parts.env }, [ b ]: { theme: B.m.parts.theme, env: B.m.parts.env } }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, labMedians, perf };
+	const report = { a, b, partial, strictLab, at: new Date().toISOString(), compared: expected.length, manifests: { [ a ]: { theme: A.m.parts.theme, env: A.m.parts.env }, [ b ]: { theme: B.m.parts.theme, env: B.m.parts.env } }, ledger: { binding: bound, active: active.map( ( x ) => x.i ), stale, unused: unused.map( ( x ) => x.i ) }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, labMedians, perf };
 	writeJson( path.join( outDir, 'report.json' ), report );
 	const md = renderMarkdown( report, unmatched );
 	fs.writeFileSync( path.join( outDir, 'report.md' ), md );
@@ -492,6 +696,12 @@ function renderMarkdown( r, unmatched ) {
 	for ( const m of r.labMedians ) {
 		out.push( `| ${ m.route } | ${ m.view } | ${ fmt( m.lcpA && Math.round( m.lcpA ), m.lcpB && Math.round( m.lcpB ) ) } | ${ fmt( m.clsA, m.clsB ) } |` );
 	}
+	if ( r.ledger?.stale.length ) {
+		out.push( '', '## Stale ledger rows (ignored)', '', `Bound to another base or pull request than ${ r.ledger.binding.base ?? '(no base)' } #${ r.ledger.binding.pr ?? '(no pr)' }.`, '', '| Row | Base | PR | Reason |', '| --- | --- | --- | --- |' );
+		for ( const s of r.ledger.stale ) {
+			out.push( `| ${ s.row } | ${ cell( s.binding?.base, 12 ) } | ${ s.binding?.pr ?? '' } | ${ cell( s.reason, 80 ) } |` );
+		}
+	}
 	const byRoute = {};
 	for ( const d of unmatched ) {
 		( byRoute[ d.route ] ||= [] ).push( d );
@@ -501,17 +711,17 @@ function renderMarkdown( r, unmatched ) {
 		out.push( `### ${ route }`, '', `${ list.length } differences: ${ Object.entries( countBy( list ) ).map( ( [ k, n ] ) => `${ k } ${ n }` ).join( ', ' ) }.`, '' );
 		const seen = new Map();
 		for ( const d of list ) {
-			const s = `${ d.kind }|${ d.target }|${ d.before }|${ d.after }`;
+			const s = `${ d.kind }|${ d.target }|${ d.before }|${ d.after }|${ ( d.fields || [] ).join( ',' ) }`;
 			( seen.get( s ) || seen.set( s, { d, views: [] } ).get( s ) ).views.push( `${ d.view }/${ d.scheme }/${ d.auth }` );
 		}
-		out.push( '| Kind | Target | Before | After | Views |', '| --- | --- | --- | --- | --- |' );
+		out.push( '| Kind | Fields | Target | Before | After | Views |', '| --- | --- | --- | --- | --- | --- |' );
 		let shown = 0;
 		for ( const { d, views } of seen.values() ) {
 			if ( shown++ >= 40 ) {
-				out.push( `| | ${ seen.size - 40 } more rows in report.json | | | |` );
+				out.push( `| | | ${ seen.size - 40 } more rows in report.json | | | |` );
 				break;
 			}
-			out.push( `| ${ d.kind } | ${ cell( d.target ) } | ${ cell( d.before, 60 ) } | ${ cell( d.after, 60 ) } | ${ views.length > 3 ? `${ views.length } views` : views.join( ', ' ) } |` );
+			out.push( `| ${ d.kind } | ${ cell( ( d.fields || [ d.kind ] ).join( ', ' ), 60 ) } | ${ cell( d.target ) } | ${ cell( d.before, 60 ) } | ${ cell( d.after, 60 ) } | ${ views.length > 3 ? `${ views.length } views` : views.join( ', ' ) } |` );
 		}
 		out.push( '' );
 	}

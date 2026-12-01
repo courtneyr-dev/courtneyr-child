@@ -1,7 +1,8 @@
 # Published-page baseline on GitHub runners: boots the fixture site in WordPress Playground
 # (tests/baseline/ci), captures every route of a child build with tests/baseline/baseline.mjs,
 # and diffs it against the main baseline. Fails on any difference without an approved row in
-# tests/baseline/intended-changes.json. Not a required check.
+# tests/baseline/intended-changes.json bound to this pull request and the main commit captured.
+# Not a required check.
 name: Published-page baseline
 
 on:
@@ -71,8 +72,8 @@ jobs:
           echo "main $main, candidate $candidate, shards $shards"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
-  # The "7d6a257" leg runs the same cases against the tool as of round 3 of the review, so each
-  # new case is shown failing there; it reports and never fails the run.
+  # The "99a7bf2" leg runs the same cases against the tool as merged in #406, so each case added
+  # for #405's review is shown failing there; it reports and never fails the run.
   selftest:
     if: github.event_name != 'push'
     runs-on: ubuntu-24.04
@@ -80,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        impl: [ head, 7d6a257 ]
+        impl: [ head, 99a7bf2 ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,16 +96,16 @@ jobs:
       - name: Self-test
         if: matrix.impl == 'head'
         run: node tests/baseline/selftest.mjs
-      - name: Self-test cases against the tool at 7d6a257
-        if: matrix.impl == '7d6a257'
+      - name: Self-test cases against the tool at 99a7bf2
+        if: matrix.impl == '99a7bf2'
         # git archive skips tests/ (export-ignore in .gitattributes), so copy each file with git show.
         run: |
-          rev=7d6a257da4b046a81cb233edb48cf87b7867015c
+          rev=99a7bf2861b102677de0f69a60ac9ea01bf2859a
           git ls-tree -r --name-only "$rev" tests/baseline | while read -r f; do
-            mkdir -p ".impl-7d6a257/$(dirname "$f")"
-            git show "$rev:$f" > ".impl-7d6a257/$f"
+            mkdir -p ".impl-99a7bf2/$(dirname "$f")"
+            git show "$rev:$f" > ".impl-99a7bf2/$f"
           done
-          node tests/baseline/selftest.mjs --impl .impl-7d6a257/tests/baseline || true
+          node tests/baseline/selftest.mjs --impl .impl-99a7bf2/tests/baseline || true
 
   # Each shard captures main and then the candidate on the same runner. Runners differ in CPU,
   # and a rotated card's text rasterized 1 px apart between two runners (run 46504901721: 215 px
@@ -200,6 +201,8 @@ jobs:
         env:
           CR_BASELINE_DIR: ${{ runner.temp }}/captures
           SHARD_LIST: ${{ needs.plan.outputs.shards }}
+          MAIN: ${{ needs.plan.outputs.main }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           set +e
           # A probe compares only the routes of the shards it captured.
@@ -207,7 +210,10 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             extra=( --partial "$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const s=JSON.parse(process.env.SHARD_LIST);console.log(r.filter((_,k)=>s.includes(k%+process.env.SHARDS)).join(","))')" )
           fi
-          node tests/baseline/baseline.mjs diff main candidate --routes-file tests/baseline/ci/routes.json --out "$RUNNER_TEMP/report.md" "${extra[@]}"
+          # Ledger rows apply only to this pull request against this main commit; without a pull
+          # request (a probe or a manual run) every row is stale.
+          [ -n "$PR" ] && extra+=( --pr "$PR" )
+          node tests/baseline/baseline.mjs diff main candidate --base "$MAIN" --routes-file tests/baseline/ci/routes.json --out "$RUNNER_TEMP/report.md" "${extra[@]}"
           code=$?
           [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
           echo "diff exit $code"
