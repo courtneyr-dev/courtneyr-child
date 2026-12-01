@@ -13,7 +13,8 @@
 //   - style.spacing.padding and style.spacing.margin: "0", in the block comment and in the saved
 //     inline style (`padding-top:var(--wp--preset--spacing--small)` -> `padding-top:0`), so the
 //     editor's block validation still matches.
-//   - style.spacing.blockGap: "unset" (the editor doesn't serialize gap into the saved HTML).
+//   - style.spacing.blockGap: "unset" (the editor doesn't serialize gap into the saved HTML); in a
+//     side object ({"top","left"}) each slug becomes "0", because `gap: unset unset` is invalid CSS.
 // In assets/css/*.css: a var() with a fallback becomes its fallback (what rendered); a declaration
 // with a bare var() becomes `unset`.
 // Ollie's templates and parts that render here (this theme doesn't override them; WooCommerce's and
@@ -62,12 +63,28 @@ const counts = { padding: 0, margin: 0, blockGap: 0, inlineStyle: 0, files: 0 };
 const comment = new RegExp( `(<!--\\s+wp:[a-z0-9/-]+\\s+)(\\{[\\s\\S]*?\\})(\\s+/?-->)`, 'g' );
 
 // Rewrite inside one spacing key's value (a string or an object of sides).
-function rewriteKey( attrs, key, replacement ) {
+// A side object ({"top": ..., "left": ...}) takes objectReplacement: WordPress joins the sides into
+// one declaration (`gap: <top> <left>`), and a CSS-wide keyword such as unset is only valid alone,
+// so `gap: unset unset` is dropped and a lower rule's gap applies. On main the undefined var() made
+// the joined declaration compute to normal (0 for flex and grid), which `0 0` reproduces.
+function rewriteKey( attrs, key, replacement, objectReplacement = replacement ) {
 	const re = new RegExp( `("${ key }"\\s*:\\s*)(\\{[^{}]*\\}|"[^"]*")`, 'g' );
-	return attrs.replace( re, ( m, head, value ) => head + value.replace( new RegExp( `"var:preset\\|spacing\\|${ SLUG }"`, 'g' ), () => {
-		counts[ key ]++;
-		return `"${ replacement }"`;
-	} ) );
+	return attrs.replace( re, ( m, head, value ) => {
+		const isObject = value.startsWith( '{' );
+		const swap = isObject ? objectReplacement : replacement;
+		let out = value.replace( new RegExp( `"var:preset\\|spacing\\|${ SLUG }"`, 'g' ), () => {
+			counts[ key ]++;
+			return `"${ swap }"`;
+		} );
+		// An earlier run of this script wrote "unset" into side objects; correct it.
+		if ( isObject && swap !== replacement ) {
+			out = out.replace( new RegExp( `"${ replacement }"`, 'g' ), () => {
+				counts[ key ]++;
+				return `"${ swap }"`;
+			} );
+		}
+		return head + out;
+	} );
 }
 
 let left = 0;
@@ -77,7 +94,7 @@ for ( const rel of [ ...files( 'templates', [ '.html' ] ), ...files( 'parts', [ 
 	let after = before.replace( comment, ( m, open, attrs, close ) => {
 		let a = rewriteKey( attrs, 'padding', '0' );
 		a = rewriteKey( a, 'margin', '0' );
-		a = rewriteKey( a, 'blockGap', 'unset' );
+		a = rewriteKey( a, 'blockGap', 'unset', '0' );
 		return open + a + close;
 	} );
 	// Saved inline styles of static blocks: every padding or margin declaration, longhand or
@@ -133,6 +150,12 @@ if ( ! fs.existsSync( path.join( ollieDir, 'style.css' ) ) ) {
 // (and the loop above rewrites the copy). WooCommerce's are skipped (no WooCommerce on
 // courtneyr.dev), and so is index.html while this theme has every template that outranks it.
 const ollieFiles = ( dir ) => ( fs.existsSync( path.join( ollieDir, dir ) ) ? fs.readdirSync( path.join( ollieDir, dir ) ).filter( ( f ) => f.endsWith( '.html' ) ).sort() : [] );
+for ( const dir of [ 'templates', 'parts', 'patterns' ] ) {
+	if ( ! fs.existsSync( path.join( ollieDir, dir ) ) || ! fs.readdirSync( path.join( ollieDir, dir ) ).length ) {
+		console.log( `FAIL Ollie at ${ ollieDir } has no ${ dir }/; its templates can't be checked.` );
+		process.exit( 1 );
+	}
+}
 const olliePatterns = new Map();
 for ( const f of fs.existsSync( path.join( ollieDir, 'patterns' ) ) ? fs.readdirSync( path.join( ollieDir, 'patterns' ) ).filter( ( x ) => x.endsWith( '.php' ) ) : [] ) {
 	const src = fs.readFileSync( path.join( ollieDir, 'patterns', f ), 'utf8' );
