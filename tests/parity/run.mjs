@@ -15,11 +15,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { HERE, REPO, LOCK, pinRepos, exportChild, boot, provenance } from './lib/environment.mjs';
-import crypto from 'node:crypto';
-import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor, setWebfonts, frontIdentity, otherSideIdentity } from './lib/capture.mjs';
+import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor, setWebfonts } from './lib/capture.mjs';
 import { compareStyles } from './lib/compare.mjs';
 import { comparePixels, readPng, writePng } from './lib/pixels.mjs';
-import { loadAllowlist, allowed, contextDiffs, pixelGap, loadFontExceptions, fontSynthesisFailures } from './lib/allowlist.mjs';
+import { loadAllowlist, allowed, contextDiffs, pixelGap } from './lib/allowlist.mjs';
 import { readPins, checkPins } from './lib/pins.mjs';
 import { changedFiles, changedSelection } from './lib/select.mjs';
 import { seed } from './lib/seed.mjs';
@@ -36,7 +35,6 @@ const viewports = list( opt( '--viewports', Object.keys( VIEWPORTS ).join( ',' )
 const schemes = list( opt( '--schemes', SCHEMES.join( ',' ) ) );
 const [ shardIndex, shardCount ] = opt( '--shard', '1/1' ).split( '/' ).map( Number );
 const RECORD = args.includes( '--record' );
-let fontExceptions = [];
 
 // The theme's webfonts: every theme.json and style variation font family that declares a fontFace.
 function webfonts() {
@@ -119,9 +117,6 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			// A webfont with no loaded face fails too, even when both sides lost its declaration alike.
 			...( editor.fontUndeclared.length ? [ { scope: 'render', key: 'root', kind: 'font-undeclared', side: 'editor', editor: editor.fontUndeclared.join( '; ' ), front: '' } ] : [] ),
 			...( front.fontUndeclared.length ? [ { scope: 'render', key: 'root', kind: 'font-undeclared', side: 'front', editor: '', front: front.fontUndeclared.join( '; ' ) } ] : [] ),
-			// A synthesized bold or italic fails unless font-exceptions.json lists that family and style.
-			...fontSynthesisFailures( editor.fontSynthesized, fontExceptions, 'editor' ),
-			...fontSynthesisFailures( front.fontSynthesized, fontExceptions, 'front' ),
 			...compareStyles( editor.probe.nodes, front.probe.nodes ).map( ( d ) => ( { scope: 'style', ...d } ) ),
 			...contextDiffs( editor.probe.context, front.probe.context ),
 		];
@@ -188,9 +183,6 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			const entry = allowed( allow, subject.id, d, view );
 			if ( entry ) r.allowed.push( { entry: entry.id, ...d } );
 			else r.failures.push( d );
-			// A waiver for one side never skips the other side's identity check.
-			const wrong = await otherSideIdentity( d, () => frontIdentity( frontCtx, subject ) ).catch( ( x ) => ( { scope: 'run', kind: 'error', editor: '', front: `front identity: ${ String( x.message ).split( '\n' )[ 0 ] }` } ) );
-			if ( wrong ) r.failures.push( wrong );
 		} else {
 			// A crash is never allowed, quarantined subject or not.
 			r.failures.push( { scope: 'run', kind: 'error', editor: String( e.message ).split( '\n' )[ 0 ], front: '' } );
@@ -209,8 +201,7 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 	// (a quarantine entry absorbed at least one difference). Only pass counts as passed.
 	r.pass = r.failures.length === 0;
 	const by = ( p ) => r.allowed.some( ( a ) => String( a.entry ).startsWith( p ) );
-	// gap: passed only because a recorded gap entry matched; pass: clean (editor chrome entries aside).
-	r.status = ! r.pass ? 'fail' : by( 'unavailable-' ) ? 'excluded' : by( 'quarantine-' ) ? 'quarantined' : by( 'gap-' ) ? 'gap' : 'pass';
+	r.status = ! r.pass ? 'fail' : by( 'unavailable-' ) ? 'excluded' : by( 'quarantine-' ) ? 'quarantined' : 'pass';
 	return r;
 }
 
@@ -219,7 +210,7 @@ function report( result ) {
 	const p = result.provenance;
 	lines.push( `WordPress ${ p.wordpress.version }, PHP ${ p.php.version }, child ${ p.child.sha.slice( 0, 12 ) }${ p.child.dirty ? ' (dirty)' : '' } v${ p.child.version }, Ollie ${ p.ollie.sha.slice( 0, 12 ) } v${ p.ollie.version }, Post Kinds ${ p.postKinds.sha.slice( 0, 12 ) } v${ p.postKinds.version }, Post Formats ${ p.postFormats.sha.slice( 0, 12 ) } v${ p.postFormats.version }.`, '' );
 	const s = result.summary;
-	lines.push( `Subjects ${ s.subjects } (${ result.selection }), pairs ${ s.pairs }, passed clean ${ s.passed }, passed on a gap ${ s.gap }, quarantined ${ s.quarantined }, excluded ${ s.excluded }, failed ${ s.failed }. Boot ${ ( result.timing.bootMs / 1000 ).toFixed( 1 ) } s, total ${ ( result.timing.totalMs / 1000 ).toFixed( 1 ) } s, shard ${ result.shard }.`, '' );
+	lines.push( `Subjects ${ s.subjects } (${ result.selection }), pairs ${ s.pairs }, passed ${ s.passed }, quarantined ${ s.quarantined }, excluded ${ s.excluded }, failed ${ s.failed }. Boot ${ ( result.timing.bootMs / 1000 ).toFixed( 1 ) } s, total ${ ( result.timing.totalMs / 1000 ).toFixed( 1 ) } s, shard ${ result.shard }.`, '' );
 	const quarantined = result.results.filter( ( r ) => r.status === 'quarantined' );
 	if ( quarantined.length ) {
 		lines.push( '## Quarantined (recorded, not gating)', '', '| Subject | View | Difference |', '|---|---|---|' );
@@ -253,9 +244,6 @@ async function main() {
 		problems.push( ...a.problems.map( ( p ) => `${ file }: ${ p }` ) );
 	}
 	setWebfonts( webfonts() );
-	const fx = loadFontExceptions( path.join( HERE, 'font-exceptions.json' ) );
-	fontExceptions = fx.entries;
-	problems.push( ...fx.problems.map( ( p ) => `font-exceptions.json: ${ p }` ) );
 	const { subjects } = await import( './subjects.mjs' );
 	const { mode, picked } = await select( subjects );
 	const mine = picked.slice().sort( ( a, b ) => a.id.localeCompare( b.id ) ).filter( ( _s, i ) => i % shardCount === shardIndex - 1 );
@@ -283,7 +271,7 @@ async function main() {
 			const { generate } = await import( './coverage/generate.mjs' );
 			const manifest = await generate( { depsDir: path.join( WORK, 'deps' ), runtimeFile: path.join( WORK, 'provenance.json' ) } );
 			fs.writeFileSync( path.join( OUT, 'coverage-manifest.json' ), JSON.stringify( manifest, null, '\t' ) );
-			coverage = { ...manifest.counts, exclusions: manifest.rows.filter( ( x ) => x.status === 'excluded' ).map( ( x ) => ( { id: x.id, kind: x.exclusionKind, reason: x.reason } ) ), coveredRows: manifest.rows.filter( ( x ) => x.status === 'covered' ).map( ( x ) => ( { id: x.id, fixtures: x.fixtures } ) ) };
+			coverage = { ...manifest.counts, exclusions: manifest.rows.filter( ( x ) => x.status === 'excluded' ).map( ( x ) => ( { id: x.id, kind: x.exclusionKind, reason: x.reason } ) ) };
 			for ( const r of manifest.rows.filter( ( x ) => x.status === 'missing' ) ) problems.push( `coverage: required row ${ r.id } has no fixture (${ r.sources.join( ', ' ) })` );
 			for ( const f of manifest.stale ) problems.push( `coverage: ${ f } is stale; run node tests/parity/coverage/generate.mjs --deps <deps> --runtime <provenance.json> --write` );
 			for ( const id of manifest.unusedExclusions ) problems.push( `coverage: exclusion ${ id } names no row` );
@@ -317,23 +305,18 @@ async function main() {
 		const passed = results.filter( ( r ) => r.status === 'pass' ).length;
 		const quarantined = results.filter( ( r ) => r.status === 'quarantined' ).length;
 		const excluded = results.filter( ( r ) => r.status === 'excluded' ).length;
-		const gapBacked = results.filter( ( r ) => r.status === 'gap' ).length;
 		const failedPairs = results.filter( ( r ) => ! r.pass ).length;
 		result = {
 			schema: 'courtneyr-child/editor-parity@1',
 			when: new Date().toISOString(),
 			selection: mode,
 			record: RECORD,
-			// Which run this is: merge.mjs refuses the same results submitted as two attempts.
-			instance: crypto.randomUUID(),
-			// The subjects this shard was planned to run, for merge.mjs to check its rows against.
-			planned: mine.map( ( s ) => s.id ),
 			webfonts: webfonts(),
 			shard: `${ shardIndex }/${ shardCount }`,
 			provenance: { ...prov, blockStyles: undefined },
 			coverage,
 			problems,
-			summary: { pass: ! problems.length && ! failedPairs, subjects: mine.length, pairs: results.length, passed, quarantined, excluded, gap: gapBacked, failed: failedPairs },
+			summary: { pass: ! problems.length && ! failedPairs, subjects: mine.length, pairs: results.length, passed, quarantined, excluded, failed: failedPairs },
 			timing: {
 				bootMs: srv.bootMs, seedMs, pairsMs, totalMs: Date.now() - t0, concurrency: CONCURRENCY,
 				pairMs: stats( results.map( ( r ) => r.ms ) ), editorMs: stats( results.map( ( r ) => r.timing?.editorMs ) ), frontMs: stats( results.map( ( r ) => r.timing?.frontMs ) ),

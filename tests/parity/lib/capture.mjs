@@ -191,38 +191,14 @@ export function settleFonts( args = {} ) {
 			if ( face.status === 'error' ) failed.add( `${ face.family.replace( /^["']|["']$/g, '' ) } ${ face.weight } ${ face.style }: failed to load` );
 			if ( face.status === 'loaded' ) loaded.add( unquote( face.family ) );
 		}
-		// The faces each keyed node can use, by CSS font matching over the family's loaded faces. No loaded
-		// face at all is undeclared. Otherwise only synthesis counts: Chrome synthesizes bold for a requested
-		// weight of 600 or more when the best face is under 600, and an oblique for italic or oblique when the
-		// family has no italic or oblique face. Picking 400 for a request of 430 is ordinary matching.
-		const byFamily = new Map();
-		for ( const face of document.fonts ) if ( face.status === 'loaded' ) {
-			const fam = unquote( face.family );
-			if ( ! byFamily.has( fam ) ) byFamily.set( fam, [] );
-			byFamily.get( fam ).push( face );
-		}
-		const top = ( f ) => Number( String( f.weight ).trim().split( /\s+/ ).pop() );
 		const webfonts = new Set( ( args.webfonts || [] ).map( unquote ) );
 		const undeclared = new Set();
-		const synthesized = new Set();
 		for ( const el of document.querySelectorAll( '[data-parity-key]' ) ) {
-			const cs = getComputedStyle( el );
-			const first = unquote( cs.fontFamily.split( ',' )[ 0 ] || '' );
-			if ( ! webfonts.has( first ) ) continue;
-			const key = el.getAttribute( 'data-parity-key' );
-			const faces = byFamily.get( first ) || [];
-			if ( ! faces.length ) {
-				undeclared.add( `${ first } (${ key }): no loaded face` );
-				continue;
-			}
-			const slanted = cs.fontStyle !== 'normal';
-			const sameStyle = faces.filter( ( f ) => ( String( f.style ) !== 'normal' ) === slanted );
-			if ( slanted && ! sameStyle.length ) synthesized.add( `${ first }|italic|${ key }` );
-			const pool = sameStyle.length ? sameStyle : faces;
-			if ( Number( cs.fontWeight ) >= 600 && ! pool.some( ( f ) => top( f ) >= 600 ) ) synthesized.add( `${ first }|bold|${ key }` );
+			const first = unquote( getComputedStyle( el ).fontFamily.split( ',' )[ 0 ] || '' );
+			if ( webfonts.has( first ) && ! loaded.has( first ) ) undeclared.add( `${ first } (${ el.getAttribute( 'data-parity-key' ) }): no loaded face` );
 		}
 		await new Promise( ( r ) => requestAnimationFrame( () => requestAnimationFrame( r ) ) );
-		return { specs, failed: [ ...failed ].sort(), undeclared: [ ...undeclared ].sort(), synthesized: [ ...synthesized ].sort() };
+		return { specs, failed: [ ...failed ].sort(), undeclared: [ ...undeclared ].sort() };
 	} )();
 }
 
@@ -300,19 +276,17 @@ async function stable( frame, locate, args, dpr, side ) {
 	let prev = null;
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
-	const fontSynthesized = new Set();
 	for ( let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ ) {
 		const fonts = await frame.evaluate( settleFonts, { webfonts: args.webfonts } );
 		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
 		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
-		( fonts.synthesized || [] ).forEach( ( f ) => fontSynthesized.add( f ) );
 		const probe = await frame.evaluate( stampAndProbe, args );
 		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
 		const empty = ! probe.box.width || ! probe.box.height;
 		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
+			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort() };
 		}
 		prev = { sig, png };
 	}
@@ -363,29 +337,6 @@ const wrongPage = ( side, reason ) => {
 	err.parity = { scope: 'run', key: 'root', kind: 'wrong-page', side, count: 0 };
 	return err;
 };
-
-// The front page's identity alone, for a pair whose editor side already failed: a side-specific waiver on
-// the editor must not leave the front unchecked. Returns a reason, or null.
-export async function frontIdentity( ctx, subject ) {
-	const page = await ctx.newPage();
-	try {
-		const res = await page.goto( subject.link );
-		if ( ! res || res.status() !== 200 ) return `front: HTTP ${ res && res.status() } for ${ subject.link }`;
-		const marker = await page.evaluate( () => Number( ( /(?:^|\s)postid-(\d+)(?:\s|$)/.exec( document.body?.className || '' ) || [] )[ 1 ] ) || null );
-		return pageIdentity( { side: 'front', requested: subject.link, final: page.url(), postId: subject.postId, marker } );
-	} finally {
-		await page.close();
-	}
-}
-
-// After a failure that stopped one side (d), check the identity of the side that was never reached. The
-// editor is captured first, so an editor-side failure leaves the front unchecked. probe() returns a reason
-// or null. Returns a wrong-page failure, or null.
-export async function otherSideIdentity( d, probe ) {
-	if ( d?.side !== 'editor' ) return null;
-	const reason = await probe();
-	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
-}
 
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();

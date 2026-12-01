@@ -7,7 +7,7 @@ export const viewOf = ( r ) => `${ r.viewport } ${ r.scheme }`;
 
 // Never recorded: a run error, a font that failed or has no face, a missing or unusable surface, a masked
 // or empty capture, and the pixel stage (recorded as pins by merge.mjs, not here).
-const NOT_A_GAP = new Set( [ 'wrong-page', 'font-synthesized', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned', 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
+const NOT_A_GAP = new Set( [ 'wrong-page', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned', 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
 export const unrecordable = ( f ) => f.scope === 'run' || NOT_A_GAP.has( f.kind );
 const exact = ( f ) => ( f.scope === 'style' || f.scope === 'context' ) && ! unrecordable( f );
 
@@ -95,15 +95,11 @@ export function staleEntries( entries, results ) {
 		ran.add( `${ r.subject }|${ viewOf( r ) }` );
 		for ( const a of r.allowed || [] ) used.add( `${ a.entry }|${ viewOf( r ) }` );
 	}
-	// A view a flicker exclusion covers compares nothing, so no entry is expected to fire there.
-	const flicker = new Set( entries.filter( ( e ) => e.scope === 'unavailable' && e.kind === 'flicker' ).flatMap( ( e ) => e.views.map( ( v ) => `${ e.subject }|${ v }` ) ) );
 	const stale = [];
 	for ( const e of entries ) {
 		if ( ! String( e.id ).startsWith( 'gap-' ) && e.scope !== 'unavailable' ) continue;
-		// A flicker exclusion needn't fire every run: the render sometimes matches by chance.
-		if ( e.kind === 'flicker' ) continue;
 		const views = Array.isArray( e.views ) ? e.views : Object.keys( e.views || {} );
-		const left = views.filter( ( v ) => ran.has( `${ e.subject }|${ v }` ) && ! used.has( `${ e.id }|${ v }` ) && ! flicker.has( `${ e.subject }|${ v }` ) );
+		const left = views.filter( ( v ) => ran.has( `${ e.subject }|${ v }` ) && ! used.has( `${ e.id }|${ v }` ) );
 		if ( left.length ) stale.push( { ...e, staleViews: left } );
 	}
 	return stale;

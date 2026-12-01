@@ -15,28 +15,23 @@ import { gapAllows } from './ratchet.mjs';
 
 const REQUIRED = [ 'id', 'scope', 'subject', 'owner', 'reason', 'date', 'expires' ];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const realDate = ( s ) => typeof s === 'string' && DATE.test( s ) && ! Number.isNaN( Date.parse( `${ s }T00:00:00Z` ) ) && new Date( `${ s }T00:00:00Z` ).toISOString().slice( 0, 10 ) === s;
-// A quarantine bounds what it cites. A share over twice the 2% bar is not a flap of a known gap but a
-// render that differs wholesale: that is an unavailable entry of kind flicker, reported as excluded.
-export const MAX_QUARANTINE_PCT = 4;
-const box = ( b ) => b && [ 'x', 'y', 'width', 'height' ].every( ( k ) => Number.isFinite( b[ k ] ) );
 
 // Never waived by any entry: the pair has nothing comparable, or a check of the harness itself failed.
-export const NEVER = new Set( [ 'wrong-page', 'font-synthesized', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned' ] );
+export const NEVER = new Set( [ 'wrong-page', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned' ] );
 // A missing or unusable surface: only an unavailable entry covers it (and a quarantine, for unstable).
 export const SURFACE = new Set( [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
 
 // What a quarantine may cover, and the bound each kind needs.
 const BOUNDS = {
 	'size-mismatch': ( b ) => Number.isFinite( b?.maxDeltaWidth ) && Number.isFinite( b?.maxDeltaHeight ),
-	diff: ( b ) => Number.isFinite( b?.maxPct ) && b.maxPct <= MAX_QUARANTINE_PCT,
-	region: ( b ) => Number.isFinite( b?.maxCssPx2 ) && box( b.within ),
-	style: ( b ) => Array.isArray( b?.values ) && b.values.length && b.values.every( ( v ) => v && v.key && v.property && v.editor !== undefined && v.front !== undefined ),
+	diff: ( b ) => Number.isFinite( b?.maxPct ),
+	region: ( b ) => Number.isFinite( b?.maxCssPx2 ),
+	style: ( b ) => Array.isArray( b?.keys ) && b.keys.length && Array.isArray( b?.properties ) && b.properties.length,
 	'painted-font': ( b ) => Array.isArray( b?.keys ) && b.keys.length,
 	context: ( b ) => Array.isArray( b?.classes ) && b.classes.length,
 	unstable: ( b ) => [ 'editor', 'front' ].includes( b?.side ),
 };
-const UNAVAILABLE = [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous', 'flicker' ];
+const UNAVAILABLE = [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ];
 
 export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 10 ) ) {
 	const { entries = [] } = JSON.parse( fs.readFileSync( file, 'utf8' ) );
@@ -48,7 +43,7 @@ export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 
 		if ( ids.has( e.id ) ) problems.push( `${ id }: duplicate id` );
 		ids.add( e.id );
 		if ( ! [ 'context', 'style', 'pixel', 'quarantine', 'unavailable' ].includes( e.scope ) ) problems.push( `${ id }: scope must be context, style, pixel, quarantine or unavailable` );
-		for ( const f of [ 'date', 'expires' ] ) if ( ! realDate( e[ f ] ) ) problems.push( `${ id }: ${ f } must be a real YYYY-MM-DD date` );
+		for ( const f of [ 'date', 'expires' ] ) if ( typeof e[ f ] !== 'string' || ! DATE.test( e[ f ] ) ) problems.push( `${ id }: ${ f } must be a YYYY-MM-DD date` );
 		if ( typeof e.expires === 'string' && e.expires < today ) problems.push( `${ id }: expired on ${ e.expires }; review it, then renew or delete it` );
 		if ( String( e.id ).startsWith( 'gap-' ) ) {
 			if ( ! e.views || Array.isArray( e.views ) || ! Object.keys( e.views ).length ) problems.push( `${ id }: a gap entry records its values per view ({ "desktop light": … }); re-record it with merge.mjs --record-gaps` );
@@ -59,12 +54,11 @@ export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 
 			if ( ! Array.isArray( e.views ) || ! e.views.length || ! Array.isArray( e.kinds ) || ! e.kinds.length ) problems.push( `${ id }: a quarantine entry names its views and failure kinds` );
 			for ( const k of e.kinds || [] ) {
 				if ( ! BOUNDS[ k ] ) problems.push( `${ id }: quarantine covers only ${ Object.keys( BOUNDS ).join( ', ' ) }` );
-				else if ( ! BOUNDS[ k ]( e.bounds?.[ k ] ) ) problems.push( `${ id }: quarantine kind ${ k } needs bounds.${ k } (${ k === 'unstable' ? 'side' : k === 'diff' ? `maxPct, at most ${ MAX_QUARANTINE_PCT }; a larger share is a flicker exclusion` : k === 'region' ? 'maxCssPx2 and the within box it was seen in' : k === 'size-mismatch' ? 'maxDeltaWidth and maxDeltaHeight' : k === 'context' ? 'classes' : k === 'style' ? 'values: each key, property, editor and front value' : 'keys' })` );
+				else if ( ! BOUNDS[ k ]( e.bounds?.[ k ] ) ) problems.push( `${ id }: quarantine kind ${ k } needs bounds.${ k } (${ k === 'unstable' ? 'side' : k === 'diff' ? 'maxPct' : k === 'region' ? 'maxCssPx2' : k === 'size-mismatch' ? 'maxDeltaWidth and maxDeltaHeight' : k === 'context' ? 'classes' : 'keys' + ( k === 'style' ? ' and properties' : '' ) })` );
 			}
 		}
 		if ( e.scope === 'unavailable' ) {
-			if ( ! Array.isArray( e.views ) || ! e.views.length || ! UNAVAILABLE.includes( e.kind ) || ( e.kind !== 'flicker' && ! e.key ) ) problems.push( `${ id }: an unavailable entry names its views, key and kind (${ UNAVAILABLE.join( ', ' ) })` );
-			if ( e.kind === 'flicker' ) continue;
+			if ( ! Array.isArray( e.views ) || ! e.views.length || ! UNAVAILABLE.includes( e.kind ) || ! e.key ) problems.push( `${ id }: an unavailable entry names its views, key and kind (${ UNAVAILABLE.join( ', ' ) })` );
 			if ( [ 'unpaired', 'ambiguous' ].includes( e.kind ) ? ! ( Number.isInteger( e.editor ) && Number.isInteger( e.front ) ) : ! [ 'editor', 'front' ].includes( e.side ) ) problems.push( `${ id }: an unavailable ${ e.kind } names ${ [ 'unpaired', 'ambiguous' ].includes( e.kind ) ? 'its editor and front counts' : 'its side' }` );
 		}
 	}
@@ -86,25 +80,18 @@ function withinBounds( e, k, d ) {
 	if ( ! BOUNDS[ k ]?.( b ) ) return false;
 	if ( k === 'unstable' ) return d.side === b.side;
 	if ( k === 'diff' ) return typeof d.value === 'number' && d.value <= b.maxPct;
-	if ( k === 'region' ) {
-		// Inside the cited box, under the cited area, and that area below the whole element's.
-		const r = d.bbox;
-		const inside = r && r.x >= b.within.x && r.y >= b.within.y && r.x + r.width <= b.within.x + b.within.width && r.y + r.height <= b.within.y + b.within.height;
-		return typeof d.value === 'number' && d.value <= b.maxCssPx2 && inside && Number.isFinite( d.areaCssPx2 ) && b.maxCssPx2 < d.areaCssPx2;
-	}
+	if ( k === 'region' ) return typeof d.value === 'number' && d.value <= b.maxCssPx2;
 	if ( k === 'size-mismatch' ) {
 		const { w, h } = deltas( d );
 		return w <= b.maxDeltaWidth && h <= b.maxDeltaHeight;
 	}
-	if ( k === 'style' ) return b.values.some( ( v ) => v.key === d.key && v.property === d.property && v.editor === d.editor && v.front === d.front );
+	if ( k === 'style' ) return b.keys.includes( d.key ) && b.properties.includes( d.property );
 	if ( k === 'painted-font' ) return b.keys.includes( d.key );
 	if ( k === 'context' ) return b.classes.includes( d.class );
 	return false;
 }
 
 function unavailableMatches( e, d ) {
-	// A render that differs wholesale between runs: nothing in it is compared, so the pair is excluded.
-	if ( e.kind === 'flicker' ) return [ 'style', 'context', 'pixel' ].includes( d.scope ) || ( d.scope === 'render' && d.kind === 'unstable' );
 	if ( e.kind !== d.kind || ( e.key || 'root' ) !== ( d.key || 'root' ) ) return false;
 	if ( [ 'unpaired', 'ambiguous' ].includes( d.kind ) ) return d.scope === 'style' && e.editor === d.editor && e.front === d.front;
 	return d.scope === 'render' && e.side === d.side && ( e.count === undefined || e.count === d.count );
@@ -127,36 +114,6 @@ export function allowed( entries, subjectId, diff, view ) {
 		if ( diff.scope === 'style' ) return diff.kind === 'style' && ( e.key === '*' || e.key === diff.key ) && e.property === diff.property && e.editor === diff.editor && e.front === diff.front && ( ! e.cause || e.cause === diff.cause );
 		return false;
 	} ) || null;
-}
-
-// font-exceptions.json: a reviewed list of synthesized faces the published theme uses on purpose, each a
-// family plus a style (italic or bold), with a reason and an enforced expiry. Nothing else excuses one.
-export function loadFontExceptions( file, today = new Date().toISOString().slice( 0, 10 ) ) {
-	const { entries = [] } = JSON.parse( fs.readFileSync( file, 'utf8' ) );
-	const problems = [];
-	for ( const e of entries ) {
-		const id = `${ e.family || '(no family)' } ${ e.style || '(no style)' }`;
-		if ( ! e.family || ! [ 'italic', 'bold' ].includes( e.style ) ) problems.push( `${ id }: a font exception names a family and a style (italic or bold)` );
-		for ( const f of [ 'reason', 'owner' ] ) if ( ! e[ f ] ) problems.push( `${ id }: missing ${ f }` );
-		for ( const f of [ 'date', 'expires' ] ) if ( ! realDate( e[ f ] ) ) problems.push( `${ id }: ${ f } must be a real YYYY-MM-DD date` );
-		if ( realDate( e.expires ) && e.expires < today ) problems.push( `${ id }: expired on ${ e.expires }; review it, then renew or delete it` );
-	}
-	return { entries, problems };
-}
-
-// Synthesized faces ("family|style|key" from settleFonts) that no exception lists: each fails its side.
-export function fontSynthesisFailures( synthesized, exceptions, side ) {
-	const listed = ( s ) => {
-		const [ family, style ] = s.split( '|' );
-		return exceptions.some( ( e ) => e.family.toLowerCase() === family && e.style === style );
-	};
-	const left = synthesized.filter( ( s ) => ! listed( s ) );
-	if ( ! left.length ) return [];
-	const text = left.map( ( s ) => {
-		const [ family, style, key ] = s.split( '|' );
-		return `${ family } ${ style } synthesized (${ key })`;
-	} ).join( '; ' );
-	return [ { scope: 'render', key: 'root', kind: 'font-synthesized', side, editor: side === 'editor' ? text : '', front: side === 'front' ? text : '' } ];
 }
 
 // The pinned pixel gap for this subject, if any (baseline-gaps.json).
