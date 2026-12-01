@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.195
+
+- Collapse a Blog article's contents into a closed disclosure below 80rem, hide the contents rail's scrollbar, and show admin bar links as icons with a label tooltip when the bar runs out of room.
+
 ## 0.7.187
 
 - Let the Pantheon edge keep logged-out page HTML for a day (`s-maxage=86400`); browsers still revalidate after 10 minutes.

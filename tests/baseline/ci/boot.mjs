@@ -4,6 +4,10 @@
 // writes the site's versions for the capture fingerprint.
 //
 //   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file>
+//        [--mu-plugin <file>]
+//
+// --mu-plugin mounts one PHP file as a must-use plugin (tests/browser/toc-admin-bar.mjs's admin bar
+// links). The published-page baseline never passes it.
 //
 // Resolves when Playground prints "Ready!", writes <work>/server.pid and <work>/provenance.json,
 // and leaves the server running for capture. Kill the pid when done.
@@ -28,6 +32,8 @@ const theme = path.resolve( opt( 'theme' ) );
 const work = path.resolve( opt( 'work' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
+const muAt = args.indexOf( '--mu-plugin' );
+const muPlugin = muAt > -1 ? path.resolve( args[ muAt + 1 ] ) : null;
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
 // Only the files the seed needs go into the site (not ci/node_modules).
 const tool = path.join( work, 'tool' );
@@ -158,6 +164,7 @@ const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK
 	`--mount=${ tool }:/wordpress/baseline-tool`,
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,
 	`--mount=${ wxr }:/wordpress/baseline-wxr.xml`,
+	...( muPlugin ? [ `--mount=${ muPlugin }:/wordpress/wp-content/mu-plugins/${ path.basename( muPlugin ) }` ] : [] ),
 	...mounts ];
 const log = fs.openSync( path.join( work, 'boot.log' ), 'w' );
 const started = Date.now();
