@@ -146,5 +146,10 @@
 		"name": "404",
 		"path": "/w0-no-such-page/",
 		"expect": 404
+	},
+	{
+		"name": "chatlog",
+		"path": "/w0-chat/",
+		"single": true
 	}
 ]

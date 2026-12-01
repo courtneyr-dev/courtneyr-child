@@ -745,7 +745,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		log( `${ stale.length } ledger rows are stale (bound to another base or pull request than ${ bound.base ?? '(no base)' } #${ bound.pr ?? '(no pr)' }) and were ignored.` );
 	}
 	const unmatched = diffs.filter( ( d ) => d.approved === null && ! d.advisory );
-	const report = { a, b, partial, strictLab, at: new Date().toISOString(), compared: expected.length, manifests: { [ a ]: { theme: A.m.parts.theme, env: A.m.parts.env }, [ b ]: { theme: B.m.parts.theme, env: B.m.parts.env } }, ledger: { binding: bound, active: active.map( ( x ) => x.i ), stale, unused: unused.map( ( x ) => x.i ) }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, labMedians, perf };
+	const report = { a, b, partial, strictLab, at: new Date().toISOString(), compared: expected.length, manifests: { [ a ]: { theme: A.m.parts.theme, env: A.m.parts.env, pins: A.m.parts.wordpress?.pins ?? null }, [ b ]: { theme: B.m.parts.theme, env: B.m.parts.env, pins: B.m.parts.wordpress?.pins ?? null } }, ledger: { binding: bound, active: active.map( ( x ) => x.i ), stale, unused: unused.map( ( x ) => x.i ) }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, labMedians, perf };
 	writeJson( path.join( outDir, 'report.json' ), report );
 	const md = renderMarkdown( report, unmatched );
 	fs.writeFileSync( path.join( outDir, 'report.md' ), md );
@@ -771,6 +771,13 @@ function renderMarkdown( r, unmatched ) {
 	for ( const k of [ r.a, r.b ] ) {
 		const m = r.manifests[ k ];
 		out.push( `| ${ k } | ${ m.theme?.sha ?? 'n/a' } | ${ m.theme?.version ?? 'n/a' } | ${ m.env?.chromium } | ${ m.env?.scrollbar } |` );
+	}
+	// The commits each build actually booted (boot.mjs provenance), so a pin change is visible.
+	const pinNames = [ ...new Set( [ r.a, r.b ].flatMap( ( k ) => Object.keys( r.manifests[ k ].pins?.repos || {} ) ) ) ].sort();
+	out.push( '', '## Pins', '', `| Pin | ${ r.a } | ${ r.b } |`, '| --- | --- | --- |' );
+	for ( const name of [ ...pinNames, 'wxr' ] ) {
+		const at = ( k ) => ( name === 'wxr' ? r.manifests[ k ].pins?.wxr : r.manifests[ k ].pins?.repos?.[ name ] ) ?? 'n/a';
+		out.push( `| ${ name } | ${ at( r.a ) } | ${ at( r.b ) }${ at( r.a ) !== at( r.b ) ? ' (changed)' : '' } |` );
 	}
 	out.push( '', '## Differences by kind', '', '| Kind | All | Failing |', '| --- | --- | --- |' );
 	for ( const k of KINDS.filter( ( x ) => r.counts[ x ] ) ) {

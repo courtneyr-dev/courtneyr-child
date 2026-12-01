@@ -30,5 +30,6 @@
 	{ "name": "author", "path": "/author/audit-admin/" },
 	{ "name": "search", "path": "/?s=block" },
 	{ "name": "search-empty", "path": "/?s=zzqxnomatchzz" },
-	{ "name": "404", "path": "/w0-no-such-page/", "expect": 404 }
+	{ "name": "404", "path": "/w0-no-such-page/", "expect": 404 },
+	{ "name": "chatlog", "path": "/w0-chat/", "single": true }
 ]

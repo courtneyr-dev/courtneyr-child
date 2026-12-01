@@ -745,6 +745,55 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	}
 }
 
+// boot.mjs refuses a bad, missing or wrong-SHA lock before it boots anything (#417 round 1).
+{
+	const bootJs = path.join( here, 'ci', 'boot.mjs' );
+	const bdir = fs.mkdtempSync( path.join( dir, 'boot-' ) );
+	const pass = path.join( bdir, 'pass' );
+	fs.writeFileSync( pass, 'selftest' );
+	const real = JSON.parse( fs.readFileSync( path.join( here, 'ci', 'lock.json' ), 'utf8' ) );
+	const pf = real.repos[ 'post-formats' ];
+	const lockFile = ( name, body ) => {
+		const f = path.join( bdir, name );
+		fs.writeFileSync( f, typeof body === 'string' ? body : JSON.stringify( body ) );
+		return f;
+	};
+	const boot = ( work, ...extra ) => spawnSync( process.execPath, [ bootJs, '--theme', bdir, '--work', work, '--port', '9499', '--admin-pass-file', pass, ...extra ], { encoding: 'utf8', timeout: 120000 } );
+	const error = ( r ) => ( ( r.stderr || '' ).split( '\n' ).find( ( l ) => /Error:/.test( l ) ) || ( r.stderr || '' ).trim().split( '\n' ).pop() || '' ).slice( 0, 220 );
+	const refuses = ( label, r, re ) => check( `boot --lock: ${ label }`, 1, r.status, re.test( r.stderr || '' ), error( r ), true );
+	// A checkout boot.mjs will reuse: its header file exists, and HEAD is a commit of its own.
+	const reusedWork = ( name ) => {
+		const work = path.join( bdir, name );
+		const repo = path.join( work, 'deps', 'post-formats' );
+		fs.mkdirSync( repo, { recursive: true } );
+		fs.writeFileSync( path.join( repo, pf.header ), '<?php // selftest\n' );
+		const g = ( ...a ) => spawnSync( 'git', [ '-C', repo, '-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', ...a ], { encoding: 'utf8' } );
+		g( 'init', '-q' );
+		g( 'add', '-A' );
+		g( 'commit', '-q', '-m', 'selftest' );
+		return { work, head: g( 'rev-parse', 'HEAD' ).stdout.trim() };
+	};
+	const only = ( sha, extra = {} ) => ( { ...real, ...extra, repos: { 'post-formats': { ...pf, sha } } } );
+
+	refuses( 'a missing lock named as --lock <file>', boot( path.join( bdir, 'w1' ), '--lock', path.join( bdir, 'nope.json' ) ), /doesn't exist/ );
+	refuses( 'a missing lock named as --lock=<file>', boot( path.join( bdir, 'w2' ), `--lock=${ path.join( bdir, 'nope.json' ) }` ), /doesn't exist/ );
+	refuses( '--lock with no value', boot( path.join( bdir, 'w3' ), '--lock' ), /has no value/ );
+	refuses( 'a lock that isn\'t JSON', boot( path.join( bdir, 'w4' ), '--lock', lockFile( 'bad.json', '{ "repos": ' ) ), /isn't valid JSON/ );
+	refuses( 'a 7-character pin', boot( path.join( bdir, 'w5' ), `--lock=${ lockFile( 'short.json', only( pf.sha.slice( 0, 7 ) ) ) }` ), /not a 40-character SHA/ );
+	{
+		const { work, head } = reusedWork( 'w6' );
+		const wrong = head.startsWith( 'f' ) ? '0'.repeat( 40 ) : 'f'.repeat( 40 );
+		refuses( 'a reused checkout at another commit than its pin', boot( work, '--lock', lockFile( 'wrong.json', only( wrong ) ) ), /reused checkout is at [0-9a-f]{40}, not the pinned/ );
+	}
+	{
+		// Control: the same reused checkout with its own HEAD as the pin passes the pin check and
+		// stops at the next step, the WXR hash (pinned wrong here), so nothing boots.
+		const { work, head } = reusedWork( 'w7' );
+		const r = boot( work, '--lock', lockFile( 'right.json', only( head, { wxr: { ...real.wxr, sha256: '0'.repeat( 64 ) } } ) ) );
+		check( 'boot --lock control: a reused checkout at its pin passes the pin check', 1, r.status, /WXR hash/.test( r.stderr || '' ) && ! /not the pinned|40-character|doesn't exist/.test( r.stderr || '' ), error( r ), true );
+	}
+}
+
 // The ledger still refuses an unsigned row.
 {
 	const r = run( 'base', 'color', '--ledger', ledgerFile( [ bound( { route: '*', view: '*', kind: '*', target: '*', fields: [ 'pixels' ], before: '*', after: '*', reason: 'no approver', approved_by: '' } ) ] ) );

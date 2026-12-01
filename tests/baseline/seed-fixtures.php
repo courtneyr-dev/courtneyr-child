@@ -107,6 +107,13 @@ foreach ( array( $blue, $green, $red ) as $gid ) {
 $gallery .= "</figure>\n<!-- /wp:gallery -->\n\n";
 $embed   = "<!-- wp:embed {\"url\":\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\",\"type\":\"video\",\"providerNameSlug\":\"youtube\"} -->\n<figure class=\"wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube\"><div class=\"wp-block-embed__wrapper\">\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n</div></figure>\n<!-- /wp:embed -->\n\n";
 w0_upsert( 'w0-blocks', array( 'post_title' => 'Code, table, figure, gallery and embed', 'post_date' => '2026-11-27 08:00:00', 'post_content' => w0_p( 'Block stress post.' ) . $code . $table . $figure . $gallery . $embed ), null, array(), $green );
+// Chat Log block (chatlog/conversation from Post Formats), as courtneyr.dev's chat posts use it:
+// the bubbles display with the author highlighted, and the IRC display with a line long enough to
+// wrap on a phone. Fixed timestamps keep the render the same between boots.
+$w0_transcript = "[09:00:00] Courtney: Who wrote the first certification proposal?\n[09:01:00] Andrea: The 2010 chat room thread did, after a long argument about what a test should cover.\n[09:02:00] Courtney: And the developer exam launched this year.\n[09:03:00] Sam: A longer reply that runs past the width of a phone, so the IRC display has to wrap it under the speaker name instead of overlapping.";
+$w0_chat       = '<!-- wp:chatlog/conversation ' . wp_json_encode( array( 'rawTranscript' => $w0_transcript, 'source' => 'auto', 'displayStyle' => 'bubbles', 'highlightCurrentUser' => 'Courtney' ) ) . " /-->\n\n" . '<!-- wp:chatlog/conversation ' . wp_json_encode( array( 'rawTranscript' => $w0_transcript, 'source' => 'auto', 'displayStyle' => 'irc' ) ) . " /-->\n\n";
+$w0_chat_id    = w0_upsert( 'w0-chat', array( 'post_title' => 'Chat log excerpt', 'post_date' => '2026-11-27 08:30:00', 'post_content' => w0_p( 'A chat excerpt in both displays.' ) . $w0_chat ) );
+set_post_format( $w0_chat_id, 'chat' );
 
 $long = w0_p( 'Leading paragraph. ' . w0_words( 80 ) );
 for ( $s = 1; $s <= 6; $s++ ) {
