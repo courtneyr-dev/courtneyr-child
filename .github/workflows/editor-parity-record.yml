@@ -1,0 +1,33 @@
+# Re-record the gap ceilings in tests/parity/baseline-gaps.json from GitHub runners.
+#
+# Runs editor-parity.yml in record mode: every subject, each shard three times on separate runners, then
+# one baseline-gaps.json built from the three attempts: exact entries every attempt agrees on, and pinned
+# pixel gaps (pins.mjs) whose footprint every attempt agrees on. It is uploaded with gaps/ as the
+# editor-parity-ceilings artifact only when nothing was refused. Read-only: it commits nothing.
+#
+# On a pull request, adding the editor-parity-record label starts it:
+#   gh pr edit <number> --remove-label editor-parity-record; gh pr edit <number> --add-label editor-parity-record
+# Once this file is on main: gh workflow run editor-parity-record.yml --ref <branch>
+# Then: gh run download <run id> -n editor-parity-ceilings -D /tmp/<dir>, review it, and copy baseline-gaps.json and
+# gaps/ into tests/parity by hand. The artifact exists only when the record refused nothing.
+#
+# Its checks are named "record / …", so a record run never stands in for the required "Editor parity" check.
+
+name: Editor parity record
+
+on:
+  pull_request:
+    types: [ labeled ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    # A label on a pull request from a fork never starts it.
+    if: ${{ github.event_name == 'workflow_dispatch' || ( github.event.label.name == 'editor-parity-record' && github.event.pull_request.head.repo.full_name == github.repository ) }}
+    uses: ./.github/workflows/editor-parity.yml
+    with:
+      pins: ''
+      record: true

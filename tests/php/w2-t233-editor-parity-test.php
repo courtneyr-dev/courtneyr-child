@@ -57,6 +57,18 @@ namespace {
 	}
 
 	/** Terms for a post (unused here, kept for the router). */
+	function get_post( $post = null ) {
+		return null;
+	}
+
+	function get_post_format_slugs(): array {
+		return array(
+			'standard' => 'standard',
+			'aside'    => 'aside',
+			'status'   => 'status',
+		);
+	}
+
 	function get_the_terms( $post_id, $taxonomy ) {
 		return $GLOBALS['t233']['terms'][ $post_id ] ?? false;
 	}
@@ -159,6 +171,7 @@ namespace {
 	use function Courtneyr\Child\EditorParity\canvas_classes;
 	use function Courtneyr\Child\EditorParity\editor_data;
 	use function Courtneyr\Child\EditorParity\enqueue;
+	use function Courtneyr\Child\EditorParity\formats;
 	use function Courtneyr\Child\EditorParity\inline_script;
 	use function Courtneyr\Child\EditorParity\kinds;
 
@@ -271,12 +284,19 @@ namespace {
 	$GLOBALS['t233']['parts']      = array( 'kind-listen' );
 	$GLOBALS['t233']['kind_terms'] = array( 'listen' );
 	t233_check(
-		'editor_data carries the registry and the router slug',
+		'editor_data carries the registries, the router slug and the post body classes',
 		array(
-			'kinds'      => kinds(),
-			'routerSlug' => 'kind',
+			'kinds'       => kinds(),
+			'routerSlug'  => 'kind',
+			'formats'     => formats(),
+			'entries'     => array(),
+			'postContent' => array( 'entry-content', 'single-post__content' ),
+			'postBody'    => array( 'wp-singular', 'single', 'single-post' ),
 		) === editor_data()
 	);
+	$formats = formats();
+	t233_check( 'formats gives each format its single-format body class', array( 'single-format-aside' ) === $formats['aside']['classes'] && array( 'single-format-standard' ) === $formats['standard']['classes'] );
+	t233_check( 'formats has no wrappers when the aside scrap is not loaded', array() === $formats['aside']['wrappers'] && array() === $formats['status']['wrappers'] );
 	$script = inline_script();
 	t233_check( 'inline_script assigns window.courtneyrEditorParity', str_starts_with( $script, 'window.courtneyrEditorParity = ' ) && str_ends_with( $script, ';' ) );
 	$decoded = json_decode( substr( $script, strlen( 'window.courtneyrEditorParity = ' ), -1 ), true );

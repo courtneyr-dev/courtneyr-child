@@ -1,0 +1,488 @@
+// Capture one subject in the editor iframe and on its permalink, with the same viewport and scheme.
+// Both sides: font-display forced to block, animations and transitions off, fonts loaded, nodes keyed
+// by the subject's selectors, and a capture repeated until two in a row are identical.
+import { chromium, devices } from 'playwright';
+import { PROPS } from './compare.mjs';
+import { ADMIN } from './environment.mjs';
+
+export const VIEWPORTS = {
+	desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+	pixel7: devices[ 'Pixel 7' ],
+};
+export const SCHEMES = [ 'light', 'dark' ];
+const CANVAS = 'iframe[name="editor-canvas"]';
+const MAX_ATTEMPTS = 5;
+const STILL = `*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important;caret-color:transparent!important;scroll-behavior:auto!important}`;
+
+export const launch = () => chromium.launch();
+
+// Log in once per worker through wp-login.php and reuse the cookies for every editor context.
+export async function login( browser, url ) {
+	const ctx = await browser.newContext();
+	ctx.setDefaultTimeout( 120000 );
+	const page = await ctx.newPage();
+	await page.goto( `${ url }/wp-login.php` );
+	await page.fill( '#user_login', ADMIN.user );
+	await page.fill( '#user_pass', ADMIN.pass );
+	await Promise.all( [ page.waitForURL( /wp-admin/, { waitUntil: 'commit' } ), page.click( '#wp-submit' ) ] );
+	const state = await ctx.storageState();
+	await ctx.close();
+	return state;
+}
+
+// Every font-display: optional in theme.json (printed CSS and the editor's settings JSON) becomes block,
+// so a slow webfont can't leave one side on the fallback face for the page's lifetime.
+async function forceFontBlock( ctx, url, counter ) {
+	const origin = new URL( url ).origin;
+	await ctx.route( ( u ) => u.origin === origin && ! /\.(woff2?|ttf|otf|png|jpe?g|gif|svg|webp|avif|ico)$/i.test( u.pathname ), async ( route ) => {
+		// A page or context that closes mid-request disposes the response; drop that request quietly.
+		try {
+			const res = await route.fetch();
+			const type = res.headers()[ 'content-type' ] || '';
+			if ( ! /html|javascript|json|css/.test( type ) ) return await route.fulfill( { response: res } );
+			const raw = await res.text();
+			const body = raw.replace( /font-display:(\s*)optional/g, 'font-display:$1block' ).replace( /(\\?"fontDisplay\\?":\s*\\?")optional/g, '$1block' );
+			if ( body !== raw ) counter.rewrites++;
+			return await route.fulfill( { response: res, body } );
+		} catch {
+			return route.continue().catch( () => {} );
+		}
+	} );
+}
+
+export async function newContext( browser, { url, device, scheme, storageState } ) {
+	const ctx = await browser.newContext( { ...device, colorScheme: 'light', reducedMotion: 'reduce', storageState } );
+	ctx.setDefaultTimeout( 60000 );
+	await ctx.addInitScript( ( s ) => {
+		try {
+			localStorage.setItem( 'courtneyr-theme', s );
+		} catch {}
+	}, scheme );
+	const counter = { rewrites: 0 };
+	await forceFontBlock( ctx, url, counter );
+	ctx.fontRewrites = counter;
+	ctx.scheme = scheme;
+	return ctx;
+}
+
+// Runs in the subject's document. Stamps data-parity-key on each keyed node and reads its styles.
+export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [] } ) {
+	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
+	const box = document.querySelector( container );
+	// Nested matches (a server-rendered block inside its editor wrapper): the innermost is the root.
+	const candidates = ! box ? [] : root === ':scope' ? [ box ] : [ ...box.querySelectorAll( root ) ];
+	const innermost = candidates.filter( ( c ) => ! candidates.some( ( o ) => o !== c && c.contains( o ) ) );
+	const rootEl = innermost.length === 1 ? innermost[ 0 ] : null;
+	const out = { nodes: {}, rootFound: Boolean( rootEl ), rootCandidates: innermost.length };
+	if ( ! rootEl ) return out;
+	// Any CSS color (rgb, oklch(), color(), a system color under forced colors) as sRGB 0-255 + alpha 0-1,
+	// resolved by painting it on a canvas.
+	const cv = document.createElement( 'canvas' );
+	cv.width = cv.height = 1;
+	const cx = cv.getContext( '2d', { willReadFrequently: true } );
+	const rgba = ( css ) => {
+		cx.clearRect( 0, 0, 1, 1 );
+		cx.fillStyle = 'rgba(0, 0, 0, 0)';
+		cx.fillStyle = css;
+		cx.fillRect( 0, 0, 1, 1 );
+		const d = cx.getImageData( 0, 0, 1, 1 ).data;
+		return [ d[ 0 ], d[ 1 ], d[ 2 ], d[ 3 ] / 255 ];
+	};
+	// The background text actually sits on: walk the ancestors to the first opaque fill, compositing every
+	// translucent layer on the way. A gradient or image in the way can't be reduced to one color; it is
+	// reported as such, with the solid color under it.
+	const painted = ( el ) => {
+		const layers = [];
+		let image = '';
+		for ( let n = el; n; n = n.parentElement ) {
+			const ncs = getComputedStyle( n );
+			if ( ! image && ncs.backgroundImage && ncs.backgroundImage !== 'none' ) image = ncs.backgroundImage;
+			const c = rgba( ncs.backgroundColor );
+			if ( c[ 3 ] > 0 ) layers.push( c );
+			if ( c[ 3 ] >= 1 ) break;
+		}
+		let base = layers.length && layers[ layers.length - 1 ][ 3 ] >= 1 ? layers.pop() : rgba( 'Canvas' );
+		for ( const c of layers.reverse() ) base = [ 0, 1, 2 ].map( ( i ) => Math.round( c[ i ] * c[ 3 ] + base[ i ] * ( 1 - c[ 3 ] ) ) ).concat( 1 );
+		const solid = `rgb(${ base[ 0 ] }, ${ base[ 1 ] }, ${ base[ 2 ] })`;
+		return image ? `${ image } over ${ solid }` : solid;
+	};
+	for ( const [ key, sel ] of Object.entries( { root: ':scope', ...keys } ) ) {
+		const found = sel === ':scope' ? [ rootEl ] : [ ...rootEl.querySelectorAll( sel ) ];
+		out.nodes[ key ] = { count: found.length, styles: {} };
+		if ( found.length === 1 ) {
+			found[ 0 ].setAttribute( 'data-parity-key', key );
+			const cs = getComputedStyle( found[ 0 ] );
+			for ( const p of props ) out.nodes[ key ].styles[ p ] = p === 'painted-background' ? painted( found[ 0 ] ) : cs.getPropertyValue( p );
+			// Is an editor-only position caused by core's block wrapper class? Read position without it, then
+			// put it back in the same task, before anything can render.
+			const w = 'block-editor-block-list__block';
+			if ( found[ 0 ].classList.contains( w ) ) {
+				found[ 0 ].classList.remove( w );
+				out.nodes[ key ].positionWithoutWrapper = getComputedStyle( found[ 0 ] ).position;
+				found[ 0 ].classList.add( w );
+			}
+		}
+	}
+	const r = rootEl.getBoundingClientRect();
+	out.box = { x: r.x, y: r.y, width: r.width, height: r.height };
+	// The solid color just outside the root, for the pixel stage's edge rule.
+	out.backdrop = rootEl.parentElement ? ( /rgb\((\d+), (\d+), (\d+)\)$/.exec( painted( rootEl.parentElement ) ) || [] ).slice( 1 ).map( Number ) : [];
+	out.masks = masks.flatMap( ( sel ) => [ ...rootEl.querySelectorAll( sel ) ] ).map( ( el ) => {
+		const m = el.getBoundingClientRect();
+		return { x: m.x - r.x, y: m.y - r.y, width: m.width, height: m.height };
+	} );
+	// Body classes, and which of them any loaded stylesheet names: the context the subject renders in.
+	const bodyClasses = [ ...document.body.classList ];
+	const tested = [ ...new Set( [ ...bodyClasses, ...extraClasses ] ) ];
+	const referenced = new Set();
+	for ( const sheet of document.styleSheets ) {
+		let rules;
+		try {
+			rules = sheet.cssRules;
+		} catch {
+			continue;
+		}
+		const walk = ( list ) => {
+			for ( const rule of list ) {
+				if ( rule.selectorText ) {
+					for ( const c of tested ) {
+						if ( ! referenced.has( c ) && rule.selectorText.includes( `.${ c }` ) && new RegExp( `\\.${ c.replace( /[-]/g, '\\-' ) }(?![\\w-])` ).test( rule.selectorText ) ) referenced.add( c );
+					}
+				}
+				if ( rule.cssRules ) walk( rule.cssRules );
+			}
+		};
+		walk( rules );
+	}
+	out.context = { bodyClasses, referenced: [ ...referenced ].sort(), dataTheme: document.documentElement.getAttribute( 'data-theme' ) };
+	return out;
+}
+
+// Load every image in the subject (lazy ones made eager) and every face the keyed nodes use, then let
+// two frames pass. Returns the font specs it loaded, every font face whose load failed, and every keyed
+// node whose first font family is one of the theme's webfonts (args.webfonts, from theme.json fontFace)
+// with no loaded face of that family: a declaration missing on both sides falls back alike and would
+// otherwise compare equal. Either fails the pair.
+export function settleFonts( args = {} ) {
+	return ( async () => {
+		const imgs = [ ...document.querySelectorAll( '.parity-subject img' ) ];
+		for ( const img of imgs ) if ( img.loading === 'lazy' ) img.loading = 'eager';
+		await Promise.all( imgs.map( ( img ) => ( img.complete ? Promise.resolve() : new Promise( ( r ) => {
+			img.addEventListener( 'load', r, { once: true } );
+			img.addEventListener( 'error', r, { once: true } );
+			setTimeout( r, 15000 );
+		} ) ).then( () => img.decode?.().catch( () => {} ) ) ) );
+		const specs = [ ...new Set( [ ...document.querySelectorAll( '[data-parity-key]' ) ].map( ( el ) => {
+			const cs = getComputedStyle( el );
+			return `${ cs.fontStyle } ${ cs.fontWeight } ${ cs.fontSize } ${ cs.fontFamily }`;
+		} ) ) ];
+		const failed = new Set();
+		for ( const spec of specs ) {
+			try {
+				await document.fonts.load( spec );
+			} catch ( e ) {
+				failed.add( `${ spec }: ${ e?.name || 'load error' }` );
+			}
+		}
+		await document.fonts.ready;
+		const unquote = ( f ) => f.trim().replace( /^["']|["']$/g, '' ).toLowerCase();
+		const loaded = new Set();
+		for ( const face of document.fonts ) {
+			if ( face.status === 'error' ) failed.add( `${ face.family.replace( /^["']|["']$/g, '' ) } ${ face.weight } ${ face.style }: failed to load` );
+			if ( face.status === 'loaded' ) loaded.add( unquote( face.family ) );
+		}
+		// The faces each keyed node can use, by CSS font matching over the family's loaded faces. No loaded
+		// face at all is undeclared. Otherwise only synthesis counts: Chrome synthesizes bold for a requested
+		// weight of 600 or more when the best face is under 600, and an oblique for italic or oblique when the
+		// family has no italic or oblique face. Picking 400 for a request of 430 is ordinary matching.
+		const byFamily = new Map();
+		for ( const face of document.fonts ) if ( face.status === 'loaded' ) {
+			const fam = unquote( face.family );
+			if ( ! byFamily.has( fam ) ) byFamily.set( fam, [] );
+			byFamily.get( fam ).push( face );
+		}
+		const top = ( f ) => Number( String( f.weight ).trim().split( /\s+/ ).pop() );
+		const webfonts = new Set( ( args.webfonts || [] ).map( unquote ) );
+		const undeclared = new Set();
+		const synthesized = new Set();
+		for ( const el of document.querySelectorAll( '[data-parity-key]' ) ) {
+			const cs = getComputedStyle( el );
+			const first = unquote( cs.fontFamily.split( ',' )[ 0 ] || '' );
+			if ( ! webfonts.has( first ) ) continue;
+			const key = el.getAttribute( 'data-parity-key' );
+			const faces = byFamily.get( first ) || [];
+			if ( ! faces.length ) {
+				undeclared.add( `${ first } (${ key }): no loaded face` );
+				continue;
+			}
+			const slanted = cs.fontStyle !== 'normal';
+			const sameStyle = faces.filter( ( f ) => ( String( f.style ) !== 'normal' ) === slanted );
+			if ( slanted && ! sameStyle.length ) synthesized.add( `${ first }|italic|${ key }` );
+			const pool = sameStyle.length ? sameStyle : faces;
+			if ( Number( cs.fontWeight ) >= 600 && ! pool.some( ( f ) => top( f ) >= 600 ) ) synthesized.add( `${ first }|bold|${ key }` );
+		}
+		await new Promise( ( r ) => requestAnimationFrame( () => requestAnimationFrame( r ) ) );
+		return { specs, failed: [ ...failed ].sort(), undeclared: [ ...undeclared ].sort(), synthesized: [ ...synthesized ].sort() };
+	} )();
+}
+
+function addStill( css ) {
+	if ( ! document.getElementById( 'parity-still' ) ) {
+		const s = document.createElement( 'style' );
+		s.id = 'parity-still';
+		s.textContent = css;
+		document.head.appendChild( s );
+	}
+	if ( document.activeElement && document.activeElement !== document.body ) document.activeElement.blur();
+}
+
+// CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
+async function paintedFonts( cdp, inFrame ) {
+	await cdp.send( 'DOM.enable' );
+	await cdp.send( 'CSS.enable' );
+	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
+	let docNode = root;
+	if ( inFrame ) {
+		const find = ( n ) => {
+			if ( n.nodeName === 'IFRAME' && n.contentDocument && ( n.attributes || [] ).join( ' ' ).includes( 'editor-canvas' ) ) return n.contentDocument;
+			for ( const c of n.children || [] ) {
+				const r = find( c );
+				if ( r ) return r;
+			}
+			return null;
+		};
+		docNode = find( root );
+		if ( ! docNode ) return {};
+	}
+	const keyed = [];
+	const walk = ( n ) => {
+		if ( n.nodeName === 'IFRAME' ) return;
+		const a = n.attributes || [];
+		const i = a.indexOf( 'data-parity-key' );
+		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n.nodeId ] );
+		for ( const c of n.children || [] ) walk( c );
+	};
+	for ( const c of docNode.children || [] ) walk( c );
+	const out = {};
+	for ( const [ key, nodeId ] of keyed ) {
+		try {
+			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
+			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
+		} catch {}
+	}
+	return out;
+}
+
+const scaled = ( rects, dpr ) => rects.map( ( r ) => ( { x: r.x * dpr, y: r.y * dpr, width: r.width * dpr, height: r.height * dpr } ) );
+
+// Repeat probe + screenshot until two consecutive results are identical.
+async function stable( frame, locate, args, dpr, side ) {
+	const deadline = Date.now() + 30000;
+	let keysDeadline = 0;
+	for ( ;; ) {
+		const probe = await frame.evaluate( stampAndProbe, args );
+		// Wait for the root, then give every configured key up to 15 s to appear (a block that loads its
+		// data after mount, such as Post Terms in the editor). A key still missing after that is reported.
+		if ( probe.rootFound ) {
+			if ( Object.values( probe.nodes ).every( ( n ) => n.count > 0 ) ) break;
+			keysDeadline ||= Date.now() + 15000;
+			if ( Date.now() > keysDeadline ) break;
+			await new Promise( ( r ) => setTimeout( r, 250 ) );
+			continue;
+		}
+		if ( Date.now() > deadline ) {
+			const err = new Error( `${ side }: subject root ${ args.root }: ${ probe.rootCandidates || 0 } innermost matches in ${ args.container } after 30 s (need 1)` );
+			err.parity = { scope: 'render', key: 'root', kind: 'root-count', side, count: probe.rootCandidates || 0 };
+			throw err;
+		}
+		await new Promise( ( r ) => setTimeout( r, 250 ) );
+	}
+	let prev = null;
+	const fontFailures = new Set();
+	const fontUndeclared = new Set();
+	const fontSynthesized = new Set();
+	for ( let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ ) {
+		const fonts = await frame.evaluate( settleFonts, { webfonts: args.webfonts } );
+		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
+		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
+		( fonts.synthesized || [] ).forEach( ( f ) => fontSynthesized.add( f ) );
+		const probe = await frame.evaluate( stampAndProbe, args );
+		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
+		const empty = ! probe.box.width || ! probe.box.height;
+		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
+		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
+		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
+			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
+		}
+		prev = { sig, png };
+	}
+	const err = new Error( `${ side }: no two consecutive captures matched in ${ MAX_ATTEMPTS } attempts` );
+	err.parity = { scope: 'render', key: 'root', kind: 'unstable', side, count: MAX_ATTEMPTS };
+	throw err;
+}
+
+// The theme's webfont families (theme.json fontFamilies with a fontFace), set once by run.mjs.
+let WEBFONTS = [];
+export const setWebfonts = ( families ) => {
+	WEBFONTS = families;
+};
+
+function probeArgs( subject, extraClasses = [] ) {
+	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
+}
+
+// Did the route land on the page it asked for? A login page or a redirect can answer 200, so the status
+// proves nothing: the final URL has to be the one requested and the page has to carry the post's own
+// marker (front: body.postid-<id>; editor: the editor's current post ID). Returns a reason, or null.
+const bare = ( u ) => {
+	try {
+		const x = new URL( u );
+		return `${ x.origin }${ x.pathname.replace( /\/+$/, '' ) }${ x.search }`;
+	} catch {
+		return String( u );
+	}
+};
+export function pageIdentity( { side, requested, final, postId, marker } ) {
+	if ( side === 'front' ) {
+		if ( bare( final ) !== bare( requested ) ) return `front: asked for ${ requested }, landed on ${ final }`;
+		if ( marker !== postId ) return `front: ${ final } carries post marker ${ marker ?? 'none' }, not ${ postId }`;
+		return null;
+	}
+	let u;
+	try {
+		u = new URL( final );
+	} catch {
+		return `editor: landed on ${ final }`;
+	}
+	if ( ! u.pathname.endsWith( '/wp-admin/post.php' ) || u.searchParams.get( 'post' ) !== String( postId ) ) return `editor: asked for post ${ postId }, landed on ${ final }`;
+	if ( marker !== postId ) return `editor: the editor holds post ${ marker ?? 'none' }, not ${ postId }`;
+	return null;
+}
+const wrongPage = ( side, reason ) => {
+	const err = new Error( reason );
+	err.parity = { scope: 'run', key: 'root', kind: 'wrong-page', side, count: 0 };
+	return err;
+};
+
+// The front page's identity alone, for a pair whose editor side already failed: a side-specific waiver on
+// the editor must not leave the front unchecked. Returns a reason, or null.
+export async function frontIdentity( ctx, subject ) {
+	const page = await ctx.newPage();
+	try {
+		const res = await page.goto( subject.link );
+		if ( ! res || res.status() !== 200 ) return `front: HTTP ${ res && res.status() } for ${ subject.link }`;
+		const marker = await page.evaluate( () => Number( ( /(?:^|\s)postid-(\d+)(?:\s|$)/.exec( document.body?.className || '' ) || [] )[ 1 ] ) || null );
+		return pageIdentity( { side: 'front', requested: subject.link, final: page.url(), postId: subject.postId, marker } );
+	} finally {
+		await page.close();
+	}
+}
+
+// After a failure that stopped one side (d), check the identity of the side that was never reached. The
+// editor is captured first, so an editor-side failure leaves the front unchecked. probe() returns a reason
+// or null. Returns a wrong-page failure, or null.
+export async function otherSideIdentity( d, probe ) {
+	if ( d?.side !== 'editor' ) return null;
+	const reason = await probe();
+	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
+}
+
+export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
+	const t0 = Date.now();
+	const page = await ctx.newPage();
+	try {
+		const res = await page.goto( subject.link );
+		if ( ! res || res.status() !== 200 ) throw new Error( `front: HTTP ${ res && res.status() } for ${ subject.link }` );
+		const frontMarker = await page.evaluate( () => Number( ( /(?:^|\s)postid-(\d+)(?:\s|$)/.exec( document.body?.className || '' ) || [] )[ 1 ] ) || null );
+		const frontWrong = pageIdentity( { side: 'front', requested: subject.link, final: page.url(), postId: subject.postId, marker: frontMarker } );
+		if ( frontWrong ) throw wrongPage( 'front', frontWrong );
+		await page.evaluate( addStill, STILL );
+		try {
+			await page.locator( '.parity-subject' ).first().waitFor();
+		} catch {
+			const err = new Error( 'front: the post printed no .parity-subject group' );
+			err.parity = { scope: 'render', key: 'root', kind: 'subject-missing', side: 'front', count: 0 };
+			throw err;
+		}
+		await page.mouse.move( 0, 0 );
+		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
+		const cdp = await ctx.newCDPSession( page );
+		shot.painted = await paintedFonts( cdp, false );
+		shot.ms = Date.now() - t0;
+		return shot;
+	} catch ( e ) {
+		e.shot = await page.screenshot().catch( () => null );
+		throw e;
+	} finally {
+		await page.close();
+	}
+}
+
+export async function captureEditor( ctx, url, subject, postId, dpr, { expectWrapper = false } = {} ) {
+	const t0 = Date.now();
+	const page = await ctx.newPage();
+	try {
+		await page.goto( `${ url }/wp-admin/post.php?post=${ postId }&action=edit` );
+		const early = pageIdentity( { side: 'editor', requested: '', final: page.url(), postId, marker: postId } );
+		if ( early ) throw wrongPage( 'editor', early );
+		await page.waitForFunction( () => window.wp?.data?.select( 'core/editor' )?.getCurrentPostId() );
+		const editorWrong = pageIdentity( { side: 'editor', requested: '', final: page.url(), postId, marker: await page.evaluate( () => wp.data.select( 'core/editor' ).getCurrentPostId() ) } );
+		if ( editorWrong ) throw wrongPage( 'editor', editorWrong );
+		ctx.lastPage = page;
+		await page.evaluate( () => {
+			const d = wp.data.dispatch;
+			d( 'core/interface' ).disableComplementaryArea( 'core' );
+			d( 'core/editor' ).setIsListViewOpened?.( false );
+			d( 'core/editor' ).setIsInserterOpened?.( false );
+			d( 'core/block-editor' ).clearSelectedBlock();
+		} );
+		const canvas = page.frameLocator( CANVAS );
+		const step = async ( what, locator ) => {
+			try {
+				await locator.waitFor();
+			} catch {
+				throw new Error( `editor: waited 60 s for ${ what }` );
+			}
+		};
+		await step( 'the subject group in the canvas', canvas.locator( '.parity-subject' ).first() );
+		await step( `html[data-theme="${ ctx.scheme }"] in the canvas`, canvas.locator( `html[data-theme="${ ctx.scheme }"]` ) );
+		await step( 'body[data-cr-editor-parity] (editor-parity.js)', canvas.locator( 'body[data-cr-editor-parity]' ) );
+		// editor-parity.js sets the attribute before the kind terms load; wait for the classes themselves.
+		if ( subject.postKind ) await step( `body.kind-${ subject.postKind } (editor-parity.js)`, canvas.locator( `body.kind-${ subject.postKind }` ) );
+		await step( `body.single-format-${ subject.format || 'standard' } (editor-parity.js)`, canvas.locator( `body.single-format-${ subject.format || 'standard' }` ) );
+		if ( expectWrapper ) await step( 'the format wrapper around the canvas root', canvas.locator( '[data-cr-editor-parity-wrap] [data-cr-editor-parity-root]' ) );
+		try {
+			await page.waitForFunction( ( sel ) => {
+				const doc = document.querySelector( sel )?.contentDocument;
+				return doc && ! doc.querySelector( '.components-spinner, .block-editor-warning' ) && ! doc.querySelector( '.is-selected' );
+			}, CANVAS, { timeout: 60000 } );
+		} catch ( e ) {
+			const held = await page.evaluate( ( sel ) => {
+				const doc = document.querySelector( sel )?.contentDocument;
+				return doc ? { spinners: doc.querySelectorAll( '.components-spinner' ).length, warnings: [ ...doc.querySelectorAll( '.block-editor-warning' ) ].map( ( w ) => w.textContent.trim().slice( 0, 80 ) ), selected: doc.querySelectorAll( '.is-selected' ).length } : 'no canvas document';
+			}, CANVAS );
+			const err = new Error( `editor: canvas never settled: ${ JSON.stringify( held ) }` );
+			if ( held.warnings?.length ) err.parity = { scope: 'render', key: 'root', kind: 'invalid-block', side: 'editor', count: held.warnings.length };
+			throw err;
+		}
+		const frame = page.frame( { name: 'editor-canvas' } );
+		const invalid = await frame.evaluate( () => document.querySelectorAll( '.block-editor-warning' ).length );
+		if ( invalid ) throw new Error( `editor: ${ invalid } invalid block warning(s)` );
+		await frame.evaluate( addStill, STILL );
+		await page.mouse.move( 0, 0 );
+		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
+		const cdp = await ctx.newCDPSession( page );
+		shot.painted = await paintedFonts( cdp, true );
+		shot.canvas = await frame.evaluate( () => ( {
+			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
+			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
+		} ) );
+		shot.ms = Date.now() - t0;
+		return shot;
+	} catch ( e ) {
+		e.shot = await page.screenshot().catch( () => null );
+		throw e;
+	} finally {
+		await page.close();
+	}
+}
