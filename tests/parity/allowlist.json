@@ -574,10 +574,11 @@
 				"painted-font",
 				"size-mismatch",
 				"diff",
-				"region"
+				"region",
+				"unstable"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped. Run 46615295906 also found the editor capture never repeated itself in 5 tries at desktop light (render unstable); that kind is bounded to the editor side.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -595,6 +596,9 @@
 				},
 				"region": {
 					"maxCssPx2": 68495.0
+				},
+				"unstable": {
+					"side": "editor"
 				}
 			}
 		},
