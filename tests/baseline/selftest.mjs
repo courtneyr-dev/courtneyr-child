@@ -176,8 +176,14 @@ const withAssets = ( v ) => {
 };
 // Two early links with the same tag, class and label, then a third whose focus ring a case changes.
 const DUP = ( ring ) => `<style>.third:focus-visible { outline: 3px solid ${ ring }; }</style><p><a class="more" href="/one/">Read more</a> <a class="more" href="/two/">Read more</a> <a class="third" href="/three/">Third link</a></p>\n`;
+// Two rows of 11 footer links, 26px apart, under a spacer. Shrinking the spacer by one row height
+// puts the new second row exactly where the old first row was, as on #417's 320px chatlog page.
+const FOOT = ( spacer, skip = -1 ) => `<div class="spacer" style="height:${ spacer }px"></div><ul class="foot" style="display:flex;flex-wrap:wrap;width:286px;margin:0;padding:0;list-style:none">${ Array.from( { length: 22 }, ( _, i ) => ( i === skip ? '' : `<li style="width:26px;height:26px"><a class="soc" href="/s/${ i }/" aria-label="Link ${ i }" style="display:block;width:26px;height:26px;background:#333"></a></li>` ) ).join( '' ) }</ul>\n`;
 const VARIANTS = {
 	base: {},
+	'foot-base': { page: rep( '<body>\n', `<body>\n${ FOOT( 52 ) }` ) },
+	'foot-shift': { page: rep( '<body>\n', `<body>\n${ FOOT( 26 ) }` ) },
+	'foot-gone': { page: rep( '<body>\n', `<body>\n${ FOOT( 26, 5 ) }` ) },
 	padding: { page: rep( '<article class="card"><h3>Second', '<article class="card" style="padding:18px"><h3>Second' ) },
 	color: { page: rep( '<a href="/elsewhere/">', '<a href="/elsewhere/" style="color:#b3261e">' ) },
 	heading: { page: rep( '<h2>Closing section</h2>', '' ) },
@@ -791,6 +797,26 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		const { work, head } = reusedWork( 'w7' );
 		const r = boot( work, '--lock', lockFile( 'right.json', only( head, { wxr: { ...real.wxr, sha256: '0'.repeat( 64 ) } } ) ) );
 		check( 'boot --lock control: a reused checkout at its pin passes the pin check', 1, r.status, /WXR hash/.test( r.stderr || '' ) && ! /not the pinned|40-character|doesn't exist/.test( r.stderr || '' ), error( r ), true );
+	}
+}
+
+// Element pairing: identical element lines at shifted positions must not cancel across DOM paths.
+// #417 run 46698832379: two rows of 22 footer links moved up one row height; main's first row
+// matched the candidate's second row as text, so both rows failed as presence (408 records).
+{
+	for ( const name of [ 'foot-base', 'foot-shift', 'foot-gone' ] ) {
+		await build( name );
+	}
+	const soc = ( d ) => /^a\.soc\|/.test( d.target );
+	const presence = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && d.approved === null && ! d.advisory && soc( d ) && d.fields?.includes( 'presence' ) );
+	{
+		const r = run( 'foot-base', 'foot-shift' );
+		const moved = ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && soc( d ) && d.fields?.join() === 'y' );
+		check( 'element pairing: 22 footer links move up one row height; each pairs with itself by path', 1, r.code, presence( r ).length === 0 && moved.length > 0, `${ summary( r ) }; ${ presence( r ).length } link presence records, ${ moved.length } y-only link records`, true );
+	}
+	{
+		const r = run( 'foot-base', 'foot-gone' );
+		check( 'element pairing control: the same move with one footer link removed still fails as presence', 1, r.code, presence( r ).length > 0, `${ summary( r ) }; ${ presence( r ).length } link presence records`, true );
 	}
 }
 
