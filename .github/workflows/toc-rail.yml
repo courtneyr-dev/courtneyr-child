@@ -1,6 +1,6 @@
 # Blog contents rail position, in headless Chromium on the published-page baseline's Playground
-# fixture (tests/baseline/ci/boot.mjs): tests/browser/toc-rail-position.mjs at 1279, 1280, 1440,
-# 1536 and 1600px on /w0-evidence/ (wide Post Kinds wrapper) and /w0-long-form/. Runs against this
+# fixture (tests/baseline/ci/boot.mjs): tests/browser/toc-rail-position.mjs from 1280 to 1760px,
+# and one pixel under each rail threshold, on /w0-evidence/ (wide Post Kinds wrapper) and /w0-long-form/. Runs against this
 # commit, which must pass, and against main, which only reports. Uploads each leg's crops.
 # Not a required check.
 name: Contents rail position
