@@ -4,7 +4,7 @@
 			"base": "6351d2ee24e6e2b227788af1ae87864d82f0db51",
 			"pr": 405
 		},
-		"route": "format-gallery",
+		"route": "*",
 		"view": "*/*dark/*",
 		"kind": "text",
 		"target": "figcaption*",
@@ -26,7 +26,7 @@
 			"base": "6351d2ee24e6e2b227788af1ae87864d82f0db51",
 			"pr": 405
 		},
-		"route": "format-gallery",
+		"route": "*",
 		"view": "*/*dark/*",
 		"kind": "text",
 		"target": "figcaption*",
@@ -48,7 +48,7 @@
 			"base": "6351d2ee24e6e2b227788af1ae87864d82f0db51",
 			"pr": 405
 		},
-		"route": "format-gallery",
+		"route": "*",
 		"view": "*/*dark/*",
 		"kind": "element",
 		"target": "figcaption*",
@@ -74,7 +74,7 @@
 			"base": "6351d2ee24e6e2b227788af1ae87864d82f0db51",
 			"pr": 405
 		},
-		"route": "format-gallery",
+		"route": "*",
 		"view": "*/*dark/*",
 		"kind": "element",
 		"target": "figcaption*",
@@ -93,6 +93,66 @@
 		"before": "",
 		"after": "*color rgb(188, 181, 227)*",
 		"reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: the same captions' color, and the border and outline colors that follow it, plus their reflow under the type canon. (new line)",
+		"approved_by": "Courtney (approved 2026-11-30)"
+	},
+	{
+		"binding": {
+			"base": "6351d2ee24e6e2b227788af1ae87864d82f0db51",
+			"pr": 405
+		},
+		"route": "stream",
+		"view": "*",
+		"kind": "element",
+		"target": "article.pk-card.pk-card--stream.k-article|*",
+		"fields": [
+			"background",
+			"y",
+			"font-size",
+			"line-height"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.",
+		"approved_by": "Courtney (approved 2026-11-30)"
+	},
+	{
+		"binding": {
+			"base": "6351d2ee24e6e2b227788af1ae87864d82f0db51",
+			"pr": 405
+		},
+		"route": "kind-listen",
+		"view": "*",
+		"kind": "element",
+		"target": "div.pk-caption|*",
+		"fields": [
+			"background",
+			"y",
+			"font-size",
+			"line-height"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.",
+		"approved_by": "Courtney (approved 2026-11-30)"
+	},
+	{
+		"binding": {
+			"base": "6351d2ee24e6e2b227788af1ae87864d82f0db51",
+			"pr": 405
+		},
+		"route": "kind-listen",
+		"view": "*",
+		"kind": "element",
+		"target": "div.pk-stars|*",
+		"fields": [
+			"background",
+			"y",
+			"font-size",
+			"line-height"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.",
 		"approved_by": "Courtney (approved 2026-11-30)"
 	},
 	{
