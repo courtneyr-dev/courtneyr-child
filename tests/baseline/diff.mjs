@@ -162,11 +162,7 @@ export function matchRow( row, d ) {
 	if ( ! ( d.fields || [ d.kind ] ).every( ( f ) => row.fields.includes( f ) ) ) {
 		return false;
 	}
-	const view = `${ d.view }/${ d.scheme }/${ d.auth }`;
-	if ( row.views !== undefined && ! row.views.includes( view ) ) {
-		return false;
-	}
-	return glob( row.view, view ) && glob( row.target, d.target ) && glob( row.before, d.before ) && glob( row.after, d.after );
+	return glob( row.view, `${ d.view }/${ d.scheme }/${ d.auth }` ) && glob( row.target, d.target ) && glob( row.before, d.before ) && glob( row.after, d.after );
 }
 
 // A row is active only for the comparison it was written for: the base commit captured as the old
@@ -191,9 +187,6 @@ export function loadLedger( file ) {
 		}
 		if ( typeof r.binding?.base !== 'string' || ! /^[0-9a-f]{7,40}$/i.test( r.binding.base ) || ! Number.isInteger( r.binding?.pr ) || r.binding.pr < 1 ) {
 			throw new InputError( `${ file } row ${ i }: "binding" must be { "base": "<main commit the diff compares against, 7 to 40 hex>", "pr": <pull request number> }.` );
-		}
-		if ( r.views !== undefined && ( ! Array.isArray( r.views ) || ! r.views.length || r.views.some( ( v ) => typeof v !== 'string' || ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( v ) ) ) ) {
-			throw new InputError( `${ file } row ${ i }: "views" must list exact views ("<viewport>/<scheme>/<auth>", no globs).` );
 		}
 		if ( ! Array.isArray( r.fields ) || ! r.fields.length || r.fields.some( ( f ) => ! FIELDS.includes( f ) ) ) {
 			throw new InputError( `${ file } row ${ i }: "fields" must list the fields the row approves, each one of: ${ FIELDS.join( ', ' ) }.` );
