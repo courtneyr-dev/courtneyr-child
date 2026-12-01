@@ -105,43 +105,10 @@
   padding-inline-start: var(--cr-space-md);
 }
 
-/* In the page flow the contents keep the prose column's width, also when
-   Post Kinds' wrapper is wider (an article with evidence labels). */
-.pkiw-singular-entry > .cr-toc.cr-toc--blog {
-  max-inline-size: var(--wp--style--global--content-size, 720px);
-  margin-inline: auto;
-}
+@media screen and (min-width: 80rem) {
 
-/* The rail sits in the gutter beside the column it belongs to, wherever
-   the contents' wrapper puts it (Courtney, 2026-12-01). Post Kinds wraps an
-   article in .pkiw-singular-entry. The old offset counted from that
-   wrapper's edge; cr-evidence-labels.css widens the wrapper to the wide
-   size (1100px) when the article holds evidence labels, so on courtneyr.dev
-   the rail started at -166px at 1280px and -38px at 1536px.
-
-   The column is centered in the contents' containing block (.e-content's
-   children and a constrained layout both are), so it starts
-   (100% - column) / 2 in, and the rail ends one gap before that. Its
-   margins add up to zero inline size, so it moves nothing in the flow.
-
-   - Without evidence labels the column is the prose (the content size).
-   - Evidence labels hang in the prose's gutter, inside the wide wrapper, so
-     there the column is the wide size and the rail sits outside it.
-
-   Guard: the rail shows only when the gutter beside its centered column
-   holds the rail, its gap and the root padding, with room for a classic
-   16px scrollbar: column + 2 * (14rem + 2rem + 1rem) + 16px, which is
-   1280px for 720px and 1660px for 1100px at the default 16px root size.
-   Below that the contents stay in the page flow. Change these with
-   --cr-toc-rail, the gap, the root padding or theme.json's sizes. */
-@media screen and (min-width: calc(720px + 2 * (14rem + 2rem + 1rem) + 16px)) {
-
-  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog {
-    --cr-toc-column: var(--wp--style--global--content-size, 720px);
-
+  .single-post__content .cr-toc.cr-toc--blog {
     --cr-toc-rail: 14rem;
-    --cr-toc-gap: var(--cr-space-xl);
-    --cr-toc-column-start: calc((100% - min(100%, var(--cr-toc-column))) / 2);
     --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + var(--cr-sticky-header-clearance, 5rem));
 
     float: inline-start;
@@ -150,10 +117,7 @@
     inline-size: var(--cr-toc-rail);
     max-block-size: calc(100dvh - var(--cr-toc-offset) - var(--cr-space-lg));
     margin-block: 0;
-
-    /* The end margin brings the float's margin box to zero width, so the
-       rail takes no room in the flow. */
-    margin-inline: calc(var(--cr-toc-column-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-column-start)) !important;
+    margin-inline: calc(-1 * (var(--cr-toc-rail) + var(--cr-space-xl))) 0 !important;
     padding: var(--cr-space-sm);
     overflow-y: auto;
     background: var(--cr-surface);
@@ -163,47 +127,7 @@
     overflow-wrap: anywhere;
   }
 
-  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog > h2 {
-    position: static;
-    margin-block-end: var(--cr-space-xs);
-    padding: 0;
-    background: none;
-    color: inherit;
-    box-shadow: none;
-    transform: none;
-  }
-}
-
-@media screen and (min-width: calc(1100px + 2 * (14rem + 2rem + 1rem) + 16px)) {
-
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog {
-    --cr-toc-column: var(--wp--style--global--wide-size, 1100px);
-
-    --cr-toc-rail: 14rem;
-    --cr-toc-gap: var(--cr-space-xl);
-    --cr-toc-column-start: calc((100% - min(100%, var(--cr-toc-column))) / 2);
-    --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + var(--cr-sticky-header-clearance, 5rem));
-
-    float: inline-start;
-    position: sticky;
-    inset-block-start: var(--cr-toc-offset);
-    inline-size: var(--cr-toc-rail);
-    max-block-size: calc(100dvh - var(--cr-toc-offset) - var(--cr-space-lg));
-    margin-block: 0;
-
-    /* The end margin brings the float's margin box to zero width, so the
-       rail takes no room in the flow. */
-    margin-inline: calc(var(--cr-toc-column-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-column-start)) !important;
-    padding: var(--cr-space-sm);
-    overflow-y: auto;
-    background: var(--cr-surface);
-    border: 0;
-    box-shadow: none;
-    font-size: var(--cr-text-sm);
-    overflow-wrap: anywhere;
-  }
-
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog > h2 {
+  .single-post__content .cr-toc.cr-toc--blog > h2 {
     position: static;
     margin-block-end: var(--cr-space-xs);
     padding: 0;
