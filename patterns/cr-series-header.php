@@ -13,8 +13,8 @@
 
 declare( strict_types = 1 );
 ?>
-<!-- wp:group {"metadata":{"name":"Series Header"},"align":"wide","className":"cr-archive__header cr-series-header","style":{"spacing":{"blockGap":"var:preset|spacing|small","padding":{"bottom":"var:preset|spacing|medium"}}},"layout":{"type":"constrained"}} -->
-<div class="wp-block-group alignwide cr-archive__header cr-series-header" style="padding-bottom:var(--wp--preset--spacing--medium)">
+<!-- wp:group {"metadata":{"name":"Series Header"},"align":"wide","className":"cr-archive__header cr-series-header","style":{"spacing":{"blockGap":"unset","padding":{"bottom":"0"}}},"layout":{"type":"constrained"}} -->
+<div class="wp-block-group alignwide cr-archive__header cr-series-header" style="padding-bottom:0">
 
 	<!-- wp:courtneyr/archive-identity /-->
 

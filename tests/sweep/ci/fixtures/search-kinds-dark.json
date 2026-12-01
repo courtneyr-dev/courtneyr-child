@@ -1,0 +1,60 @@
+{
+ "meta": {
+  "source": "run 46550612577 artifact sweep-post-kinds-dark-0, the kind taxonomy row only, failures on #search-submit only",
+  "commit": "7eef8b8"
+ },
+ "results": [
+  {
+   "surface": "admin-screen",
+   "route": "edit-tags-taxonomy=kind",
+   "path": "/wp-admin/edit-tags.php?taxonomy=kind",
+   "logged": true,
+   "width": 1280,
+   "mode": "dark",
+   "screenOwner": "core",
+   "status": 200,
+   "dataTheme": "dark",
+   "adminScheme": "dark",
+   "adminWrap": true,
+   "adminDarkScreen": true,
+   "limits": [
+    "126 off-screen controls never shown by focus, so never hovered"
+   ],
+   "cutoffs": [],
+   "failures": [
+    {
+     "check": "contrast:hover",
+     "sc": "1.4.3",
+     "selector": "#search-submit",
+     "label": "Search Kinds",
+     "i": 171,
+     "state": "hover",
+     "ratio": 2.1636124958630605,
+     "required": 4.5,
+     "fg": "#183ad6",
+     "bg": "#1b1a1d",
+     "bgFrom": "#search-submit",
+     "fgSource": {
+      "owner": "core",
+      "source": "/wp-admin/css/colors/modern/colors.min.css",
+      "selector": ".wp-core-ui .button:where(:not(.button-link)):hover",
+      "line": 2,
+      "value": "var(--wp-admin-theme-color-darker-20)",
+      "inherited": false
+     },
+     "bgSource": {
+      "owner": "core",
+      "source": "/wp-admin/css/colors/modern/colors.min.css",
+      "selector": ".wp-core-ui .button:where(:not(.button-link)):hover",
+      "line": 2,
+      "value": "rgba(var(--wp-admin-theme-color--rgb),.04)",
+      "inherited": false
+     },
+     "owner": "core",
+     "ownerUnresolved": false
+    }
+   ],
+   "review": []
+  }
+ ]
+}
