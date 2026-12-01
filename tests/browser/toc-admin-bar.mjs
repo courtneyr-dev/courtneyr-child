@@ -56,36 +56,55 @@ const contrastIn = ( page, selector, pseudo = null ) =>
 				const f = ( v ) => ( ( v /= 255 ) <= 0.03928 ? v / 12.92 : ( ( v + 0.055 ) / 1.055 ) ** 2.4 );
 				return 0.2126 * f( r ) + 0.7152 * f( g ) + 0.0722 * f( b );
 			};
-			const fg = rgba( getComputedStyle( el, pseudoEl ).color );
-			let bg = rgba( getComputedStyle( el, pseudoEl ).backgroundColor );
-			for ( let n = el; bg[ 3 ] === 0 && n; n = n.parentElement ) {
-				bg = rgba( getComputedStyle( n ).backgroundColor );
+			// Background: the element's own fill, then each ancestor's, composited until opaque.
+			const layers = [ rgba( getComputedStyle( el, pseudoEl ).backgroundColor ) ];
+			for ( let n = pseudoEl ? el : el.parentElement; n && layers[ layers.length - 1 ][ 3 ] < 255; n = n.parentElement ) {
+				if ( n !== el || pseudoEl ) {
+					layers.push( rgba( getComputedStyle( n ).backgroundColor ) );
+				}
 			}
-			if ( bg[ 3 ] === 0 ) {
-				bg = [ 255, 255, 255, 255 ];
+			let bg = [ 255, 255, 255 ];
+			for ( const [ r, g, b, a ] of layers.reverse() ) {
+				const t = a / 255;
+				bg = [ r * t + bg[ 0 ] * ( 1 - t ), g * t + bg[ 1 ] * ( 1 - t ), b * t + bg[ 2 ] * ( 1 - t ) ];
 			}
+			const [ fr, fgG, fb, fa ] = rgba( getComputedStyle( el, pseudoEl ).color );
+			const ft = fa / 255;
+			const fg = [ fr * ft + bg[ 0 ] * ( 1 - ft ), fgG * ft + bg[ 1 ] * ( 1 - ft ), fb * ft + bg[ 2 ] * ( 1 - ft ) ];
 			const [ a, b ] = [ lum( fg ), lum( bg ) ].sort( ( x, y ) => y - x );
 			return Math.round( ( ( a + 0.05 ) / ( b + 0.05 ) ) * 100 ) / 100;
 		},
 		[ selector, pseudo ]
 	);
 
-async function newPage( browser, { width, height, scheme = 'light', auth = 'out', js = true } ) {
+// Schemes: the theme toggle's stored choice, or no stored choice and the OS in dark mode.
+const SCHEME = { light: [ 'light', 'light' ], dark: [ 'dark', 'light' ], 'os-dark': [ null, 'dark' ] };
+
+async function newPage( browser, { width, height, scheme = 'light', auth = 'out', js = true, forcedColors = 'none' } ) {
+	const [ stored, os ] = SCHEME[ scheme ];
 	const context = await browser.newContext( {
 		viewport: { width, height },
 		deviceScaleFactor: 1,
 		javaScriptEnabled: js,
-		colorScheme: 'light',
+		colorScheme: os,
+		forcedColors,
 		storageState: auth === 'in' ? loggedIn : undefined,
 	} );
-	await context.addInitScript( ( s ) => {
-		try {
-			localStorage.setItem( 'courtneyr-theme', s );
-		} catch {}
-	}, scheme );
+	if ( stored ) {
+		await context.addInitScript( ( s ) => {
+			try {
+				localStorage.setItem( 'courtneyr-theme', s );
+			} catch {}
+		}, stored );
+	}
 	const page = await context.newPage();
-	await page.goto( BASE + ROUTE, { waitUntil: 'load' } );
+	const response = await page.goto( BASE + ROUTE, { waitUntil: 'load' } );
 	await page.evaluate( () => document.fonts.ready );
+	// Fail closed: a 404, an error page or a redirect (to the login page, say) is a missing page.
+	const where = new URL( page.url() ).pathname;
+	const status = response ? response.status() : 0;
+	const admin = await page.evaluate( () => !! document.getElementById( 'wpadminbar' ) );
+	check( status === 200 && where === ROUTE && admin === ( auth === 'in' ), `page ${ width }x${ height } ${ scheme } ${ auth }${ js ? '' : ' no-js' }: ${ ROUTE } answers 200${ auth === 'in' ? ' logged in' : ' logged out' }`, `${ status } ${ where } admin bar ${ admin }` );
 	return page;
 }
 
@@ -124,6 +143,14 @@ for ( const auth of [ 'out', 'in' ] ) {
 	// 300px tall, so six entries overflow the rail.
 	const page = await newPage( browser, { width: 1280, height: 300, auth } );
 	const tag = `rail 1280x300 ${ auth }`;
+	// Scroll into the article so the rail is stuck to the top of the window.
+	await page.evaluate( ( sel ) => {
+		const el = document.querySelector( sel );
+		if ( el ) {
+			window.scrollTo( 0, el.getBoundingClientRect().top + window.scrollY + 40 );
+		}
+	}, RAIL );
+	await page.waitForTimeout( 200 );
 	const rail = await page.evaluate( ( sel ) => {
 		const el = document.querySelector( sel );
 		if ( ! el ) {
@@ -199,7 +226,7 @@ if ( SHOTS ) {
 
 // ---------- 2. Below 80rem: a closed disclosure that the keyboard opens, with no script needed ----------
 for ( const [ width, height ] of [ [ 412, 839 ], [ 1024, 768 ] ] ) {
-	for ( const scheme of [ 'light', 'dark' ] ) {
+	for ( const scheme of [ 'light', 'dark', 'os-dark' ] ) {
 		for ( const auth of [ 'out', 'in' ] ) {
 			const page = await newPage( browser, { width, height, scheme, auth } );
 			const tag = `toc ${ width }x${ height } ${ scheme } ${ auth }`;
@@ -271,10 +298,12 @@ for ( const [ width, height ] of [ [ 412, 839 ], [ 1024, 768 ] ] ) {
 // ---------- 3. Admin bar: icons only when it runs out of room, a tooltip, every link on screen ----------
 const PRIMARY = '#wpadminbar #wp-admin-bar-root-default > li';
 for ( const width of [ 783, 830, 1024 ] ) {
-	for ( const scheme of [ 'light', 'dark' ] ) {
+	for ( const scheme of [ 'light', 'dark', 'os-dark' ] ) {
 		const page = await newPage( browser, { width, height: 800, scheme, auth: 'in' } );
 		const tag = `admin bar ${ width } ${ scheme }`;
 		await page.waitForTimeout( 300 );
+		const fixture = await page.evaluate( () => document.querySelectorAll( '[id^="wp-admin-bar-cr-fixture-"]' ).length );
+		check( fixture === 4, `${ tag }: the fixture's four plugin links are on the bar`, `${ fixture } found` );
 
 		// Every top-level link and the search field stay fully on screen when focused (WCAG 2.4.11).
 		const offscreen = await page.evaluate( () => {
@@ -375,6 +404,41 @@ for ( const width of [ 783, 830, 1024 ] ) {
 		}
 		await page.context().close();
 	}
+}
+
+// ---------- 4. Without the scripts: the rail still shows its entries, the bar keeps links on screen ----------
+{
+	const page = await newPage( browser, { width: 1280, height: 800, js: false } );
+	const shown = await page.evaluate( ( sel ) => {
+		const links = [ ...document.querySelectorAll( `${ sel } a[href^="#"]` ) ];
+		return links.length >= 6 && links.every( ( a ) => a.getClientRects().length > 0 );
+	}, RAIL );
+	check( shown, 'rail 1280x800 JavaScript off: every entry renders' );
+	await page.context().close();
+}
+{
+	const page = await newPage( browser, { width: 830, height: 800, js: false, auth: 'in' } );
+	const offscreen = await page.evaluate( () =>
+		[ ...document.querySelectorAll( '#wpadminbar .ab-top-menu > li > .ab-item' ) ]
+			.filter( ( el ) => el.getClientRects().length )
+			.map( ( el ) => el.getBoundingClientRect() )
+			.filter( ( r ) => r.left < -0.5 || r.right > window.innerWidth + 0.5 ).length
+	);
+	check( offscreen === 0, 'admin bar 830 JavaScript off: the ellipsis fallback keeps every link on screen', `${ offscreen } off screen` );
+	await page.context().close();
+}
+
+// ---------- 5. Forced colors: the tooltip keeps a border, the summary keeps its text ----------
+{
+	const page = await newPage( browser, { width: 830, height: 800, auth: 'in', forcedColors: 'active' } );
+	await page.waitForTimeout( 300 );
+	const reached = await tabTo( page, '#wp-admin-bar-root-default > li:first-child > .ab-item', '#wp-admin-bar-cr-fixture-perf > .ab-item', 80 );
+	const tip = await page.evaluate( () => {
+		const cs = getComputedStyle( document.querySelector( '#wp-admin-bar-cr-fixture-perf' ), '::after' );
+		return { content: cs.content, border: cs.borderTopStyle, width: parseFloat( cs.borderTopWidth ) };
+	} );
+	check( reached && tip.content.includes( 'Perfmatters' ) && tip.border === 'solid' && tip.width >= 1, 'admin bar 830 forced colors: the tooltip shows with a border', `${ tip.border } ${ tip.width }px` );
+	await page.context().close();
 }
 
 await browser.close();
