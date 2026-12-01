@@ -105,34 +105,6 @@
   padding-inline-start: var(--cr-space-md);
 }
 
-/* Blog articles (inc/toc.php, disclose()): the entries sit in a native
-   details element whose summary holds the heading. Below 80rem the sheet
-   gives way to the theme's details look (tokens.css, the core Details
-   block's), closed until opened; no script needed. */
-.cr-toc.cr-toc--blog:has(> .cr-toc__details) {
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-
-.cr-toc--blog > .cr-toc__details {
-  margin: 0;
-}
-
-.cr-toc--blog .cr-toc__summary h2 {
-  display: inline;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-}
-
-.cr-toc--blog .cr-toc__summary:focus-visible {
-  outline: 3px solid var(--cr-focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 7px var(--cr-focus-halo);
-}
-
 @media screen and (min-width: 80rem) {
 
   .single-post__content .cr-toc.cr-toc--blog {
@@ -148,10 +120,6 @@
     margin-inline: calc(-1 * (var(--cr-toc-rail) + var(--cr-space-xl))) 0 !important;
     padding: var(--cr-space-sm);
     overflow-y: auto;
-
-    /* Courtney, 2026-12-01: no scrollbar on the rail. Wheel, trackpad and
-       keyboard still scroll it, and a focused entry scrolls into view. */
-    scrollbar-width: none;
     background: var(--cr-surface);
     border: 0;
     box-shadow: none;
@@ -159,49 +127,13 @@
     overflow-wrap: anywhere;
   }
 
-  .single-post__content .cr-toc.cr-toc--blog::-webkit-scrollbar {
-    display: none;
-  }
-
-  .single-post__content .cr-toc.cr-toc--blog > h2,
-  .single-post__content .cr-toc--blog .cr-toc__summary h2 {
-    display: block;
+  .single-post__content .cr-toc.cr-toc--blog > h2 {
     position: static;
-    margin: 0 0 var(--cr-space-xs);
+    margin-block-end: var(--cr-space-xs);
     padding: 0;
     background: none;
     color: inherit;
-    font-family: var(--cr-font-accent);
-    font-size: var(--cr-text-lg);
-    font-weight: var(--cr-weight-bold);
-    line-height: var(--cr-leading-tight);
     box-shadow: none;
     transform: none;
-  }
-
-  /* The rail is always open. cr-toc.js sets the open attribute; until it
-     runs, and without it, the entries still show. */
-  .single-post__content .cr-toc--blog > .cr-toc__details {
-    margin: 0;
-    padding: 0;
-    background: none;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .single-post__content .cr-toc--blog > .cr-toc__details::details-content {
-    content-visibility: visible;
-  }
-
-  .single-post__content .cr-toc--blog .cr-toc__summary {
-    display: block;
-    margin: 0;
-    cursor: default;
-    pointer-events: none;
-    list-style: none;
-  }
-
-  .single-post__content .cr-toc--blog .cr-toc__summary::-webkit-details-marker {
-    display: none;
   }
 }
