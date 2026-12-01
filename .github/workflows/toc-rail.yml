@@ -69,6 +69,7 @@ jobs:
           mkdir -p "$work"
           openssl rand -hex 16 > "$work/pass"
           echo "::add-mask::$(cat "$work/pass")"
+          PLANT=${PLANT#plant/toc-rail-}
           skip=()
           [ "$PLANT" = no-post-kinds ] && skip=( --skip-repo post-kinds )
           node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$work" --port 9400 --admin-pass-file "$work/pass" "${skip[@]}"
