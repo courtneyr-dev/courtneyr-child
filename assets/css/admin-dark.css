@@ -70,11 +70,12 @@
 }
 
 /* Post Kinds' import cards are white, and an unavailable one fades to 70% opacity: over the dark
-   canvas its button measured 2.13:1 focused against 3.10:1 in light mode. A white field behind the
-   grid gives the faded cards the backdrop they fade over in light mode. */
+   canvas its button measured 2.13:1 focused against 3.10:1 in light mode. Core's light canvas
+   (#f0f0f1) behind the grid gives the faded cards the backdrop they fade over in light mode; white
+   came out 0.06:1 lower than light mode (run 46560829354). */
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .post-kinds-indieweb-import .import-sources {
-	background-color: #fff;
-	box-shadow: 0 0 0 12px #fff;
+	background-color: #f0f0f1;
+	box-shadow: 0 0 0 12px #f0f0f1;
 }
 
 /* ============ Text that sits on the canvas ============ */
