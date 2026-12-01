@@ -131,9 +131,14 @@ test( 'Fonts: a synthesized italic fails unless font-exceptions.json lists that 
 	const slab = await fontsFor( [ { family: '"Roboto Slab"', weight: '100 900' } ], 'Roboto Slab', 500, 'italic' );
 	assert.deepEqual( slab.synthesized, [ 'roboto slab|italic|title' ] );
 	assert.deepEqual( fontSynthesisFailures( slab.synthesized, listed.entries, 'front' ), [], 'the reviewed Roboto Slab italic' );
-	// An unlisted family that synthesizes italic fails: Rock Salt ships only a normal face.
+	// Rock Salt's synthesized italic and bold are listed (Courtney, 2026-12-01).
 	const salt = await fontsFor( [ { family: '"Rock Salt"', weight: '400' } ], 'Rock Salt', 400, 'italic' );
-	assert.equal( fontSynthesisFailures( salt.synthesized, listed.entries, 'editor' )[ 0 ]?.kind, 'font-synthesized' );
+	assert.deepEqual( fontSynthesisFailures( salt.synthesized, listed.entries, 'editor' ), [] );
+	assert.deepEqual( fontSynthesisFailures( [ 'rock salt|bold|root' ], listed.entries, 'editor' ), [] );
+	// An unlisted family that synthesizes italic fails: here Barlow with only a normal face loaded.
+	const barlow = await fontsFor( [ { family: 'Barlow', weight: '400' } ], 'Barlow', 400, 'italic' );
+	assert.deepEqual( barlow.synthesized, [ 'barlow|italic|title' ] );
+	assert.equal( fontSynthesisFailures( barlow.synthesized, listed.entries, 'editor' )[ 0 ]?.kind, 'font-synthesized' );
 	// The exception names a style: a synthesized Roboto Slab bold is still a failure.
 	assert.equal( fontSynthesisFailures( [ 'roboto slab|bold|title' ], listed.entries, 'front' ).length, 1 );
 	// Its expiry is enforced.
@@ -179,7 +184,7 @@ test( 'M4 (Sol): a region bound at the element\'s area, and a patch outside the 
 	assert.equal( allowed( [ blogroll ], 'b', repaint, 'desktop light' ), null, 'a 30×30 red repaint under a bound as large as the element' );
 	const patch = { scope: 'pixel', key: 'root', kind: 'region', value: 225, bbox: { x: 400, y: 300, width: 39, height: 39 }, areaCssPx2: 108771 };
 	assert.equal( allowed( real, 'style-core-image--media-boxed', patch, 'pixel7 light' ), null, 'a 15×15 CSS px patch away from the boxed image edge' );
-	assert.equal( allowed( real, 'style-core-image--media-boxed', { ...patch, value: 161.09, bbox: { x: 14, y: 749, width: 984, height: 2 } }, 'pixel7 light' )?.id, 'quarantine-style-core-image--media-boxed' );
+	assert.equal( allowed( real, 'style-core-image--media-boxed', { ...patch, value: 144.69, bbox: { x: 0, y: 189, width: 997, height: 1 } }, 'pixel7 light' )?.id, 'quarantine-style-core-image--media-boxed' );
 } );
 
 test( 'M4: a style quarantine names its values, not only its properties', () => {

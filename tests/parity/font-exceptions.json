@@ -8,6 +8,24 @@
 			"owner": "courtneyr-dev",
 			"date": "2026-12-01",
 			"expires": "2027-03-01"
+		},
+		{
+			"family": "Rock Salt",
+			"style": "italic",
+			"where": "the quote post format's text",
+			"reason": "Rock Salt ships only a 400 normal face; the published theme uses the browser's synthesized italic/bold here. Courtney chose 2026-12-01 to keep the current look.",
+			"owner": "courtneyr-dev",
+			"date": "2026-12-01",
+			"expires": "2027-03-01"
+		},
+		{
+			"family": "Rock Salt",
+			"style": "bold",
+			"where": "the cr-display heading style",
+			"reason": "Rock Salt ships only a 400 normal face; the published theme uses the browser's synthesized italic/bold here. Courtney chose 2026-12-01 to keep the current look.",
+			"owner": "courtneyr-dev",
+			"date": "2026-12-01",
+			"expires": "2027-03-01"
 		}
 	]
 }
