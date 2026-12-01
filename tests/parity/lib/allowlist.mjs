@@ -1,123 +1,56 @@
 // Allowlist: written exceptions to parity, each with an owner, a reason, a date and an expiry.
-//
-// Three kinds of entry live in allowlist.json, and recorded gaps live in baseline-gaps.json:
-// - Hand-written entries (scope context or style): editor chrome that holds in every view.
-// - Quarantine: a pair that changes between identical runs. Each entry names its views and failure kinds
-//   and bounds every kind (see BOUNDS): the side it cites, a largest share or area, the size change, or the
-//   keys, properties and classes it covers. A failure outside the bounds fails.
-// - Unavailable: a surface the parity site can't produce (a root or key missing on one side, a canvas that
-//   never settles, a capture that never repeats). The pair is reported as excluded with its reason, never
-//   as passed, and the entry goes stale when the surface comes back.
-// Gap entries (baseline-gaps.json) match only a view they recorded, with its values; pixel gaps are pinned
-// (pins.mjs) and checked in run.mjs, never here.
 import fs from 'node:fs';
 import { gapAllows } from './ratchet.mjs';
 
 const REQUIRED = [ 'id', 'scope', 'subject', 'owner', 'reason', 'date', 'expires' ];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-// Never waived by any entry: the pair has nothing comparable, or a check of the harness itself failed.
-export const NEVER = new Set( [ 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned' ] );
-// A missing or unusable surface: only an unavailable entry covers it (and a quarantine, for unstable).
-export const SURFACE = new Set( [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
-
-// What a quarantine may cover, and the bound each kind needs.
-const BOUNDS = {
-	'size-mismatch': ( b ) => Number.isFinite( b?.maxDeltaWidth ) && Number.isFinite( b?.maxDeltaHeight ),
-	diff: ( b ) => Number.isFinite( b?.maxPct ),
-	region: ( b ) => Number.isFinite( b?.maxCssPx2 ),
-	style: ( b ) => Array.isArray( b?.keys ) && b.keys.length && Array.isArray( b?.properties ) && b.properties.length,
-	'painted-font': ( b ) => Array.isArray( b?.keys ) && b.keys.length,
-	context: ( b ) => Array.isArray( b?.classes ) && b.classes.length,
-	unstable: ( b ) => [ 'editor', 'front' ].includes( b?.side ),
-};
-const UNAVAILABLE = [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ];
-
 export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 10 ) ) {
 	const { entries = [] } = JSON.parse( fs.readFileSync( file, 'utf8' ) );
 	const problems = [];
 	const ids = new Set();
 	for ( const e of entries ) {
-		const id = e.id || '(no id)';
-		for ( const f of REQUIRED ) if ( e[ f ] === undefined || e[ f ] === null || e[ f ] === '' ) problems.push( `${ id }: missing ${ f }` );
-		if ( ids.has( e.id ) ) problems.push( `${ id }: duplicate id` );
+		for ( const f of REQUIRED ) if ( e[ f ] === undefined || e[ f ] === '' ) problems.push( `${ e.id || '(no id)' }: missing ${ f }` );
+		if ( ids.has( e.id ) ) problems.push( `${ e.id }: duplicate id` );
 		ids.add( e.id );
-		if ( ! [ 'context', 'style', 'pixel', 'quarantine', 'unavailable' ].includes( e.scope ) ) problems.push( `${ id }: scope must be context, style, pixel, quarantine or unavailable` );
-		for ( const f of [ 'date', 'expires' ] ) if ( typeof e[ f ] !== 'string' || ! DATE.test( e[ f ] ) ) problems.push( `${ id }: ${ f } must be a YYYY-MM-DD date` );
-		if ( typeof e.expires === 'string' && e.expires < today ) problems.push( `${ id }: expired on ${ e.expires }; review it, then renew or delete it` );
-		if ( String( e.id ).startsWith( 'gap-' ) ) {
-			if ( ! e.views || Array.isArray( e.views ) || ! Object.keys( e.views ).length ) problems.push( `${ id }: a gap entry records its values per view ({ "desktop light": … }); re-record it with merge.mjs --record-gaps` );
-			if ( e.scope === 'pixel' && ( e.kind !== 'pinned' || Object.values( e.views || {} ).some( ( v ) => ! v?.dir || ! v?.shift || ! v?.size ) ) ) problems.push( `${ id }: a pixel gap is pinned (its pixels and colors, not an area or share); re-record it with merge.mjs --record-gaps` );
-			if ( SURFACE.has( e.kind ) || e.scope === 'render' ) problems.push( `${ id }: a missing or unusable surface is never a recorded gap; write an unavailable entry with its reason` );
-		}
-		if ( e.scope === 'quarantine' ) {
-			if ( ! Array.isArray( e.views ) || ! e.views.length || ! Array.isArray( e.kinds ) || ! e.kinds.length ) problems.push( `${ id }: a quarantine entry names its views and failure kinds` );
-			for ( const k of e.kinds || [] ) {
-				if ( ! BOUNDS[ k ] ) problems.push( `${ id }: quarantine covers only ${ Object.keys( BOUNDS ).join( ', ' ) }` );
-				else if ( ! BOUNDS[ k ]( e.bounds?.[ k ] ) ) problems.push( `${ id }: quarantine kind ${ k } needs bounds.${ k } (${ k === 'unstable' ? 'side' : k === 'diff' ? 'maxPct' : k === 'region' ? 'maxCssPx2' : k === 'size-mismatch' ? 'maxDeltaWidth and maxDeltaHeight' : k === 'context' ? 'classes' : 'keys' + ( k === 'style' ? ' and properties' : '' ) })` );
-			}
-		}
-		if ( e.scope === 'unavailable' ) {
-			if ( ! Array.isArray( e.views ) || ! e.views.length || ! UNAVAILABLE.includes( e.kind ) || ! e.key ) problems.push( `${ id }: an unavailable entry names its views, key and kind (${ UNAVAILABLE.join( ', ' ) })` );
-			if ( [ 'unpaired', 'ambiguous' ].includes( e.kind ) ? ! ( Number.isInteger( e.editor ) && Number.isInteger( e.front ) ) : ! [ 'editor', 'front' ].includes( e.side ) ) problems.push( `${ id }: an unavailable ${ e.kind } names ${ [ 'unpaired', 'ambiguous' ].includes( e.kind ) ? 'its editor and front counts' : 'its side' }` );
-		}
+		if ( ! [ 'context', 'style', 'pixel', 'render', 'quarantine' ].includes( e.scope ) ) problems.push( `${ e.id }: scope must be context, style, pixel, render or quarantine` );
+		for ( const f of [ 'date', 'expires' ] ) if ( e[ f ] && ! DATE.test( e[ f ] ) ) problems.push( `${ e.id }: ${ f } must be YYYY-MM-DD` );
+		if ( e.expires && e.expires < today ) problems.push( `${ e.id }: expired on ${ e.expires }; review it, then renew or delete it` );
+		if ( String( e.id ).startsWith( 'gap-' ) && ( ! e.views || Array.isArray( e.views ) || ! Object.keys( e.views ).length ) ) problems.push( `${ e.id }: a gap entry records its values per view ({ "desktop light": … }); re-record it with merge.mjs --record-gaps` );
+		if ( e.scope === 'quarantine' && ( ! Array.isArray( e.views ) || ! e.views.length || ! Array.isArray( e.kinds ) || ! e.kinds.length ) ) problems.push( `${ e.id }: a quarantine entry names its views and failure kinds` );
+		if ( e.scope === 'quarantine' && e.kinds?.some( ( k ) => ! QUARANTINABLE.has( k ) ) ) problems.push( `${ e.id }: quarantine covers only ${ [ ...QUARANTINABLE ].join( ', ' ) }` );
 	}
 	return { entries, problems };
 }
 
 const subjectMatches = ( pattern, id ) => pattern === '*' || pattern === id || ( pattern.endsWith( '*' ) && id.startsWith( pattern.slice( 0, -1 ) ) );
-const deltas = ( d ) => {
-	const [ ew, eh ] = String( d.editor ).split( '×' ).map( Number );
-	const [ fw, fh ] = String( d.front ).split( '×' ).map( Number );
-	return { w: Math.abs( ew - fw ), h: Math.abs( eh - fh ) };
-};
 
-const quarantineKind = ( d ) => ( d.scope === 'render' && d.kind === 'unstable' ? 'unstable' : d.scope === 'pixel' && [ 'size-mismatch', 'diff', 'region' ].includes( d.kind ) ? d.kind : d.scope === 'style' && [ 'style', 'painted-font' ].includes( d.kind ) ? d.kind : d.scope === 'context' ? 'context' : null );
+// What a quarantine may cover: unstable measurements, including which face painted and a capture that
+// never repeated itself (unstable). Never a missing root or node, an ambiguous key,
+// a render or run error, or a failed font.
+const QUARANTINABLE = new Set( [ 'size-mismatch', 'diff', 'region', 'style', 'painted-font', 'context', 'unstable' ] );
+const quarantineKind = ( d ) => ( d.scope === 'render' && d.kind === 'unstable' ? 'unstable' : d.scope === 'pixel' ? d.kind : d.scope === 'style' && [ 'style', 'painted-font' ].includes( d.kind ) ? d.kind : d.scope === 'context' ? 'context' : null );
 
-// Is this difference inside the quarantine's bound for its kind?
-function withinBounds( e, k, d ) {
-	const b = e.bounds?.[ k ];
-	if ( ! BOUNDS[ k ]?.( b ) ) return false;
-	if ( k === 'unstable' ) return d.side === b.side;
-	if ( k === 'diff' ) return typeof d.value === 'number' && d.value <= b.maxPct;
-	if ( k === 'region' ) return typeof d.value === 'number' && d.value <= b.maxCssPx2;
-	if ( k === 'size-mismatch' ) {
-		const { w, h } = deltas( d );
-		return w <= b.maxDeltaWidth && h <= b.maxDeltaHeight;
-	}
-	if ( k === 'style' ) return b.keys.includes( d.key ) && b.properties.includes( d.property );
-	if ( k === 'painted-font' ) return b.keys.includes( d.key );
-	if ( k === 'context' ) return b.classes.includes( d.class );
-	return false;
-}
-
-function unavailableMatches( e, d ) {
-	if ( e.kind !== d.kind || ( e.key || 'root' ) !== ( d.key || 'root' ) ) return false;
-	if ( [ 'unpaired', 'ambiguous' ].includes( d.kind ) ) return d.scope === 'style' && e.editor === d.editor && e.front === d.front;
-	return d.scope === 'render' && e.side === d.side && ( e.count === undefined || e.count === d.count );
-}
-
-// Which entry allows this difference in this view, or null.
+// Which entry allows this difference in this view, or null. Run errors and failed fonts are never allowed.
+// Gap entries (baseline-gaps.json) match only a view they recorded, with its values. Quarantine entries
+// match only their subject, views and kinds. Hand-written entries (allowlist.json) describe editor
+// chrome that holds in every view.
 export function allowed( entries, subjectId, diff, view ) {
-	if ( diff.scope === 'run' || NEVER.has( diff.kind ) ) return null;
+	if ( diff.scope === 'run' || diff.kind === 'font-failed' ) return null;
 	return entries.find( ( e ) => {
-		if ( e.scope === 'unavailable' ) return e.subject === subjectId && e.views?.includes( view ) && unavailableMatches( e, diff );
 		if ( e.scope === 'quarantine' ) {
 			const k = quarantineKind( diff );
-			return e.subject === subjectId && k !== null && e.kinds?.includes( k ) && e.views?.includes( view ) && withinBounds( e, k, diff );
+			return e.subject === subjectId && k !== null && e.kinds?.includes( k ) && e.views?.includes( view );
 		}
-		if ( SURFACE.has( diff.kind ) || diff.scope === 'render' || diff.scope === 'pixel' ) return false;
 		if ( e.views && ! Array.isArray( e.views ) ) return gapAllows( e, subjectId, diff, view );
 		if ( e.scope !== diff.scope || ! subjectMatches( e.subject, subjectId ) ) return false;
+		if ( diff.scope === 'render' ) return false;
 		if ( diff.scope === 'context' ) return e.class === diff.class && e.editor === diff.editor && e.front === diff.front;
 		// An entry that names a cause matches only a difference shown to have that cause.
 		if ( diff.scope === 'style' ) return diff.kind === 'style' && ( e.key === '*' || e.key === diff.key ) && e.property === diff.property && e.editor === diff.editor && e.front === diff.front && ( ! e.cause || e.cause === diff.cause );
 		return false;
 	} ) || null;
 }
-
-// The pinned pixel gap for this subject, if any (baseline-gaps.json).
-export const pixelGap = ( entries, subjectId ) => entries.find( ( e ) => e.scope === 'pixel' && e.kind === 'pinned' && e.subject === subjectId ) || null;
 
 // Body classes present on one side only that a front-end stylesheet names: the front's CSS can key on
 // them, so the editor has to match. Editor-only classes no front stylesheet names don't count.

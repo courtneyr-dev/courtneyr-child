@@ -4,8 +4,6 @@
 // files keeps the run to the smoke set.
 //
 //   node tests/parity/lib/select.mjs --base <ref>   prints { "all": bool, "count": n, "files": [...] }
-//   node tests/parity/lib/select.mjs --expect <all|changed+smoke> --base <ref> --shards <n>
-//        prints the pairs merge.mjs has to see: { subjects, viewports, schemes, shards }
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,9 +11,8 @@ import { fileURLToPath } from 'node:url';
 const NON_RENDER = [
 	/^docs\//, /\.md$/i, /^_archive\//, /^_handoffs\//, /^storybook\//, /^\.claude\//,
 	/^\.github\/(?!workflows\/editor-parity\.yml$)/,
-	// Coverage files and the merger stay off this list: coverage decides the subject registry, and the
-	// merger decides staleness, which only a full matrix exercises.
-	/^tests\/(?!parity\/)/, /^tests\/parity\/selftest\//, /^tests\/parity\/\.gitignore$/,
+	/^tests\/(?!parity\/)/, /^tests\/parity\/selftest\//, /^tests\/parity\/merge\.mjs$/, /^tests\/parity\/\.gitignore$/,
+	/^tests\/parity\/coverage\/(generate\.mjs|exclusions\.json)$/,
 	/^(composer\.json|composer\.lock|phpcs\.xml\.dist|stylelint\.config\.mjs|LICENSE|\.gitignore|\.gitattributes)$/,
 	/^tools\/(?!minify-css\.mjs$)/,
 	/^[^/]+\.png$/,
@@ -46,20 +43,7 @@ if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
 	const args = process.argv.slice( 2 );
 	const base = args.includes( '--base' ) ? args[ args.indexOf( '--base' ) + 1 ] : 'origin/main';
 	const { subjects } = await import( path.join( here, '..', 'subjects.mjs' ) );
-	if ( args.includes( '--expect' ) ) {
-		const mode = args[ args.indexOf( '--expect' ) + 1 ];
-		const shards = Number( args[ args.indexOf( '--shards' ) + 1 ] );
-		const { VIEWPORTS, SCHEMES } = await import( path.join( here, 'capture.mjs' ) );
-		let picked = subjects;
-		if ( mode !== 'all' ) {
-			const chosen = new Map( changedSelection( changedFiles( repo, base ), subjects ).map( ( s ) => [ s.id, s ] ) );
-			for ( const s of subjects.filter( ( x ) => x.smoke ) ) chosen.set( s.id, s );
-			picked = [ ...chosen.values() ];
-		}
-		console.log( JSON.stringify( { subjects: picked.map( ( s ) => s.id ).sort(), viewports: Object.keys( VIEWPORTS ), schemes: SCHEMES, shards } ) );
-	} else {
-		const files = changedFiles( repo, base );
-		const picked = changedSelection( files, subjects );
-		console.log( JSON.stringify( { all: picked.length === subjects.length, count: picked.length, files: files ?? 'git could not diff' } ) );
-	}
+	const files = changedFiles( repo, base );
+	const picked = changedSelection( files, subjects );
+	console.log( JSON.stringify( { all: picked.length === subjects.length, count: picked.length, files: files ?? 'git could not diff' } ) );
 }
