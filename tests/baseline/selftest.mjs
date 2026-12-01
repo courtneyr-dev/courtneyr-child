@@ -657,6 +657,26 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	}
 }
 
+// #418 round 2: a row that names its exact views approves only those. A row with view "*/*/out"
+// approved the same byte pair at 640x900 and under an unapproved scheme. Unit cases on matchRow.
+{
+	const diffModule = path.join( impl, 'diff.mjs' );
+	const { matchRow } = fs.existsSync( diffModule ) ? await import( diffModule ) : {};
+	if ( typeof matchRow === 'function' ) {
+		const VIEWS = [ '1280x800', '412x839', '320x800' ].flatMap( ( v ) => [ 'light', 'dark', 'system-dark' ].map( ( s ) => `${ v }/${ s }/out` ) );
+		const row = { route: 'social-replies', view: '*/*/out', views: VIEWS, kind: 'bytes', target: 'css', fields: [ 'bytes' ], before: '539058', after: '539436' };
+		const rec = ( view, scheme, auth ) => ( { route: 'social-replies', path: '/w0-social-replies/', view, scheme, auth, kind: 'bytes', target: 'css', before: '539058', after: '539436' } );
+		const named = VIEWS.every( ( v ) => matchRow( row, rec( ...v.split( '/' ) ) ) );
+		check( 'control: a row with exact views approves each of its 9 views', 'match', named ? 'match' : 'no match', named, VIEWS.join( ' ' ) );
+		const extraView = matchRow( row, rec( '640x900', 'light', 'out' ) );
+		check( '#418 ledger: a row with exact views at an extra view (640x900/light/out)', 'no match', extraView ? 'match' : 'no match', ! extraView, 'views lists 9 views' );
+		const extraScheme = matchRow( row, rec( '1280x800', 'sepia', 'out' ) );
+		check( '#418 ledger: a row with exact views under an extra scheme (1280x800/sepia/out)', 'no match', extraScheme ? 'match' : 'no match', ! extraScheme, 'views lists 9 views' );
+		const extraAuth = matchRow( row, rec( '1280x800', 'light', 'in' ) );
+		check( '#418 ledger: a row with exact views logged in (1280x800/light/in)', 'no match', extraAuth ? 'match' : 'no match', ! extraAuth, 'views lists 9 views' );
+	}
+}
+
 // #405 run 46559723061: hover lines with one repeated key pair by DOM path. Against 6351d2e every
 // repeated line was "presence"; each case fails there.
 {
