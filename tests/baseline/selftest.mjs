@@ -161,6 +161,10 @@ const DATES = ( { size = 14, wrap = false, dark = false } = {} ) => {
 // Repeated hover targets: n "Edit" links with one tag, class and label, each in a fixed 24px line
 // box. The third link's hover background is its own rule, so a case can repaint only that one.
 const EDITS = ( { size = 14, n = 4, third = '#e8e8e8' } = {} ) => `<style>.edits { background: #ffffff; } .edits a { display: inline-block; padding: 2px 6px; line-height: 20px; font-size: ${ size }px; color: #1a1a1a; background: #ffffff; } .edits a:hover { background: #e8e8e8; } .edits a:nth-child(3):hover { background: ${ third }; }</style><p class="edits">${ Array.from( { length: n }, ( _, i ) => `<a class="edit" href="/e/${ i + 1 }/">Edit</a>` ).join( ' ' ) }</p>\n`;
+// Four identical hover links whose two sizes swap between builds (#405 run 46581773002, the
+// format-gallery thumbnails): links 1 and 2 are 136x136 in one build and links 3 and 4 in the other.
+// The size selectors have the same length either way, so inline CSS bytes don't change.
+const SHUF = ( { big = '1), .shuf a:nth-child(2', n = 4 } = {} ) => `<style>.shuf a { display: inline-block; vertical-align: top; width: 85.33px; height: 85.33px; background: #ffffff; color: #1a1a1a; } .shuf a:hover { background: #e8e8e8; } .shuf a:nth-child(${ big }) { width: 136px; height: 136px; }</style><p class="shuf">${ Array.from( { length: n }, ( _, i ) => `<a href="/g/${ i + 1 }/">Photo</a>` ).join( '' ) }</p>\n`;
 // Versioned assets in <head>: two theme stylesheets and one plugin stylesheet, each with a ver
 // query, the way WordPress enqueues them. Cases change a ver value or a file's bytes.
 const ASSETS = { x: '1.0.0', z: '1.0.0', plugin: '2.0.0', xCss: '.cr-x { color: #000000; }' };
@@ -246,6 +250,9 @@ const VARIANTS = {
 	'edits-third': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, third: '#333333' } ) }` ) },
 	'edits-fewer': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, n: 3 } ) }` ) },
 	// Theme version bumps and the cache-busting guard (#407: 318 URLs moved ver=0.7.190 to 0.7.191).
+	'shuf-a': { page: rep( '<body>\n', `<body>\n${ SHUF() }` ) },
+	'shuf-b': { page: rep( '<body>\n', `<body>\n${ SHUF( { big: '3), .shuf a:nth-child(4' } ) }` ) },
+	'shuf-gone': { page: rep( '<body>\n', `<body>\n${ SHUF( { big: '3), .shuf a:nth-child(4', n: 3 } ) }` ) },
 	'ver-base': {},
 	'ver-bump': { assets: { x: '1.0.1', z: '1.0.1' } },
 	'ver-stale': { assets: { xCss: '.cr-x { color: #111111; }' } },
@@ -670,6 +677,27 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		const f = hoverFails( r );
 		// One record per capture (light, dark), each the removed fourth link's old line.
 		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 2 && f.every( ( d ) => d.fields.join() === 'presence' && d.before !== '' && d.node === 'body>1>3 > body>1>3' ), `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.node } ${ d.fields }` ).join( '; ' ) }`, true );
+	}
+}
+
+// #405 run 46581773002: identical hover lines whose sizes swap between paths. Each path changes size
+// only; the line diff must not cancel identical text across paths first.
+{
+	for ( const name of [ 'shuf-a', 'shuf-b', 'shuf-gone' ] ) {
+		await build( name );
+	}
+	const TYPE = [ 'font-size', 'line-height', 'x', 'y', 'width', 'height' ];
+	const row = ( kind, fields ) => bound( { route: 'post', view: '*', kind, target: '*', fields, before: '*', after: '*', reason: `size swap: ${ kind }`, approved_by: 'selftest' } );
+	const rows = [ row( 'element', TYPE ), row( 'style', TYPE ), row( 'hover', [ 'width', 'height' ] ), row( 'pixels', [ 'pixels' ] ) ];
+	const hoverFails = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'hover' && d.approved === null && ! d.advisory );
+	{
+		const r = run( 'shuf-a', 'shuf-b', '--ledger', ledgerFile( rows ) );
+		check( 'hover sizes: four identical links swap 136x136 and 85.33x85.33 between paths, under a size row', 0, r.code, ! hoverFails( r ).length, summary( r ) );
+	}
+	{
+		const r = run( 'shuf-a', 'shuf-gone', '--ledger', ledgerFile( rows ) );
+		const f = hoverFails( r );
+		check( 'hover sizes: the same swap with the fourth link removed', 1, r.code, f.length > 0 && f.every( ( d ) => d.fields.join() === 'presence' && d.node === 'body>1>3 > body>1>3' ), `${ summary( r ) }; failing hover ${ [ ...new Set( f.map( ( d ) => `${ d.node } ${ d.fields }` ) ) ].join( '; ' ) }`, true );
 	}
 }
 

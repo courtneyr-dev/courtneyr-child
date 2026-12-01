@@ -324,6 +324,49 @@ function pairByPath( removed, added, pathsA, pathsB, check ) {
 	return { pairs, loneRemoved: removed.filter( ( r ) => ! used.has( r ) ), loneAdded };
 }
 
+// Changed lines, compared path by path. A line diff over the whole list lets identical text at
+// different paths cancel out (#405 run 46581773002: four identical gallery hover lines swapped sizes,
+// so the leftovers sat at different paths and failed as presence). Here a line counts as unchanged
+// only when its path partner has the same text; lines without a path partner on the other side
+// cancel only against an identical unpartnered line.
+function pathFirst( la, lb, pathsA, pathsB ) {
+	if ( ! pathsA || ! pathsB ) {
+		return orderedDiff( la, lb );
+	}
+	const at = new Map( lb.map( ( l, j ) => [ pathsB[ j ], j ] ) );
+	const partnered = new Set();
+	const removed = [];
+	const added = [];
+	const loneA = [];
+	la.forEach( ( l, i ) => {
+		const j = at.get( pathsA[ i ] );
+		if ( j === undefined ) {
+			loneA.push( i );
+			return;
+		}
+		partnered.add( j );
+		if ( l !== lb[ j ] ) {
+			removed.push( { line: l, at: i } );
+			added.push( { line: lb[ j ], at: j } );
+		}
+	} );
+	const loneB = new Map();
+	lb.forEach( ( l, j ) => {
+		if ( ! partnered.has( j ) ) {
+			( loneB.get( l ) || loneB.set( l, [] ).get( l ) ).push( j );
+		}
+	} );
+	for ( const i of loneA ) {
+		if ( loneB.get( la[ i ] )?.length ) {
+			loneB.get( la[ i ] ).shift();
+		} else {
+			removed.push( { line: la[ i ], at: i } );
+		}
+	}
+	loneB.forEach( ( js, l ) => js.forEach( ( j ) => added.push( { line: l, at: j } ) ) );
+	return { removed, added: added.sort( ( p, q ) => p.at - q.at ) };
+}
+
 // ---------------------------------------------------------------- diff
 
 const sameLength = ( a, b ) => {
@@ -512,8 +555,8 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		// contrast follows the text-run rule: paired lines compare their own ratios, and an unpaired
 		// line whose verdict depends on which same-key line it was fails as "pairing".
 		{
-			const hv = diffLines( ja.hover || [], jb.hover || [] );
 			const hoverKey = ( l ) => hoverParts( l ).key;
+			const hv = pathFirst( ( ja.hover || [] ).map( volatile ), ( jb.hover || [] ).map( volatile ), ja.hoverPaths, jb.hoverPaths );
 			const ph = pairByPath( hv.removed, hv.added, ja.hoverPaths, jb.hoverPaths, ( x, y ) => hoverKey( x ) === hoverKey( y ) );
 			emit( base, 'hover', hv, ph, ( o, n ) => changedFields( hoverParts( o ).fields, hoverParts( n ).fields ), ja.hoverPaths, jb.hoverPaths );
 			for ( const [ o, n ] of ph.pairs ) {
