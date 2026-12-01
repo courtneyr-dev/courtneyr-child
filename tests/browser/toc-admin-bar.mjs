@@ -257,6 +257,10 @@ for ( const [ width, height ] of [ [ 412, 839 ], [ 1024, 768 ] ] ) {
 			check( state.details && ! state.open && state.hidden, `${ tag }: closed by default, entries hidden` );
 			check( state.summary === 'Table of contents', `${ tag }: the summary carries the heading text`, String( state.summary ) );
 			if ( ! state.details ) {
+				// Main's card, as the "before" crop.
+				if ( state.toc && scheme === 'light' && auth === 'out' && width === 412 && SHOTS ) {
+					await page.locator( '.cr-toc.cr-toc--blog' ).screenshot( { path: path.join( SHOTS, 'toc-412x839-closed.png' ) } );
+				}
 				await page.context().close();
 				continue;
 			}
