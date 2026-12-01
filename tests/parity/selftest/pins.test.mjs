@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
 import { comparePixels } from '../lib/pixels.mjs';
-import { pin, checkPins, COLOR_FLOOR } from '../lib/pins.mjs';
+import { pin, checkPins, COLOR_FLOOR, COLOR_CAP } from '../lib/pins.mjs';
 
 const W = 300;
 const H = 300;
@@ -31,7 +31,7 @@ test( 'B premise: the known gap and a red strip in the same place measure the sa
 	// So any ceiling on area or share alone either waives both or neither.
 } );
 
-const recorded = () => pin( [ cmp( editor(), front() ).evidence, cmp( editor(), front() ).evidence ] );
+const recorded = () => pin( [ cmp( editor(), front() ).evidence, cmp( editor(), front() ).evidence, cmp( editor(), front() ).evidence ] );
 
 test( 'B: a pinned gap accepts the recorded difference again', () => {
 	const p = recorded();
@@ -53,7 +53,7 @@ test( 'B: a 20×20 square away from the gap fails, though the largest region sta
 	assert.equal( plant.largestRegion.cssPx2, 900 );
 	const r = checkPins( p.view, p, plant.evidence );
 	assert.equal( r.ok, false );
-	assert.match( r.reasons.join( '; ' ), /outside the pinned pixels one connected change of 400 CSS px²/ );
+	assert.match( r.reasons.join( '; ' ), /new pixels in one connected change \(pinned pixels included\) cover 400 CSS px²/ );
 } );
 
 test( 'B: a change to the editor pixel a pinned front pixel was compared with fails', () => {
@@ -72,21 +72,34 @@ test( 'B: a moved alignment or a new size fails before any pixel is read', () =>
 	assert.match( r.reasons[ 0 ], /alignment or size moved/ );
 } );
 
-test( 'B: the tolerance comes from the attempts: a pixel that varied between them gets that spread, never under the floor', () => {
-	const i = ( 291 * W + 10 ) * 4;
-	const small = pin( [ cmp( editor(), front( [ 128, 128, 128 ] ) ).evidence, cmp( editor(), front( [ 140, 128, 128 ] ) ).evidence ] );
+test( 'B: the tolerance comes from the attempts: a pixel that varied gets that spread, never under the floor or over the cap', () => {
+	// A checker strip has no solid pixel, so only the per-pixel range applies; one pixel moves at a time.
+	const checker = ( at, v ) => {
+		const p = blank();
+		for ( let y = 290; y < 293; y++ ) for ( let x = 0; x < W; x++ ) p.data.set( ( x + y ) % 2 ? [ 60, 60, 60, 255 ] : [ 200, 200, 200, 255 ], ( y * W + x ) * 4 );
+		if ( at !== undefined ) p.data.set( [ v, 60, 60, 255 ], ( 291 * W + at ) * 4 );
+		return p;
+	};
+	const i = ( 291 * W + 12 ) * 4;
+	const rec = ( v ) => pin( [ cmp( editor(), checker() ).evidence, cmp( editor(), checker( 12, v ) ).evidence, cmp( editor(), checker() ).evidence ] );
+	const one = ( p, v ) => checkPins( p.view, p, cmp( editor(), checker( 12, v ) ).evidence ).ok;
+	const small = rec( 72 );
 	assert.equal( 255 - small.front.data[ i + 3 ], COLOR_FLOOR );
-	assert.equal( checkPins( small.view, small, cmp( editor(), front( [ 128 + COLOR_FLOOR, 128, 128 ] ) ).evidence ).ok, true );
-	assert.equal( checkPins( small.view, small, cmp( editor(), front( [ 128 + COLOR_FLOOR + 1, 128, 128 ] ) ).evidence ).ok, false );
-	const wide = pin( [ cmp( editor(), front( [ 128, 128, 128 ] ) ).evidence, cmp( editor(), front( [ 158, 128, 128 ] ) ).evidence ] );
+	assert.equal( one( small, 60 + COLOR_FLOOR ), true );
+	assert.equal( one( small, 60 + COLOR_FLOOR + 1 ), false );
+	const wide = rec( 90 );
 	assert.equal( 255 - wide.front.data[ i + 3 ], 30 );
-	assert.equal( checkPins( wide.view, wide, cmp( editor(), front( [ 158, 128, 128 ] ) ).evidence ).ok, true );
-	assert.equal( checkPins( wide.view, wide, cmp( editor(), front( [ 159, 128, 128 ] ) ).evidence ).ok, false );
+	assert.equal( one( wide, 90 ), true );
+	assert.equal( one( wide, 91 ), false );
+	const capped = rec( 160 );
+	assert.equal( 255 - capped.front.data[ i + 3 ], COLOR_CAP );
+	assert.equal( one( capped, 60 + COLOR_CAP ), true );
+	assert.equal( one( capped, 60 + COLOR_CAP + 1 ), false );
 } );
 
 test( 'B: attempts that disagree on alignment are refused, not pinned', () => {
 	const shifted = paint( blank(), 0, 291, W, 3, [ 128, 128, 128 ] );
-	const r = pin( [ cmp( editor(), front() ).evidence, cmp( paint( blank(), 0, 0, W, 1, [ 0, 0, 0 ] ), shifted ).evidence ] );
+	const r = pin( [ cmp( editor(), front() ).evidence, cmp( paint( blank(), 0, 0, W, 1, [ 0, 0, 0 ] ), shifted ).evidence, cmp( editor(), front() ).evidence ] );
 	assert.equal( r.ok, false );
 } );
 
@@ -100,7 +113,7 @@ test( 'B: a gap is checked at its recorded alignment, so a near-tie in the shift
 	const a = comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] } ).evidence;
 	const forced = comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: { dx: a.shift.dx, dy: a.shift.dy === 1 ? 2 : 1 } } ).evidence;
 	assert.notDeepEqual( forced.shift, a.shift );
-	const p = pin( [ a, comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: a.shift } ).evidence ] );
+	const p = pin( [ a, comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: a.shift } ).evidence, comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: a.shift } ).evidence ] );
 	assert.equal( p.ok, true, p.reason );
 	assert.equal( checkPins( p.view, p, comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: p.view.shift } ).evidence ).ok, true );
 } );
