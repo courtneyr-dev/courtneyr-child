@@ -126,52 +126,71 @@ w0_upsert( 'w0-long-form', array( 'post_title' => 'Long-form essay', 'post_date'
 	if ( ! class_exists( '\\CourtneyRDev\\SocialWebmentionImporter\\Plugin' ) ) {
 		WP_CLI::error( 'w0-social-replies: Social Webmention Importer is not active' );
 	}
-	$social = w0_upsert( 'w0-social-replies', array( 'post_title' => 'Replies from social networks', 'post_date' => '2010-01-01 00:00:00', 'comment_status' => 'open', 'post_content' => w0_p( 'A post with replies brought in from LinkedIn and X.' ) ) );
-	foreach ( get_comments( array( 'post_id' => $social, 'status' => 'all', 'fields' => 'ids' ) ) as $old ) {
-		wp_delete_comment( $old, true );
-	}
-	$replies = array(
-		'linkedin' => array( 'Robin LinkedIn', 'https://www.linkedin.com/in/robin-example/', 'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/' ),
-		'x'        => array( 'Sam X', 'https://x.com/sam_example', 'https://x.com/sam_example/status/1' ),
-		'plain'    => array( 'Pat Plain', '', '' ),
+	// w0-social-replies mixes a LinkedIn import, an X import and a plain comment; w0-social-x-only
+	// has an X import alone, so the LinkedIn badge sheet never loads there.
+	$posts      = array(
+		'mixed' => array(
+			'w0-social-replies',
+			array( 'post_title' => 'Replies from social networks', 'post_date' => '2010-01-01 00:00:00', 'comment_status' => 'open', 'post_content' => w0_p( 'A post with replies brought in from LinkedIn and X.' ) ),
+			array(
+				'linkedin' => array( 'Robin LinkedIn', 'https://www.linkedin.com/in/robin-example/', 'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/' ),
+				'x'        => array( 'Sam X', 'https://x.com/sam_example', 'https://x.com/sam_example/status/1' ),
+				'plain'    => array( 'Pat Plain', '', '' ),
+			),
+		),
+		'xonly' => array(
+			'w0-social-x-only',
+			array( 'post_title' => 'A reply from X', 'post_date' => '2010-01-02 00:00:00', 'comment_status' => 'open', 'post_content' => w0_p( 'A post with one reply brought in from X.' ) ),
+			array(
+				'x' => array( 'Jo X', 'https://x.com/jo_example', 'https://x.com/jo_example/status/2' ),
+			),
+		),
 	);
-	$minute     = 0;
 	$social_ids = array();
-	foreach ( $replies as $key => list( $author, $author_url, $source ) ) {
-		$date = sprintf( '2010-01-01 01:%02d:00', $minute++ );
-		$cid  = wp_insert_comment( array( 'comment_post_ID' => $social, 'comment_author' => $author, 'comment_author_url' => $author_url, 'comment_content' => 'Thanks for writing this up.', 'comment_date' => $date, 'comment_date_gmt' => $date, 'comment_approved' => 1 ) );
-		if ( ! $cid ) {
-			WP_CLI::error( "w0-social-replies: could not add the $author comment" );
+	foreach ( $posts as $group => list( $slug, $args, $replies ) ) {
+		$post_id = w0_upsert( $slug, $args );
+		foreach ( get_comments( array( 'post_id' => $post_id, 'status' => 'all', 'fields' => 'ids' ) ) as $old ) {
+			wp_delete_comment( $old, true );
 		}
-		if ( 'plain' !== $key ) {
-			add_comment_meta( $cid, 'protocol', 'social-linkback', true );
-			add_comment_meta( $cid, 'url', $source, true );
-			add_comment_meta( $cid, '_swi_provider', $key, true );
-			add_comment_meta( $cid, '_swi_import_mode', 'social-linkback', true );
-			add_comment_meta( $cid, '_swi_original_source_url', $source, true );
+		$minute = 0;
+		foreach ( $replies as $key => list( $author, $author_url, $source ) ) {
+			$date = substr( $args['post_date'], 0, 10 ) . sprintf( ' 01:%02d:00', $minute++ );
+			$cid  = wp_insert_comment( array( 'comment_post_ID' => $post_id, 'comment_author' => $author, 'comment_author_url' => $author_url, 'comment_content' => 'Thanks for writing this up.', 'comment_date' => $date, 'comment_date_gmt' => $date, 'comment_approved' => 1 ) );
+			if ( ! $cid ) {
+				WP_CLI::error( "$slug: could not add the $author comment" );
+			}
+			if ( 'plain' !== $key ) {
+				add_comment_meta( $cid, 'protocol', 'social-linkback', true );
+				add_comment_meta( $cid, 'url', $source, true );
+				add_comment_meta( $cid, '_swi_provider', $key, true );
+				add_comment_meta( $cid, '_swi_import_mode', 'social-linkback', true );
+				add_comment_meta( $cid, '_swi_original_source_url', $source, true );
+			}
+			$social_ids[ $group ][ $key ] = (int) $cid;
 		}
-		$social_ids[ $key ] = (int) $cid;
 	}
 	// SWI's own output for each comment, called directly: the full page, with every theme and plugin
 	// filter, is the capture step's check (ci/check-swi.mjs).
 	$swi_display = '\\CourtneyRDev\\SocialWebmentionImporter\\Display\\Attribution';
-	foreach ( $social_ids as $key => $cid ) {
-		$swi_comment = get_comment( $cid );
-		try {
-			$classes = (array) $swi_display::provider_comment_class( array(), '', (string) $cid, $swi_comment );
-			$html    = (string) $swi_display::append_source_label( (string) $swi_comment->comment_content, $swi_comment );
-		} catch ( Throwable $e ) {
-			WP_CLI::error( sprintf( 'w0-social-replies: SWI failed to render comment %d (%s): %s', $cid, $key, $e->getMessage() ) );
-		}
-		$providers = array_values( array_filter( $classes, fn( $c ) => str_starts_with( (string) $c, 'swi-provider-' ) ) );
-		$labels    = 0;
-		$tags      = new WP_HTML_Tag_Processor( $html );
-		while ( $tags->next_tag( array( 'class_name' => 'swi-source-label' ) ) ) {
-			++$labels;
-		}
-		$want = 'plain' === $key ? array( array(), 0 ) : array( array( "swi-provider-$key" ), 1 );
-		if ( array( $providers, $labels ) !== $want ) {
-			WP_CLI::error( sprintf( 'w0-social-replies: comment %d (%s) renders classes %s and %d source labels; expected %s and %d', $cid, $key, wp_json_encode( $providers ), $labels, wp_json_encode( $want[0] ), $want[1] ) );
+	foreach ( $social_ids as $group => $ids ) {
+		foreach ( $ids as $key => $cid ) {
+			$swi_comment = get_comment( $cid );
+			try {
+				$classes = (array) $swi_display::provider_comment_class( array(), '', (string) $cid, $swi_comment );
+				$html    = (string) $swi_display::append_source_label( (string) $swi_comment->comment_content, $swi_comment );
+			} catch ( Throwable $e ) {
+				WP_CLI::error( sprintf( '%s: SWI failed to render comment %d (%s): %s', $posts[ $group ][0], $cid, $key, $e->getMessage() ) );
+			}
+			$providers = array_values( array_filter( $classes, fn( $c ) => str_starts_with( (string) $c, 'swi-provider-' ) ) );
+			$labels    = 0;
+			$tags      = new WP_HTML_Tag_Processor( $html );
+			while ( $tags->next_tag( array( 'class_name' => 'swi-source-label' ) ) ) {
+				++$labels;
+			}
+			$want = 'plain' === $key ? array( array(), 0 ) : array( array( "swi-provider-$key" ), 1 );
+			if ( array( $providers, $labels ) !== $want ) {
+				WP_CLI::error( sprintf( '%s: comment %d (%s) renders classes %s and %d source labels; expected %s and %d', $posts[ $group ][0], $cid, $key, wp_json_encode( $providers ), $labels, wp_json_encode( $want[0] ), $want[1] ) );
+			}
 		}
 	}
 	update_option( 'cr_baseline_swi_comments', $social_ids, false );

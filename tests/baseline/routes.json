@@ -22,6 +22,7 @@
 	{ "name": "stress-blocks", "path": "/w0-blocks/", "single": true },
 	{ "name": "comments", "path": "/template-comments/", "single": true },
 	{ "name": "social-replies", "path": "/w0-social-replies/", "single": true },
+	{ "name": "social-x-only", "path": "/w0-social-x-only/", "single": true },
 	{ "name": "page", "path": "/sample-page/" },
 	{ "name": "page-no-title", "path": "/w0-no-title/" },
 	{ "name": "page-sidebar", "path": "/w0-sidebar/" },

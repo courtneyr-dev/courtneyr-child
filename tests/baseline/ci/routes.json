@@ -112,6 +112,11 @@
 		"single": true
 	},
 	{
+		"name": "social-x-only",
+		"path": "/w0-social-x-only/",
+		"single": true
+	},
+	{
 		"name": "page",
 		"path": "/sample-page/"
 	},

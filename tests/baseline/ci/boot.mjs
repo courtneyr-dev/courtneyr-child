@@ -119,7 +119,7 @@ MU
 );
 require '/wordpress/baseline-tool/ci/seed.php';
 $swi_ids = get_option( 'cr_baseline_swi_comments' );
-if ( ! is_array( $swi_ids ) || array( 'linkedin', 'x', 'plain' ) !== array_keys( $swi_ids ) ) { throw new RuntimeException( 'seed left no SWI comment IDs' ); }
+if ( ! is_array( $swi_ids ) || array( 'mixed', 'xonly' ) !== array_keys( $swi_ids ) || array( 'linkedin', 'x', 'plain' ) !== array_keys( (array) $swi_ids['mixed'] ) || array( 'x' ) !== array_keys( (array) $swi_ids['xonly'] ) ) { throw new RuntimeException( 'seed left no SWI comment IDs' ); }
 file_put_contents( '/wordpress/baseline-out/swi-comments.json', wp_json_encode( $swi_ids ) );
 $wpdb->query( "UPDATE {$wpdb->posts} SET post_modified = post_date, post_modified_gmt = post_date_gmt" );
 wp_cache_flush();
