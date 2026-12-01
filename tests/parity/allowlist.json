@@ -332,20 +332,20 @@
 				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: passed in both attempts of CI run 46452211098, then at Pixel 7 light in run 46468750417 the front painted the block’s dark fill (26,23,20) from row 5 while the editor showed 33,26,60 there (2.38% of pixels, a 140.77 CSS px² region). Its differences are captured and listed as quarantined but do not gate. Find why the fill differs between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537. The region must lie inside the box it was seen in (998×6 device px at 0,0, the element's edge).",
+			"reason": "Nondeterministic at a fixed SHA: passed in both attempts of CI run 46452211098, then at Pixel 7 light in run 46468750417 the front painted the block’s dark fill (26,23,20) from row 5 while the editor showed 33,26,60 there (2.38% of pixels, a 140.77 CSS px² region). Its differences are captured and listed as quarantined but do not gate. Find why the fill differs between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537. Re-derived 2026-12-01 after #405 (c8b8f5c, Wave 1 tokens) changed the theme: record run 46672891741 measured {\"diff\": {\"maxPct\": 2.699}, \"region\": {\"maxCssPx2\": 143.38, \"within\": {\"x\": 6, \"y\": 1, \"width\": 988, \"height\": 5}}} in every attempt, and the bound is that maximum, inside that box.",
 			"date": "2026-11-30",
 			"expires": "2027-02-26",
 			"bounds": {
 				"diff": {
-					"maxPct": 2.3878
+					"maxPct": 2.699
 				},
 				"region": {
-					"maxCssPx2": 141.21,
+					"maxCssPx2": 143.38,
 					"within": {
-						"x": 0,
-						"y": 0,
-						"width": 998,
-						"height": 6
+						"x": 6,
+						"y": 1,
+						"width": 988,
+						"height": 5
 					}
 				}
 			}
@@ -394,17 +394,17 @@
 				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: the largest changed region at Pixel 7 light was at most 161.09 CSS px² in all four attempts of record runs 46515965533 and 46521303368, then 254.11 CSS px² in run 46530747696. Its differences are captured and listed as quarantined but do not gate. Find why the boxed image's region moves between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537. The region must lie inside the box it was seen in (998×6 device px at 0,745, the element's edge).",
+			"reason": "Nondeterministic at a fixed SHA: the largest changed region at Pixel 7 light was at most 161.09 CSS px² in all four attempts of record runs 46515965533 and 46521303368, then 254.11 CSS px² in run 46530747696. Its differences are captured and listed as quarantined but do not gate. Find why the boxed image's region moves between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537. Re-derived 2026-12-01 after #405 (c8b8f5c, Wave 1 tokens) changed the theme: record run 46672891741 measured {\"region\": {\"maxCssPx2\": 144.69, \"within\": {\"x\": 0, \"y\": 189, \"width\": 997, \"height\": 1}}} in every attempt, and the bound is that maximum, inside that box.",
 			"date": "2026-11-30",
 			"expires": "2027-03-19",
 			"bounds": {
 				"region": {
-					"maxCssPx2": 254.11,
+					"maxCssPx2": 144.69,
 					"within": {
 						"x": 0,
-						"y": 745,
-						"width": 998,
-						"height": 6
+						"y": 189,
+						"width": 997,
+						"height": 1
 					}
 				}
 			}
@@ -421,17 +421,17 @@
 			],
 			"bounds": {
 				"region": {
-					"maxCssPx2": 128.73,
+					"maxCssPx2": 145.56,
 					"within": {
-						"x": 0,
-						"y": 781,
-						"width": 998,
-						"height": 7
+						"x": 53,
+						"y": 807,
+						"width": 891,
+						"height": 2
 					}
 				}
 			},
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: in record run 46545317537, attempt 1 measured a 128.73 CSS px² changed region at Pixel 7 light and attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Bounds: a region up to the 128.73 CSS px² seen. Find what moves in the map gallery between runs, then delete this entry. The region must lie inside the box it was seen in (998×7 device px at 0,781, the element's edge).",
+			"reason": "Nondeterministic at a fixed SHA: in record run 46545317537, attempt 1 measured a 128.73 CSS px² changed region at Pixel 7 light and attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Bounds: a region up to the 128.73 CSS px² seen. Find what moves in the map gallery between runs, then delete this entry. Re-derived 2026-12-01 after #405 (c8b8f5c, Wave 1 tokens) changed the theme: record run 46672891741 measured {\"region\": {\"maxCssPx2\": 145.56, \"within\": {\"x\": 53, \"y\": 807, \"width\": 891, \"height\": 2}}} in every attempt, and the bound is that maximum, inside that box.",
 			"date": "2026-11-30",
 			"expires": "2027-03-26"
 		},

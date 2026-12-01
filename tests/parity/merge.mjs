@@ -135,8 +135,8 @@ if ( expected ) lines.push( `Expected ${ expected.subjects.length } subjects × 
 lines.push( `WordPress ${ p.wordpress.version }, PHP ${ p.php.version }, child ${ p.child.sha.slice( 0, 12 ) }, Ollie ${ p.ollie.sha.slice( 0, 12 ) }, Post Kinds ${ p.postKinds.sha.slice( 0, 12 ) }, Post Formats ${ p.postFormats.sha.slice( 0, 12 ) }${ p.xfn ? `, XFN ${ p.xfn.sha.slice( 0, 12 ) }` : '' }.`, '' );
 if ( coverage ) {
 	// A row counts as covered only when one of its fixtures had a pair actually compared (passed, passed on a
-	// gap, or quarantined within bounds). A row whose every fixture pair was excluded isn't covered.
-	const compared = new Set( results.filter( ( r ) => [ 'pass', 'gap', 'quarantined' ].includes( r.status ) ).map( ( r ) => r.subject ) );
+	// gap, quarantined within bounds, or failed). A row whose every fixture pair was excluded isn't covered.
+	const compared = new Set( results.filter( ( r ) => [ 'pass', 'gap', 'quarantined', 'fail' ].includes( r.status ) ).map( ( r ) => r.subject ) );
 	const rows = coverage.coveredRows || [];
 	const onlyExcluded = rows.filter( ( x ) => ! x.fixtures.some( ( f ) => compared.has( f ) ) );
 	lines.push( `Coverage: ${ coverage.required } required rows, ${ coverage.covered - onlyExcluded.length } covered by a compared pair, ${ onlyExcluded.length } covered only by excluded pairs, ${ coverage.excluded } excluded, ${ coverage.missing } missing.`, '' );

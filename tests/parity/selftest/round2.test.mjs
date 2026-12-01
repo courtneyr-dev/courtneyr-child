@@ -153,10 +153,11 @@ test( 'A4: a missing root seen in both attempts is refused, never recorded as a 
 
 test( 'C: each new quarantine covers only its cited side, kind, view and size, and nothing past it', () => {
 	// A region failure carries where it is and how large the element is (pixels.mjs).
-	const edge = { x: 14, y: 749, width: 984, height: 2 };
+	const edge = { x: 0, y: 189, width: 997, height: 1 };
 	const px = ( kind, value, bbox = edge ) => ( { scope: 'pixel', key: 'root', kind, value, bbox, areaCssPx2: 108771 } );
-	// Boxed image: region at Pixel 7 light, up to the 254.11 CSS px² cited, inside the box it was seen in.
-	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 254.11 ), 'pixel7 light' )?.id, 'quarantine-style-core-image--media-boxed' );
+	// Boxed image: region at Pixel 7 light, up to the 144.69 CSS px² cited, inside the box it was seen in.
+	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 144.69 ), 'pixel7 light' )?.id, 'quarantine-style-core-image--media-boxed' );
+	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 144.7 ), 'pixel7 light' ), null );
 	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 12500 ), 'pixel7 light' ), null );
 	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'diff', 1 ), 'pixel7 light' ), null );
 	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 200 ), 'pixel7 dark' ), null );
