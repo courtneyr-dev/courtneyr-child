@@ -101,7 +101,7 @@ jobs:
           fi
           selection=all
           if [[ "$RECORD" != true && "$CALLED" != true && -z "$PINS" && ( "$EVENT" == pull_request || "$EVENT" == push ) ]]; then
-            all=$(node tests/parity/lib/select.mjs --base "$BASE" | node -e 'process.stdin.on("data",d=>console.log(JSON.parse(d).all))')
+            all=$(node tests/parity/lib/select.mjs --base "$BASE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).all))')
             [[ "$all" == true ]] || selection=changed+smoke
           fi
           n=8
