@@ -92,29 +92,52 @@ test( 'M3 (Sol): a 4×20 red patch on each side of a pinned 1×110 line is one 1
 	assert.match( r.reasons.join( '; ' ), /new pixels in one connected change \(pinned pixels included\) cover 160 CSS px²/ );
 } );
 
-test( 'Fonts: a request for Roboto Slab 700 fails when only the 400 face loaded', async () => {
+// settleFonts in a DOM mock: the family's loaded faces, and one keyed node asking for family, weight, style.
+async function fontsFor( faces, family, weight, style = 'normal' ) {
 	const { settleFonts } = await import( '../lib/capture.mjs' );
-	const run = async ( faces, weight, style = 'normal' ) => {
-		const nodes = [ { getAttribute: () => 'title' } ];
-		const saved = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle, requestAnimationFrame: globalThis.requestAnimationFrame };
-		globalThis.document = {
-			querySelectorAll: ( sel ) => ( sel.includes( 'img' ) ? [] : nodes ),
-			// As the browser does, load() hands back the nearest declared face of the family, not the one asked for.
-			fonts: Object.assign( faces, { load: async () => faces, ready: Promise.resolve() } ),
-		};
-		globalThis.getComputedStyle = () => ( { fontFamily: '"Roboto Slab", Georgia, serif', fontStyle: style, fontWeight: weight, fontSize: '16px' } );
-		globalThis.requestAnimationFrame = ( f ) => setTimeout( f, 0 );
-		try {
-			return ( await settleFonts( { webfonts: [ 'Roboto Slab' ] } ) ).undeclared;
-		} finally {
-			Object.assign( globalThis, saved );
-		}
+	const nodes = [ { getAttribute: () => 'title' } ];
+	const saved = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle, requestAnimationFrame: globalThis.requestAnimationFrame };
+	globalThis.document = {
+		querySelectorAll: ( sel ) => ( sel.includes( 'img' ) ? [] : nodes ),
+		fonts: Object.assign( faces.map( ( f ) => ( { status: 'loaded', style: 'normal', ...f } ) ), { load: async () => [], ready: Promise.resolve() } ),
 	};
-	const regular = { family: '"Roboto Slab"', status: 'loaded', weight: '400', style: 'normal' };
-	assert.deepEqual( await run( [ regular ], '700' ), [ 'roboto slab 700 normal (title): no loaded face at that weight and style' ] );
-	assert.deepEqual( await run( [ regular ], '400' ), [] );
-	assert.deepEqual( await run( [ { ...regular, weight: '100 900' } ], '700' ), [], 'a variable face covers its range' );
-	assert.deepEqual( await run( [ regular ], '400', 'italic' ), [ 'roboto slab 400 italic (title): no loaded face at that weight and style' ] );
+	globalThis.getComputedStyle = () => ( { fontFamily: `"${ family }", serif`, fontStyle: style, fontWeight: String( weight ), fontSize: '16px' } );
+	globalThis.requestAnimationFrame = ( f ) => setTimeout( f, 0 );
+	try {
+		return await settleFonts( { webfonts: [ 'Roboto Slab', 'Barlow', 'Rock Salt' ] } );
+	} finally {
+		Object.assign( globalThis, saved );
+	}
+}
+
+test( 'Fonts: Roboto Slab 700 against a 400-only face is a synthesized bold, and fails', async () => {
+	const { fontSynthesisFailures } = await import( '../lib/allowlist.mjs' );
+	const r = await fontsFor( [ { family: '"Roboto Slab"', weight: '400' } ], 'Roboto Slab', 700 );
+	assert.deepEqual( r.synthesized, [ 'roboto slab|bold|title' ] );
+	assert.equal( fontSynthesisFailures( r.synthesized, [], 'front' )[ 0 ]?.kind, 'font-synthesized' );
+} );
+
+test( 'Fonts: Barlow 430 against Barlow 400 and 700 is ordinary matching, and passes', async () => {
+	const r = await fontsFor( [ { family: 'Barlow', weight: '400' }, { family: 'Barlow', weight: '400', style: 'italic' }, { family: 'Barlow', weight: '700' } ], 'Barlow', 430 );
+	assert.deepEqual( r.synthesized, [] );
+	assert.deepEqual( r.undeclared, [] );
+	assert.deepEqual( ( await fontsFor( [ { family: '"Roboto Slab"', weight: '100 900' } ], 'Roboto Slab', 700 ) ).synthesized, [], 'a variable face covers bold' );
+} );
+
+test( 'Fonts: a synthesized italic fails unless font-exceptions.json lists that family and style', async () => {
+	const { fontSynthesisFailures, loadFontExceptions } = await import( '../lib/allowlist.mjs' );
+	const listed = loadFontExceptions( path.join( PARITY, 'font-exceptions.json' ), '2026-12-01' );
+	assert.deepEqual( listed.problems, [] );
+	const slab = await fontsFor( [ { family: '"Roboto Slab"', weight: '100 900' } ], 'Roboto Slab', 500, 'italic' );
+	assert.deepEqual( slab.synthesized, [ 'roboto slab|italic|title' ] );
+	assert.deepEqual( fontSynthesisFailures( slab.synthesized, listed.entries, 'front' ), [], 'the reviewed Roboto Slab italic' );
+	// An unlisted family that synthesizes italic fails: Rock Salt ships only a normal face.
+	const salt = await fontsFor( [ { family: '"Rock Salt"', weight: '400' } ], 'Rock Salt', 400, 'italic' );
+	assert.equal( fontSynthesisFailures( salt.synthesized, listed.entries, 'editor' )[ 0 ]?.kind, 'font-synthesized' );
+	// The exception names a style: a synthesized Roboto Slab bold is still a failure.
+	assert.equal( fontSynthesisFailures( [ 'roboto slab|bold|title' ], listed.entries, 'front' ).length, 1 );
+	// Its expiry is enforced.
+	assert.ok( loadFontExceptions( path.join( PARITY, 'font-exceptions.json' ), '2027-03-02' ).problems.some( ( p ) => p.includes( 'expired' ) ) );
 } );
 
 // --- M4, M5, M6, M7 ---------------------------------------------------------------------------------

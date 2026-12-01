@@ -22,7 +22,7 @@ export const MAX_QUARANTINE_PCT = 4;
 const box = ( b ) => b && [ 'x', 'y', 'width', 'height' ].every( ( k ) => Number.isFinite( b[ k ] ) );
 
 // Never waived by any entry: the pair has nothing comparable, or a check of the harness itself failed.
-export const NEVER = new Set( [ 'wrong-page', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned' ] );
+export const NEVER = new Set( [ 'wrong-page', 'font-synthesized', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned' ] );
 // A missing or unusable surface: only an unavailable entry covers it (and a quarantine, for unstable).
 export const SURFACE = new Set( [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
 
@@ -127,6 +127,36 @@ export function allowed( entries, subjectId, diff, view ) {
 		if ( diff.scope === 'style' ) return diff.kind === 'style' && ( e.key === '*' || e.key === diff.key ) && e.property === diff.property && e.editor === diff.editor && e.front === diff.front && ( ! e.cause || e.cause === diff.cause );
 		return false;
 	} ) || null;
+}
+
+// font-exceptions.json: a reviewed list of synthesized faces the published theme uses on purpose, each a
+// family plus a style (italic or bold), with a reason and an enforced expiry. Nothing else excuses one.
+export function loadFontExceptions( file, today = new Date().toISOString().slice( 0, 10 ) ) {
+	const { entries = [] } = JSON.parse( fs.readFileSync( file, 'utf8' ) );
+	const problems = [];
+	for ( const e of entries ) {
+		const id = `${ e.family || '(no family)' } ${ e.style || '(no style)' }`;
+		if ( ! e.family || ! [ 'italic', 'bold' ].includes( e.style ) ) problems.push( `${ id }: a font exception names a family and a style (italic or bold)` );
+		for ( const f of [ 'reason', 'owner' ] ) if ( ! e[ f ] ) problems.push( `${ id }: missing ${ f }` );
+		for ( const f of [ 'date', 'expires' ] ) if ( ! realDate( e[ f ] ) ) problems.push( `${ id }: ${ f } must be a real YYYY-MM-DD date` );
+		if ( realDate( e.expires ) && e.expires < today ) problems.push( `${ id }: expired on ${ e.expires }; review it, then renew or delete it` );
+	}
+	return { entries, problems };
+}
+
+// Synthesized faces ("family|style|key" from settleFonts) that no exception lists: each fails its side.
+export function fontSynthesisFailures( synthesized, exceptions, side ) {
+	const listed = ( s ) => {
+		const [ family, style ] = s.split( '|' );
+		return exceptions.some( ( e ) => e.family.toLowerCase() === family && e.style === style );
+	};
+	const left = synthesized.filter( ( s ) => ! listed( s ) );
+	if ( ! left.length ) return [];
+	const text = left.map( ( s ) => {
+		const [ family, style, key ] = s.split( '|' );
+		return `${ family } ${ style } synthesized (${ key })`;
+	} ).join( '; ' );
+	return [ { scope: 'render', key: 'root', kind: 'font-synthesized', side, editor: side === 'editor' ? text : '', front: side === 'front' ? text : '' } ];
 }
 
 // The pinned pixel gap for this subject, if any (baseline-gaps.json).

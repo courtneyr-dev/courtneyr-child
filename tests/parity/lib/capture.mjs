@@ -177,12 +177,10 @@ export function settleFonts( args = {} ) {
 			return `${ cs.fontStyle } ${ cs.fontWeight } ${ cs.fontSize } ${ cs.fontFamily }`;
 		} ) ) ];
 		const failed = new Set();
-		const facesFor = new Map();
 		for ( const spec of specs ) {
 			try {
-				facesFor.set( spec, [ ...( await document.fonts.load( spec ) || [] ) ] );
+				await document.fonts.load( spec );
 			} catch ( e ) {
-				facesFor.set( spec, [] );
 				failed.add( `${ spec }: ${ e?.name || 'load error' }` );
 			}
 		}
@@ -193,26 +191,38 @@ export function settleFonts( args = {} ) {
 			if ( face.status === 'error' ) failed.add( `${ face.family.replace( /^["']|["']$/g, '' ) } ${ face.weight } ${ face.style }: failed to load` );
 			if ( face.status === 'loaded' ) loaded.add( unquote( face.family ) );
 		}
-		// The face each keyed node asks for (family, weight and style) must be one the load returned and
-		// loaded: a request for 700 that only finds the 400 face paints a synthesized bold.
-		const covers = ( range, want ) => {
-			const [ lo, hi = lo ] = String( range ).split( /\s+/ ).map( Number );
-			return Number.isFinite( lo ) && want >= lo && want <= hi;
-		};
-		const styleOk = ( face, want ) => ( want === 'normal' ? face === 'normal' : face !== 'normal' );
+		// The faces each keyed node can use, by CSS font matching over the family's loaded faces. No loaded
+		// face at all is undeclared. Otherwise only synthesis counts: Chrome synthesizes bold for a requested
+		// weight of 600 or more when the best face is under 600, and an oblique for italic or oblique when the
+		// family has no italic or oblique face. Picking 400 for a request of 430 is ordinary matching.
+		const byFamily = new Map();
+		for ( const face of document.fonts ) if ( face.status === 'loaded' ) {
+			const fam = unquote( face.family );
+			if ( ! byFamily.has( fam ) ) byFamily.set( fam, [] );
+			byFamily.get( fam ).push( face );
+		}
+		const top = ( f ) => Number( String( f.weight ).trim().split( /\s+/ ).pop() );
 		const webfonts = new Set( ( args.webfonts || [] ).map( unquote ) );
 		const undeclared = new Set();
+		const synthesized = new Set();
 		for ( const el of document.querySelectorAll( '[data-parity-key]' ) ) {
 			const cs = getComputedStyle( el );
 			const first = unquote( cs.fontFamily.split( ',' )[ 0 ] || '' );
 			if ( ! webfonts.has( first ) ) continue;
-			const weight = Number( cs.fontWeight );
-			const faces = facesFor.get( `${ cs.fontStyle } ${ cs.fontWeight } ${ cs.fontSize } ${ cs.fontFamily }` ) || [];
-			const ok = faces.some( ( f ) => unquote( f.family ) === first && f.status === 'loaded' && covers( f.weight, weight ) && styleOk( String( f.style ), cs.fontStyle ) );
-			if ( ! ok ) undeclared.add( `${ first } ${ weight } ${ cs.fontStyle } (${ el.getAttribute( 'data-parity-key' ) }): no loaded face${ loaded.has( first ) ? ' at that weight and style' : '' }` );
+			const key = el.getAttribute( 'data-parity-key' );
+			const faces = byFamily.get( first ) || [];
+			if ( ! faces.length ) {
+				undeclared.add( `${ first } (${ key }): no loaded face` );
+				continue;
+			}
+			const slanted = cs.fontStyle !== 'normal';
+			const sameStyle = faces.filter( ( f ) => ( String( f.style ) !== 'normal' ) === slanted );
+			if ( slanted && ! sameStyle.length ) synthesized.add( `${ first }|italic|${ key }` );
+			const pool = sameStyle.length ? sameStyle : faces;
+			if ( Number( cs.fontWeight ) >= 600 && ! pool.some( ( f ) => top( f ) >= 600 ) ) synthesized.add( `${ first }|bold|${ key }` );
 		}
 		await new Promise( ( r ) => requestAnimationFrame( () => requestAnimationFrame( r ) ) );
-		return { specs, failed: [ ...failed ].sort(), undeclared: [ ...undeclared ].sort() };
+		return { specs, failed: [ ...failed ].sort(), undeclared: [ ...undeclared ].sort(), synthesized: [ ...synthesized ].sort() };
 	} )();
 }
 
@@ -290,17 +300,19 @@ async function stable( frame, locate, args, dpr, side ) {
 	let prev = null;
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
+	const fontSynthesized = new Set();
 	for ( let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ ) {
 		const fonts = await frame.evaluate( settleFonts, { webfonts: args.webfonts } );
 		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
 		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
+		( fonts.synthesized || [] ).forEach( ( f ) => fontSynthesized.add( f ) );
 		const probe = await frame.evaluate( stampAndProbe, args );
 		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
 		const empty = ! probe.box.width || ! probe.box.height;
 		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort() };
+			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
 		}
 		prev = { sig, png };
 	}

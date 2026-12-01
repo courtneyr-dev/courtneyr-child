@@ -176,12 +176,15 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 			if ( better ) best = { dx, dy, ax, ay, bx, by, w, h, pct, changed, masked, unmasked, out };
 		}
 	}
-	// A shift has to explain 2D content. Along each axis, the lines (rows for dy, columns for dx) that
+	// A shift has to explain 2D content. Along each same-size axis, the lines (rows for dy, columns for dx) that
 	// mismatch unshifted but match shifted are what the shift explains; when every one of them is a
 	// uniform line in both images, the shift only slid a uniform edge into place (a 4 px edge over a 2 px
 	// one, round 3 M6), so that axis is compared unshifted.
 	if ( ! o.shift && best && ( best.dx || best.dy ) ) {
-		const keep = { dx: best.dx && explains2d( a, b, best.dx, best.dy, 'x' ) ? best.dx : 0, dy: best.dy && explains2d( a, b, best.dx, best.dy, 'y' ) ? best.dy : 0 };
+		// Only along an axis where both images are the same size: where they differ by up to maxShift, the
+		// shift is the box taking in its surroundings, and the backdrop rule already judges those rows.
+		const keepAxis = ( axis, d ) => ! d || ( axis === 'x' ? a.width !== b.width : a.height !== b.height ) || explains2d( a, b, best.dx, best.dy, axis );
+		const keep = { dx: keepAxis( 'x', best.dx ) ? best.dx : 0, dy: keepAxis( 'y', best.dy ) ? best.dy : 0 };
 		if ( keep.dx !== best.dx || keep.dy !== best.dy ) return comparePixels( editor, front, { dpr, ...options, shift: keep } );
 	}
 	// The search may crop up to maxShift px off each edge. Judge every pixel of both images instead: each
