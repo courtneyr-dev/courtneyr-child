@@ -94,14 +94,19 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 		result.reasons.push( text );
 		result.failures.push( { kind, ...extra } );
 	};
-	if ( Math.abs( a.width - b.width ) > o.maxShift || Math.abs( a.height - b.height ) > o.maxShift ) {
+	// Sizes more than maxShift apart: the content reflowed, so there is no drift to absorb. The images are
+	// compared unshifted (a search there only lands on near-ties that flip between runs), and nothing past
+	// the shorter image is taken for surroundings.
+	const sizeMismatch = Math.abs( a.width - b.width ) > o.maxShift || Math.abs( a.height - b.height ) > o.maxShift;
+	const S = sizeMismatch ? 0 : o.maxShift;
+	if ( sizeMismatch ) {
 		fail( 'size-mismatch', `size-mismatch: editor ${ a.width }×${ a.height }, front ${ b.width }×${ b.height } device px (more than ${ o.maxShift } px apart)`, { editor: `${ a.width }×${ a.height }`, front: `${ b.width }×${ b.height }` } );
 	}
 	const maskA = maskFor( a.width, a.height, editor.masks );
 	const maskB = maskFor( b.width, b.height, front.masks );
 	let best = null;
-	for ( let dy = -o.maxShift; dy <= o.maxShift; dy++ ) {
-		for ( let dx = -o.maxShift; dx <= o.maxShift; dx++ ) {
+	for ( let dy = -S; dy <= S; dy++ ) {
+		for ( let dx = -S; dx <= S; dx++ ) {
 			const ax = Math.max( dx, 0 );
 			const ay = Math.max( dy, 0 );
 			const bx = Math.max( -dx, 0 );
@@ -149,6 +154,7 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 		const A = Buffer.from( self.data );
 		const B = Buffer.alloc( W * H * 4 );
 		const masked = new Uint8Array( W * H );
+		let authorMasked = 0;
 		const strip = new Uint8Array( W * H );
 		const beyond = new Uint8Array( W * H );
 		const partner = new Int32Array( W * H ).fill( -1 );
@@ -170,8 +176,10 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 				if ( ! beyond[ i ] ) partner[ i ] = j;
 				if ( beyond[ i ] ) self.data.copy( B, i * 4, i * 4, i * 4 + 4 );
 				else other.data.copy( B, i * 4, j * 4, j * 4 + 4 );
-				const outside = strip[ i ] && near( self.data, i * 4, backdrop );
-				if ( selfMask[ i ] || ( ! beyond[ i ] && otherMask[ j ] ) || outside ) {
+				const outside = ! sizeMismatch && strip[ i ] && near( self.data, i * 4, backdrop );
+				const authored = selfMask[ i ] || ( ! beyond[ i ] && otherMask[ j ] );
+				if ( authored ) authorMasked++;
+				if ( authored || outside ) {
 					masked[ i ] = 1;
 					for ( let c = 0; c < 4; c++ ) {
 						A[ i * 4 + c ] = MASKED[ c ];
@@ -212,7 +220,7 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 				count++;
 			}
 		}
-		return { W, H, changed, masked, partner, count, maskedCount, unmasked: W * H - maskedCount };
+		return { W, H, changed, masked, partner, count, maskedCount, authorMasked, unmasked: W * H - maskedCount };
 	};
 	// Editor pixel (x, y) pairs with front pixel (x - ax + bx, y - ay + by), and the reverse.
 	const fa = frame( a, maskA, b, maskB, best.bx - best.ax, best.by - best.ay, editor.backdrop );
@@ -226,7 +234,8 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 	const unmasked = Math.min( fa.unmasked, fb.unmasked );
 	result.shift = { dx: best.dx, dy: best.dy };
 	result.diffPct = +Math.max( pa, pb ).toFixed( 4 );
-	result.maskedPct = +( 100 * Math.max( fa.maskedCount / ( fa.W * fa.H ), fb.maskedCount / ( fb.W * fb.H ) ) ).toFixed( 4 );
+	// The cap is on what the subject asked to mask; a backdrop strip set aside as surroundings doesn't count.
+	result.maskedPct = +( 100 * Math.max( fa.authorMasked / ( fa.W * fa.H ), fb.authorMasked / ( fb.W * fb.H ) ) ).toFixed( 4 );
 	result.largestRegion = { devicePx: region.area, cssPx2: +( region.area / ( dpr * dpr ) ).toFixed( 2 ), bbox: region.bbox };
 	const diffPng = new PNG( { width: worse.W, height: worse.H } );
 	for ( let i = 0; i < worse.W * worse.H; i++ ) if ( worse.changed[ i ] ) diffPng.data.set( [ ...DIFF, 255 ], i * 4 );
