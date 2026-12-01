@@ -157,6 +157,9 @@ const DATES = ( { size = 14, wrap = false, dark = false } = {} ) => {
 	const t = [ 0, 1, 2, 3 ].map( ( i ) => `<time class="dt-published" style="color:${ c[ i % 2 ] }">November 27, 2026</time>` ).join( '' );
 	return `<style>.dates { background: #ffffff; } .dates time { display: block; height: 24px; overflow: hidden; font-size: ${ size }px; }</style><p class="dates">${ wrap ? `<span style="display:contents">${ t }</span>` : t }</p>\n`;
 };
+// Repeated hover targets: n "Edit" links with one tag, class and label, each in a fixed 24px line
+// box. The third link's hover background is its own rule, so a case can repaint only that one.
+const EDITS = ( { size = 14, n = 4, third = '#e8e8e8' } = {} ) => `<style>.edits { background: #ffffff; } .edits a { display: inline-block; padding: 2px 6px; line-height: 20px; font-size: ${ size }px; color: #1a1a1a; background: #ffffff; } .edits a:hover { background: #e8e8e8; } .edits a:nth-child(3):hover { background: ${ third }; }</style><p class="edits">${ Array.from( { length: n }, ( _, i ) => `<a class="edit" href="/e/${ i + 1 }/">Edit</a>` ).join( ' ' ) }</p>\n`;
 // Two early links with the same tag, class and label, then a third whose focus ring a case changes.
 const DUP = ( ring ) => `<style>.third:focus-visible { outline: 3px solid ${ ring }; }</style><p><a class="more" href="/one/">Read more</a> <a class="more" href="/two/">Read more</a> <a class="third" href="/three/">Third link</a></p>\n`;
 const VARIANTS = {
@@ -229,6 +232,11 @@ const VARIANTS = {
 	'dates-big': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15 } ) }` ) },
 	'dates-wrapped': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15, wrap: true } ) }` ) },
 	'dates-repaint': { page: rep( '<body>\n', `<body>\n${ DATES( { size: 15, dark: true } ) }` ) },
+	// Repeated hover keys (#405 run 46559723061: "Edit" and comment-date links).
+	'edits-base': { page: rep( '<body>\n', `<body>\n${ EDITS() }` ) },
+	'edits-big': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15 } ) }` ) },
+	'edits-third': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, third: '#333333' } ) }` ) },
+	'edits-fewer': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, n: 3 } ) }` ) },
 	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
 };
 let current = VARIANTS.base;
@@ -330,8 +338,10 @@ const failing = ( r, kind, pred = () => true ) => !! r.report?.diffs.some( ( d )
 const summary = ( r ) => `exit ${ r.code }${ r.report ? `; failing ${ JSON.stringify( r.report.unmatchedCounts ) }` : `; ${ r.out.slice( 0, 160 ) }` }`;
 
 const results = [];
-function check( name, want, got, ok, detail ) {
-	const pass = legacy ? got === want : ok && got === want;
+// strict: the record check counts against an older copy too, for cases where both copies exit the
+// same way but only one fails for the right reason.
+function check( name, want, got, ok, detail, strict = false ) {
+	const pass = legacy && ! strict ? got === want : ok && got === want;
 	results.push( { name, want, got, pass } );
 	console.log( `${ pass ? 'PASS' : 'FAIL' }  ${ name }  (want exit ${ want }, got ${ got })${ detail ? `\n      ${ detail }` : '' }` );
 }
@@ -614,6 +624,34 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	{
 		const r = run( 'base', 'base-again', '--ledger', ledgerFile( [ row( 'element', [ 'background' ], { target: 'div.nothing|*' } ) ] ) );
 		check( '#405 ledger: a row that matches nothing', 1, r.code, failing( r, 'ledger' ), summary( r ) );
+	}
+}
+
+// #405 run 46559723061: hover lines with one repeated key pair by DOM path. Against 6351d2e every
+// repeated line was "presence"; each case fails there.
+{
+	for ( const name of [ 'edits-base', 'edits-big', 'edits-third', 'edits-fewer' ] ) {
+		await build( name );
+	}
+	const TYPE = [ 'font-size', 'line-height', 'x', 'y', 'width', 'height' ];
+	const row = ( kind, fields ) => bound( { route: 'post', view: '*', kind, target: '*', fields, before: '*', after: '*', reason: `size: ${ kind }`, approved_by: 'selftest' } );
+	const sizeRows = [ row( 'element', TYPE ), row( 'text', [ 'font-size' ] ), row( 'forced-colors', [ 'font-size' ] ), row( 'style', TYPE ), row( 'hover', [ 'width', 'height' ] ), row( 'pixels', [ 'pixels' ] ) ];
+	// body > style, p.edits > the third link: the target and the changed node are the same element.
+	const THIRD = 'body>1>2 > body>1>2';
+	const hoverFails = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'hover' && d.approved === null && ! d.advisory );
+	{
+		const r = run( 'edits-base', 'edits-big', '--ledger', ledgerFile( sizeRows ) );
+		check( 'hover identity: four "Edit" links with one key, a size-only change, a hover size row', 0, r.code, ! hoverFails( r ).length, summary( r ) );
+	}
+	{
+		const r = run( 'edits-base', 'edits-third', '--ledger', ledgerFile( sizeRows ) );
+		const f = hoverFails( r );
+		check( 'hover identity: the same four links, the third one\'s hover background turns #333333', 1, r.code, f.length > 0 && f.every( ( d ) => d.path === THIRD && d.fields.includes( 'background' ) ), `${ summary( r ) }; failing hover paths ${ [ ...new Set( f.map( ( d ) => d.path ) ) ].join( ', ' ) }`, true );
+	}
+	{
+		const r = run( 'edits-base', 'edits-fewer', '--ledger', ledgerFile( sizeRows ) );
+		const f = hoverFails( r );
+		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 1 && f[ 0 ].fields.join() === 'presence' && f[ 0 ].before !== '', `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.path } ${ d.fields }` ).join( '; ' ) }`, true );
 	}
 }
 

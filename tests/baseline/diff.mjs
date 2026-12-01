@@ -386,15 +386,15 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	const diffLines = ( la, lb ) => orderedDiff( la.map( volatile ), lb.map( volatile ) );
 	// Records for one kind of line: both records of a pair name the fields that changed; an
 	// unpaired line is "presence".
-	const emit = ( base, kind, { removed, added }, { pairs }, fieldsOf ) => {
+	const emit = ( base, kind, { removed, added }, { pairs }, fieldsOf, pathsA = null, pathsB = null ) => {
 		const f = new Map();
 		for ( const [ o, n ] of pairs ) {
 			const changed = fieldsOf( o.line, n.line );
 			f.set( o, changed.length ? changed : [ 'presence' ] );
 			f.set( n, f.get( o ) );
 		}
-		removed.forEach( ( r ) => push( base, kind, r.line, r.line, '', { at: r.at, fields: f.get( r ) || [ 'presence' ] } ) );
-		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at, fields: f.get( r ) || [ 'presence' ] } ) );
+		removed.forEach( ( r ) => push( base, kind, r.line, r.line, '', { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsA ? { path: pathsA[ r.at ] } : {} ) } ) );
+		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsB ? { path: pathsB[ r.at ] } : {} ) } ) );
 	};
 	// For each added line, every unpaired removed line with the same key.
 	const pairByKey = ( removed, added, keyOf, each ) => {
@@ -496,18 +496,19 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		lines( base, 'focus', ja.focus || [], jb.focus || [] );
 		// Hover: every changed line fails; a hovered text run whose contrast fell also gets a contrast
 		// record naming any WCAG threshold it crossed.
-		// Hover lines carry no DOM path: an old and a new line pair when their target and node are the
-		// only ones with that key on each side; any other changed line is "presence". Hovered
-		// contrast follows the text-run rule.
+		// Hover lines pair like text runs: by the DOM path of the hover target and the changed node, the
+		// target and node key checking the pair. A line with no partner is "presence". Hovered
+		// contrast follows the text-run rule: paired lines compare their own ratios, and an unpaired
+		// line whose verdict depends on which same-key line it was fails as "pairing".
 		{
 			const hv = diffLines( ja.hover || [], jb.hover || [] );
 			const hoverKey = ( l ) => hoverParts( l ).key;
-			const count = ( list ) => list.reduce( ( m, r ) => m.set( hoverKey( r.line ), ( m.get( hoverKey( r.line ) ) || 0 ) + 1 ), new Map() );
-			const nA = count( hv.removed );
-			const nB = count( hv.added );
-			const pairs = hv.added.filter( ( r ) => nA.get( hoverKey( r.line ) ) === 1 && nB.get( hoverKey( r.line ) ) === 1 ).map( ( r ) => [ hv.removed.find( ( o ) => hoverKey( o.line ) === hoverKey( r.line ) ), r ] );
-			emit( base, 'hover', hv, { pairs }, ( o, n ) => changedFields( hoverParts( o ).fields, hoverParts( n ).fields ) );
-			pairByKey( hv.removed, hv.added, hoverKey, ( key, candidates, n ) => judge( base, `hover ${ key }`, candidates.map( ( c ) => contrastOf( c.line + '|' ) ), contrastOf( n.line + '|' ) ) );
+			const ph = pairByPath( hv.removed, hv.added, ja.hoverPaths, jb.hoverPaths, ( x, y ) => hoverKey( x ) === hoverKey( y ) );
+			emit( base, 'hover', hv, ph, ( o, n ) => changedFields( hoverParts( o ).fields, hoverParts( n ).fields ), ja.hoverPaths, jb.hoverPaths );
+			for ( const [ o, n ] of ph.pairs ) {
+				contrastDrop( base, `hover ${ hoverKey( n.line ) }`, contrastOf( o.line + '|' ), contrastOf( n.line + '|' ) );
+			}
+			pairByKey( ph.loneRemoved, ph.loneAdded, hoverKey, ( key, candidates, n ) => judge( base, `hover ${ key }`, candidates.map( ( c ) => contrastOf( c.line + '|' ) ), contrastOf( n.line + '|' ) ) );
 		}
 		for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
 			if ( j.focusCapped ) {

@@ -34,7 +34,7 @@ Only Courtney fills in `approved_by`. An agent or contributor can propose rows i
 A row approves a record only when all of these hold:
 
 1. **The binding matches the run.** A row bound to another base commit or pull request is stale: the gate ignores it and lists it under "Stale ledger rows" in the report. When main moves, the next run captures a new base, so every row goes stale until you check the new diff and update `binding.base`. After the pull request merges, its rows stay stale on every later run; delete them whenever convenient.
-2. **The row names every field the record changed.** The diff pairs each old element line, text run and forced-colors run with the new one at the same DOM path and lists the fields that differ. The report's "Fields" column shows them. A row naming `font-size` approves a record that changed only `font-size`. The same element repainted shows `color` too, and that row doesn't approve it.
+2. **The row names every field the record changed.** The diff pairs each old element line, text run, forced-colors run and hover line with the new one at the same DOM path and lists the fields that differ. The report's "Fields" column shows them. A row naming `font-size` approves a record that changed only `font-size`. The same element repainted shows `color` too, and that row doesn't approve it.
 3. **Pixels have structure behind them.** A `pixels` row whose `view` contains a glob approves pixels only on a capture (route and view) that also holds a structured record the ledger approved. To approve pixels on a capture with no structured change, name the view outright, one row per view.
 
 An active row that matches no record fails the run as `ledger`, the same as an unused baseline entry.
