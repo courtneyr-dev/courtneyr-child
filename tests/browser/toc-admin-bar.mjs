@@ -199,17 +199,26 @@ for ( const auth of [ 'out', 'in' ] ) {
 		document.querySelector( sel ).scrollTop = 0;
 	}, RAIL );
 	const box = await page.locator( RAIL ).boundingBox();
-	await page.mouse.move( box.x + box.width / 2, box.y + Math.min( box.height / 2, 60 ) );
+	const [ wx, wy ] = [ box.x + box.width / 2, box.y + box.height / 2 ];
+	const under = ( x, y ) => page.evaluate( ( [ px, py ] ) => {
+		const el = document.elementFromPoint( px, py );
+		return el ? `${ el.tagName.toLowerCase() }${ el.id ? `#${ el.id }` : '' }${ el.classList.length ? `.${ [ ...el.classList ].join( '.' ) }` : '' }` : 'nothing';
+	}, [ x, y ] );
+	await page.mouse.move( wx, wy );
 	await page.mouse.wheel( 0, 120 );
 	await page.waitForTimeout( 400 );
 	const wheeled = await page.evaluate( ( sel ) => document.querySelector( sel ).scrollTop, RAIL );
-	check( wheeled > 0, `${ tag }: the wheel scrolls the rail`, `scrollTop ${ wheeled }` );
+	check( wheeled > 0, `${ tag }: the wheel scrolls the rail`, `scrollTop ${ wheeled }, pointer over ${ await under( wx, wy ) }, rail ${ Math.round( box.y ) }+${ Math.round( box.height ) }` );
 
 	// The heading is not a control here: the rail stays open when it's clicked.
 	await page.evaluate( ( sel ) => document.querySelector( sel ).scrollTop = 0, RAIL );
-	await page.locator( `${ RAIL } h2` ).click( { force: true } );
+	const h2 = await page.locator( `${ RAIL } h2` ).boundingBox();
+	const hit = h2 ? await under( h2.x + h2.width / 2, h2.y + h2.height / 2 ) : 'no heading';
+	if ( h2 ) {
+		await page.mouse.click( h2.x + h2.width / 2, h2.y + h2.height / 2 );
+	}
 	const still = await page.evaluate( ( sel ) => document.querySelector( `${ sel } > details` )?.open ?? false, RAIL );
-	check( still, `${ tag }: clicking the heading leaves the rail open` );
+	check( still, `${ tag }: clicking the heading leaves the rail open`, `pointer over ${ hit }` );
 	await page.context().close();
 }
 
