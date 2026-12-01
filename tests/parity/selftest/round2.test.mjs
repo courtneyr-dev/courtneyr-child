@@ -234,9 +234,14 @@ test( 'C3: a theme webfont with no loaded face fails on both sides, even when bo
 	assert.deepEqual( ( await run( [], 'Georgia, serif' ) ).undeclared, [], 'a system font is not a webfont' );
 } );
 
-test( 'Fixtures: every seeded post has the same fixed date, so a date-printing block renders alike every day', async () => {
-	const { SEED_DATE } = await import( '../lib/seed.mjs' );
+test( 'Fixtures: every seeded post has a fixed, distinct date on one day, so dates and post order render alike every run', async () => {
+	const { SEED_DATE, seedDates } = await import( '../lib/seed.mjs' );
 	assert.match( SEED_DATE, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/ );
+	const ids = Array.from( { length: 300 }, ( _x, i ) => `s${ 299 - i }` );
+	const d = seedDates( ids );
+	assert.deepEqual( d, seedDates( ids.slice().reverse() ), 'independent of seeding order' );
+	assert.equal( new Set( Object.values( d ) ).size, 300, 'no two posts share a timestamp' );
+	assert.ok( Object.values( d ).every( ( x ) => x.startsWith( SEED_DATE.slice( 0, 10 ) ) ), 'all on one day' );
 	const src = fs.readFileSync( path.join( PARITY, 'lib', 'seed.mjs' ), 'utf8' );
 	assert.match( src, /status: 'publish', date,/ );
 	assert.match( src, /back\.date !== date/ );

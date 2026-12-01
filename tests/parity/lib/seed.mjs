@@ -2,9 +2,12 @@
 // serializes. Each post's format and kind are set explicitly and read back; a subject whose stored
 // values differ from what it asked for is refused.
 //
-// Every post gets the same fixed publish date: a block that prints its post's date (a watched date, a
-// weather log's day) then renders the same on every day the matrix runs, so a recorded gap still matches.
+// Every post gets a fixed publish date: a block that prints its post's date (a watched date, a weather
+// log's day) then renders the same on every day the matrix runs, so a recorded gap still matches. The
+// dates are one minute apart in subject-id order, all on SEED_DATE's day, so a block that lists posts
+// (a post template) sorts them the same way every run; one shared timestamp left the order to chance.
 export const SEED_DATE = '2026-11-15T12:00:00';
+export const seedDates = ( ids ) => Object.fromEntries( ids.slice().sort().map( ( id, i ) => [ id, new Date( Date.parse( `${ SEED_DATE }Z` ) + i * 60000 ).toISOString().slice( 0, 19 ) ] ) );
 
 export async function seed( browser, url, storageState, subjects ) {
 	const ctx = await browser.newContext( { storageState } );
@@ -14,7 +17,8 @@ export async function seed( browser, url, storageState, subjects ) {
 		await page.goto( `${ url }/wp-admin/post-new.php` );
 		await page.waitForFunction( () => window.wp?.blocks?.getBlockTypes?.().length > 50 && window.wp?.apiFetch );
 		const payload = subjects.map( ( s ) => ( { id: s.id, slug: s.slug, markup: s.markup, block: s.block, attributes: s.attributes, inner: s.inner, wrap: s.wrap, format: s.format, postKind: s.postKind, excerpt: s.excerpt } ) );
-		return await page.evaluate( async ( { list, date } ) => {
+		const dates = seedDates( subjects.map( ( s ) => s.id ) );
+		return await page.evaluate( async ( { list, dates } ) => {
 			const kinds = await wp.apiFetch( { path: '/wp/v2/kind?per_page=100&hide_empty=false&_fields=id,slug' } );
 			const cats = await wp.apiFetch( { path: '/wp/v2/categories?per_page=100&_fields=id,slug' } );
 			const catIds = cats.filter( ( c ) => [ 'wordpress', 'accessibility', 'indieweb' ].includes( c.slug ) ).map( ( c ) => c.id );
@@ -22,6 +26,7 @@ export async function seed( browser, url, storageState, subjects ) {
 			const out = {};
 			// Four at a time: Playground serves six PHP workers.
 			const one = async ( s ) => {
+				const date = dates[ s.id ];
 				try {
 					let blocks;
 					if ( s.markup ) {
@@ -52,7 +57,7 @@ export async function seed( browser, url, storageState, subjects ) {
 				while ( next < list.length ) await one( list[ next++ ] );
 			} ) );
 			return out;
-		}, { list: payload, date: SEED_DATE } );
+		}, { list: payload, dates } );
 	} finally {
 		await ctx.close();
 	}
