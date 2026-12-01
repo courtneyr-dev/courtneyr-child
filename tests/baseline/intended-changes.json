@@ -444,7 +444,7 @@
 	},
 	{
 		"binding": {
-			"base": "86b6109dbd754d1f6e53aa532bd6779a1c48853e",
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
 			"pr": 418
 		},
 		"route": "social-replies",
@@ -461,7 +461,7 @@
 	},
 	{
 		"binding": {
-			"base": "86b6109dbd754d1f6e53aa532bd6779a1c48853e",
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
 			"pr": 418
 		},
 		"route": "social-replies",
