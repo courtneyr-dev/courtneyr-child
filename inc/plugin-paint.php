@@ -83,24 +83,43 @@ function enqueue_tooltip_paint(): void {
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_tooltip_paint', 20 );
 
 /**
- * Load the SWI paint (source label size, LinkedIn badge) when an imported comment renders.
+ * Load the SWI paint for an imported LinkedIn comment, which gets the badge.
  *
  * @param mixed $classes Comment classes.
  * @return mixed
  */
 function linkedin_comment_class( $classes ) {
-	if ( ! is_array( $classes ) ) {
-		return $classes;
-	}
-	foreach ( $classes as $class ) {
-		if ( is_string( $class ) && str_starts_with( $class, 'swi-provider-' ) ) {
-			enqueue_sheet( SWI_HANDLE, SWI_FILE );
-			break;
-		}
+	if ( is_array( $classes ) && in_array( 'swi-provider-linkedin', $classes, true ) ) {
+		enqueue_sheet( SWI_HANDLE, SWI_FILE );
 	}
 	return $classes;
 }
 add_filter( 'comment_class', __NAMESPACE__ . '\\linkedin_comment_class', 20 );
+
+/**
+ * Load the SWI paint when a comment's text carries the visible source label.
+ *
+ * SWI appends the label at comment_text priority 20, only for curated
+ * imports. A verified webmention gets screen-reader text instead, so an X-only
+ * webmention loads nothing.
+ *
+ * @param mixed $text Comment text.
+ * @return mixed
+ */
+function source_label_comment_text( $text ) {
+	if ( ! is_string( $text ) || ! str_contains( $text, 'swi-source-label' ) ) {
+		return $text;
+	}
+	$tags = new \WP_HTML_Tag_Processor( $text );
+	while ( $tags->next_tag( array( 'class_name' => 'swi-source-label' ) ) ) {
+		if ( 'P' === $tags->get_tag() ) {
+			enqueue_sheet( SWI_HANDLE, SWI_FILE );
+			break;
+		}
+	}
+	return $text;
+}
+add_filter( 'comment_text', __NAMESPACE__ . '\\source_label_comment_text', 30 );
 
 /**
  * Keep these conditional sheets out of shared used CSS.
