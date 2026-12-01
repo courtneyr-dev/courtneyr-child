@@ -207,6 +207,7 @@
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-help-section > ul > li,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_pfbt-block-templates .wrap > ul > li,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap > form > fieldset > p > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap form > ul.ul-disc > li,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_social-webmention-importer .wrap > form > label,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-numbers > .stat-item > span.stat-label,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-card > .top-venues-list > li,
