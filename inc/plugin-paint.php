@@ -89,8 +89,14 @@ add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_tooltip_paint', 20 
  * @return mixed
  */
 function linkedin_comment_class( $classes ) {
-	if ( is_array( $classes ) && preg_grep( '/^swi-provider-/', $classes ) ) {
-		enqueue_sheet( SWI_HANDLE, SWI_FILE );
+	if ( ! is_array( $classes ) ) {
+		return $classes;
+	}
+	foreach ( $classes as $class ) {
+		if ( is_string( $class ) && str_starts_with( $class, 'swi-provider-' ) ) {
+			enqueue_sheet( SWI_HANDLE, SWI_FILE );
+			break;
+		}
 	}
 	return $classes;
 }
