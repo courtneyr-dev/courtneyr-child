@@ -149,6 +149,16 @@ const glob = ( pattern, value ) => {
 	return globs.get( p ).test( String( value ?? '' ) );
 };
 const hasGlob = ( p ) => /[*?]/.test( String( p ?? '' ) );
+// Head rows name URLs, where "?" starts the query string: there only "*" is a wildcard.
+const literalGlobs = new Map();
+const globLiteralQ = ( pattern, value ) => {
+	const p = String( pattern ?? '*' );
+	if ( ! literalGlobs.has( p ) ) {
+		literalGlobs.set( p, new RegExp( `^${ p.replace( /[.+^${}()|[\]\\?]/g, '\\$&' ).replace( /\*/g, '.*' ) }$`, 's' ) );
+	}
+	return literalGlobs.get( p ).test( String( value ?? '' ) );
+};
+
 // A row approves one difference record: one element line, one contrast change, one style
 // property, one focus stop, one byte counter, and only when it names every field the record changed.
 export function matchRow( row, d ) {
@@ -165,7 +175,8 @@ export function matchRow( row, d ) {
 	if ( row.views !== undefined && ! row.views.includes( view ) ) {
 		return false;
 	}
-	return glob( row.view, view ) && glob( row.target, d.target ) && glob( row.before, d.before ) && glob( row.after, d.after );
+	const g = d.kind === 'head' ? globLiteralQ : glob;
+	return glob( row.view, view ) && g( row.target, d.target ) && g( row.before, d.before ) && g( row.after, d.after );
 }
 
 // A row is active only for the comparison it was written for: the base commit captured as the old
@@ -193,6 +204,9 @@ export function loadLedger( file ) {
 		}
 		if ( r.views !== undefined && ( ! Array.isArray( r.views ) || ! r.views.length || r.views.some( ( v ) => typeof v !== 'string' || ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( v ) ) ) ) {
 			throw new InputError( `${ file } row ${ i }: "views" must list exact views ("<viewport>/<scheme>/<auth>", no globs).` );
+		}
+		if ( r.count !== undefined && ( ! Number.isInteger( r.count ) || r.count < 1 ) ) {
+			throw new InputError( `${ file } row ${ i }: "count" must be a positive integer: how many records the row approves on each capture.` );
 		}
 		if ( ! Array.isArray( r.fields ) || ! r.fields.length || r.fields.some( ( f ) => ! FIELDS.includes( f ) ) ) {
 			throw new InputError( `${ file } row ${ i }: "fields" must list the fields the row approves, each one of: ${ FIELDS.join( ', ' ) }.` );
@@ -745,12 +759,22 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	const stale = ledger.map( ( r, i ) => ( { row: i, binding: r.binding, reason: r.reason } ) ).filter( ( { row } ) => ! active.some( ( x ) => x.i === row ) );
 	const used = new Set();
 	const capKey = ( d ) => `${ d.route }|${ d.view }|${ d.scheme }|${ d.auth }`;
+	// A row with "count" approves at most that many records on each capture, so a duplicated line
+	// fails instead of riding on the row for the original one.
+	const taken = new Map();
 	const approve = ( d, ok ) => {
 		d.approved = null;
 		for ( const { r, i } of active ) {
 			if ( matchRow( r, d ) && ok( r ) ) {
+				const key = `${ i }|${ capKey( d ) }`;
+				if ( r.count !== undefined && ( taken.get( key ) || 0 ) >= r.count ) {
+					continue;
+				}
 				used.add( i );
-				d.approved ??= i;
+				if ( d.approved === null ) {
+					d.approved = i;
+					taken.set( key, ( taken.get( key ) || 0 ) + 1 );
+				}
 			}
 		}
 	};
