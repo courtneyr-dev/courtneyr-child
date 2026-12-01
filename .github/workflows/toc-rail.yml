@@ -7,6 +7,11 @@ name: Contents rail position
 
 on:
   workflow_dispatch:
+  # Planted faults, to show a check fails: a push to plant/toc-rail-<plant> runs <plant>.
+  # no-post-kinds boots without Post Kinds (the render checks fail both legs); cover,
+  # ancestor-opacity, text-fill, clip-path and self-before hide the rail (the visibility check).
+  push:
+    branches: [ 'plant/toc-rail-*' ]
   pull_request:
     paths:
       - 'assets/css/cr-toc.css'
@@ -57,26 +62,35 @@ jobs:
           npx playwright install --with-deps chromium
       # The fixture (seed and routes) comes from this checkout for both legs.
       - name: Boot the fixture
+        env:
+          PLANT: ${{ startsWith( github.ref_name, 'plant/toc-rail-' ) && github.ref_name || '' }}
         run: |
           work="$RUNNER_TEMP/work"
           mkdir -p "$work"
           openssl rand -hex 16 > "$work/pass"
           echo "::add-mask::$(cat "$work/pass")"
-          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$work" --port 9400 --admin-pass-file "$work/pass"
+          skip=()
+          [ "$PLANT" = no-post-kinds ] && skip=( --skip-repo post-kinds )
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$work" --port 9400 --admin-pass-file "$work/pass" "${skip[@]}"
       - name: Check
         env:
           BUILD: ${{ matrix.build }}
           CR_BASE_URL: http://127.0.0.1:9400
           CR_ADMIN_LOGIN: cr-baseline-admin
           CR_SHOTS: ${{ runner.temp }}/shots
+          PLANT: ${{ startsWith( github.ref_name, 'plant/toc-rail-' ) && github.ref_name || '' }}
         run: |
+          PLANT=${PLANT#plant/toc-rail-}
+          [ "$PLANT" = no-post-kinds ] || export CR_PLANT="$PLANT"
           export CR_ADMIN_PASS_FILE="$RUNNER_TEMP/work/pass"
           set +e
           node tests/browser/toc-rail-position.mjs | tee "$RUNNER_TEMP/checks.txt"
           code=${PIPESTATUS[0]}
           set -e
           { echo "### $BUILD"; echo '```'; cat "$RUNNER_TEMP/checks.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$BUILD" = main ]; then
+          # Main reports its comparison failures only; a render failure (exit 3) or a usage
+          # error (2) means the fixture didn't render, which fails either leg.
+          if [ "$BUILD" = main ] && [ "$code" = 1 ]; then
             echo "main reports only (exit $code)"
             exit 0
           fi

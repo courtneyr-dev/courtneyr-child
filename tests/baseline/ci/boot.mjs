@@ -4,6 +4,7 @@
 // writes the site's versions for the capture fingerprint.
 //
 //   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file>
+//        [--skip-repo <lock.json repo name>]
 //
 // Resolves when Playground prints "Ready!", writes <work>/server.pid and <work>/provenance.json,
 // and leaves the server running for capture. Kill the pid when done.
@@ -28,6 +29,9 @@ const theme = path.resolve( opt( 'theme' ) );
 const work = path.resolve( opt( 'work' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
+// --skip-repo <name> leaves one lock.json repo out (a planted fault in tests/browser checks).
+const skipAt = args.indexOf( '--skip-repo' );
+const skipRepo = skipAt > -1 ? args[ skipAt + 1 ] : null;
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
 // Only the files the seed needs go into the site (not ci/node_modules).
 const tool = path.join( work, 'tool' );
@@ -39,7 +43,7 @@ for ( const f of [ 'seed-fixtures.php', 'privacy.json', 'ci/seed.php' ] ) {
 // Pinned repos, shallow-fetched at their SHAs.
 const git = ( cwd, a ) => execFileSync( 'git', a, { cwd, stdio: [ 'ignore', 'pipe', 'pipe' ] } );
 const mounts = [];
-for ( const [ name, spec ] of Object.entries( LOCK.repos ) ) {
+for ( const [ name, spec ] of Object.entries( LOCK.repos ).filter( ( [ n ] ) => n !== skipRepo ) ) {
 	const dir = path.join( work, 'deps', name );
 	if ( ! fs.existsSync( path.join( dir, spec.header ) ) ) {
 		fs.rmSync( dir, { recursive: true, force: true } );
@@ -143,7 +147,7 @@ const blueprint = {
 		// updater and no cron keep the site at the pinned build for the whole run.
 		{ step: 'defineWpConfigConsts', consts: { AUTOMATIC_UPDATER_DISABLED: true, WP_AUTO_UPDATE_CORE: false, DISABLE_WP_CRON: true } },
 		{ step: 'activateTheme', themeFolderName: 'courtneyr-child' },
-		...Object.values( LOCK.repos ).filter( ( r ) => r.mount.includes( '/plugins/' ) ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
+		...Object.entries( LOCK.repos ).filter( ( [ n, r ] ) => n !== skipRepo && r.mount.includes( '/plugins/' ) ).map( ( [ , r ] ) => r ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
 		{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child baseline' } },
 		{ step: 'importWxr', file: { resource: 'vfs', path: '/wordpress/baseline-wxr.xml' } },
 		{ step: 'runPHP', code: php },

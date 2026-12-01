@@ -26,12 +26,45 @@ if ( SHOTS ) {
 }
 
 let failures = 0;
+let renderFailures = 0;
 const check = ( ok, label, detail = '' ) => {
 	console.log( `${ ok ? 'PASS' : 'FAIL' } ${ label }${ detail ? ` (${ detail })` : '' }` );
 	if ( ! ok ) {
 		failures++;
 	}
 };
+// Render checks prove the fixture rendered, in either build, apart from what the comparison says.
+// Any failure here exits 3, which fails main's leg too (.github/workflows/toc-rail.yml).
+const renderCheck = ( ok, label, detail = '' ) => {
+	console.log( `${ ok ? 'PASS' : 'FAIL' } render: ${ label }${ detail ? ` (${ detail })` : '' }` );
+	if ( ! ok ) {
+		renderFailures++;
+	}
+};
+
+// CR_PLANT (dispatch only): hide or cover the rail after load, one way per run, to show the
+// visibility check catches it. Every plant must fail the head leg.
+const PLANT = process.env.CR_PLANT || '';
+const PLANTS = {
+	cover: ( sel ) => {
+		const r = document.querySelector( sel ).getBoundingClientRect();
+		const d = document.createElement( 'div' );
+		d.style.cssText = `position:fixed;left:${ r.left }px;top:${ r.top }px;width:${ r.width }px;height:${ r.height }px;background:#fbfaf5;z-index:99999;pointer-events:none`;
+		document.body.append( d );
+	},
+	'ancestor-opacity': ( sel ) => ( document.querySelector( sel ).parentElement.style.opacity = '0' ),
+	'text-fill': ( sel ) => document.querySelectorAll( `${ sel } a, ${ sel } h2` ).forEach( ( e ) => e.style.setProperty( '-webkit-text-fill-color', 'transparent' ) ),
+	'clip-path': ( sel ) => ( document.querySelector( sel ).style.clipPath = 'inset(50%)' ),
+	'self-before': ( sel ) => {
+		const st = document.createElement( 'style' );
+		st.textContent = `${ sel }::before{content:"";position:absolute;inset:0;background:#fbfaf5;z-index:5}`;
+		document.head.append( st );
+	},
+};
+if ( PLANT && ! PLANTS[ PLANT ] ) {
+	console.error( `Unknown CR_PLANT ${ PLANT }` );
+	process.exit( 2 );
+}
 
 const RAIL = '.single-post__content .cr-toc.cr-toc--blog';
 const GAP = 32; // --cr-space-xl, the gap the rail keeps from the prose.
@@ -65,7 +98,7 @@ async function measure( route, width, auth ) {
 	const where = new URL( page.url() ).pathname;
 	const admin = await page.evaluate( () => !! document.getElementById( 'wpadminbar' ) );
 	const loaded = response && response.status() === 200 && where === route.path && admin === ( auth === 'in' );
-	check( loaded, `${ tag }: answers 200 ${ auth === 'in' ? 'logged in' : 'logged out' }`, `${ response?.status() } ${ where } admin bar ${ admin }` );
+	renderCheck( loaded, `${ tag }: answers 200 ${ auth === 'in' ? 'logged in' : 'logged out' }`, `${ response?.status() } ${ where } admin bar ${ admin }` );
 	const m = await page.evaluate( ( sel ) => {
 		const nav = document.querySelector( sel );
 		const wrap = nav?.closest( '.h-entry.pkiw-singular-entry' );
@@ -104,22 +137,104 @@ async function measure( route, width, auth ) {
 	return { page, context, tag, m };
 }
 
+
+// Every way the rail can be hidden or covered (self-check 12), as a list of reasons; empty means
+// visible. Covering is read with elementFromPoint after forcing pointer-events on everything, so a
+// cover with pointer-events: none still counts. Known limit: a cover painted by an ancestor's
+// background-image or a filter is not detected.
+const visibility = ( page, sel ) =>
+	page.evaluate( ( s ) => {
+		const nav = document.querySelector( s );
+		if ( ! nav ) {
+			return [ 'missing' ];
+		}
+		const why = [];
+		if ( ! nav.checkVisibility( { opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true } ) ) {
+			why.push( 'checkVisibility false (display, visibility, opacity 0 or content-visibility)' );
+		}
+		let opacity = 1;
+		for ( let n = nav; n && n !== document.documentElement; n = n.parentElement ) {
+			const cs = getComputedStyle( n );
+			opacity *= parseFloat( cs.opacity );
+			if ( cs.clipPath !== 'none' ) {
+				why.push( `clip-path ${ cs.clipPath } on ${ n.tagName.toLowerCase() }` );
+			}
+			if ( cs.clip && cs.clip !== 'auto' && cs.position === 'absolute' ) {
+				why.push( `clip ${ cs.clip } on ${ n.tagName.toLowerCase() }` );
+			}
+			if ( cs.contentVisibility === 'hidden' ) {
+				why.push( `content-visibility hidden on ${ n.tagName.toLowerCase() }` );
+			}
+		}
+		if ( opacity < 0.99 ) {
+			why.push( `ancestor opacity ${ opacity }` );
+		}
+		const box = nav.getBoundingClientRect();
+		if ( box.width < 100 || box.height < 100 ) {
+			why.push( `box ${ Math.round( box.width ) }x${ Math.round( box.height ) }` );
+		}
+		if ( box.right <= 0 || box.left >= innerWidth || box.bottom <= 0 || box.top >= innerHeight ) {
+			why.push( 'outside the window' );
+		}
+		for ( const pseudo of [ '::before', '::after' ] ) {
+			const ps = getComputedStyle( nav, pseudo );
+			if ( ps.content !== 'none' && ps.content !== 'normal' && ps.position === 'absolute' ) {
+				why.push( `rail ${ pseudo } paints over it` );
+			}
+		}
+		const force = document.createElement( 'style' );
+		force.textContent = '*,*::before,*::after{pointer-events:auto!important}';
+		document.head.append( force );
+		const texts = [ nav.querySelector( 'h2' ), ...nav.querySelectorAll( 'a' ) ].filter( Boolean );
+		for ( const t of texts ) {
+			const cs = getComputedStyle( t );
+			const alpha = ( c ) => {
+				const m = c.match( /rgba?\(([^)]+)\)/ );
+				return m ? ( m[ 1 ].split( /[ ,/]+/ ).filter( Boolean )[ 3 ] ?? '1' ) * 1 : 1;
+			};
+			if ( alpha( cs.color ) === 0 || alpha( cs.webkitTextFillColor ) === 0 ) {
+				why.push( `transparent text on "${ t.textContent.trim().slice( 0, 20 ) }"` );
+			}
+			const r = t.getBoundingClientRect();
+			if ( r.top < 0 || r.bottom > innerHeight ) {
+				continue; // Below the fold inside the scrolling rail; Tab scrolls it into view.
+			}
+			const hit = document.elementFromPoint( r.left + Math.min( 4, r.width / 2 ), r.top + r.height / 2 );
+			if ( ! hit || ! ( nav.contains( hit ) ) ) {
+				why.push( `"${ t.textContent.trim().slice( 0, 20 ) }" covered by ${ hit ? hit.tagName.toLowerCase() + ( hit.className ? '.' + String( hit.className ).split( ' ' )[ 0 ] : '' ) : 'nothing' }` );
+			}
+		}
+		force.remove();
+		return why;
+	}, sel );
+
 const r1 = ( n ) => Math.round( n * 10 ) / 10;
 for ( const route of ROUTES ) {
 	for ( const auth of [ 'out', 'in' ] ) {
 		for ( const width of [ 1280, 1440, 1536, 1600, 1660, 1760 ] ) {
 			const { page, context, tag, m } = await measure( route, width, auth );
-			check( m.nav && m.prose, `${ tag }: the article renders its contents and prose` );
+			renderCheck( m.nav && m.prose, `${ tag }: the article renders its contents and prose` );
 			if ( m.nav && m.prose ) {
-				check( m.wrapped, `${ tag }: precondition, the contents sit inside .h-entry.pkiw-singular-entry` );
+				const counts = await page.evaluate( ( sel ) => ( {
+					navs: document.querySelectorAll( sel ).length,
+					links: document.querySelectorAll( `${ sel } a[href^="#"]` ).length,
+					wrappers: document.querySelectorAll( '.single-post__content .h-entry.pkiw-singular-entry' ).length,
+					labels: document.querySelectorAll( '.single-post__content .cr-evidence-label' ).length,
+				} ), RAIL );
+				renderCheck( counts.navs === 1 && counts.links === 6 && counts.wrappers === 1 && m.wrapped, `${ tag }: one contents nav with 6 entries inside one .h-entry.pkiw-singular-entry`, JSON.stringify( counts ) );
 				if ( route.wide ) {
-					check( m.wrapWidth > m.proseWidth + 100 && m.labels > 0, `${ tag }: precondition, the evidence label widens the wrapper past the prose`, `wrapper ${ r1( m.wrapWidth ) }px, prose ${ r1( m.proseWidth ) }px, ${ m.labels } labels` );
+					renderCheck( counts.labels === 1 && m.wrapWidth > m.proseWidth + 100, `${ tag }: one evidence label, and it widens the wrapper past the prose`, `wrapper ${ r1( m.wrapWidth ) }px, prose ${ r1( m.proseWidth ) }px, ${ counts.labels } labels` );
+				}
+				if ( PLANT ) {
+					await page.evaluate( PLANTS[ PLANT ], RAIL );
 				}
 				const detail = `rail ${ r1( m.left ) }-${ r1( m.right ) }, prose from ${ r1( m.proseLeft ) }, column from ${ r1( m.columnLeft ) }, root padding ${ m.pad }px, layout ${ m.layout }px`;
 				check( m.left >= 0 && m.left >= m.pad - 0.5, `${ tag }: the contents start on screen, at or past the root padding`, detail );
 				check( m.hits === 0, `${ tag }: the contents cover no evidence label`, `${ m.hits } covered` );
 				if ( width >= route.from ) {
 					check( m.position === 'sticky', `${ tag }: the contents render as the sticky rail`, m.position );
+					const hidden = await visibility( page, RAIL );
+					check( hidden.length === 0, `${ tag }: the rail is visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
 					check( m.right <= m.columnLeft - GAP + 0.5, `${ tag }: the rail ends a gap before the prose and its gutter content`, detail );
 					// The rail takes no room: hiding it moves nothing in the article.
 					const moved = await page.evaluate( ( sel ) => {
@@ -154,5 +269,5 @@ for ( const route of ROUTES ) {
 }
 
 await browser.close();
-console.log( failures ? `${ failures } check(s) failed` : 'All checks passed' );
-process.exit( failures ? 1 : 0 );
+console.log( failures + renderFailures ? `${ failures + renderFailures } check(s) failed, ${ renderFailures } of them render checks` : 'All checks passed' );
+process.exit( renderFailures ? 3 : failures ? 1 : 0 );
