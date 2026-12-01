@@ -121,6 +121,18 @@ add_filter( 'pre_wp_mail', '__return_true' );
 add_filter( 'pre_http_request', static fn( $r ) => false !== $r ? $r : new WP_Error( 'offline', 'Network disabled in the sweep fixture.' ), PHP_INT_MAX );
 MU
 );
+// PLANT (revert next): an unowned failure the baseline doesn't list. A constructed stylesheet, the
+// kind core's CSS-module screens use, which the sweep can't map to a file.
+file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-plant-unowned.php', <<<'MU'
+<?php
+add_action( 'admin_footer', static function () {
+	if ( 'post-kinds-for-indieweb-in-block-themes' !== ( $_GET['page'] ?? '' ) ) {
+		return;
+	}
+	echo "<script>( () => { const s = new CSSStyleSheet(); s.replaceSync( '.post-kinds-indieweb-settings > h1 { color: #2b2622 !important; background-color: #1a1714 !important; }' ); document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, s ]; } )();</script>";
+} );
+MU
+);
 if ( ${ JSON.stringify( variant ) } === 'no-admin-dark' ) {
 	file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-no-admin-dark.php', <<<'MU'
 <?php
