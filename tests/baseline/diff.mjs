@@ -510,7 +510,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		// shifted one row height and 408 records failed as presence).
 		{
 			const tag = ( l ) => l.split( '|' )[ 0 ].match( /^[^#.:]*/ )[ 0 ];
-			const e = pathFirst( ja.elements || [], jb.elements || [], ja.elementPaths, jb.elementPaths );
+			const e = diffLines( ja.elements || [], jb.elements || [] );
 			const pe = pairByPath( e.removed, e.added, ja.elementPaths, jb.elementPaths, ( x, y ) => tag( x ) === tag( y ) );
 			emit( base, 'element', e, pe, ( o, n ) => changedFields( elementFields( o ), elementFields( n ) ) );
 		}
