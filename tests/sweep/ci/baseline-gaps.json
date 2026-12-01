@@ -1,14 +1,15 @@
 {
-	"$comment": "Reviewed waivers for the runner gate (tests/sweep/ci/gate.mjs): rows seen in both 46555667965 and 46560829354, each also failing in that run's control. A waiver covers its screens, its cause and its ratio, nothing wider. rerun-84 third-party 1436, rerun-84 unowned 25, dark-full third-party 1121, dark-full unowned 35.",
+	"$comment": "Reviewed waivers for the runner gate (tests/sweep/ci/gate.mjs): each row on each screen seen in at least 2 of runs 46555667965, 46560829354, 46566202630, and failing in that run's control too. A waiver covers its screens, its cause and its ratio, nothing wider. rerun-84 third-party 1459, rerun-84 unowned 31, dark-full third-party 1212, dark-full unowned 35.",
 	"groups": {
 		"rerun-84 third-party core": {
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "core",
-			"reason": "core owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "core owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -535,6 +536,56 @@
 					],
 					"cause": "focused element has no size",
 					"ratio": null
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-title",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#1d2327 on #000000",
+					"ratio": 1.32
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(1) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .font-library__font-demo > .font-library__font-variant_demo-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(2) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .font-library__font-demo > .font-library__font-variant_demo-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(3) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .font-library__font-demo > .font-library__font-variant_demo-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(4) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .font-library__font-demo > .font-library__font-variant_demo-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25
 				},
 				{
 					"mode": "forced-colors-dark",
@@ -10095,10 +10146,11 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "core",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at core). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at core). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -10110,6 +10162,66 @@
 					],
 					"cause": "#1e1e1e on #000000",
 					"ratio": 1.25
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "#tabs-0-installed-fonts > ._18875234fd643c22__tab-children",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "#tabs-0-upload-fonts > ._18875234fd643c22__tab-children",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(1) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .e4741d3b26efe77e__item.components-flex-item[data-wp-component=\"FlexItem\"]:nth-child(1) > .components-truncate.f541e1b045ee84c0__text.components-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#707070 on #000000",
+					"ratio": 4.24
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(2) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .e4741d3b26efe77e__item.components-flex-item[data-wp-component=\"FlexItem\"]:nth-child(1) > .components-truncate.f541e1b045ee84c0__text.components-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#707070 on #000000",
+					"ratio": 4.24
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(3) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .e4741d3b26efe77e__item.components-flex-item[data-wp-component=\"FlexItem\"]:nth-child(1) > .components-truncate.f541e1b045ee84c0__text.components-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#707070 on #000000",
+					"ratio": 4.24
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".font-library__fonts-list-item:nth-child(4) > .font-library__font-card.components-button.is-next-40px-default-size > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .eefcc0383f58d3a1__items-row._8a741740b23dfb57__expanded-row[data-wp-component=\"Flex\"] > .e4741d3b26efe77e__item.components-flex-item[data-wp-component=\"FlexItem\"]:nth-child(1) > .components-truncate.f541e1b045ee84c0__text.components-text",
+					"screens": [
+						"font-library"
+					],
+					"cause": "#707070 on #000000",
+					"ratio": 4.24
 				},
 				{
 					"mode": "forced-colors-dark",
@@ -10217,10 +10329,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:social-webmention-importer",
-			"reason": "plugin:social-webmention-importer owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:social-webmention-importer owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -10269,10 +10382,11 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "inline:outpost-appearance-inline-inline-css",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at inline:outpost-appearance-inline-inline-css). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at inline:outpost-appearance-inline-inline-css). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -10321,10 +10435,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-appearance",
-			"reason": "plugin:outpost-appearance owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-appearance owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -10403,10 +10518,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:xfn-link-extension",
-			"reason": "plugin:xfn-link-extension owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:xfn-link-extension owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -10445,10 +10561,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieweb-installer",
-			"reason": "plugin:indieweb-installer owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieweb-installer owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -10517,10 +10634,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:wordpress-seo",
-			"reason": "plugin:wordpress-seo owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:wordpress-seo owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -11545,7 +11663,8 @@
 					"selector": "h3",
 					"screens": [
 						"wpseo_dashboard",
-						"wpseo_integrations"
+						"wpseo_integrations",
+						"wpseo_tools"
 					],
 					"cause": "#0f172a on #000000",
 					"ratio": 1.17
@@ -11556,6 +11675,7 @@
 					"selector": ".yst-button--extra-large",
 					"screens": [
 						"wpseo_integrations",
+						"wpseo_tools",
 						"wpseo_workouts"
 					],
 					"cause": "#78350f on #000000",
@@ -11567,6 +11687,7 @@
 					"selector": ".yst-button--tertiary",
 					"screens": [
 						"wpseo_integrations",
+						"wpseo_tools",
 						"wpseo_workouts"
 					],
 					"cause": "#a61e69 on #000000",
@@ -12058,7 +12179,8 @@
 					"check": "axe:color-contrast",
 					"selector": ".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col",
 					"screens": [
-						"wpseo_page_academy"
+						"wpseo_page_academy",
+						"wpseo_page_support"
 					],
 					"cause": "#475569 on #000000",
 					"ratio": 2.77
@@ -12068,7 +12190,8 @@
 					"check": "axe:color-contrast",
 					"selector": ".yst-card:nth-child(1) > .yst-card__content.yst-gap-3.yst-flex-col > .yst-title--3",
 					"screens": [
-						"wpseo_page_academy"
+						"wpseo_page_academy",
+						"wpseo_page_support"
 					],
 					"cause": "#0f172a on #000000",
 					"ratio": 1.17
@@ -12098,7 +12221,8 @@
 					"check": "axe:color-contrast",
 					"selector": ".yst-card:nth-child(2) > .yst-card__content.yst-gap-3.yst-flex-col",
 					"screens": [
-						"wpseo_page_academy"
+						"wpseo_page_academy",
+						"wpseo_page_support"
 					],
 					"cause": "#475569 on #000000",
 					"ratio": 2.77
@@ -12543,6 +12667,176 @@
 					],
 					"cause": "#342700 on #000000",
 					"ratio": 1.43
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(1) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(1) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(3) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(3) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(5) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(5) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(7) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(7) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(9) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(9) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(11) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(11) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(13) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(13) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(15) > .yst-link.yst-link--default.yst-no-underline > span",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "li:nth-child(15) > .yst-link.yst-link--default.yst-no-underline > span > strong",
+					"screens": [
+						"wpseo_page_support"
+					],
+					"cause": "#4f46e5 on #000000",
+					"ratio": 3.33
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "focus-visible",
+					"selector": "#cornerstone-workout-card-upsell-button",
+					"screens": [
+						"wpseo_workouts"
+					],
+					"cause": "nothing changes on focus (screenshots match)",
+					"ratio": null
 				}
 			]
 		},
@@ -12550,10 +12844,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-locations",
-			"reason": "plugin:my-calendar-locations owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-locations owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -12592,10 +12887,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-help",
-			"reason": "plugin:my-calendar-help owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-help owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -12634,10 +12930,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove-podcasting-plugin-for-wordpress",
-			"reason": "plugin:podlove-podcasting-plugin-for-wordpress owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove-podcasting-plugin-for-wordpress owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -12848,10 +13145,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_feeds_settings_handle",
-			"reason": "plugin:podlove_feeds_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_feeds_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -12890,10 +13188,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:publisher_plus_settings",
-			"reason": "plugin:publisher_plus_settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:publisher_plus_settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -12962,10 +13261,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieauth_user_token",
-			"reason": "plugin:indieauth_user_token owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieauth_user_token owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -13204,10 +13504,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:complianz",
-			"reason": "plugin:complianz owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:complianz owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -13276,10 +13577,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:complianz-gdpr",
-			"reason": "plugin:complianz-gdpr owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:complianz-gdpr owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -13488,10 +13790,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:pfbt-block-templates",
-			"reason": "plugin:pfbt-block-templates owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:pfbt-block-templates owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -13530,10 +13833,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost",
-			"reason": "plugin:outpost owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -13622,10 +13926,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:progress-planner",
-			"reason": "plugin:progress-planner owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:progress-planner owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -13847,10 +14152,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:webmention",
-			"reason": "plugin:webmention owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:webmention owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -13889,10 +14195,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:iw_general_options",
-			"reason": "plugin:iw_general_options owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:iw_general_options owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14001,10 +14308,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-categories",
-			"reason": "plugin:my-calendar-categories owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-categories owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14043,10 +14351,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_templates_settings_handle",
-			"reason": "plugin:podlove_templates_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_templates_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14145,10 +14454,11 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_templates_settings_handle",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_templates_settings_handle). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_templates_settings_handle). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14197,10 +14507,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_Support_settings_handle",
-			"reason": "plugin:podlove_Support_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_Support_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14269,10 +14580,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-settings",
-			"reason": "plugin:outpost-settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14311,10 +14623,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:rss-chat-routing",
-			"reason": "plugin:rss-chat-routing owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:rss-chat-routing owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14353,10 +14666,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:accessibility-checker",
-			"reason": "plugin:accessibility-checker owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:accessibility-checker owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14405,10 +14719,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:accessibility_checker_settings",
-			"reason": "plugin:accessibility_checker_settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:accessibility_checker_settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14447,10 +14762,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-config",
-			"reason": "plugin:my-calendar-config owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-config owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14519,10 +14835,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_handle",
-			"reason": "plugin:podlove_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14591,10 +14908,11 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_settings_onboarding_handle",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_onboarding_handle). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_onboarding_handle). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14623,10 +14941,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:pfbt-repair-tool",
-			"reason": "plugin:pfbt-repair-tool owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:pfbt-repair-tool owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -14665,10 +14984,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar",
-			"reason": "plugin:my-calendar owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15010,6 +15330,16 @@
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
+				},
+				{
+					"mode": "forced-colors-dark",
+					"check": "focus-visible",
+					"selector": "#mc_list-mc-948a6a8e8cd15db324902317a630b853",
+					"screens": [
+						"my-calendar-design"
+					],
+					"cause": "nothing changes on focus (screenshots match)",
+					"ratio": null
 				}
 			]
 		},
@@ -15017,10 +15347,11 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:my-calendar",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:my-calendar). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:my-calendar). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15049,10 +15380,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-access-terms",
-			"reason": "plugin:my-calendar-access-terms owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-access-terms owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15091,10 +15423,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_analytics",
-			"reason": "plugin:podlove_analytics owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_analytics owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15133,10 +15466,11 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_settings_modules_handle",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_modules_handle). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_modules_handle). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15165,10 +15499,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_modules_handle",
-			"reason": "plugin:podlove_settings_modules_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_modules_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15207,10 +15542,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:webmention-tools",
-			"reason": "plugin:webmention-tools owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:webmention-tools owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15249,10 +15585,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:pfbt-settings",
-			"reason": "plugin:pfbt-settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:pfbt-settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15291,10 +15628,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:accessibility_checker",
-			"reason": "plugin:accessibility_checker owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:accessibility_checker owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15313,10 +15651,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-manage",
-			"reason": "plugin:my-calendar-manage owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-manage owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15355,10 +15694,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-design",
-			"reason": "plugin:my-calendar-design owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-design owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15397,10 +15737,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_episode_assets_settings_handle",
-			"reason": "plugin:podlove_episode_assets_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_episode_assets_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15439,10 +15780,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_settings_handle",
-			"reason": "plugin:podlove_settings_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15511,10 +15853,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:action-scheduler",
-			"reason": "plugin:action-scheduler owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:action-scheduler owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15593,10 +15936,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-oauth",
-			"reason": "plugin:outpost-oauth owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-oauth owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15635,10 +15979,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieauth",
-			"reason": "plugin:indieauth owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieauth owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15677,10 +16022,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:outpost-ios-shortcut",
-			"reason": "plugin:outpost-ios-shortcut owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-ios-shortcut owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15719,10 +16065,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:indieweb",
-			"reason": "plugin:indieweb owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieweb owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15791,10 +16138,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-location-manager",
-			"reason": "plugin:my-calendar-location-manager owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-location-manager owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15833,10 +16181,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-shortcodes",
-			"reason": "plugin:my-calendar-shortcodes owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-shortcodes owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15875,10 +16224,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_podcast_handle",
-			"reason": "plugin:podlove_settings_podcast_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_podcast_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15917,10 +16267,11 @@
 			"set": "rerun-84",
 			"class": "third-party",
 			"owner": "plugin:podlove_tools_settings_handle",
-			"reason": "plugin:podlove_tools_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_tools_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -15979,10 +16330,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "core",
-			"reason": "core owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "core owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -16080,6 +16432,7 @@
 						"complianz#integrations",
 						"complianz#settings",
 						"complianz#tools",
+						"complianz#wizard",
 						"dashboard",
 						"edit-comments",
 						"edit-post_type=page",
@@ -16173,7 +16526,12 @@
 						"users",
 						"webmention",
 						"webmention-tools",
+						"ws-form",
+						"ws-form-add",
 						"ws-form-settings",
+						"ws-form-style",
+						"ws-form-style-add",
+						"ws-form-submit",
 						"xfn-link-extension"
 					],
 					"cause": "Elements must have their visible text as part of their accessible name",
@@ -16279,7 +16637,12 @@
 					"check": "focus-indicator-contrast",
 					"selector": "#adminmenumain > a.screen-reader-shortcut",
 					"screens": [
-						"ws-form-settings"
+						"ws-form",
+						"ws-form-add",
+						"ws-form-settings",
+						"ws-form-style",
+						"ws-form-style-add",
+						"ws-form-submit"
 					],
 					"cause": "#000000/0.00 on #ffffff",
 					"ratio": 1
@@ -17612,7 +17975,8 @@
 					"check": "focus-visible",
 					"selector": "#footer-upgrade > a",
 					"screens": [
-						"complianz#banner"
+						"complianz#banner",
+						"ws-form-add"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
@@ -18167,6 +18531,146 @@
 					],
 					"cause": "#000000/0.00 on #ffffff",
 					"ratio": 1
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-thankyou > a",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "covered by #wsf-forms-empty",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-upgrade > a",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "covered by #wsf-forms-empty",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-thankyou > a",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "covered by #wsf-submissions-empty",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-upgrade > a",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "covered by #wsf-submissions-empty",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-visible",
+					"selector": "#wsf_template_category_popular",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "nothing changes on focus (screenshots match)",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-thankyou > a",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "covered by #wsf_template_category_popular > ul.wsf-templates > li",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-upgrade > a",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "covered by li > div.wsf-template > svg.wsf-responsive > rect",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "field-boundary",
+					"selector": "#search-search-input",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#949494 on #f1f1f1",
+					"ratio": 2.69
+				},
+				{
+					"mode": "dark",
+					"check": "field-boundary",
+					"selector": "#bulk-action-selector-top",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#949494 on #f1f1f1",
+					"ratio": 2.69
+				},
+				{
+					"mode": "dark",
+					"check": "field-boundary",
+					"selector": "#bulk-action-selector-bottom",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#949494 on #f1f1f1",
+					"ratio": 2.69
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-thankyou > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "covered by #wsf-style-list-table > div.tablenav.bottom > div.alignleft.actions",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-upgrade > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "covered by #wsf-style-list-table > div.tablenav.bottom",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-thankyou > a",
+					"screens": [
+						"ws-form-style-add"
+					],
+					"cause": "covered by #wsf_template_category_standard",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "focus-obscured",
+					"selector": "#footer-upgrade > a",
+					"screens": [
+						"ws-form-style-add"
+					],
+					"cause": "covered by #wsf_template_category_standard",
+					"ratio": null
 				}
 			]
 		},
@@ -18174,10 +18678,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:post-kinds-for-indieweb",
-			"reason": "plugin:post-kinds-for-indieweb owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:post-kinds-for-indieweb owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -18525,10 +19030,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:ws-form-settings",
-			"reason": "plugin:ws-form-settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:ws-form-settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -18567,10 +19073,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:ws-form",
-			"reason": "plugin:ws-form owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:ws-form owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -18578,7 +19085,12 @@
 					"check": "contrast:hover",
 					"selector": "#wsf-wrapper > div.update-message.notice > p > a",
 					"screens": [
-						"ws-form-settings"
+						"ws-form",
+						"ws-form-add",
+						"ws-form-settings",
+						"ws-form-style",
+						"ws-form-style-add",
+						"ws-form-submit"
 					],
 					"cause": "#418fde on #fef8ee",
 					"ratio": 3.2
@@ -18618,7 +19130,12 @@
 					"check": "focus-visible",
 					"selector": "#wsf-admin-header > div.wsf-admin-header-brand > a.wsf-admin-header-logo",
 					"screens": [
-						"ws-form-settings"
+						"ws-form",
+						"ws-form-add",
+						"ws-form-settings",
+						"ws-form-style",
+						"ws-form-style-add",
+						"ws-form-submit"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
@@ -18628,7 +19145,12 @@
 					"check": "contrast:focus",
 					"selector": "#wsf-wrapper > div.update-message.notice > p > a",
 					"screens": [
-						"ws-form-settings"
+						"ws-form",
+						"ws-form-add",
+						"ws-form-settings",
+						"ws-form-style",
+						"ws-form-style-add",
+						"ws-form-submit"
 					],
 					"cause": "#418fde on #fef8ee",
 					"ratio": 3.2
@@ -18662,6 +19184,463 @@
 					],
 					"cause": "#418fde on #f1f1f1",
 					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": "img[\\;=\"\"]",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": ".podlove-panel-banner-image > img",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:link-name",
+					"selector": "#podlove-panel-banner-dismiss",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "Links must have discernible text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#wsf-admin-header > div.wsf-admin-header-actions > a.button.button-primary",
+					"screens": [
+						"ws-form",
+						"ws-form-style"
+					],
+					"cause": "#ffffff on #418fde",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#wsf-admin-header > div.wsf-admin-header-actions > button.button",
+					"screens": [
+						"ws-form",
+						"ws-form-add",
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f7f8fe",
+					"ratio": 3.2
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#wsf-forms-empty > div.wsf-submissions-empty-inner > a.button.button-primary",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "#ffffff on #418fde",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#wsf-admin-header > div.wsf-admin-header-actions > a.button.button-primary",
+					"screens": [
+						"ws-form",
+						"ws-form-style"
+					],
+					"cause": "#ffffff on #418fde",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#wsf-admin-header > div.wsf-admin-header-actions > button.button",
+					"screens": [
+						"ws-form",
+						"ws-form-add",
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#wsf-forms-empty > div.wsf-submissions-empty-inner > a.button.button-primary",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "#ffffff on #418fde",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "focus-indicator-contrast",
+					"selector": "#wsf-forms-empty > div.wsf-submissions-empty-inner > a.button.button-primary",
+					"screens": [
+						"ws-form"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#wsf-submissions-empty > div.wsf-submissions-empty-inner > a.button.button-primary",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "#ffffff on #418fde",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#wsf-submissions-empty > div.wsf-submissions-empty-inner > a.button.button-primary",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "#ffffff on #418fde",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "focus-indicator-contrast",
+					"selector": "#wsf-submissions-empty > div.wsf-submissions-empty-inner > a.button.button-primary",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "focus-visible",
+					"selector": "#wsf-template-add-tabs > li.ui-tabs-tab.ui-corner-top",
+					"screens": [
+						"ws-form-add",
+						"ws-form-style-add"
+					],
+					"cause": "nothing changes on focus (screenshots match)",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#search-submit",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #eaebf1",
+					"ratio": 2.84
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#wsf-style-list-table > ul.subsubsub > li.all > a.current",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#doaction",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #eaebf1",
+					"ratio": 2.84
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#title > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#id > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#locked > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "tr > th.title.column-title > strong > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "th.title.column-title > div.row-actions > span.edit > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "th.title.column-title > div.row-actions > span.copy > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "th.title.column-title > div.row-actions > span.export > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "th.title.column-title > div.row-actions > span.reset > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "tfoot > tr > th.manage-column.column-title > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "tfoot > tr > th.manage-column.column-id > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "tfoot > tr > th.manage-column.column-locked > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "#doaction2",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #eaebf1",
+					"ratio": 2.84
+				},
+				{
+					"mode": "dark",
+					"check": "focus-indicator-contrast",
+					"selector": "#search-submit",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#wsf-style-list-table > ul.subsubsub > li.all > a.current",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "focus-indicator-contrast",
+					"selector": "#wsf-style-list-table > ul.subsubsub > li.all > a.current",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "focus-indicator-contrast",
+					"selector": "#doaction",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#title > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#id > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "#locked > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "tr > th.title.column-title > strong > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "th.title.column-title > div.row-actions.visible > span.edit > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "th.title.column-title > div.row-actions.visible > span.copy > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "th.title.column-title > div.row-actions.visible > span.export > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "th.title.column-title > div.row-actions.visible > span.reset > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f6f7f7",
+					"ratio": 3.15
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "tfoot > tr > th.manage-column.column-title > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "tfoot > tr > th.manage-column.column-id > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "tfoot > tr > th.manage-column.column-locked > a",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #ffffff",
+					"ratio": 3.38
+				},
+				{
+					"mode": "dark",
+					"check": "focus-indicator-contrast",
+					"selector": "#doaction2",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "#418fde on #f1f1f1",
+					"ratio": 2.99
 				}
 			]
 		},
@@ -18669,10 +19648,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter",
-			"reason": "plugin:newsletter owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -19828,10 +20808,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_subscription_lists",
-			"reason": "plugin:newsletter_subscription_lists owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_subscription_lists owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -20370,10 +21351,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:rss-chat-routing",
-			"reason": "plugin:rss-chat-routing owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:rss-chat-routing owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -20702,10 +21684,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:wordpress-seo",
-			"reason": "plugin:wordpress-seo owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:wordpress-seo owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -21170,7 +22153,9 @@
 						"wpseo_licenses",
 						"wpseo_page_academy",
 						"wpseo_page_settings",
-						"wpseo_tools"
+						"wpseo_page_support",
+						"wpseo_tools",
+						"wpseo_workouts"
 					],
 					"cause": "#fbbf24 on #ffffff",
 					"ratio": 1.67
@@ -21824,10 +22809,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:accessibility-checker",
-			"reason": "plugin:accessibility-checker owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:accessibility-checker owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -21856,10 +22842,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:accessibility_checker_settings",
-			"reason": "plugin:accessibility_checker_settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:accessibility_checker_settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -21898,10 +22885,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-shortcodes",
-			"reason": "plugin:my-calendar-shortcodes owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-shortcodes owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -21990,10 +22978,11 @@
 			"set": "dark-full",
 			"class": "unowned",
 			"owner": "plugin:newsletter_main_index",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:newsletter_main_index). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:newsletter_main_index). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -22342,10 +23331,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_main_index",
-			"reason": "plugin:newsletter_main_index owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_main_index owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -22694,10 +23684,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_main_autoresponder",
-			"reason": "plugin:newsletter_main_autoresponder owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_main_autoresponder owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -22956,10 +23947,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar",
-			"reason": "plugin:my-calendar owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -23358,10 +24350,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-help",
-			"reason": "plugin:my-calendar-help owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-help owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -23450,10 +24443,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_modules_handle",
-			"reason": "plugin:podlove_settings_modules_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_modules_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -23522,10 +24516,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_subscription_options",
-			"reason": "plugin:newsletter_subscription_options owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_subscription_options owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -23664,10 +24659,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:complianz",
-			"reason": "plugin:complianz owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:complianz owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -23739,7 +24735,8 @@
 						"complianz#banner",
 						"complianz#integrations",
 						"complianz#settings",
-						"complianz#tools"
+						"complianz#tools",
+						"complianz#wizard"
 					],
 					"cause": "Images must have alternative text",
 					"ratio": null
@@ -23753,7 +24750,8 @@
 						"complianz#banner",
 						"complianz#integrations",
 						"complianz#settings",
-						"complianz#tools"
+						"complianz#tools",
+						"complianz#wizard"
 					],
 					"cause": "Images must have alternative text",
 					"ratio": null
@@ -23777,7 +24775,8 @@
 						"complianz#banner",
 						"complianz#integrations",
 						"complianz#settings",
-						"complianz#tools"
+						"complianz#tools",
+						"complianz#wizard"
 					],
 					"cause": "Links must have discernible text",
 					"ratio": null
@@ -23987,6 +24986,7 @@
 					"check": "axe:button-name",
 					"selector": ".cmplz-checkbox.cmplz-field-wrap:nth-child(9) > .cmplz-switch-group.cmplz-input-group > .cmplz-switch-root.undefined[role=\"switch\"]",
 					"screens": [
+						"complianz#banner",
 						"complianz#settings"
 					],
 					"cause": "Buttons must have discernible text",
@@ -24043,6 +25043,26 @@
 					],
 					"cause": "Buttons must have discernible text",
 					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:button-name",
+					"selector": ".cmplz-checkbox.cmplz-field-wrap:nth-child(8) > .cmplz-switch-group.cmplz-input-group > .cmplz-switch-root.undefined[role=\"switch\"]",
+					"screens": [
+						"complianz#banner"
+					],
+					"cause": "Buttons must have discernible text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:svg-img-alt",
+					"selector": "svg[height=\"15\"][viewBox=\"0 0 512 512\"][role=\"img\"]",
+					"screens": [
+						"complianz#banner"
+					],
+					"cause": "<svg> elements with an img or image role must have alternative text",
+					"ratio": null
 				}
 			]
 		},
@@ -24050,10 +25070,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:complianz-gdpr",
-			"reason": "plugin:complianz-gdpr owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:complianz-gdpr owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24075,7 +25096,8 @@
 						"complianz#banner",
 						"complianz#integrations",
 						"complianz#settings",
-						"complianz#tools"
+						"complianz#tools",
+						"complianz#wizard"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
@@ -24261,6 +25283,56 @@
 					],
 					"cause": "covered by div.cmplz-content-area.cmplz-grid > div.cmplz-wizard-settings.cmplz-column-N > div.cmplz-grid-item.cmplz-premiumsupport > div.cmplz-locked",
 					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:color-contrast",
+					"selector": ".cmplz-active.cmplz-wizard-menu-item.cmplz-main",
+					"screens": [
+						"complianz#wizard"
+					],
+					"cause": "#2e86c7 on #e7f1f9",
+					"ratio": 3.42
+				},
+				{
+					"mode": "dark",
+					"check": "axe:color-contrast",
+					"selector": "a[href$=\"#wizard/visitors\"]",
+					"screens": [
+						"complianz#wizard"
+					],
+					"cause": "#2e86c7 on #f0f0f0",
+					"ratio": 3.44
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:hover",
+					"selector": "div.cmplz-wizard-menu > div.cmplz-wizard-menu-items > div.cmplz-submenu-items > a.cmplz-wizard-menu-item.cmplz-active",
+					"screens": [
+						"complianz#wizard"
+					],
+					"cause": "#2e86c7 on #f0f0f0",
+					"ratio": 3.44
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:visited",
+					"selector": "div.cmplz-wizard-menu > div.cmplz-wizard-menu-items > div.cmplz-submenu-items > a.cmplz-wizard-menu-item.cmplz-active",
+					"screens": [
+						"complianz#wizard"
+					],
+					"cause": "#2e86c7 on #f0f0f0",
+					"ratio": 3.44
+				},
+				{
+					"mode": "dark",
+					"check": "contrast:focus",
+					"selector": "div.cmplz-wizard-menu > div.cmplz-wizard-menu-items > div.cmplz-submenu-items > a.cmplz-wizard-menu-item.cmplz-active",
+					"screens": [
+						"complianz#wizard"
+					],
+					"cause": "#2e86c7 on #f0f0f0",
+					"ratio": 3.44
 				}
 			]
 		},
@@ -24268,10 +25340,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:pfbt-settings",
-			"reason": "plugin:pfbt-settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:pfbt-settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24310,10 +25383,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-manage",
-			"reason": "plugin:my-calendar-manage owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-manage owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24392,10 +25466,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:progress-planner",
-			"reason": "plugin:progress-planner owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:progress-planner owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24414,10 +25489,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_settings_handle",
-			"reason": "plugin:podlove_settings_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24706,10 +25782,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_subscription_sources",
-			"reason": "plugin:newsletter_subscription_sources owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_subscription_sources owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24738,10 +25815,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:outpost-oauth",
-			"reason": "plugin:outpost-oauth owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-oauth owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24780,10 +25858,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:outpost-ios-shortcut",
-			"reason": "plugin:outpost-ios-shortcut owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-ios-shortcut owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24822,10 +25901,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-location-manager",
-			"reason": "plugin:my-calendar-location-manager owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-location-manager owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24914,10 +25994,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_handle",
-			"reason": "plugin:podlove_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -24986,10 +26067,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_tools_settings_handle",
-			"reason": "plugin:podlove_tools_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_tools_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25078,10 +26160,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:googlesitekit-splash",
-			"reason": "plugin:googlesitekit-splash owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:googlesitekit-splash owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25100,10 +26183,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:google-site-kit",
-			"reason": "plugin:google-site-kit owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:google-site-kit owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25152,10 +26236,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_emails_index",
-			"reason": "plugin:newsletter_emails_index owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_emails_index owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25264,10 +26349,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:pfbt-repair-tool",
-			"reason": "plugin:pfbt-repair-tool owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:pfbt-repair-tool owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25596,10 +26682,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:outpost-appearance",
-			"reason": "plugin:outpost-appearance owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-appearance owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25678,10 +26765,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-locations",
-			"reason": "plugin:my-calendar-locations owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-locations owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25760,10 +26848,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_analytics",
-			"reason": "plugin:podlove_analytics owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_analytics owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25802,10 +26891,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:publisher_plus_settings",
-			"reason": "plugin:publisher_plus_settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:publisher_plus_settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25904,10 +26994,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove-podcasting-plugin-for-wordpress",
-			"reason": "plugin:podlove-podcasting-plugin-for-wordpress owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove-podcasting-plugin-for-wordpress owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -25986,10 +27077,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_users_index",
-			"reason": "plugin:newsletter_users_index owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_users_index owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26118,10 +27210,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:indieauth_user_token",
-			"reason": "plugin:indieauth_user_token owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieauth_user_token owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26370,10 +27463,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:webmention-tools",
-			"reason": "plugin:webmention-tools owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:webmention-tools owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26412,10 +27506,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:outpost",
-			"reason": "plugin:outpost owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26504,10 +27599,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-categories",
-			"reason": "plugin:my-calendar-categories owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-categories owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26596,10 +27692,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_episode_assets_settings_handle",
-			"reason": "plugin:podlove_episode_assets_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_episode_assets_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26668,10 +27765,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_Support_settings_handle",
-			"reason": "plugin:podlove_Support_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_Support_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26760,10 +27858,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_main_main",
-			"reason": "plugin:newsletter_main_main owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_main_main owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26912,10 +28011,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:action-scheduler",
-			"reason": "plugin:action-scheduler owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:action-scheduler owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -26984,10 +28084,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:outpost-settings",
-			"reason": "plugin:outpost-settings owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:outpost-settings owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27026,10 +28127,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:indieauth",
-			"reason": "plugin:indieauth owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieauth owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27148,10 +28250,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:indieweb",
-			"reason": "plugin:indieweb owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieweb owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27220,10 +28323,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-config",
-			"reason": "plugin:my-calendar-config owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-config owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27322,10 +28426,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_settings_podcast_handle",
-			"reason": "plugin:podlove_settings_podcast_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_settings_podcast_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27394,10 +28499,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_main_extensions",
-			"reason": "plugin:newsletter_main_extensions owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_main_extensions owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27496,10 +28602,11 @@
 			"set": "dark-full",
 			"class": "unowned",
 			"owner": "plugin:newsletter_main_extensions",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:newsletter_main_extensions). Every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:newsletter_main_extensions). Each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27518,10 +28625,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:social-webmention-importer",
-			"reason": "plugin:social-webmention-importer owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:social-webmention-importer owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27860,10 +28968,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:xfn-link-extension",
-			"reason": "plugin:xfn-link-extension owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:xfn-link-extension owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27902,10 +29011,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:indieweb-installer",
-			"reason": "plugin:indieweb-installer owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:indieweb-installer owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -27974,10 +29084,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_feeds_settings_handle",
-			"reason": "plugin:podlove_feeds_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_feeds_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28046,10 +29157,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-access-terms",
-			"reason": "plugin:my-calendar-access-terms owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-access-terms owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28138,10 +29250,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:newsletter_main_automated",
-			"reason": "plugin:newsletter_main_automated owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:newsletter_main_automated owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28400,10 +29513,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:pfbt-block-templates",
-			"reason": "plugin:pfbt-block-templates owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:pfbt-block-templates owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28442,10 +29556,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:webmention",
-			"reason": "plugin:webmention owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:webmention owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28574,10 +29689,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:iw_general_options",
-			"reason": "plugin:iw_general_options owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:iw_general_options owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28706,10 +29822,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:my-calendar-design",
-			"reason": "plugin:my-calendar-design owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:my-calendar-design owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28798,10 +29915,11 @@
 			"set": "dark-full",
 			"class": "third-party",
 			"owner": "plugin:podlove_templates_settings_handle",
-			"reason": "plugin:podlove_templates_settings_handle owns these by the sweep's trace, and every row also fails in the paired control run, with the theme's admin dark mode unhooked, in both 46555667965 and 46560829354. Reported when new, not gated.",
+			"reason": "plugin:podlove_templates_settings_handle owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
 			"seenIn": [
 				"46555667965",
-				"46560829354"
+				"46560829354",
+				"46566202630"
 			],
 			"rows": [
 				{
@@ -28912,6 +30030,308 @@
 						"podlove_templates_settings_handle"
 					],
 					"cause": "Tab, and Escape then Tab, keep focus here",
+					"ratio": null
+				}
+			]
+		},
+		"dark-full third-party plugin:ws-form-submit": {
+			"set": "dark-full",
+			"class": "third-party",
+			"owner": "plugin:ws-form-submit",
+			"reason": "plugin:ws-form-submit owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
+			"seenIn": [
+				"46555667965",
+				"46560829354",
+				"46566202630"
+			],
+			"rows": [
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": "img[\\;=\"\"]",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": ".podlove-panel-banner-image > img",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:link-name",
+					"selector": "#podlove-panel-banner-dismiss",
+					"screens": [
+						"ws-form-submit"
+					],
+					"cause": "Links must have discernible text",
+					"ratio": null
+				}
+			]
+		},
+		"dark-full third-party plugin:ws-form-add": {
+			"set": "dark-full",
+			"class": "third-party",
+			"owner": "plugin:ws-form-add",
+			"reason": "plugin:ws-form-add owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
+			"seenIn": [
+				"46555667965",
+				"46560829354",
+				"46566202630"
+			],
+			"rows": [
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": "img[\\;=\"\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": ".podlove-panel-banner-image > img",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:link-name",
+					"selector": "#podlove-panel-banner-dismiss",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Links must have discernible text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": ".ui-tabs-active",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_ai\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": ".ui-tabs-tab.ui-corner-top[aria-labelledby=\"ui-id-3\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_booking\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_contact\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_demo\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_gdrp\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_sales\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_signup\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": "li[aria-controls=\"wsf_template_category_survey\"]",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Interactive controls must not be nested",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:scrollable-region-focusable",
+					"selector": "#wsf_template_category_popular",
+					"screens": [
+						"ws-form-add"
+					],
+					"cause": "Scrollable region must have keyboard access",
+					"ratio": null
+				}
+			]
+		},
+		"dark-full third-party plugin:ws-form-style": {
+			"set": "dark-full",
+			"class": "third-party",
+			"owner": "plugin:ws-form-style",
+			"reason": "plugin:ws-form-style owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
+			"seenIn": [
+				"46555667965",
+				"46560829354",
+				"46566202630"
+			],
+			"rows": [
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": "img[\\;=\"\"]",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": ".podlove-panel-banner-image > img",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:label",
+					"selector": "input[name=\"bulk-ids[]\"]",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "Form elements must have labels",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:link-name",
+					"selector": "#podlove-panel-banner-dismiss",
+					"screens": [
+						"ws-form-style"
+					],
+					"cause": "Links must have discernible text",
+					"ratio": null
+				}
+			]
+		},
+		"dark-full third-party plugin:ws-form-style-add": {
+			"set": "dark-full",
+			"class": "third-party",
+			"owner": "plugin:ws-form-style-add",
+			"reason": "plugin:ws-form-style-add owns these by the sweep's trace, and each row also failed in its run's paired control, with the theme's admin dark mode unhooked, in at least 2 of runs 46555667965, 46560829354, 46566202630. Reported when new, not gated.",
+			"seenIn": [
+				"46555667965",
+				"46560829354",
+				"46566202630"
+			],
+			"rows": [
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": "img[\\;=\"\"]",
+					"screens": [
+						"ws-form-style-add"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:image-alt",
+					"selector": ".podlove-panel-banner-image > img",
+					"screens": [
+						"ws-form-style-add"
+					],
+					"cause": "Images must have alternative text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:link-name",
+					"selector": "#podlove-panel-banner-dismiss",
+					"screens": [
+						"ws-form-style-add"
+					],
+					"cause": "Links must have discernible text",
+					"ratio": null
+				},
+				{
+					"mode": "dark",
+					"check": "axe:nested-interactive",
+					"selector": ".ui-tabs-tab",
+					"screens": [
+						"ws-form-style-add"
+					],
+					"cause": "Interactive controls must not be nested",
 					"ratio": null
 				}
 			]
