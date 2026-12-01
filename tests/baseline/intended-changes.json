@@ -441,5 +441,39 @@
 		"after": "*",
 		"reason": "Type canon (Courtney, 2026-11-29): every page reflows. The structured records above show which changes paint; the pixel diff can't separate them, so this row covers every region.",
 		"approved_by": "Courtney (approved 2026-11-30)"
+	},
+	{
+		"binding": {
+			"base": "86b6109dbd754d1f6e53aa532bd6779a1c48853e",
+			"pr": 418
+		},
+		"route": "social-replies",
+		"view": "*/*/out",
+		"kind": "bytes",
+		"target": "css",
+		"fields": [
+			"bytes"
+		],
+		"before": "539058",
+		"after": "539436",
+		"reason": "cr-swi-linkedin.css gains .comment .swi-source-label (theme sm token, 0.875rem): page CSS 539058 -> 539436 bytes (+378) on social-replies, logged out, all 3 widths x light, dark and system-dark (9 views). 0 changed pixels.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "86b6109dbd754d1f6e53aa532bd6779a1c48853e",
+			"pr": 418
+		},
+		"route": "social-replies",
+		"view": "*/*/in",
+		"kind": "bytes",
+		"target": "css",
+		"fields": [
+			"bytes"
+		],
+		"before": "633816",
+		"after": "634194",
+		"reason": "cr-swi-linkedin.css gains .comment .swi-source-label (theme sm token, 0.875rem): page CSS 633816 -> 634194 bytes (+378) on social-replies, logged in, all 3 widths x light, dark and system-dark (9 views). 0 changed pixels.",
+		"approved_by": "Courtney (approved 2026-12-01)"
 	}
 ]
