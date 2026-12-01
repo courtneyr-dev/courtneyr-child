@@ -114,8 +114,6 @@ $w0_transcript = "[09:00:00] Courtney: Who wrote the first certification proposa
 $w0_chat       = '<!-- wp:chatlog/conversation ' . wp_json_encode( array( 'rawTranscript' => $w0_transcript, 'source' => 'auto', 'displayStyle' => 'bubbles', 'highlightCurrentUser' => 'Courtney' ) ) . " /-->\n\n" . '<!-- wp:chatlog/conversation ' . wp_json_encode( array( 'rawTranscript' => $w0_transcript, 'source' => 'auto', 'displayStyle' => 'irc' ) ) . " /-->\n\n";
 $w0_chat_id    = w0_upsert( 'w0-chat', array( 'post_title' => 'Chat log excerpt', 'post_date' => '2026-11-27 08:30:00', 'post_content' => w0_p( 'A chat excerpt in both displays.' ) . $w0_chat ) );
 set_post_format( $w0_chat_id, 'chat' );
-// PLANT (revert next): broken Chat Log block markup in both builds.
-wp_update_post( wp_slash( array( 'ID' => $w0_chat_id, 'post_content' => w0_p( 'A chat excerpt in both displays.' ) . '<!-- wp:chatlog/conversation {"rawTranscript": -->' ) ) );
 // The chatlog route proves nothing unless the Chat Log renders: stop the seed if the block isn't
 // registered (Post Formats inactive) or the post doesn't render both displays (bad markup).
 if ( ! WP_Block_Type_Registry::get_instance()->is_registered( 'chatlog/conversation' ) ) {
