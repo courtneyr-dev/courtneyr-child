@@ -227,7 +227,7 @@
 			]
 		},
 		"w9-dark": {
-			"$comment": "Wave 9: the Post Format Repair notes and the RSS Chat routing preview's pagination on the dark admin canvas. Seeded (seeds/w9-admin.php) with one template-only repair and 141 posts, so both render.",
+			"$comment": "Wave 9: Post Format Repair's description notes on the dark admin canvas, seeded (seeds/w9-admin.php) with one template-only repair. The RSS Chat routing preview, seeded with 141 posts so its pagination renders, isn't on inc/enqueue.php's dark allowlist, so it stays core's light admin: it's swept to show that its ellipsis and current page never sit on the canvas.",
 			"mode": "dark",
 			"seed": "w9-admin",
 			"screens": [
