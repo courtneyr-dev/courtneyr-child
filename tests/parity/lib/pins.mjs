@@ -3,7 +3,7 @@
 // records what the known difference is instead: the alignment, both sizes, and for each side every pixel
 // that took part in it (a pixel that changed, or the pixel of this side a changed pixel of the other side
 // was compared with), with its color and a per-pixel tolerance taken from the attempts it was recorded
-// from. A pinned pixel whose color leaves its range fails. Pixels outside the pinned set are judged by the
+// from, and never under COLOR_FLOOR. A pinned pixel whose color leaves its range fails. Pixels outside the pinned set are judged by the
 // ordinary rules, exactly as on a pair with no gap.
 //
 // On disk: <dir>/editor.png and <dir>/front.png, the size of that side's capture. Alpha 0 is not pinned;
@@ -13,8 +13,10 @@ import path from 'node:path';
 import { PNG } from 'pngjs';
 import { DEFAULTS, largestRegion } from './pixels.mjs';
 
-// The least tolerance a pinned pixel gets, per channel out of 255, on top of what the attempts differed by.
-export const COLOR_FLOOR = 3;
+// The least tolerance a pinned pixel gets, per channel out of 255. Antialiasing along a rotated edge moved
+// up to 18 between runs that the record's two attempts agreed on (cr-tape, run 46585609218); a repaint
+// such as the planted red strip moves about 127.
+export const COLOR_FLOOR = 20;
 
 const geometry = ( ev ) => ( { shift: { dx: ev.shift.dx, dy: ev.shift.dy }, size: { editor: ev.size.editor, front: ev.size.front } } );
 const sameGeometry = ( a, b ) => JSON.stringify( geometry( a ) ) === JSON.stringify( b );
@@ -56,7 +58,7 @@ export function pin( evidences ) {
 				const d = ev[ `${ side }Png` ].data;
 				for ( let c = 0; c < 3; c++ ) spread = Math.max( spread, Math.abs( d[ i * 4 + c ] - base.data[ i * 4 + c ] ) );
 			}
-			const tol = Math.min( 254, spread + COLOR_FLOOR );
+			const tol = Math.min( 254, Math.max( spread, COLOR_FLOOR ) );
 			png.data[ i * 4 ] = base.data[ i * 4 ];
 			png.data[ i * 4 + 1 ] = base.data[ i * 4 + 1 ];
 			png.data[ i * 4 + 2 ] = base.data[ i * 4 + 2 ];
@@ -101,7 +103,7 @@ export function checkPins( view, pins, ev, { dpr = 1, ...options } = {} ) {
 		for ( let i = 0; i < f.W * f.H; i++ ) {
 			const a = rec.data[ i * 4 + 3 ];
 			if ( a ) {
-				const tol = 255 - a;
+				const tol = Math.max( 255 - a, COLOR_FLOOR );
 				for ( let c = 0; c < 3; c++ ) {
 					if ( Math.abs( cur.data[ i * 4 + c ] - rec.data[ i * 4 + c ] ) > tol ) {
 						left++;
