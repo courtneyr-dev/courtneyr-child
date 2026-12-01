@@ -85,19 +85,19 @@ add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_tooltip_paint', 20 
 /**
  * Comment IDs comment_class has seen, and IDs whose text carries a visible source label.
  *
- * @param string   $list 'classed' or 'labelled'.
+ * @param string   $set 'classed' or 'labelled'.
  * @param int|null $id   Comment ID to add.
  * @return int[]
  */
-function swi_seen( string $list, ?int $id = null ): array {
+function swi_seen( string $set, ?int $id = null ): array {
 	static $seen = array(
 		'classed'  => array(),
 		'labelled' => array(),
 	);
 	if ( null !== $id ) {
-		$seen[ $list ][ $id ] = $id;
+		$seen[ $set ][ $id ] = $id;
 	}
-	return $seen[ $list ];
+	return $seen[ $set ];
 }
 
 /**
