@@ -217,14 +217,16 @@ function required( large ) {
 	return large ? 3 : 4.5;
 }
 
-async function focusPaints( page, rect0 ) {
-	// Where the focused element is now: focus scrolled the page, and core's sticky admin menu moves
-	// itself after the scroll, so the rect read at the Tab press can point at pixels it has left.
+async function focusPaints( page, rect0, at0 ) {
+	// The area to capture (the element and every box whose indicator changed) moves with the element:
+	// focus scrolled the page, and core's sticky admin menu moves itself after that scroll, so the
+	// area read at the Tab press can point at pixels the element has left.
 	await page.waitForTimeout( 100 );
-	const rect = ( await page.evaluate( () => {
+	const now = at0 ? await page.evaluate( () => {
 		const r = document.activeElement?.getBoundingClientRect();
-		return r && r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
-	} ).catch( () => null ) ) || rect0;
+		return r && r.width ? { x: r.left, y: r.top } : null;
+	} ).catch( () => null ) : null;
+	const rect = now ? { ...rect0, x: rect0.x + now.x - at0.x, y: rect0.y + now.y - at0.y } : rect0;
 	const vp = page.viewportSize();
 	const x = Math.max( 0, Math.floor( rect.x - 12 ) );
 	const y = Math.max( 0, Math.floor( rect.y - 12 ) );
@@ -562,7 +564,7 @@ export async function measurePage( page, job ) {
 			}
 			// Screenshots of the element and 12px around it, focused and blurred: identical pixels mean
 			// the focus paints nothing, whatever the computed styles say.
-			const paints = s.clipped || s.offscreen ? null : await focusPaints( page, s.rect );
+			const paints = s.clipped || s.offscreen ? null : await focusPaints( page, s.rect, s.at );
 			if ( s.clipped || s.offscreen ) {
 				fails.push( { check: 'focus-visible', sc: '2.4.7', note: s.clipped ? 'focused element has no size' : 'focused element is outside the viewport', inAdminBar: s.inAdminBar } );
 			} else if ( paints === false ) {

@@ -608,6 +608,7 @@
 			[ x0, y0, x1, y1 ] = [ Math.min( x0, q.left ), Math.min( y0, q.top ), Math.max( x1, q.right ), Math.max( y1, q.bottom ) ];
 		} );
 		res.rect = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+		res.at = { x: r.left, y: r.top };
 		return res;
 	}
 
