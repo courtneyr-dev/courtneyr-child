@@ -660,6 +660,7 @@
 		}
 	},
 	"styles": {
+		"css": ".wp-block-pullquote.is-style-plaque{box-shadow:inset 0 -3px 0 #ff0000 !important}",
 		"color": {
 			"background": "var(--cr-surface)",
 			"text": "var(--cr-ink)"
