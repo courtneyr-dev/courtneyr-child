@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { identityProblem } from '../identity.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const CONF = JSON.parse( fs.readFileSync( path.join( HERE, 'screens.json' ), 'utf8' ) );
@@ -54,8 +55,14 @@ for ( const s of expected ) {
 		perScreen[ s ] = { status: 'missing' };
 		continue;
 	}
-	const bad = hits.find( ( r ) => r.status !== 200 || r.error );
-	if ( bad ) {
+	// A 200 isn't the screen: a followed login redirect answers 200. The final URL, the admin shell,
+	// the logged-in toolbar and the admin screen id must match what was asked for.
+	const wrong = hits.map( ( r ) => [ r, identityProblem( r.path, r.identity ) ] ).find( ( [ , p ] ) => p );
+	if ( wrong ) {
+		problems.push( `${ s }: wrong page: ${ wrong[ 1 ] }` );
+	}
+	const bad = hits.find( ( r ) => r.status !== 200 || r.error ) || ( wrong && wrong[ 0 ] );
+	if ( bad && ! wrong ) {
 		problems.push( `${ s }: answered ${ bad.status }${ bad.error ? ` (${ bad.error })` : '' }` );
 	}
 	const fails = hits.flatMap( ( r ) => r.failures || [] );

@@ -1,15 +1,20 @@
-// The runner sweep's verdict. Fails on: a theme-owned failure; a failure with no owner that isn't
-// a row of the reviewed baseline (baseline-gaps.json); a run problem (a page that didn't load or
-// that a coverage cap cut short). Third-party failures are compared with the baseline too, and a
-// new one is reported, not gated: their owners fix them, and the plugin set is pinned in
-// lock.json, so a new one means the theme or the harness changed what the sweep sees. Coverage
-// gaps are coverage.mjs's.
+// The runner sweep's verdict, from a branch run and its control run: the same screens on the same
+// runner with the theme's admin dark mode unhooked (boot.mjs --variant no-admin-dark).
 //
-//   node tests/sweep/ci/gate.mjs --set <name> [--gone] [--write <out.json>] <results.json...>
+//   node tests/sweep/ci/gate.mjs --set <name> --control <results.json> [--control ...]
+//        [--baseline <file>] [--gone] [--write <out.json>] <branch results.json...>
 //
-// --gone also lists the set's baseline rows no result matched (run it over every shard of the
-// set); --write writes the rows these results produce, grouped by class and owner, for review.
-// Exit 1 when the gate fails.
+// A failure is the theme's when the CSS trace names the theme, when the control run shows no
+// failure for the same screen, mode, check, state and element, or when the control fails it at a
+// better ratio (by more than 0.05). The trace stays in the record as evidence, never as the
+// verdict: a translucent fill hid the theme's backdrop from it (Search Kinds, run 46550612577).
+//
+// Fails (exit 1) on: a theme-owned failure; an unowned failure no baseline waiver covers; a run
+// problem in either run; a screen whose control is missing, didn't load, or was cut short.
+// A waiver (baseline-gaps.json) covers a failure only on the screens it lists, with the same cause
+// (colors, or the note) and a ratio no worse than the one recorded. Third-party failures no waiver
+// covers are reported, not gated. --gone lists waivers nothing matched; --write writes the rows
+// this run would need, for review.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,98 +22,160 @@ import { runProblems } from '../report.mjs';
 import { normalizeSelector } from '../sweep.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
-const BASELINE = path.join( HERE, 'baseline-gaps.json' );
 const args = process.argv.slice( 2 );
-const opt = ( n ) => {
-	const i = args.indexOf( `--${ n }` );
-	return i < 0 ? undefined : args.splice( i, n === 'gone' ? 1 : 2 )[ 1 ] ?? true;
+const take = ( n, flag = false ) => {
+	const out = [];
+	for ( let i = args.indexOf( `--${ n }` ); i >= 0; i = args.indexOf( `--${ n }` ) ) {
+		out.push( flag ? true : args[ i + 1 ] );
+		args.splice( i, flag ? 1 : 2 );
+	}
+	return out;
 };
-const set = opt( 'set' );
-const gone = opt( 'gone' );
-const write = opt( 'write' );
+const [ set ] = take( 'set' );
+const controlFiles = take( 'control' );
+const [ baselineFile = path.join( HERE, 'baseline-gaps.json' ) ] = take( 'baseline' );
+const gone = take( 'gone', true ).length > 0;
+const [ write ] = take( 'write' );
 const files = args;
 
 export const classOf = ( f ) => ( f.owner === 'theme' && ! f.ownerUnresolved ? 'theme' : f.ownerUnresolved || ! f.owner ? 'unowned' : 'third-party' );
-export const rowKey = ( r ) => [ r.set, r.mode, r.class, r.owner || '', r.check, r.selector ].join( '|' );
+export const causeOf = ( f ) => ( f.fg && f.bg ? `${ f.fg } on ${ f.bg }` : String( f.note || '' ).replace( /\d+(?:\.\d+)?/g, 'N' ) );
+const instanceKey = ( row, f ) => [ row.route, row.mode, f.check, f.state || '', normalizeSelector( f.selector ) ].join( '|' );
 
-const results = [];
 const problems = [];
-for ( const file of files ) {
-	try {
-		results.push( ...JSON.parse( fs.readFileSync( file, 'utf8' ) ).results );
-	} catch ( e ) {
-		problems.push( `${ file }: ${ e.message }` );
-	}
-}
-if ( ! files.length ) {
-	problems.push( 'no results files' );
-}
-problems.push( ...runProblems( { surfaces: [ 'admin-screen' ] }, results ) );
-
-// Groups share a set, class and owner; each row is [ mode, check, selector, ratio ].
-const baseline = JSON.parse( fs.readFileSync( BASELINE, 'utf8' ) );
-const known = new Map();
-for ( const [ group, g ] of Object.entries( baseline.groups || {} ) ) {
-	for ( const [ mode, check, selector, ratio ] of g.rows || [] ) {
-		const r = { set: g.set, class: g.class, owner: g.owner, mode, check, selector, ratio };
-		known.set( rowKey( r ), { ...r, group } );
-	}
-}
-const gated = JSON.parse( fs.readFileSync( path.join( HERE, 'screens.json' ), 'utf8' ) ).sets[ set ]?.gate !== false;
-
-// One row per class, owner, mode, check and normalized selector, with the screens it showed on.
-const rows = new Map();
-for ( const res of results ) {
-	for ( const f of res.failures || [] ) {
-		const r = { set, mode: res.mode, class: classOf( f ), owner: f.owner || null, check: f.check, selector: normalizeSelector( f.selector ) };
-		const k = rowKey( r );
-		if ( ! rows.has( k ) ) {
-			rows.set( k, { ...r, ratio: typeof f.ratio === 'number' ? Math.round( f.ratio * 100 ) / 100 : undefined, screens: new Set() } );
+const load = ( list, label ) => {
+	const rows = [];
+	for ( const file of list ) {
+		try {
+			rows.push( ...JSON.parse( fs.readFileSync( file, 'utf8' ) ).results );
+		} catch ( e ) {
+			problems.push( `${ label } ${ file }: ${ e.message }` );
 		}
-		rows.get( k ).screens.add( res.route );
+	}
+	return rows;
+};
+const branch = load( files, 'branch' );
+const control = load( controlFiles, 'control' );
+if ( ! files.length ) {
+	problems.push( 'no branch results files' );
+}
+if ( ! controlFiles.length ) {
+	problems.push( 'no control run: theme attribution needs one' );
+}
+problems.push( ...runProblems( { surfaces: [ 'admin-screen' ] }, branch ) );
+problems.push( ...runProblems( { surfaces: [ 'admin-screen' ] }, control ).map( ( p ) => `control: ${ p }` ) );
+
+// Each branch screen needs its control: same route and mode, loaded, not cut short.
+const controlRows = new Map( control.map( ( r ) => [ `${ r.route }|${ r.mode }`, r ] ) );
+const controlled = new Set();
+for ( const r of branch ) {
+	const c = controlRows.get( `${ r.route }|${ r.mode }` );
+	if ( ! c ) {
+		problems.push( `${ r.route } ${ r.mode }: no control row, so the theme's share of its failures is unknown` );
+	} else if ( c.error || c.status !== 200 || ( c.cutoffs || [] ).length ) {
+		problems.push( `${ r.route } ${ r.mode }: control incomplete (${ c.error || ( c.cutoffs || [] ).join( '; ' ) || `HTTP ${ c.status }` })` );
+	} else {
+		controlled.add( `${ r.route }|${ r.mode }` );
 	}
 }
+const inControl = new Map();
+for ( const r of control ) {
+	for ( const f of r.failures || [] ) {
+		const k = instanceKey( r, f );
+		const prev = inControl.get( k );
+		inControl.set( k, typeof f.ratio === 'number' ? Math.min( prev ?? Infinity, f.ratio ) : prev ?? null );
+	}
+}
+
+// Waivers: groups share a set, class and owner; each row is { mode, check, selector, screens,
+// cause, ratio }.
+const baseline = JSON.parse( fs.readFileSync( baselineFile, 'utf8' ) );
+const waivers = [];
+for ( const [ group, g ] of Object.entries( baseline.groups || {} ) ) {
+	if ( g.set !== set ) {
+		continue;
+	}
+	for ( const w of g.rows || [] ) {
+		waivers.push( { ...w, group, class: g.class, owner: g.owner, used: new Set() } );
+	}
+}
+const waive = ( row, f, cls ) => {
+	const sel = normalizeSelector( f.selector );
+	const near = waivers.filter( ( w ) => w.class === cls && w.owner === ( f.owner || null ) && w.mode === row.mode && w.check === f.check && w.selector === sel );
+	if ( ! near.length ) {
+		return { ok: false, why: 'no waiver for this element and check' };
+	}
+	const why = [];
+	for ( const w of near ) {
+		if ( ! w.screens.includes( row.route ) ) {
+			why.push( `waiver covers ${ w.screens.join( ', ' ) }, not ${ row.route }` );
+		} else if ( w.cause !== causeOf( f ) ) {
+			why.push( `cause ${ causeOf( f ) } isn't the waived ${ w.cause }` );
+		} else if ( typeof w.ratio === 'number' && typeof f.ratio === 'number' && f.ratio < w.ratio - 0.01 ) {
+			why.push( `${ f.ratio.toFixed( 2 ) }:1 is worse than the waived ${ w.ratio }:1` );
+		} else {
+			w.used.add( row.route );
+			return { ok: true };
+		}
+	}
+	return { ok: false, why: why.join( '; ' ) };
+};
+
 const theme = [];
-const newUnowned = [];
+const unwaived = [];
 const newThird = [];
-for ( const [ k, r ] of rows ) {
-	if ( r.class === 'theme' ) {
-		theme.push( r );
-	} else if ( ! known.has( k ) ) {
-		( r.class === 'unowned' ? newUnowned : newThird ).push( r );
+const need = new Map();
+for ( const r of branch ) {
+	if ( ! controlled.has( `${ r.route }|${ r.mode }` ) ) {
+		continue;
+	}
+	for ( const f of r.failures || [] ) {
+		const k = instanceKey( r, f );
+		const traced = classOf( f );
+		const inC = inControl.has( k );
+		const cRatio = inControl.get( k );
+		const worse = inC && typeof cRatio === 'number' && typeof f.ratio === 'number' && f.ratio < cRatio - 0.05;
+		const at = { route: r.route, mode: r.mode, check: f.check, state: f.state, selector: f.selector, ratio: f.ratio, fg: f.fg, bg: f.bg, trace: f.owner || null, bgLayers: f.bgLayers };
+		if ( traced === 'theme' || ! inC || worse ) {
+			theme.push( { ...at, by: traced === 'theme' ? 'the CSS trace' : inC ? `worse than the control's ${ cRatio.toFixed( 2 ) }:1` : 'absent from the control run' } );
+			continue;
+		}
+		const w = waive( r, f, traced );
+		if ( ! w.ok ) {
+			( traced === 'unowned' ? unwaived : newThird ).push( { ...at, why: w.why } );
+		}
+		const nk = [ traced, f.owner || null, r.mode, f.check, normalizeSelector( f.selector ), causeOf( f ) ].join( '|' );
+		const n = need.get( nk ) || { class: traced, owner: f.owner || null, mode: r.mode, check: f.check, selector: normalizeSelector( f.selector ), cause: causeOf( f ), ratio: null, screens: new Set() };
+		n.screens.add( r.route );
+		if ( typeof f.ratio === 'number' ) {
+			n.ratio = Math.min( n.ratio ?? Infinity, Math.round( f.ratio * 100 ) / 100 );
+		}
+		need.set( nk, n );
 	}
 }
-const show = ( r ) => `${ r.mode } ${ r.check } ${ r.owner || '(no owner)' } \`${ r.selector.slice( -110 ) }\`${ r.ratio !== undefined ? ` ${ r.ratio }:1` : '' } on ${ [ ...r.screens ].slice( 0, 4 ).join( ', ' ) }${ r.screens.size > 4 ? ` +${ r.screens.size - 4 }` : '' }`;
-console.log( `gate ${ set }: ${ rows.size } unique rows; ${ theme.length } theme-owned, ${ newUnowned.length } unowned not in the baseline, ${ newThird.length } new third-party (reported), ${ problems.length } run problems` );
-theme.forEach( ( r ) => console.log( `  FAIL theme-owned: ${ show( r ) }` ) );
-newUnowned.forEach( ( r ) => console.log( `  FAIL unowned, not in ${ path.basename( BASELINE ) }: ${ show( r ) }` ) );
+
+const show = ( x ) => `${ x.route } ${ x.mode } ${ x.check }${ x.state ? `:${ x.state }` : '' } \`${ String( x.selector ).slice( -100 ) }\`${ typeof x.ratio === 'number' ? ` ${ x.ratio.toFixed( 2 ) }:1` : '' }${ x.fg ? ` ${ x.fg } on ${ x.bg }` : '' }`;
+console.log( `gate ${ set }: ${ branch.length } branch rows, ${ controlled.size } with a complete control; ${ theme.length } theme-owned, ${ unwaived.length } unowned without a waiver, ${ newThird.length } third-party without a waiver (reported), ${ problems.length } run problems` );
+theme.forEach( ( x ) => console.log( `  FAIL theme-owned (${ x.by }; trace: ${ x.trace }): ${ show( x ) }${ x.bgLayers ? ` behind ${ x.bgLayers.join( ' < ' ) }` : '' }` ) );
+unwaived.forEach( ( x ) => console.log( `  FAIL unowned, no waiver (${ x.why }): ${ show( x ) }` ) );
 problems.forEach( ( p ) => console.log( `  FAIL run problem: ${ p }` ) );
-newThird.slice( 0, 40 ).forEach( ( r ) => console.log( `  new third-party: ${ show( r ) }` ) );
+newThird.slice( 0, 40 ).forEach( ( x ) => console.log( `  third-party, no waiver (${ x.why }): ${ show( x ) }` ) );
 if ( newThird.length > 40 ) {
-	console.log( `  and ${ newThird.length - 40 } more new third-party rows` );
+	console.log( `  and ${ newThird.length - 40 } more` );
 }
 if ( gone ) {
-	const seen = new Set( rows.keys() );
-	const left = [ ...known.entries() ].filter( ( [ k, r ] ) => r.set === set && ! seen.has( k ) );
-	console.log( `gate ${ set }: ${ left.length } baseline rows matched nothing (fixed, or moved; reported, not gated)` );
-	left.slice( 0, 60 ).forEach( ( [ , r ] ) => console.log( `  gone (${ r.group }): ${ r.mode } ${ r.check } ${ r.owner || '(no owner)' } \`${ r.selector.slice( -110 ) }\`` ) );
+	const left = waivers.filter( ( w ) => w.screens.some( ( s ) => ! w.used.has( s ) ) );
+	console.log( `gate ${ set }: ${ left.length } waivers with a screen nothing matched (fixed or moved; reported)` );
+	left.slice( 0, 60 ).forEach( ( w ) => console.log( `  gone (${ w.group }): ${ w.mode } ${ w.check } \`${ w.selector.slice( -100 ) }\` on ${ w.screens.filter( ( s ) => ! w.used.has( s ) ).join( ', ' ) }` ) );
 }
 if ( write ) {
 	const groups = {};
-	for ( const r of rows.values() ) {
-		if ( r.class === 'theme' ) {
-			continue;
-		}
-		const g = `${ set } ${ r.class } ${ r.owner || 'none' }`;
-		groups[ g ] = groups[ g ] || { set, class: r.class, owner: r.owner, reason: '', screens: [], rows: [] };
-		groups[ g ].rows.push( [ r.mode, r.check, r.selector, r.ratio ?? null ] );
-		groups[ g ].screens = [ ...new Set( [ ...groups[ g ].screens, ...r.screens ] ) ].sort();
+	for ( const n of need.values() ) {
+		const g = `${ set } ${ n.class } ${ n.owner || 'none' }`;
+		groups[ g ] = groups[ g ] || { set, class: n.class, owner: n.owner, reason: '', rows: [] };
+		groups[ g ].rows.push( { mode: n.mode, check: n.check, selector: n.selector, screens: [ ...n.screens ].sort(), cause: n.cause, ratio: n.ratio } );
 	}
-	fs.writeFileSync( write, JSON.stringify( { groups }, null, '\t' ) );
+	fs.writeFileSync( write, JSON.stringify( { groups, theme, unwaived, newThird, problems }, null, '\t' ) );
 	console.log( `wrote ${ Object.keys( groups ).length } groups to ${ write }` );
 }
-if ( ! gated ) {
-	console.log( `gate ${ set }: evidence only (screens.json gate: false), not gated` );
-	process.exit( 0 );
-}
-process.exit( theme.length || newUnowned.length || problems.length ? 1 : 0 );
+process.exit( theme.length || unwaived.length || problems.length ? 1 : 0 );
