@@ -441,5 +441,331 @@
 		"after": "*",
 		"reason": "Type canon (Courtney, 2026-11-29): every page reflows. The structured records above show which changes paint; the pixel diff can't separate them, so this row covers every region.",
 		"approved_by": "Courtney (approved 2026-11-30)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "element",
+		"target": "*",
+		"fields": [
+			"x",
+			"y",
+			"width",
+			"height"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #102/#103 via the pin 3c880a4 -> c36f0b7: the Chat Log IRC display puts speaker and time on one line, and on phones wraps the text under them. Layout only: no color, text or presence field.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "pixels",
+		"target": "*",
+		"fields": [
+			"pixels"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #102/#103 via the pin 3c880a4 -> c36f0b7: the Chat Log IRC display puts speaker and time on one line, and on phones wraps the text under them.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "bytes",
+		"target": "css",
+		"fields": [
+			"bytes"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #102/#103: the Chat Log stylesheet bytes changed.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "feed",
+		"target": "content:encoded: <div class=\"wp-block-chatlog-conversation*",
+		"fields": [
+			"feed"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #103: the Chat Log avatar --avatar-bg inline colors in the feed markup (the page repaints avatars with cr-chat tones).",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "_site",
+		"view": "*",
+		"kind": "feed",
+		"target": "content:encoded: <div class=\"wp-block-chatlog-conversation*",
+		"fields": [
+			"feed"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #103: the same Chat Log avatar inline colors in the site feed.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "stream",
+		"view": "*",
+		"kind": "head",
+		"target": ".wp-block-quote.is-style-pfbt-quote*",
+		"fields": [
+			"head"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the opt-in \"Side rule (plugin)\" quote style prints its rule with the block library styles. No quote on this site uses it; nothing paints.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "stream",
+		"view": "*",
+		"kind": "bytes",
+		"target": "inlineCss",
+		"fields": [
+			"bytes"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the same quote-style rule adds bytes to the inline CSS.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "kind-quote",
+		"view": "*",
+		"kind": "head",
+		"target": ".wp-block-quote.is-style-pfbt-quote*",
+		"fields": [
+			"head"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the opt-in \"Side rule (plugin)\" quote style prints its rule with the block library styles. No quote on this site uses it; nothing paints.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "kind-quote",
+		"view": "*",
+		"kind": "bytes",
+		"target": "inlineCss",
+		"fields": [
+			"bytes"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the same quote-style rule adds bytes to the inline CSS.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "page",
+		"view": "*",
+		"kind": "head",
+		"target": ".wp-block-quote.is-style-pfbt-quote*",
+		"fields": [
+			"head"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the opt-in \"Side rule (plugin)\" quote style prints its rule with the block library styles. No quote on this site uses it; nothing paints.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "page",
+		"view": "*",
+		"kind": "bytes",
+		"target": "inlineCss",
+		"fields": [
+			"bytes"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the same quote-style rule adds bytes to the inline CSS.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "search",
+		"view": "*",
+		"kind": "head",
+		"target": ".wp-block-quote.is-style-pfbt-quote*",
+		"fields": [
+			"head"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the opt-in \"Side rule (plugin)\" quote style prints its rule with the block library styles. No quote on this site uses it; nothing paints.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "search",
+		"view": "*",
+		"kind": "bytes",
+		"target": "inlineCss",
+		"fields": [
+			"bytes"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Post Formats #104: the same quote-style rule adds bytes to the inline CSS.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "head",
+		"target": "<link rel='stylesheet' id='chatlog-block-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.0' media='all' />",
+		"fields": [
+			"head"
+		],
+		"before": "<link rel='stylesheet' id='chatlog-block-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.0' media='all' />",
+		"after": "",
+		"reason": "Post Formats #108: the Chat Log stylesheet is versioned by content (chatlog-block-style) and by build/block.json 1.0.1 (chatlog-conversation-style), so its URLs change from ?ver=1.0.0. Old URL.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "head",
+		"target": "<link rel='stylesheet' id='chatlog-block-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.0.302a13d1' media='all' />",
+		"fields": [
+			"head"
+		],
+		"before": "",
+		"after": "<link rel='stylesheet' id='chatlog-block-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.0.302a13d1' media='all' />",
+		"reason": "Post Formats #108: the Chat Log stylesheet is versioned by content (chatlog-block-style) and by build/block.json 1.0.1 (chatlog-conversation-style), so its URLs change from ?ver=1.0.0. New URL.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "head",
+		"target": "<link rel='stylesheet' id='chatlog-conversation-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.0' media='all' />",
+		"fields": [
+			"head"
+		],
+		"before": "<link rel='stylesheet' id='chatlog-conversation-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.0' media='all' />",
+		"after": "",
+		"reason": "Post Formats #108: the Chat Log stylesheet is versioned by content (chatlog-block-style) and by build/block.json 1.0.1 (chatlog-conversation-style), so its URLs change from ?ver=1.0.0. Old URL.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "head",
+		"target": "<link rel='stylesheet' id='chatlog-conversation-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.1' media='all' />",
+		"fields": [
+			"head"
+		],
+		"before": "",
+		"after": "<link rel='stylesheet' id='chatlog-conversation-style-css' href='http://127.0.0.1:9400/wp-content/plugins/post-formats-for-block-themes/blocks/chatlog/build/style-index.css?ver=1.0.1' media='all' />",
+		"reason": "Post Formats #108: the Chat Log stylesheet is versioned by content (chatlog-block-style) and by build/block.json 1.0.1 (chatlog-conversation-style), so its URLs change from ?ver=1.0.0. New URL.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "bytes",
+		"target": "cssFiles",
+		"fields": [
+			"bytes"
+		],
+		"before": "13",
+		"after": "14",
+		"reason": "Post Formats #108: the two Chat Log stylesheet handles now print distinct URLs, so the page loads one more CSS file.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 417
+		},
+		"route": "chatlog",
+		"view": "*",
+		"kind": "bytes",
+		"target": "cssFiles",
+		"fields": [
+			"bytes"
+		],
+		"before": "16",
+		"after": "17",
+		"reason": "Post Formats #108: the two Chat Log stylesheet handles now print distinct URLs, so the page loads one more CSS file.",
+		"approved_by": "Courtney (approved 2026-12-01)"
 	}
 ]
