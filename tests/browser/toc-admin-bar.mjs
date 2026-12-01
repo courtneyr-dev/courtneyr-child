@@ -416,8 +416,22 @@ for ( const width of [ 783, 830, 1024 ] ) {
 		iconic: document.querySelectorAll( '.cr-ab-iconic, .cr-ab-text' ).length,
 		cut: [ ...document.querySelectorAll( '#wp-admin-bar-root-default > li > .ab-item' ) ].filter( ( a ) => a.getBoundingClientRect().width + 1 < a.scrollWidth ).length,
 		free: document.getElementById( 'wp-admin-bar-top-secondary' ).getBoundingClientRect().left - document.getElementById( 'wp-admin-bar-root-default' ).getBoundingClientRect().right,
+		// Diagnostics for a failure: each item's box against the list, measured unshrunk.
+		measure: ( () => {
+			const bar = document.getElementById( 'wpadminbar' );
+			const list = document.getElementById( 'wp-admin-bar-root-default' );
+			const had = bar.classList.contains( 'cr-ab-compact' );
+			bar.classList.remove( 'cr-ab-compact' );
+			bar.classList.add( 'cr-ab-measure' );
+			const box = list.getBoundingClientRect();
+			const out = `list ${ Math.round( box.left ) }-${ Math.round( box.right ) } scroll ${ list.scrollWidth }/${ list.clientWidth }; ` +
+				[ ...list.children ].map( ( li ) => `${ li.id.replace( 'wp-admin-bar-', '' ) } ${ Math.round( li.getBoundingClientRect().right ) }` ).join( ', ' );
+			bar.classList.remove( 'cr-ab-measure' );
+			bar.classList.toggle( 'cr-ab-compact', had );
+			return out;
+		} )(),
 	} ) );
-	check( state.free > 0 && ! state.compact && state.iconic === 0, 'admin bar 1280: the items fit, so the bar keeps every label', `compact ${ state.compact }, ${ state.iconic } marked, ${ Math.round( state.free ) }px free` );
+	check( state.free > 0 && ! state.compact && state.iconic === 0, 'admin bar 1280: the items fit, so the bar keeps every label', `compact ${ state.compact }, ${ state.iconic } marked, ${ Math.round( state.free ) }px free${ state.compact ? `; ${ state.measure }` : '' }` );
 	await page.context().close();
 }
 
