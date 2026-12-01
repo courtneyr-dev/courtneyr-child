@@ -163,8 +163,9 @@ const DATES = ( { size = 14, wrap = false, dark = false } = {} ) => {
 const EDITS = ( { size = 14, n = 4, third = '#e8e8e8' } = {} ) => `<style>.edits { background: #ffffff; } .edits a { display: inline-block; padding: 2px 6px; line-height: 20px; font-size: ${ size }px; color: #1a1a1a; background: #ffffff; } .edits a:hover { background: #e8e8e8; } .edits a:nth-child(3):hover { background: ${ third }; }</style><p class="edits">${ Array.from( { length: n }, ( _, i ) => `<a class="edit" href="/e/${ i + 1 }/">Edit</a>` ).join( ' ' ) }</p>\n`;
 // Four identical hover links whose two sizes swap between builds (#405 run 46581773002, the
 // format-gallery thumbnails): links 1 and 2 are 136x136 in one build and links 3 and 4 in the other.
-// The size selectors have the same length either way, so inline CSS bytes don't change.
-const SHUF = ( { big = '1), .shuf a:nth-child(2', n = 4 } = {} ) => `<style>.shuf a { display: inline-block; vertical-align: top; width: 85.33px; height: 85.33px; background: #ffffff; color: #1a1a1a; } .shuf a:hover { background: #e8e8e8; } .shuf a:nth-child(${ big }) { width: 136px; height: 136px; }</style><p class="shuf">${ Array.from( { length: n }, ( _, i ) => `<a href="/g/${ i + 1 }/">Photo</a>` ).join( '' ) }</p>\n`;
+// The size selectors have the same length either way, so inline CSS bytes don't change. The links
+// hold no text, so the web font swapping in shifts nothing inside them (lab CLS stays the same).
+const SHUF = ( { big = '1), .shuf a:nth-child(2', n = 4 } = {} ) => `<style>.shuf a { display: inline-block; vertical-align: top; width: 85.33px; height: 85.33px; background: #ffffff; color: #1a1a1a; } .shuf a:hover { background: #e8e8e8; } .shuf a:nth-child(${ big }) { width: 136px; height: 136px; }</style><p class="shuf">${ Array.from( { length: n }, ( _, i ) => `<a href="/g/${ i + 1 }/" aria-label="Photo"></a>` ).join( '' ) }</p>\n`;
 // Versioned assets in <head>: two theme stylesheets and one plugin stylesheet, each with a ver
 // query, the way WordPress enqueues them. Cases change a ver value or a file's bytes.
 const ASSETS = { x: '1.0.0', z: '1.0.0', plugin: '2.0.0', xCss: '.cr-x { color: #000000; }' };
