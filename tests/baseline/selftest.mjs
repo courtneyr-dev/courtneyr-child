@@ -361,6 +361,10 @@ function run( a, b, ...flags ) {
 	return { code: r.status, out: ( r.stdout + r.stderr ).trim().split( '\n' ).pop(), report };
 }
 const failing = ( r, kind, pred = () => true ) => !! r.report?.diffs.some( ( d ) => d.kind === kind && d.approved === null && ! d.advisory && pred( d ) );
+// The exit a run would have without lab CLS records. Lab CLS between two captures of the local
+// fixture moved past 0.02 in runs 46600786686 and 46604547051 with no layout change, so cases that
+// test pairing or versions, not lab metrics, judge the exit without it.
+const labFree = ( r ) => ( r.code === 1 && r.report && ! r.report.diffs.some( ( d ) => d.approved === null && ! d.advisory && d.kind !== 'cls' ) ? 0 : r.code );
 const summary = ( r ) => `exit ${ r.code }${ r.report ? `; failing ${ JSON.stringify( r.report.unmatchedCounts ) }` : `; ${ r.out.slice( 0, 160 ) }` }`;
 
 const results = [];
@@ -622,7 +626,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const typeRows = ( more = [] ) => [ row( 'element', [ ...TYPE, ...more ] ), row( 'text', [ 'font-size', ...more ] ), row( 'forced-colors', [ 'font-size', ...more ] ), row( 'pixels', [ 'pixels' ] ) ];
 	{
 		const r = run( 'dates-base', 'dates-big', '--ledger', ledgerFile( typeRows() ) );
-		check( '#405 pairing: four same-text runs (4.54:1, 7.00:1, 4.54:1, 7.00:1) keep their contrast through a font-size change', 0, r.code, ! r.report?.diffs.some( ( d ) => d.kind === 'contrast' ), summary( r ) );
+		check( '#405 pairing: four same-text runs (4.54:1, 7.00:1, 4.54:1, 7.00:1) keep their contrast through a font-size change', 0, labFree( r ), ! r.report?.diffs.some( ( d ) => d.kind === 'contrast' ), summary( r ) );
 	}
 	{
 		const r = run( 'dates-base', 'dates-wrapped', '--ledger', ledgerFile( [ ...typeRows( [ 'presence' ] ), row( 'contrast', [ 'contrast' ] ) ] ) );
@@ -638,14 +642,14 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		check( '#405 ledger: a pixels row with a view glob, on views with no approved structured change', 1, r.code, failing( r, 'pixels' ), summary( r ) );
 		const named = [ 'light', 'dark' ].map( ( s ) => row( 'pixels', [ 'pixels' ], { view: `1280x800/${ s }/out` } ) );
 		const r2 = run( 'base', 'img-bytes', '--ledger', ledgerFile( named ) );
-		check( 'control: pixels rows that name each view', 0, r2.code, true, summary( r2 ) );
+		check( 'control: pixels rows that name each view', 0, labFree( r2 ), true, summary( r2 ) );
 	}
 	{
 		const rows = ( binding ) => [ bound( { route: 'post', view: '*', kind: 'element', target: 'div.tile|*', fields: [ 'background' ], before: '*', after: '*', reason: 'tile tint', approved_by: 'selftest' }, binding ), bound( { route: 'post', view: '*', kind: 'pixels', target: '*', fields: [ 'pixels' ], before: '*', after: '*', reason: 'tile tint pixels', approved_by: 'selftest' }, binding ) ];
 		const r = run( 'base', 'tile', '--ledger', ledgerFile( rows( { base: '1111111', pr: BINDING.pr } ) ) );
 		check( '#405 ledger: rows bound to an earlier base are stale', 1, r.code, failing( r, 'element' ) && r.report?.ledger?.stale.length === 2, summary( r ) );
 		const r2 = run( 'base', 'tile', '--ledger', ledgerFile( rows( BINDING ) ) );
-		check( 'control: the same rows bound to this base and pull request', 0, r2.code, true, summary( r2 ) );
+		check( 'control: the same rows bound to this base and pull request', 0, labFree( r2 ), true, summary( r2 ) );
 	}
 	{
 		const r = run( 'base', 'base-again', '--ledger', ledgerFile( [ row( 'element', [ 'background' ], { target: 'div.nothing|*' } ) ] ) );
@@ -667,7 +671,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const hoverFails = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'hover' && d.approved === null && ! d.advisory );
 	{
 		const r = run( 'edits-base', 'edits-big', '--ledger', ledgerFile( sizeRows ) );
-		check( 'hover identity: four "Edit" links with one key, a size-only change, a hover size row', 0, r.code, ! hoverFails( r ).length, summary( r ) );
+		check( 'hover identity: four "Edit" links with one key, a size-only change, a hover size row', 0, labFree( r ), ! hoverFails( r ).length, summary( r ) );
 	}
 	{
 		const r = run( 'edits-base', 'edits-third', '--ledger', ledgerFile( sizeRows ) );
@@ -694,7 +698,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const hoverFails = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'hover' && d.approved === null && ! d.advisory );
 	{
 		const r = run( 'shuf-a', 'shuf-b', '--ledger', ledgerFile( rows ) );
-		check( 'hover sizes: four identical links swap 136x136 and 85.33x85.33 between paths, under a size row', 0, r.code, ! hoverFails( r ).length, summary( r ) );
+		check( 'hover sizes: four identical links swap 136x136 and 85.33x85.33 between paths, under a size row', 0, labFree( r ), ! hoverFails( r ).length, summary( r ) );
 	}
 	{
 		const r = run( 'shuf-a', 'shuf-gone', '--ledger', ledgerFile( rows ) );
@@ -720,7 +724,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const versions = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'version' );
 	{
 		const r = run( 'ver-base', 'ver-bump' );
-		check( '#407 version: the theme bumps 1.0.0 to 1.0.1 and its asset URLs change only in ver', 0, r.code, versions( r ).length > 0, `${ summary( r ) }; ${ versions( r ).length } version records` );
+		check( '#407 version: the theme bumps 1.0.0 to 1.0.1 and its asset URLs change only in ver', 0, labFree( r ), versions( r ).length > 0, `${ summary( r ) }; ${ versions( r ).length } version records` );
 	}
 	{
 		const r = run( 'ver-base', 'ver-stale' );
@@ -737,7 +741,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		check( '#407 version: a plugin asset\'s ver changes 2.0.0 to 2.0.1 during a theme bump', 1, r.code, h.length > 0 && h.every( ( d ) => /plugins\/demo/.test( d.target ) ) && versions( r ).length > 0, `${ summary( r ) }; failing head ${ h.length }`, true );
 		const row = bound( { route: 'post', view: '*', kind: 'head', target: '*/wp-content/plugins/demo/*', fields: [ 'head' ], before: '*', after: '*', reason: 'demo plugin update', approved_by: 'selftest' } );
 		const r2 = run( 'ver-base', 'ver-plugin', '--ledger', ledgerFile( [ row ] ) );
-		check( '#407 version: the same plugin ver change under a ledger row for it', 0, r2.code, true, summary( r2 ) );
+		check( '#407 version: the same plugin ver change under a ledger row for it', 0, labFree( r2 ), true, summary( r2 ) );
 	}
 }
 
