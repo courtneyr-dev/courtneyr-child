@@ -6,8 +6,10 @@
 // log's day) then renders the same on every day the matrix runs, so a recorded gap still matches. The
 // dates are one minute apart in subject-id order, all on SEED_DATE's day, so a block that lists posts
 // (a post template) sorts them the same way every run; one shared timestamp left the order to chance.
+// The first post is a minute past SEED_DATE: Post Kinds moves a sleep post to noon itself, so noon stays
+// unique. A post stored on another day is refused; a plugin's own time of day on SEED_DATE's day is kept.
 export const SEED_DATE = '2026-11-15T12:00:00';
-export const seedDates = ( ids ) => Object.fromEntries( ids.slice().sort().map( ( id, i ) => [ id, new Date( Date.parse( `${ SEED_DATE }Z` ) + i * 60000 ).toISOString().slice( 0, 19 ) ] ) );
+export const seedDates = ( ids ) => Object.fromEntries( ids.slice().sort().map( ( id, i ) => [ id, new Date( Date.parse( `${ SEED_DATE }Z` ) + ( i + 1 ) * 60000 ).toISOString().slice( 0, 19 ) ] ) );
 
 export async function seed( browser, url, storageState, subjects ) {
 	const ctx = await browser.newContext( { storageState } );
@@ -46,7 +48,8 @@ export async function seed( browser, url, storageState, subjects ) {
 					const storedKind = kinds.find( ( k ) => k.id === ( back.kind || [] )[ 0 ] )?.slug || '';
 					const entry = { id: back.id, link: back.link, format: back.format, kind: storedKind };
 					if ( back.format !== s.format || storedKind !== ( s.postKind || '' ) ) entry.error = `seeded format/kind ${ back.format }/${ storedKind }, asked for ${ s.format }/${ s.postKind }`;
-					if ( back.date !== date ) entry.error = `seeded date ${ back.date }, asked for ${ date }`;
+					if ( String( back.date ).slice( 0, 10 ) !== date.slice( 0, 10 ) ) entry.error = `seeded date ${ back.date }, asked for ${ date }`;
+					entry.date = back.date;
 					out[ s.id ] = entry;
 				} catch ( e ) {
 					out[ s.id ] = { error: `seed: ${ e.message }` };
