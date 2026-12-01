@@ -292,7 +292,8 @@ async function main() {
 				for ( const viewport of viewports ) for ( const scheme of schemes ) results.push( { subject: s.id, viewport, scheme, pass: false, status: 'fail', failures: [ { scope: 'run', kind: 'seed', editor: info.error, front: '' } ], allowed: [] } );
 				continue;
 			}
-			const subject = { ...s, postId: info.id, link: info.link };
+			// PLANT (reverted next commit): this subject's front lands on the login page, which answers 200.
+			const subject = { ...s, postId: info.id, link: s.id === 'style-post-kinds-indieweb-bookmark-card--cr-bookmark-index-card' ? `${ srv.url }/wp-login.php` : info.link };
 			for ( const viewport of viewports ) for ( const scheme of schemes ) jobs.push( { subject, viewport, scheme } );
 		}
 		const tPairs = Date.now();
