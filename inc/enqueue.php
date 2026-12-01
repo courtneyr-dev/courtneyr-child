@@ -1013,11 +1013,146 @@ add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_site_ux' );
 
 
 /*
- * wp-admin keeps core's light scheme (audit ticket 06): the theme no longer
- * re-skins admin screens, so the editor chrome and plugin screens get core's
- * tested contrast and forced-colors behavior. admin.css now holds only the
- * admin bar's rules and loads on the front end below.
+ * wp-admin dark mode (audit ticket 06, amended 2026-11-30). Dark mode covers
+ * core's admin screens and the admin screens of the plugins this site's owner
+ * builds; every other screen, third-party plugin screens included, stays core's
+ * light admin with nothing from this theme loaded. On an allowlisted screen,
+ * admin-dark.css pairs a background with every ink it sets, on the same element,
+ * and leaves containers' ink alone, so a third-party notice or meta box keeps
+ * core's light paint or its own (the contract is at the top of the sheet).
+ * The block and Site Editor keep core's light chrome; the canvas follows the
+ * stored choice through editor-canvas-theme.js. admin.css still styles only
+ * the front end's admin bar.
  */
+
+// Core screens by WP_Screen->base. The editors are left out: their chrome stays light.
+const ADMIN_DARK_CORE_SCREENS = array(
+	'dashboard',
+	'edit',
+	'upload',
+	'edit-tags',
+	'term',
+	'edit-comments',
+	'comment',
+	'themes',
+	'theme-install',
+	'nav-menus',
+	'plugins',
+	'plugin-install',
+	'plugin-editor',
+	'theme-editor',
+	'users',
+	'user',
+	'user-edit',
+	'profile',
+	'tools',
+	'import',
+	'export',
+	'site-health',
+	'export-personal-data',
+	'erase-personal-data',
+	'privacy',
+	'options-general',
+	'options-writing',
+	'options-reading',
+	'options-discussion',
+	'options-media',
+	'options-permalink',
+	'options-privacy',
+	'options-connectors',
+	'update-core',
+);
+
+// Admin page slugs of the owner's plugins: Outpost, Link Extension for XFN, Post Formats
+// for Block Themes, Post Kinds for IndieWeb, RSS Chat Routing, Social Webmention Importer.
+// Exact slugs, so another plugin's page that shares a prefix stays core light.
+const ADMIN_DARK_OWN_PAGES = array(
+	'outpost',
+	'outpost-appearance',
+	'outpost-oauth',
+	'outpost-settings',
+	'outpost-ios-shortcut',
+	'xfn-link-extension',
+	'pfbt-settings',
+	'pfbt-repair-tool',
+	'pfbt-block-templates',
+	'post-kinds-for-indieweb-in-block-themes',
+	'post-kinds-indieweb-apis',
+	'post-kinds-indieweb-import',
+	'post-kinds-indieweb-webhooks',
+	'post-kinds-indieweb-quick-post',
+	'post-kinds-indieweb-syndication',
+	'post-kinds-indieweb-checkins',
+	'rss-chat-routing',
+	'social-webmention-importer',
+);
+
+/**
+ * Whether the current admin screen gets dark mode.
+ */
+function admin_dark_screen(): bool {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || $screen->is_block_editor() ) {
+		return false;
+	}
+	$ok = in_array( $screen->base, ADMIN_DARK_CORE_SCREENS, true );
+	$at = strrpos( (string) $screen->base, '_page_' );
+	if ( ! $ok && false !== $at ) {
+		$ok = in_array( substr( (string) $screen->base, $at + 6 ), ADMIN_DARK_OWN_PAGES, true );
+	}
+	/**
+	 * Filters whether an admin screen gets the theme's dark mode.
+	 *
+	 * @param bool      $ok     True on core screens and the owner's plugin screens.
+	 * @param WP_Screen $screen The current screen.
+	 */
+	return (bool) apply_filters( 'courtneyr_child_admin_dark_screen', $ok, $screen );
+}
+
+/**
+ * Mark an allowlisted screen for admin-dark.css.
+ *
+ * @param string $classes Space-separated body classes.
+ */
+function admin_dark_body_class( string $classes ): string {
+	return admin_dark_screen() ? $classes . ' cr-admin-dark ' : $classes;
+}
+add_filter( 'admin_body_class', __NAMESPACE__ . '\\admin_dark_body_class' );
+
+/**
+ * Resolve the stored choice to data-cr-admin-scheme before first paint, on allowlisted screens.
+ */
+function print_admin_scheme_script(): void {
+	if ( ! admin_dark_screen() ) {
+		return;
+	}
+	$path = COURTNEYR_CHILD_DIR . '/assets/js/admin-scheme.js';
+	if ( ! is_readable( $path ) ) {
+		return;
+	}
+	$contents = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	if ( false === $contents ) {
+		return;
+	}
+	echo '<script id="courtneyr-admin-scheme">' . $contents . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}
+add_action( 'admin_head', __NAMESPACE__ . '\\print_admin_scheme_script', 2 );
+
+/**
+ * Load the dark sheet on allowlisted screens only.
+ */
+function enqueue_admin_dark_mode(): void {
+	if ( ! admin_dark_screen() ) {
+		return;
+	}
+	wp_enqueue_style(
+		'courtneyr-admin-dark',
+		COURTNEYR_CHILD_URI . '/assets/css/admin-dark.css',
+		array(),
+		COURTNEYR_CHILD_VERSION
+	);
+}
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_dark_mode', 100 );
 
 /**
  * Load admin.css on the front end when the admin bar (v0.5.26) is

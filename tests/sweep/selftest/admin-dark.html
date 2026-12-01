@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-cr-admin-scheme="dark">
+<head>
+<meta charset="utf-8">
+<title>Admin dark mode on an allowlisted screen</title>
+<link rel="stylesheet" href="/wp-content/themes/courtneyr-child/assets/css/admin-dark.css">
+<style>
+	/* Core's light admin, as much of it as these checks touch. */
+	:root { --wp-admin-theme-color: #3858e9; }
+	body { margin: 0; font: 14px/1.5 sans-serif; color: #3c434a; background: #f0f0f1; }
+	.wrap > h1 { color: #1d2327; }
+	.notice { margin: 8px; padding: 1px 12px; border-left: 4px solid #72aee6; background: #fff; }
+	.postbox { margin: 8px; border: 1px solid #c3c4c7; background: #fff; }
+	.postbox .inside { padding: 0 12px; }
+	.form-wrap label { color: #1d2327; }
+
+	/* Third-party plugins' boxes (Sol, PR 407 reviews). */
+	.tp-white { padding: 8px; background: #fff; }
+	.tp-dark { padding: 8px; color: #f0f0f0; background: #202020; }
+	.tp-grad { padding: 8px; background: linear-gradient(oklch(100% 0 0), oklch(86% 0 0)); }
+	.tp-grad-rgb { padding: 8px; background: linear-gradient(to right, rgb(255 255 255), rgb(214, 214, 214)); }
+	.tp-veil { padding: 8px; background: rgba(255, 255, 255, 0.6); }
+	.tp-tint { padding: 8px; background: rgb(0 0 0 / 5%); }
+	.tp-trigger.on + .tp-sib { background: #fff; }
+	.tp-label { padding: 2px 4px; color: var(--wp-admin-theme-color); background: #ddd; }
+</style>
+</head>
+<body class="wp-admin wp-core-ui cr-admin-dark">
+<div id="wpwrap"><div id="wpcontent"><div id="wpbody"><div id="wpbody-content"><div class="wrap">
+	<h1 class="cr-check">A core screen</h1>
+	<p class="cr-check">Text core prints on the page.</p>
+	<div class="notice">
+		<p class="cr-check">A third-party plugin's notice</p>
+		<div class="tp-white"><p class="cr-check">A plugin's white box inside the notice</p></div>
+		<div class="tp-dark"><p class="cr-check">A plugin's dark box with its own ink</p></div>
+		<div class="tp-veil"><p class="cr-check">A plugin's translucent white box in the notice</p></div>
+	</div>
+	<div class="postbox"><div class="inside">
+		<p class="cr-check">A third-party plugin's meta box</p>
+		<div class="tp-grad"><p class="cr-check">A card painted with an oklch() gradient</p></div>
+		<div class="tp-grad-rgb"><p class="cr-check">A card painted with an rgb() gradient</p></div>
+		<div class="tp-tint"><p class="cr-check">A card with a 5% black tint</p></div>
+		<div class="tp-trigger" id="trigger">Trigger</div>
+		<div class="tp-sib"><p class="cr-check">A card its previous sibling's class restyles</p></div>
+	</div></div>
+	<div class="form-wrap"><label class="cr-check" for="tag-name">A core form field name in a card the theme turns white</label><input id="tag-name"></div>
+	<span class="tp-label cr-check" id="label">A plugin label in the admin theme color</span>
+</div></div></div></div></div>
+</body>
+</html>

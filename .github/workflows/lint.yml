@@ -76,6 +76,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run lint:contrast
 
+      - name: admin dark mode stays on allowlisted screens and pairs ink with its fill on text elements
+        if: ${{ !cancelled() }}
+        run: npm run lint:admin-dark
+
       - name: every stylesheet still minifies cleanly (tools/minify-css.mjs --check)
         if: ${{ !cancelled() }}
         run: npm run build:css:check
