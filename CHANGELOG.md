@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.195
+
+- Keep the Blog contents rail beside the prose column when Post Kinds' wrapper is wider than the prose (articles with evidence labels), and keep the contents in the page flow when the gutter can't hold the rail.
+
 ## 0.7.187
 
 - Let the Pantheon edge keep logged-out page HTML for a day (`s-maxage=86400`); browsers still revalidate after 10 minutes.

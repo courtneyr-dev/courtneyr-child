@@ -114,6 +114,20 @@ for ( $s = 1; $s <= 6; $s++ ) {
 }
 w0_upsert( 'w0-long-form', array( 'post_title' => 'Long-form essay', 'post_date' => '2026-11-27 09:00:00', 'post_content' => $long, 'page_template' => 'long-form-article' ), 'article' );
 
+// An article in the default single template with a Merge Conflicts evidence label. The label
+// loads cr-evidence-labels.css, which widens Post Kinds' .pkiw-singular-entry to the wide size, so
+// the contents rail sits in a 1100px wrapper while the prose stays 720px (the live bug of 2026-12-01).
+$evidence  = "<!-- wp:group {\"className\":\"cr-evidence\",\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide cr-evidence\">";
+$evidence .= "<!-- wp:group {\"className\":\"cr-evidence__row\"} -->\n<div class=\"wp-block-group cr-evidence__row\">";
+$evidence .= "<!-- wp:paragraph {\"className\":\"cr-evidence-label cr-evidence-label--verified\"} -->\n<p class=\"cr-evidence-label cr-evidence-label--verified\">verified</p>\n<!-- /wp:paragraph -->\n\n";
+$evidence .= "<!-- wp:group {\"className\":\"cr-evidence__body\"} -->\n<div class=\"wp-block-group cr-evidence__body\">" . w0_p( 'The package registry lists the same project. ' . w0_words( 30 ) ) . "</div>\n<!-- /wp:group -->";
+$evidence .= "</div>\n<!-- /wp:group --></div>\n<!-- /wp:group -->\n\n";
+$with_evidence = w0_p( 'Leading paragraph. ' . w0_words( 60 ) ) . $evidence;
+for ( $s = 1; $s <= 6; $s++ ) {
+	$with_evidence .= w0_h( "Part $s" ) . w0_p( w0_words( 120 ) );
+}
+w0_upsert( 'w0-evidence', array( 'post_title' => 'Essay with an evidence label', 'post_date' => '2026-11-26 12:00:00', 'post_content' => $with_evidence ), 'article' );
+
 // Pages: no-title, sidebar, the Stream and Blog surfaces, and a static front page.
 w0_upsert( 'w0-no-title', array( 'post_type' => 'page', 'post_title' => 'No-title page', 'page_template' => 'page-no-title', 'post_content' => w0_p( 'This page uses the no-title template. ' . w0_words( 40 ) ) ) );
 w0_upsert( 'w0-sidebar', array( 'post_type' => 'page', 'post_title' => 'Sidebar page', 'page_template' => 'page-with-sidebar', 'post_content' => w0_p( 'This page uses the sidebar template. ' . w0_words( 60 ) ) ) );

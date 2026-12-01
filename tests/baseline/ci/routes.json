@@ -92,6 +92,11 @@
 		"single": true
 	},
 	{
+		"name": "long-form-evidence",
+		"path": "/w0-evidence/",
+		"single": true
+	},
+	{
 		"name": "stress-long-title",
 		"path": "/w0-long-title/",
 		"single": true

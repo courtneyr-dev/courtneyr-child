@@ -18,6 +18,7 @@
 	{ "name": "format-status", "path": "/post-format-status/", "single": true },
 	{ "name": "format-video", "path": "/post-format-video-youtube/", "single": true },
 	{ "name": "long-form", "path": "/w0-long-form/", "single": true },
+	{ "name": "long-form-evidence", "path": "/w0-evidence/", "single": true },
 	{ "name": "stress-long-title", "path": "/w0-long-title/", "single": true },
 	{ "name": "stress-blocks", "path": "/w0-blocks/", "single": true },
 	{ "name": "comments", "path": "/template-comments/", "single": true },
