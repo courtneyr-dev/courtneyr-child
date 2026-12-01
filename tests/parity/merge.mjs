@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { recordGaps, staleEntries, unusable, viewOf } from './lib/ratchet.mjs';
 import { loadAllowlist } from './lib/allowlist.mjs';
 import { comparePixels, readPng } from './lib/pixels.mjs';
-import { pin, writePins } from './lib/pins.mjs';
+import { pin, writePins, MIN_ATTEMPTS } from './lib/pins.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const argv = process.argv.slice( 2 );
@@ -85,8 +85,30 @@ if ( expected ) {
 	}
 	if ( runs.some( ( r ) => r.attempt < 1 || r.attempt > attempts ) ) problems.push( `results from an attempt outside 1..${ attempts }` );
 }
-const prov = ( r ) => JSON.stringify( [ r.provenance?.child?.sha, r.provenance?.wordpress?.version, r.selection, r.record ] );
-if ( new Set( runs.map( prov ) ).size > 1 ) problems.push( `shards disagree on child SHA, WordPress, selection or record mode: ${ [ ...new Set( runs.map( prov ) ) ].join( ' vs ' ) }` );
+const prov = ( r ) => JSON.stringify( [ r.provenance?.child?.sha, r.provenance?.ollie?.sha, r.provenance?.postKinds?.sha, r.provenance?.postFormats?.sha, r.provenance?.xfn?.sha, r.provenance?.wordpress?.version, r.provenance?.php?.version, r.selection, r.record ] );
+if ( new Set( runs.map( prov ) ).size > 1 ) problems.push( `shards disagree on the child, Ollie, plugin SHAs, WordPress, PHP, selection or record mode: ${ [ ...new Set( runs.map( prov ) ) ].join( ' vs ' ) }` );
+// Each result file is one run: the same results submitted twice (as two attempts or two shards) fail.
+const instances = runs.map( ( r ) => r.instance );
+if ( instances.some( ( x ) => typeof x !== 'string' || ! x ) ) problems.push( 'a shard result has no run instance id' );
+else if ( new Set( instances ).size !== instances.length ) problems.push( `the same run was submitted more than once (${ instances.length - new Set( instances ).size } duplicate instance ids)` );
+// Each shard ran exactly the subjects the plan assigned to it, and says so.
+if ( expected ) {
+	const order = expected.subjects.slice().sort( ( a, b ) => a.localeCompare( b ) );
+	for ( const r of runs ) {
+		const [ i, n ] = String( r.shard ).split( '/' ).map( Number );
+		const want = order.filter( ( _s, k ) => k % n === i - 1 );
+		const got = [ ...new Set( r.results.map( ( x ) => x.subject ) ) ].sort( ( a, b ) => a.localeCompare( b ) );
+		if ( JSON.stringify( r.planned ) !== JSON.stringify( want ) ) problems.push( `shard ${ r.shard }${ attempts > 1 ? ` attempt ${ r.attempt }` : '' }: planned ${ ( r.planned || [] ).length } subjects that are not its share of the plan (${ want.length })` );
+		if ( JSON.stringify( got ) !== JSON.stringify( want ) ) problems.push( `shard ${ r.shard }${ attempts > 1 ? ` attempt ${ r.attempt }` : '' }: its rows hold ${ got.length } subjects, not its ${ want.length } planned ones` );
+	}
+}
+// A row's verdict has to agree with its own failures.
+for ( const r of runs ) {
+	for ( const x of r.results ) {
+		const failing = ( x.failures || [] ).length > 0;
+		if ( x.pass === failing || ( failing ? x.status !== 'fail' : x.status === 'fail' ) ) problems.push( `shard ${ r.shard }: ${ x.subject } ${ viewOf( x ) } is marked ${ x.pass ? 'pass' : 'fail' } (${ x.status }) with ${ ( x.failures || [] ).length } failures` );
+	}
+}
 
 const results = runs.flatMap( ( r ) => r.results.map( ( x ) => ( { ...x, attempt: r.attempt, runDir: r.dir } ) ) );
 const failed = results.filter( ( r ) => ! r.pass );
@@ -98,17 +120,28 @@ const p = runs[ 0 ].provenance;
 
 // Stale entries: on a complete full matrix, every gap or unavailable entry must be used in each view it names.
 const allow = loadAllowlist( path.join( HERE, 'allowlist.json' ) );
+problems.push( ...allow.problems.map( ( x ) => `allowlist.json: ${ x }` ) );
 const gapsPath = arg( '--gaps' ) ? ( arg( '--gaps' ) === 'none' ? null : path.resolve( arg( '--gaps' ) ) ) : path.join( HERE, 'baseline-gaps.json' );
-const gaps = ! outDir && gapsPath && fs.existsSync( gapsPath ) ? loadAllowlist( gapsPath ).entries : [];
-const complete = !! expected && ! problems.some( ( x ) => /^attempt|^shards disagree|^expected pairs/.test( x ) );
+const gapFile = ! outDir && gapsPath && fs.existsSync( gapsPath ) ? loadAllowlist( gapsPath ) : { entries: [], problems: [] };
+const gaps = gapFile.entries;
+problems.push( ...gapFile.problems.map( ( x ) => `baseline-gaps.json: ${ x }` ) );
+const complete = !! expected && ! problems.some( ( x ) => /^attempt|^shards disagree|^expected pairs|^shard .*(planned|rows hold)|instance|submitted more than once/.test( x ) );
 const fullMatrix = complete && runs.every( ( r ) => r.selection === 'all' );
 const stale = fullMatrix ? Array.from( { length: attempts }, ( _x, i ) => staleEntries( [ ...gaps, ...allow.entries ], results.filter( ( r ) => r.attempt === i + 1 ) ) ).flat() : [];
 const pass = complete && ! failed.length && ! problems.length && ! stale.length;
 
-lines.push( `**${ pass ? 'pass' : 'FAIL' }**: ${ results.length } pairs from ${ runs.length } shard runs (${ runs[ 0 ].selection }${ attempts > 1 ? `, ${ attempts } attempts` : '' }), ${ results.filter( ( r ) => r.status === 'pass' ).length } passed, ${ quarantined.length } quarantined, ${ excluded.length } excluded, ${ failed.length } failed.`, '' );
+lines.push( `**${ pass ? 'pass' : 'FAIL' }**: ${ results.length } pairs from ${ runs.length } shard runs (${ runs[ 0 ].selection }${ attempts > 1 ? `, ${ attempts } attempts` : '' }), ${ results.filter( ( r ) => r.status === 'pass' ).length } passed clean, ${ results.filter( ( r ) => r.status === 'gap' ).length } passed on a recorded gap, ${ quarantined.length } quarantined, ${ excluded.length } excluded, ${ failed.length } failed.`, '' );
 if ( expected ) lines.push( `Expected ${ expected.subjects.length } subjects × ${ expected.viewports.length * expected.schemes.length } views = ${ expected.subjects.length * expected.viewports.length * expected.schemes.length } pairs per attempt over ${ expected.shards } shards.`, '' );
 lines.push( `WordPress ${ p.wordpress.version }, PHP ${ p.php.version }, child ${ p.child.sha.slice( 0, 12 ) }, Ollie ${ p.ollie.sha.slice( 0, 12 ) }, Post Kinds ${ p.postKinds.sha.slice( 0, 12 ) }, Post Formats ${ p.postFormats.sha.slice( 0, 12 ) }${ p.xfn ? `, XFN ${ p.xfn.sha.slice( 0, 12 ) }` : '' }.`, '' );
-if ( coverage ) lines.push( `Coverage: ${ coverage.rows } rows, ${ coverage.required } required, ${ coverage.covered } covered, ${ coverage.excluded } excluded, ${ coverage.missing } missing.`, '' );
+if ( coverage ) {
+	// A row counts as covered only when one of its fixtures had a pair actually compared (passed, passed on a
+	// gap, or quarantined within bounds). A row whose every fixture pair was excluded isn't covered.
+	const compared = new Set( results.filter( ( r ) => [ 'pass', 'gap', 'quarantined' ].includes( r.status ) ).map( ( r ) => r.subject ) );
+	const rows = coverage.coveredRows || [];
+	const onlyExcluded = rows.filter( ( x ) => ! x.fixtures.some( ( f ) => compared.has( f ) ) );
+	lines.push( `Coverage: ${ coverage.required } required rows, ${ coverage.covered - onlyExcluded.length } covered by a compared pair, ${ onlyExcluded.length } covered only by excluded pairs, ${ coverage.excluded } excluded, ${ coverage.missing } missing.`, '' );
+	if ( onlyExcluded.length ) lines.push( `Rows covered only by excluded pairs: ${ onlyExcluded.map( ( x ) => x.id ).join( ', ' ) }.`, '' );
+}
 lines.push( '| Shard | Pairs | Failed | Quarantined | Excluded | Boot | Wall clock |', '|---|---|---|---|---|---|---|' );
 for ( const r of runs.slice().sort( ( a, b ) => a.attempt - b.attempt || a.shard.localeCompare( b.shard ) ) ) {
 	lines.push( `| ${ r.shard }${ attempts > 1 ? ` (${ r.attempt })` : '' } | ${ r.summary.pairs } | ${ r.summary.failed } | ${ r.summary.quarantined ?? 0 } | ${ r.summary.excluded ?? 0 } | ${ ( r.timing.bootMs / 1000 ).toFixed( 1 ) } s | ${ ( r.timing.totalMs / 60000 ).toFixed( 1 ) } min |` );
@@ -146,7 +179,7 @@ if ( ! outDir ) await finish( pass );
 
 // Record mode.
 const refusals = [];
-if ( attempts < 2 ) refusals.push( 'record mode needs --attempts 2 or more' );
+if ( attempts < MIN_ATTEMPTS ) refusals.push( `record mode needs --attempts ${ MIN_ATTEMPTS } or more` );
 if ( ! complete ) refusals.push( 'the matrix is incomplete (see Run problems)' );
 if ( problems.length ) refusals.push( `${ problems.length } run problems` );
 for ( const u of unusable( results ) ) refusals.push( `${ u.subject } (${ u.view }): ${ u.failure.scope } ${ u.failure.kind } can't be a gap: ${ cell( u.failure.editor || u.failure.front ).slice( 0, 120 ) }` );

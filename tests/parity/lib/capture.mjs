@@ -177,10 +177,12 @@ export function settleFonts( args = {} ) {
 			return `${ cs.fontStyle } ${ cs.fontWeight } ${ cs.fontSize } ${ cs.fontFamily }`;
 		} ) ) ];
 		const failed = new Set();
+		const facesFor = new Map();
 		for ( const spec of specs ) {
 			try {
-				await document.fonts.load( spec );
+				facesFor.set( spec, [ ...( await document.fonts.load( spec ) || [] ) ] );
 			} catch ( e ) {
+				facesFor.set( spec, [] );
 				failed.add( `${ spec }: ${ e?.name || 'load error' }` );
 			}
 		}
@@ -191,11 +193,23 @@ export function settleFonts( args = {} ) {
 			if ( face.status === 'error' ) failed.add( `${ face.family.replace( /^["']|["']$/g, '' ) } ${ face.weight } ${ face.style }: failed to load` );
 			if ( face.status === 'loaded' ) loaded.add( unquote( face.family ) );
 		}
+		// The face each keyed node asks for (family, weight and style) must be one the load returned and
+		// loaded: a request for 700 that only finds the 400 face paints a synthesized bold.
+		const covers = ( range, want ) => {
+			const [ lo, hi = lo ] = String( range ).split( /\s+/ ).map( Number );
+			return Number.isFinite( lo ) && want >= lo && want <= hi;
+		};
+		const styleOk = ( face, want ) => ( want === 'normal' ? face === 'normal' : face !== 'normal' );
 		const webfonts = new Set( ( args.webfonts || [] ).map( unquote ) );
 		const undeclared = new Set();
 		for ( const el of document.querySelectorAll( '[data-parity-key]' ) ) {
-			const first = unquote( getComputedStyle( el ).fontFamily.split( ',' )[ 0 ] || '' );
-			if ( webfonts.has( first ) && ! loaded.has( first ) ) undeclared.add( `${ first } (${ el.getAttribute( 'data-parity-key' ) }): no loaded face` );
+			const cs = getComputedStyle( el );
+			const first = unquote( cs.fontFamily.split( ',' )[ 0 ] || '' );
+			if ( ! webfonts.has( first ) ) continue;
+			const weight = Number( cs.fontWeight );
+			const faces = facesFor.get( `${ cs.fontStyle } ${ cs.fontWeight } ${ cs.fontSize } ${ cs.fontFamily }` ) || [];
+			const ok = faces.some( ( f ) => unquote( f.family ) === first && f.status === 'loaded' && covers( f.weight, weight ) && styleOk( String( f.style ), cs.fontStyle ) );
+			if ( ! ok ) undeclared.add( `${ first } ${ weight } ${ cs.fontStyle } (${ el.getAttribute( 'data-parity-key' ) }): no loaded face${ loaded.has( first ) ? ' at that weight and style' : '' }` );
 		}
 		await new Promise( ( r ) => requestAnimationFrame( () => requestAnimationFrame( r ) ) );
 		return { specs, failed: [ ...failed ].sort(), undeclared: [ ...undeclared ].sort() };
@@ -337,6 +351,29 @@ const wrongPage = ( side, reason ) => {
 	err.parity = { scope: 'run', key: 'root', kind: 'wrong-page', side, count: 0 };
 	return err;
 };
+
+// The front page's identity alone, for a pair whose editor side already failed: a side-specific waiver on
+// the editor must not leave the front unchecked. Returns a reason, or null.
+export async function frontIdentity( ctx, subject ) {
+	const page = await ctx.newPage();
+	try {
+		const res = await page.goto( subject.link );
+		if ( ! res || res.status() !== 200 ) return `front: HTTP ${ res && res.status() } for ${ subject.link }`;
+		const marker = await page.evaluate( () => Number( ( /(?:^|\s)postid-(\d+)(?:\s|$)/.exec( document.body?.className || '' ) || [] )[ 1 ] ) || null );
+		return pageIdentity( { side: 'front', requested: subject.link, final: page.url(), postId: subject.postId, marker } );
+	} finally {
+		await page.close();
+	}
+}
+
+// After a failure that stopped one side (d), check the identity of the side that was never reached. The
+// editor is captured first, so an editor-side failure leaves the front unchecked. probe() returns a reason
+// or null. Returns a wrong-page failure, or null.
+export async function otherSideIdentity( d, probe ) {
+	if ( d?.side !== 'editor' ) return null;
+	const reason = await probe();
+	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
+}
 
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();

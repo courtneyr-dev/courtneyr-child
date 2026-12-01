@@ -95,11 +95,15 @@ export function staleEntries( entries, results ) {
 		ran.add( `${ r.subject }|${ viewOf( r ) }` );
 		for ( const a of r.allowed || [] ) used.add( `${ a.entry }|${ viewOf( r ) }` );
 	}
+	// A view a flicker exclusion covers compares nothing, so no entry is expected to fire there.
+	const flicker = new Set( entries.filter( ( e ) => e.scope === 'unavailable' && e.kind === 'flicker' ).flatMap( ( e ) => e.views.map( ( v ) => `${ e.subject }|${ v }` ) ) );
 	const stale = [];
 	for ( const e of entries ) {
 		if ( ! String( e.id ).startsWith( 'gap-' ) && e.scope !== 'unavailable' ) continue;
+		// A flicker exclusion needn't fire every run: the render sometimes matches by chance.
+		if ( e.kind === 'flicker' ) continue;
 		const views = Array.isArray( e.views ) ? e.views : Object.keys( e.views || {} );
-		const left = views.filter( ( v ) => ran.has( `${ e.subject }|${ v }` ) && ! used.has( `${ e.id }|${ v }` ) );
+		const left = views.filter( ( v ) => ran.has( `${ e.subject }|${ v }` ) && ! used.has( `${ e.id }|${ v }` ) && ! flicker.has( `${ e.subject }|${ v }` ) );
 		if ( left.length ) stale.push( { ...e, staleViews: left } );
 	}
 	return stale;

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { allowed, loadAllowlist } from '../lib/allowlist.mjs';
 import { recordGaps } from '../lib/ratchet.mjs';
@@ -25,8 +26,10 @@ const pair = ( subject, view, extra = {} ) => {
 	const [ viewport, scheme ] = view.split( ' ' );
 	return { subject, viewport, scheme, pass: true, status: 'pass', failures: [], allowed: [], ...extra };
 };
-const shardFile = ( results, { shard = '1/1', selection = 'all' } = {} ) => ( {
+const shardFile = ( results, { shard = '1/1', selection = 'all', planned } = {} ) => ( {
 	shard, selection, record: false, provenance: prov, problems: [], results,
+	instance: crypto.randomUUID(),
+	planned: planned || [ ...new Set( results.map( ( r ) => r.subject ) ) ].sort( ( a, b ) => a.localeCompare( b ) ),
 	summary: { pairs: results.length, failed: results.filter( ( r ) => ! r.pass ).length },
 	timing: { bootMs: 1, totalMs: 1 },
 } );
@@ -93,27 +96,28 @@ test( 'A1: an excluded pair is reported with its reason and never counted as pas
 	const e = { subjects: [ bookmark.subject ], viewports: [ 'desktop', 'pixel7' ], schemes: [ 'light', 'dark' ], shards: 1 };
 	const ok = merge( { 'results.json': shardFile( VIEWS.map( ex ) ) }, e );
 	assert.equal( ok.code, 0, ok.out );
-	assert.match( ok.out, /0 passed, 0 quarantined, 4 excluded/ );
+	assert.match( ok.out, /0 passed clean, 0 passed on a recorded gap, 0 quarantined, 4 excluded/ );
 	assert.match( ok.out, /## Excluded pairs[\s\S]*printed no \.parity-subject group/ );
 	const back = merge( { 'results.json': shardFile( VIEWS.map( ( v ) => pair( bookmark.subject, v ) ) ) }, e );
 	assert.equal( back.code, 1 );
 	assert.match( back.out, /Stale entries[\s\S]*unavailable-style-post-kinds-indieweb-bookmark-card/ );
 } );
 
-const twoAttempts = ( a1, a2, subjects = [ 'a' ] ) => [
-	{ 'editor-parity-shard-1-attempt-1/results.json': { ...shardFile( a1 ), record: true }, 'editor-parity-shard-1-attempt-2/results.json': { ...shardFile( a2 ), record: true } },
+const attemptsOf = ( list, subjects = [ 'a' ] ) => [
+	Object.fromEntries( list.map( ( rs, i ) => [ `editor-parity-shard-1-attempt-${ i + 1 }/results.json`, { ...shardFile( rs, { planned: subjects } ), record: true } ] ) ),
 	{ subjects, viewports: [ 'desktop', 'pixel7' ], schemes: [ 'light', 'dark' ], shards: 1 },
 ];
-const record = ( a1, a2 ) => {
-	const [ layout, e ] = twoAttempts( a1, a2 );
+// Three attempts (round 3, M2): the third repeats the first unless given.
+const record = ( a1, a2, a3 = a1 ) => {
+	const [ layout, e ] = attemptsOf( [ a1, a2, a3 ] );
 	const out = path.join( fs.mkdtempSync( path.join( os.tmpdir(), 'parity-out-' ) ), 'ceilings' );
-	const r = merge( layout, e, '--attempts', '2', '--record-gaps', out );
+	const r = merge( layout, e, '--attempts', '3', '--record-gaps', out );
 	return { ...r, wrote: fs.existsSync( path.join( out, 'baseline-gaps.json' ) ) };
 };
 const fail = ( f ) => ( { pass: false, status: 'fail', failures: [ f ] } );
 const style = { scope: 'style', key: 'root', kind: 'style', property: 'color', editor: 'x', front: 'y' };
 
-test( 'A2: record mode writes the ceilings when both attempts agree', () => {
+test( 'A2: record mode writes the ceilings when all three attempts agree', () => {
 	const r = record( full( fail( style ) ), full( fail( style ) ) );
 	assert.equal( r.code, 0, r.out );
 	assert.equal( r.wrote, true );
@@ -148,17 +152,17 @@ test( 'A4: a missing root seen in both attempts is refused, never recorded as a 
 // --- C: quarantines are bounded --------------------------------------------------------------------
 
 test( 'C: each new quarantine covers only its cited side, kind, view and size, and nothing past it', () => {
-	const px = ( kind, value ) => ( { scope: 'pixel', key: 'root', kind, value } );
-	// Boxed image: region at Pixel 7 light, up to the 254.11 CSS px² cited.
+	// A region failure carries where it is and how large the element is (pixels.mjs).
+	const edge = { x: 14, y: 749, width: 984, height: 2 };
+	const px = ( kind, value, bbox = edge ) => ( { scope: 'pixel', key: 'root', kind, value, bbox, areaCssPx2: 108771 } );
+	// Boxed image: region at Pixel 7 light, up to the 254.11 CSS px² cited, inside the box it was seen in.
 	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 254.11 ), 'pixel7 light' )?.id, 'quarantine-style-core-image--media-boxed' );
 	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 12500 ), 'pixel7 light' ), null );
 	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'diff', 1 ), 'pixel7 light' ), null );
 	assert.equal( allowed( real, 'style-core-image--media-boxed', px( 'region', 200 ), 'pixel7 dark' ), null );
-	// Dark code: diff and region at Pixel 7 light, up to the values cited.
-	const dark = real.find( ( e ) => e.id === 'quarantine-style-core-code--dark-code' );
-	assert.equal( allowed( real, dark.subject, px( 'region', dark.bounds.region.maxCssPx2 ), 'pixel7 light' )?.id, dark.id );
-	assert.equal( allowed( real, dark.subject, px( 'region', 50000 ), 'pixel7 light' ), null );
-	assert.equal( allowed( real, dark.subject, px( 'diff', dark.bounds.diff.maxPct + 0.01 ), 'pixel7 light' ), null );
+	// Dark code differs wholesale: it is a flicker exclusion now, not a quarantine.
+	assert.equal( real.some( ( e ) => e.id === 'quarantine-style-core-code--dark-code' ), false );
+	assert.equal( real.find( ( e ) => e.id === 'unavailable-style-core-code--dark-code-flicker' )?.kind, 'flicker' );
 	// Comment Card: editor instability at desktop light only.
 	const unstable = ( side ) => ( { scope: 'render', key: 'root', kind: 'unstable', side, count: 5 } );
 	assert.equal( allowed( real, 'style-core-quote--comment-card', unstable( 'editor' ), 'desktop light' )?.id, 'quarantine-style-core-quote--comment-card' );
@@ -172,7 +176,7 @@ test( 'C2: a same-kind regression past a quarantine bound fails, for every quara
 			const b = e.bounds[ k ];
 			const past = {
 				diff: () => ( { scope: 'pixel', key: 'root', kind: 'diff', value: b.maxPct + 0.01 } ),
-				region: () => ( { scope: 'pixel', key: 'root', kind: 'region', value: b.maxCssPx2 + 1 } ),
+				region: () => ( { scope: 'pixel', key: 'root', kind: 'region', value: b.maxCssPx2 + 1, bbox: b.within, areaCssPx2: 1e9 } ),
 				'size-mismatch': () => ( { scope: 'pixel', key: 'root', kind: 'size-mismatch', editor: '100×100', front: `${ 100 + b.maxDeltaWidth + 1 }×100` } ),
 				style: () => ( { scope: 'style', key: b.keys[ 0 ], kind: 'style', property: 'z-index', editor: '1', front: '2' } ),
 				'painted-font': () => ( { scope: 'style', key: 'never-a-key', kind: 'painted-font', property: 'painted-font', editor: 'a', front: 'b' } ),
@@ -186,7 +190,7 @@ test( 'C2: a same-kind regression past a quarantine bound fails, for every quara
 
 test( 'C: a quarantine without bounds, a null expiry or an expired date is refused', () => {
 	const file = path.join( fs.mkdtempSync( path.join( os.tmpdir(), 'parity-' ) ), 'a.json' );
-	const base = { id: 'quarantine-x', scope: 'quarantine', subject: 'x', views: [ 'pixel7 light' ], kinds: [ 'region' ], bounds: { region: { maxCssPx2: 10 } }, owner: 'o', reason: 'r', date: '2026-11-30', expires: '2027-01-31' };
+	const base = { id: 'quarantine-x', scope: 'quarantine', subject: 'x', views: [ 'pixel7 light' ], kinds: [ 'region' ], bounds: { region: { maxCssPx2: 10, within: { x: 0, y: 0, width: 10, height: 10 } } }, owner: 'o', reason: 'r', date: '2026-11-30', expires: '2027-01-31' };
 	const problems = ( e, today = '2026-11-30' ) => ( fs.writeFileSync( file, JSON.stringify( { entries: [ e ] } ) ), loadAllowlist( file, today ).problems );
 	assert.deepEqual( problems( base ), [] );
 	assert.ok( problems( { ...base, bounds: {} } ).some( ( p ) => p.includes( 'needs bounds.region' ) ) );
@@ -213,15 +217,16 @@ test( 'C4: the gate lists every coverage exclusion with its reason, the contact 
 } );
 
 test( 'C3: a theme webfont with no loaded face fails on both sides, even when both fall back alike', async () => {
-	const el = ( key, family ) => ( { getAttribute: () => key, family } );
-	const run = async ( faces, family = '"Roboto Slab", Georgia, serif' ) => {
-		const nodes = [ el( 'title', family ) ];
+	const el = ( key, family, weight ) => ( { getAttribute: () => key, family, weight } );
+	const run = async ( faces, family = '"Roboto Slab", Georgia, serif', weight = '400' ) => {
+		const nodes = [ el( 'title', family, weight ) ];
 		const saved = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle, requestAnimationFrame: globalThis.requestAnimationFrame };
 		globalThis.document = {
 			querySelectorAll: ( sel ) => ( sel.includes( 'img' ) ? [] : nodes ),
-			fonts: Object.assign( faces, { load: async () => [], ready: Promise.resolve() } ),
+			// load() returns the declared faces of the requested family, as the browser's FontFaceSet does.
+			fonts: Object.assign( faces, { load: async ( spec ) => faces.filter( ( f ) => spec.includes( f.family.replace( /"/g, '' ) ) ), ready: Promise.resolve() } ),
 		};
-		globalThis.getComputedStyle = ( n ) => ( { fontFamily: n.family, fontStyle: 'normal', fontWeight: '400', fontSize: '16px' } );
+		globalThis.getComputedStyle = ( n ) => ( { fontFamily: n.family, fontStyle: 'normal', fontWeight: n.weight || '400', fontSize: '16px' } );
 		globalThis.requestAnimationFrame = ( f ) => setTimeout( f, 0 );
 		try {
 			return await settleFonts( { webfonts: [ 'Barlow', 'Roboto Slab', 'Rock Salt' ] } );
@@ -229,7 +234,7 @@ test( 'C3: a theme webfont with no loaded face fails on both sides, even when bo
 			Object.assign( globalThis, saved );
 		}
 	};
-	assert.deepEqual( ( await run( [] ) ).undeclared, [ 'roboto slab (title): no loaded face' ] );
+	assert.deepEqual( ( await run( [] ) ).undeclared, [ 'roboto slab 400 normal (title): no loaded face' ] );
 	assert.deepEqual( ( await run( [ { family: '"Roboto Slab"', status: 'loaded', weight: '400', style: 'normal' } ] ) ).undeclared, [] );
 	assert.deepEqual( ( await run( [], 'Georgia, serif' ) ).undeclared, [], 'a system font is not a webfont' );
 } );
