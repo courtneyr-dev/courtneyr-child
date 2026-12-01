@@ -457,7 +457,18 @@
 		"before": "539058",
 		"after": "539436",
 		"reason": "cr-swi-linkedin.css gains .comment .swi-source-label (theme sm token, 0.875rem): page CSS 539058 -> 539436 bytes (+378) on social-replies, logged out, all 3 widths x light, dark and system-dark (9 views). 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)"
+		"approved_by": "Courtney (approved 2026-12-01)",
+		"views": [
+			"1280x800/light/out",
+			"1280x800/dark/out",
+			"1280x800/system-dark/out",
+			"412x839/light/out",
+			"412x839/dark/out",
+			"412x839/system-dark/out",
+			"320x800/light/out",
+			"320x800/dark/out",
+			"320x800/system-dark/out"
+		]
 	},
 	{
 		"binding": {
@@ -474,6 +485,17 @@
 		"before": "633816",
 		"after": "634194",
 		"reason": "cr-swi-linkedin.css gains .comment .swi-source-label (theme sm token, 0.875rem): page CSS 633816 -> 634194 bytes (+378) on social-replies, logged in, all 3 widths x light, dark and system-dark (9 views). 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)"
+		"approved_by": "Courtney (approved 2026-12-01)",
+		"views": [
+			"1280x800/light/in",
+			"1280x800/dark/in",
+			"1280x800/system-dark/in",
+			"412x839/light/in",
+			"412x839/dark/in",
+			"412x839/system-dark/in",
+			"320x800/light/in",
+			"320x800/dark/in",
+			"320x800/system-dark/in"
+		]
 	}
 ]
