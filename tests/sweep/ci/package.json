@@ -1,0 +1,13 @@
+{
+  "name": "courtneyr-child-sweep-ci",
+  "private": true,
+  "description": "Boots the admin sweep fixture in WordPress Playground for the GitHub workflow.",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@wp-playground/cli": "3.1.66"
+  }
+}

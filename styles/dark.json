@@ -43,13 +43,13 @@
         },
         {
           "slug": "secondary",
-          "name": "Glaucous",
-          "color": "#647baf"
+          "name": "Cerulean (secondary, dark)",
+          "color": "#8ecae6"
         },
         {
           "slug": "tertiary",
-          "name": "Night Elevated Card",
-          "color": "#251f1c"
+          "name": "UT Orange (tertiary, dark)",
+          "color": "#fb8500"
         },
         {
           "slug": "border-light",
@@ -85,6 +85,61 @@
           "slug": "night-elevated",
           "name": "Night Elevated",
           "color": "#251f1c"
+        },
+        {
+          "slug": "glaucous-light",
+          "name": "Glaucous Light (dark)",
+          "color": "#6b8bb1"
+        },
+        {
+          "slug": "russian-violet-soft",
+          "name": "Russian Violet Soft (dark)",
+          "color": "#8f7ec8"
+        },
+        {
+          "slug": "ut-orange-dark",
+          "name": "UT Orange Dark (dark)",
+          "color": "#d56e00"
+        },
+        {
+          "slug": "light-orange-dark",
+          "name": "Light Orange Dark (dark)",
+          "color": "#b08048"
+        },
+        {
+          "slug": "coral",
+          "name": "Coral (dark)",
+          "color": "#df5f6a"
+        },
+        {
+          "slug": "cerulean-light",
+          "name": "Cerulean Light (dark)",
+          "color": "#4394a6"
+        },
+        {
+          "slug": "glaucous-dark",
+          "name": "Glaucous Dark (dark)",
+          "color": "#7189ba"
+        },
+        {
+          "slug": "sage",
+          "name": "Sage (dark)",
+          "color": "#739263"
+        },
+        {
+          "slug": "mauve",
+          "name": "Mauve (dark)",
+          "color": "#bb7590"
+        },
+        {
+          "slug": "light-orange",
+          "name": "Light Orange (dark: Night Elevated Card)",
+          "color": "#251f1c"
+        },
+        {
+          "slug": "glaucous",
+          "name": "Glaucous (dark)",
+          "color": "#647baf"
         }
       ]
     },
@@ -101,6 +156,12 @@
           "shadow": "6px 6px 0 #ffb703"
         }
       ]
+    },
+    "custom": {
+      "tape": {
+        "bg": "#4a3f1c",
+        "ink": "#ffb703"
+      }
     }
   },
   "styles": {

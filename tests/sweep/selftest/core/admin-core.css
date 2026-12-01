@@ -1,0 +1,4 @@
+/* Core's light admin as the canvas test needs it: the page, its text and a link core colors.
+   Class names the theme's admin-dark.css never styles, so core's ink stays on the dark canvas. */
+body { margin: 0; font: 14px/1.5 sans-serif; color: #3c434a; background: #f0f0f1; }
+.wrap .cr-core-link { padding: 4px 8px; border: 1px solid #3858e9; color: #3858e9; text-decoration: none; }

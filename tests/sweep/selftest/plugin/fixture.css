@@ -1,0 +1,12 @@
+/* A plugin's admin stylesheet for the sweep self-test, served from /wp-content/plugins/fixture/. */
+body { margin: 0; font: 14px/1.5 sans-serif; color: #1e1e1e; background: #fff; }
+.box { position: relative; margin: 24px; padding: 24px; width: 320px; }
+#pb { color: #6e7883; background: #fff; border: 2px solid #1e1e1e; padding: 6px 12px; font-size: 14px; }
+/* In light mode the plugin's own overlay covers its button. */
+html:not([data-cr-admin-scheme="dark"]) #cover { position: absolute; inset: 0; background: #fff; }
+/* Sol, PR 407 round 2: the plugin's side of the three attribution cases. */
+.sol-a { forced-color-adjust: none; color: #555; background: #fff; border: 1px solid #555; padding: 6px 12px; }
+.sol-b-wrap { --plugin-ink: #777; background: #fff; }
+:root { --plugin-ink: #222; }
+.sol-c-fade { opacity: 0.65; }
+.sol-c { color: #000; background: #fff; border: 1px solid #000; padding: 6px 12px; }

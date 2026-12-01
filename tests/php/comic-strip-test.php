@@ -488,7 +488,8 @@ namespace {
 			cr_photo_assert( strpos( $pattern, 'query-pagination' ) > strpos( $pattern, '<!-- /wp:post-template -->' ), 'pager follows post template' );
 
 			$hashes = array(
-				'templates/taxonomy-kind-comics.html' => '7e5ef6335229f0e51c707c0494e407eb0c9a2be8',
+				// Rehashed for bin/neutralize-ollie-spacing.mjs (wave 1): spacing values only.
+				'templates/taxonomy-kind-comics.html' => '3fad83ed5504ff2550ffbc0e3d826bdaa3de2784',
 				'patterns/cr-comic-rack-loop.php'     => '36c5da7706c35672b6c7c285e193d0aa35ae756d',
 				'assets/css/cr-comic.css'             => 'efb97a9cc30f8af5ee9996db82d408ff370d1beb',
 			);
