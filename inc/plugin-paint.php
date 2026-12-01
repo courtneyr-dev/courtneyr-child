@@ -4,7 +4,7 @@
  *
  * Link Extension for XFN and Social Webmention Importer style only their own
  * structure. The courtneyr.dev look for the relationship directory, the XFN
- * link tooltip and the LinkedIn comment badge lives here, and each sheet loads
+ * link tooltip, the imported-comment source label and the LinkedIn comment badge lives here, and each sheet loads
  * only on a request that renders its markup.
  *
  * @package CourtneyrChild
@@ -83,13 +83,13 @@ function enqueue_tooltip_paint(): void {
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_tooltip_paint', 20 );
 
 /**
- * Load the LinkedIn badge when an imported LinkedIn comment renders.
+ * Load the SWI paint (source label size, LinkedIn badge) when an imported comment renders.
  *
  * @param mixed $classes Comment classes.
  * @return mixed
  */
 function linkedin_comment_class( $classes ) {
-	if ( is_array( $classes ) && in_array( 'swi-provider-linkedin', $classes, true ) ) {
+	if ( is_array( $classes ) && preg_grep( '/^swi-provider-/', $classes ) ) {
 		enqueue_sheet( SWI_HANDLE, SWI_FILE );
 	}
 	return $classes;

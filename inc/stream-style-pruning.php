@@ -370,7 +370,7 @@ const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-tag',
 	'courtneyr-follow',
 	'courtneyr-xfn',
-	// XFN directory and link tooltip, and the LinkedIn comment badge: only where that markup renders.
+	// XFN directory and link tooltip, and SWI comment paint: only where that markup renders.
 	'courtneyr-xfn-links',
 	'courtneyr-xfn-pairs',
 	'courtneyr-swi-linkedin',
