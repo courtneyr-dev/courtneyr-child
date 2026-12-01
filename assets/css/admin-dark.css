@@ -80,6 +80,14 @@
 
 /* ============ Text that sits on the canvas ============ */
 
+/* paginate_links() pagination on the canvas (RSS Chat routing preview): the ellipsis and the
+   current page are plain spans, and core's #3c434a on them was 1.78:1. Links are core buttons and
+   keep their own fill. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav-pages span.page-numbers:is(.dots, .current) {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
 /* The file editors' "Selected file content:" label sits on the page, outside .fileedit-sub's
    card: core's #3c434a there was 1.77:1 on the canvas. */
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #template > div > label#theme-plugin-editor-label {
@@ -216,7 +224,11 @@
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#pfbt-bulk-repair-form, .pfbt-template-actions) > p.description,
+/* Any description paragraph on the canvas, not only the ones named here before: core's #646970
+   is 3.23:1 on #1a1714. A plugin's next note (Post Format Repair's template issues note did)
+   lands here too. Descriptions inside core's light boxes, a card or a notice keep core's ink;
+   :where() keeps that exclusion from raising the rule's specificity. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap p.description:not(:where(.form-table, .form-wrap, .card, .notice, .postbox, .widefat, table, .tool-box, .import-system, #your-profile, #export-filters, .health-check-body, .privacy-settings-body, .wp-privacy-request-form, .import-sources, [class*="card"]) p.description),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap > form > fieldset > p > label > span.description {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink-muted);
