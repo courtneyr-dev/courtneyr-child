@@ -152,15 +152,16 @@ const rep = ( ...pairs ) => ( s ) => {
 };
 
 // Four "November 27, 2026" runs with one tag and class, alternating 4.54:1 and 7.00:1 on a white
-// block in every scheme, each in a fixed 24px box so a font-size change moves nothing else.
+// block in every scheme, each in a fixed 24px box so a font-size change moves nothing else. A
+// system font: the web font swapping in would reflow the text and move lab CLS between builds.
 const DATES = ( { size = 14, wrap = false, dark = false } = {} ) => {
 	const c = dark ? [ '#333333', '#222222' ] : [ '#767676', '#595959' ];
 	const t = [ 0, 1, 2, 3 ].map( ( i ) => `<time class="dt-published" style="color:${ c[ i % 2 ] }">November 27, 2026</time>` ).join( '' );
-	return `<style>.dates { background: #ffffff; } .dates time { display: block; height: 24px; overflow: hidden; font-size: ${ size }px; }</style><p class="dates">${ wrap ? `<span style="display:contents">${ t }</span>` : t }</p>\n`;
+	return `<style>.dates { background: #ffffff; } .dates time { display: block; height: 24px; overflow: hidden; font-family: serif; font-size: ${ size }px; }</style><p class="dates">${ wrap ? `<span style="display:contents">${ t }</span>` : t }</p>\n`;
 };
 // Repeated hover targets: n "Edit" links with one tag, class and label, each in a fixed 24px line
 // box. The third link's hover background is its own rule, so a case can repaint only that one.
-const EDITS = ( { size = 14, n = 4, third = '#e8e8e8' } = {} ) => `<style>.edits { background: #ffffff; } .edits a { display: inline-block; padding: 2px 6px; line-height: 20px; font-size: ${ size }px; color: #1a1a1a; background: #ffffff; } .edits a:hover { background: #e8e8e8; } .edits a:nth-child(3):hover { background: ${ third }; }</style><p class="edits">${ Array.from( { length: n }, ( _, i ) => `<a class="edit" href="/e/${ i + 1 }/">Edit</a>` ).join( ' ' ) }</p>\n`;
+const EDITS = ( { size = 14, n = 4, third = '#e8e8e8' } = {} ) => `<style>.edits { background: #ffffff; } .edits a { display: inline-block; padding: 2px 6px; line-height: 20px; font-family: serif; font-size: ${ size }px; color: #1a1a1a; background: #ffffff; } .edits a:hover { background: #e8e8e8; } .edits a:nth-child(3):hover { background: ${ third }; }</style><p class="edits">${ Array.from( { length: n }, ( _, i ) => `<a class="edit" href="/e/${ i + 1 }/">Edit</a>` ).join( ' ' ) }</p>\n`;
 // Four identical hover links whose two sizes swap between builds (#405 run 46581773002, the
 // format-gallery thumbnails): links 1 and 2 are 136x136 in one build and links 3 and 4 in the other.
 // The size selectors have the same length either way, so inline CSS bytes don't change. The links
