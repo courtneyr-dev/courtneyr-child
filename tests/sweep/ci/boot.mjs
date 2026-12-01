@@ -127,7 +127,8 @@ MU
 file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-plant-unowned.php', <<<'MU'
 <?php
 add_action( 'admin_footer', static function () {
-	if ( 'post-kinds-for-indieweb-in-block-themes' !== ( $_GET['page'] ?? '' ) ) {
+	// The kind taxonomy screen: its body classes don't name Post Kinds, which would own the markup.
+	if ( 'edit-tags.php' !== ( $GLOBALS['pagenow'] ?? '' ) || 'kind' !== ( $_GET['taxonomy'] ?? '' ) ) {
 		return;
 	}
 	echo "<script>( () => { const p = document.createElement( 'p' ); p.className = 'cr-sweep-plant'; p.textContent = 'Planted text with no owner'; document.getElementById( 'wpbody-content' ).append( p ); const s = document.createElement( 'style' ); s.textContent = '.cr-sweep-plant { color: #2b2622; background-color: #1a1714; }'; document.head.append( s ); } )();</script>";
