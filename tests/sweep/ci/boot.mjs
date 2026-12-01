@@ -107,6 +107,11 @@ foreach ( $want as $file ) {
 		throw new RuntimeException( "fixture plugin missing: $file" );
 	}
 }
+// WS Form sends every one of its screens to its welcome page until its setup flag is set; the
+// ds-admin fixture had been through it. The welcome page sets the flag the same way.
+if ( ! class_exists( 'WS_Form_Common' ) ) { throw new RuntimeException( 'WS Form is not loaded' ); }
+WS_Form_Common::option_set( 'setup', true );
+if ( ! WS_Form_Common::option_get( 'setup', false, false, false ) ) { throw new RuntimeException( "WS Form's setup flag didn't stick" ); }
 // The sweep's admin: the modern color scheme, as on the ds-admin fixture.
 $id = wp_insert_user( array( 'user_login' => 'cr-sweep-admin', 'user_email' => 'cr-sweep-admin@example.invalid', 'display_name' => 'Sweep Admin', 'role' => 'administrator', 'user_pass' => ${ JSON.stringify( pass ) } ) );
 if ( is_wp_error( $id ) ) { throw new RuntimeException( $id->get_error_message() ); }

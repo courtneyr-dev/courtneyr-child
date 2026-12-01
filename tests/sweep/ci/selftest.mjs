@@ -57,6 +57,16 @@ const cut = file( 'control-cut.json', results( JSON.parse( fs.readFileSync( cont
 r = gate( [ '--set', 'post-kinds-dark', '--baseline', noWaivers, '--control', cut, dark ] );
 check( 'a control cut short fails the gate for that screen', r.code === 1 && /control incomplete/.test( r.out ), r.out.trim().slice( 0, 400 ) );
 
+// 1b. A page that carries none of the theme's admin dark mode runs the same code in both runs: a
+// failure only one run caught there is timing (run 46555667965 caught a different menu item on
+// wpseo_page_support each time). With admin-dark.css on the page the control rule applies.
+const menu = ( sheets, extra = {} ) => results( [ { ...row( 'wpseo_page_support', [ { check: 'focus-visible', sc: '2.4.7', selector: '#collapse-button', note: 'nothing changes on focus (screenshots match)', owner: 'plugin:wordpress-seo', state: 'focus' } ] ), mode: 'dark', adminDarkScreen: false, adminScheme: null, themeSheets: sheets, ...extra } ] );
+const quiet = file( 'quiet-control.json', results( [ { ...row( 'wpseo_page_support', [] ), mode: 'dark', adminDarkScreen: false, adminScheme: null, themeSheets: [] } ] ) );
+r = gate( [ '--set', 'dark-full', '--baseline', noWaivers, '--control', quiet, file( 'theme-free.json', menu( [] ) ) ] );
+check( 'on a page with none of the theme\'s admin CSS, a failure only one run caught isn\'t the theme\'s', r.code === 0 && / 0 theme-owned/.test( r.out ), r.out.trim().slice( 0, 400 ) );
+r = gate( [ '--set', 'dark-full', '--baseline', noWaivers, '--control', quiet, file( 'theme-on.json', menu( [ '/wp-content/themes/courtneyr-child/assets/css/admin-dark.css' ], { adminDarkScreen: true, adminScheme: 'dark' } ) ) ] );
+check( 'the same failure on a page that loads admin-dark.css, absent from the control, is the theme\'s', r.code === 1 && /FAIL theme-owned \(absent from the control run/.test( r.out ), r.out.trim().slice( 0, 400 ) );
+
 // 2. A waiver covers its screens, its cause and its ratio, nothing wider. The 7eef8b8 baseline waived
 // core's unowned font-library text at 1.25:1; on Themes at 1.01:1 with other colors it admitted it.
 const fontRow = ( route, ratio, fg ) => row( route, [ { check: 'axe:color-contrast', sc: '1.4.3', selector: '._9745ffa515d864cf__text', ratio, fg, bg: '#000000', owner: 'core', ownerUnresolved: true } ] );

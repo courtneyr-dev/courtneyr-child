@@ -6,8 +6,10 @@
 //
 // A failure is the theme's when the CSS trace names the theme, when the control run shows no
 // failure for the same screen, mode, check, state and element, or when the control fails it at a
-// better ratio (by more than 0.05). The trace stays in the record as evidence, never as the
-// verdict: a translucent fill hid the theme's backdrop from it (Search Kinds, run 46550612577).
+// better ratio (by more than 0.05), on a page that carries the theme's admin dark mode. The trace
+// stays in the record as evidence, never as the verdict: a translucent fill hid the theme's
+// backdrop from it (Search Kinds, run 46550612577). A page with none of it (no admin-dark.css,
+// no scheme attribute, no body class) runs the same code in both runs; there the trace decides.
 //
 // Fails (exit 1) on: a theme-owned failure; an unowned failure no baseline waiver covers; a run
 // problem in either run; a screen whose control is missing, didn't load, or was cut short.
@@ -136,7 +138,11 @@ for ( const r of branch ) {
 		const cRatio = inControl.get( k );
 		const worse = inC && typeof cRatio === 'number' && typeof f.ratio === 'number' && f.ratio < cRatio - 0.05;
 		const at = { route: r.route, mode: r.mode, check: f.check, state: f.state, selector: f.selector, ratio: f.ratio, fg: f.fg, bg: f.bg, trace: f.owner || null, bgLayers: f.bgLayers };
-		if ( traced === 'theme' || ! inC || worse ) {
+		// A page that carries none of the theme's admin dark mode (no admin-dark.css, no scheme
+		// attribute, no body class: a third-party screen outside the allowlist) renders the same code
+		// in both runs, so a difference there is the run's timing, not the theme.
+		const themeFree = ! r.adminDarkScreen && ! r.adminScheme && ! ( r.themeSheets || [] ).length;
+		if ( traced === 'theme' || ( ! themeFree && ( ! inC || worse ) ) ) {
 			theme.push( { ...at, by: traced === 'theme' ? 'the CSS trace' : inC ? `worse than the control's ${ cRatio.toFixed( 2 ) }:1` : 'absent from the control run' } );
 			continue;
 		}

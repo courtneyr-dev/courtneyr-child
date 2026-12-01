@@ -1,5 +1,5 @@
 {
-	"$comment": "Admin screens the runner sweep must cover, by set. Every set runs twice per shard, the branch and its control (the theme's admin dark mode unhooked); gate.mjs compares them. A screen of a set that isn't swept, answers anything but 200, or isn't the page asked for (identity.mjs) fails coverage.mjs. 'unavailable' names screens of plugins lock.json can't install; a set may not list them.",
+	"$comment": "Admin screens the runner sweep must cover, by set. Every set runs twice per shard, the branch and its control (the theme's admin dark mode unhooked); gate.mjs compares them. A screen of a set that isn't swept, answers anything but 200, or isn't the page asked for (identity.mjs) fails coverage.mjs. 'unavailable' names screens of plugins lock.json can't install; a set may not list them. 'redirects' names menu entries that land on another page (identity.mjs rejects them), so no set lists them.",
 	"sets": {
 		"rerun-84": {
 			"$comment": "Chunks 2-5 of the ds-admin rerun r9 (84 screens), less the 4 in unavailable, in forced colors with stored dark. Each shard also sweeps them with the theme's admin dark mode unhooked (the control).",
@@ -25,7 +25,6 @@
 				"action-scheduler",
 				"social-webmention-importer",
 				"pfbt-block-templates",
-				"wpseo_redirects_tools",
 				"plugin-editor",
 				"theme-editor",
 				"outpost-oauth",
@@ -53,9 +52,7 @@
 				"wpseo_page_academy",
 				"wpseo_licenses",
 				"wpseo_workouts",
-				"wpseo_upgrade_sidebar",
 				"wpseo_redirects",
-				"wpseo_brand_insights",
 				"wpseo_page_support",
 				"accessibility_checker",
 				"indieweb",
@@ -155,7 +152,6 @@
 				"action-scheduler",
 				"social-webmention-importer",
 				"pfbt-block-templates",
-				"wpseo_redirects_tools",
 				"plugin-editor",
 				"theme-editor",
 				"outpost-oauth",
@@ -183,9 +179,7 @@
 				"wpseo_page_academy",
 				"wpseo_licenses",
 				"wpseo_workouts",
-				"wpseo_upgrade_sidebar",
 				"wpseo_redirects",
-				"wpseo_brand_insights",
 				"wpseo_page_support",
 				"accessibility_checker",
 				"indieweb",
@@ -239,5 +233,10 @@
 		"accessibility_checker_issues_explorer": "Accessibility Checker Pro 2.6.1 registers it; paid, no public source",
 		"edit-post_type=edac_virtual_item": "Accessibility Checker Pro 2.6.1 registers the post type; paid, no public source",
 		"pantheon-content-publisher": "Pantheon Content Publisher 1.4.2: its GitHub tag isn't a built release, so lock.json can't install it"
+	},
+	"redirects": {
+		"wpseo_upgrade_sidebar": "Yoast SEO's menu link redirects to yoast.com's upgrade page (run 46555667965 landed on /reasons-to-upgrade/): not an admin screen",
+		"wpseo_brand_insights": "Yoast SEO's menu link redirects to a yoast.com product page (run 46555667965 landed on /product/yoast-seo-ai-plus/): not an admin screen",
+		"wpseo_redirects_tools": "Yoast SEO's Tools link redirects to admin.php?page=wpseo_redirects&from_tools=1, which the sets sweep as wpseo_redirects"
 	}
 }
