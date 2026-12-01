@@ -8480,8 +8480,3 @@ body.home #h-are-you-passionate-about em {
 body.single-post[class*="kind-"].single .single-post__kind a:focus-visible {
 	box-shadow: 0 0 0 7px var(--cr-focus-halo);
 }
-
-/* Proof plant for #415, reverted next: one comment Edit link hovers magenta. */
-.wp-block-comment-template > li:first-child > .single-post__comment-item .wp-block-comment-edit-link a:hover {
-	background-color: #ff00ff;
-}
