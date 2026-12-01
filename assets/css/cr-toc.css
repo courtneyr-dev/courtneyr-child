@@ -172,9 +172,7 @@
     background: none;
     color: inherit;
     font-family: var(--cr-font-accent);
-    font-size: var(--cr-text-lg);
     font-weight: var(--cr-weight-bold);
-    line-height: var(--cr-leading-tight);
     box-shadow: none;
     transform: none;
   }
