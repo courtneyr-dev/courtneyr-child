@@ -141,6 +141,58 @@ check( 'guardSetAttributes makes no call when only slug and theme change', () =>
 	assert.deepEqual( calls, [] );
 } );
 
+const parityData = {
+	postContent: [ 'entry-content', 'single-post__content' ],
+	formats: {
+		standard: { classes: [ 'single-format-standard' ], kinds: [], wrappers: [] },
+		aside: {
+			classes: [ 'single-format-aside', 'has-post-format', 'pfbt-format-aside', 'pfbt-format-titleless' ],
+			kinds: [ '', 'note', 'article' ],
+			wrappers: [
+				{ className: 'cr-scrap-artifact cr-scrap-artifact--single', style: '--cr-scrap-paper:#efeaf9' },
+				{ className: 'cr-scrap cr-scrap--single', style: '' },
+				{ className: 'cr-scrap__body', style: '' },
+			],
+		},
+	},
+	entries: {
+		note: { root: [ 'h-entry', 'kind-note', 'pkiw-singular-entry' ], content: 'e-content' },
+		like: { root: [ 'h-entry', 'kind-like', 'pkiw-singular-entry' ], content: '' },
+	},
+};
+
+check( 'planFor: a standard article with no entry wrapper makes the root the post-content block', () => {
+	assert.deepEqual( api.planFor( '', 'standard', parityData ), {
+		bodyClasses: [ 'single-format-standard' ],
+		wrappers: [],
+		rootClasses: [ 'entry-content', 'single-post__content' ],
+	} );
+} );
+check( 'planFor: an aside note nests post-content, the scrap and the h-entry, and the root is e-content', () => {
+	const plan = api.planFor( 'note', 'aside', parityData );
+	assert.deepEqual( plan.bodyClasses, parityData.formats.aside.classes );
+	assert.deepEqual( plan.wrappers.map( ( w ) => w.className ), [
+		'entry-content single-post__content',
+		'cr-scrap-artifact cr-scrap-artifact--single',
+		'cr-scrap cr-scrap--single',
+		'cr-scrap__body',
+		'h-entry kind-note pkiw-singular-entry',
+	] );
+	assert.equal( plan.wrappers[ 1 ].style, '--cr-scrap-paper:#efeaf9' );
+	assert.deepEqual( plan.rootClasses, [ 'e-content' ] );
+} );
+check( 'planFor: an aside like keeps its own artifact (no scrap) and the h-entry holds the blocks', () => {
+	const plan = api.planFor( 'like', 'aside', parityData );
+	assert.deepEqual( plan.wrappers.map( ( w ) => w.className ), [ 'entry-content single-post__content' ] );
+	assert.deepEqual( plan.rootClasses, [ 'h-entry', 'kind-like', 'pkiw-singular-entry' ] );
+} );
+check( 'planFor: an unknown format gets no body classes and no wrappers', () => {
+	assert.deepEqual( api.planFor( '', 'gallery', parityData ).bodyClasses, [] );
+} );
+check( 'isLayoutClass moves layout and post-content classes, not editor ones', () => {
+	assert.deepEqual( [ 'is-layout-constrained', 'wp-block-post-content-is-layout-constrained', 'has-global-padding', 'wp-block-post-content', 'is-root-container', 'block-editor-block-list__layout', 'has-global-padding-x' ].filter( api.isLayoutClass ), [ 'is-layout-constrained', 'wp-block-post-content-is-layout-constrained', 'has-global-padding', 'wp-block-post-content' ] );
+} );
+
 if ( failed ) {
 	console.log( `\n${ failed } failed` );
 	process.exit( 1 );

@@ -1,0 +1,276 @@
+# Editor-to-front parity (tests/parity; usage in the header of tests/parity/run.mjs).
+#
+# Each shard boots a disposable WordPress 7.2 Playground with the minified child, Ollie, Post Kinds, Post
+# Formats and Link Extension for XFN at the SHAs in tests/parity/parity.lock.json, seeds one post per
+# subject, and compares each subject in the editor iframe against its permalink at 1280 px and Pixel 7,
+# light and dark: exact computed colors, families and weights, ±0.5 px lengths, no failed webfont, and at
+# most 2% of unmasked pixels with no large connected change.
+#
+# "Editor parity" is the one check to require. It fails unless every shard ran and passed.
+# - Pull requests and pushes to main: every subject when any file that can affect a render changed
+#   (tests/parity/lib/select.mjs), otherwise the smoke set. No paths filter, so the check always reports.
+# - Nightly and on demand: every subject.
+# - workflow_call: a plugin repository's pull request passes its candidate SHA in `pins`
+#   (post-kinds=<sha>, post-formats=<sha> or xfn=<sha>) and gets every subject against that SHA.
+#
+# - Record mode (`record: true`, through editor-parity-record.yml): every subject, each shard run three times on
+#   separate runners, and no gating report. The "record" job merges the three attempts with
+#   merge.mjs --record-gaps and, only when nothing was refused, uploads the new baseline-gaps.json and its
+#   pinned pixels (gaps/) as the editor-parity-ceilings artifact. It commits nothing; review and commit by hand.
+# - The plan writes the exact pairs it selected (lib/select.mjs --expect); the report and the record check
+#   every shard's results against them, so a short, empty or repeated matrix fails.
+#
+# A comparison failure is never retried: no job, step or Playwright retry.
+
+name: Editor parity
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      pins:
+        description: Candidate plugin SHAs, for example post-kinds=<40-hex sha>
+        default: ''
+  workflow_call:
+    inputs:
+      pins:
+        description: Candidate plugin SHAs, for example post-kinds=<40-hex sha>
+        type: string
+        required: true
+      record:
+        description: Run every shard three times and upload re-recorded gap ceilings instead of gating
+        type: boolean
+        default: false
+      child_ref:
+        description: courtneyr-child ref to test the candidate against
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editor-parity-${{ github.repository }}-${{ github.event_name }}-${{ github.ref }}${{ inputs.record && '-record' || '' }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Editor parity plan
+    runs-on: ubuntu-24.04
+    outputs:
+      selection: ${{ steps.plan.outputs.selection }}
+      shards: ${{ steps.plan.outputs.shards }}
+      count: ${{ steps.plan.outputs.count }}
+      pins: ${{ steps.plan.outputs.pins }}
+      base: ${{ steps.plan.outputs.base }}
+      attempts: ${{ steps.plan.outputs.attempts }}
+      subjects: ${{ steps.plan.outputs.subjects }}
+      expected: ${{ steps.plan.outputs.expected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/courtneyr-child
+          ref: ${{ github.repository != 'courtneyr-dev/courtneyr-child' && inputs.child_ref || '' }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
+
+      - name: Install the harness's own packages (no browser)
+        working-directory: tests/parity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          # In a reusable workflow github.event_name is the caller's event; a call comes from another repository.
+          CALLED: ${{ github.repository != 'courtneyr-dev/courtneyr-child' }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          PINS: ${{ inputs.pins || '' }}
+          RECORD: ${{ inputs.record || false }}
+        run: |
+          if [[ -n "$PINS" && ! "$PINS" =~ ^([a-z-]+=[0-9a-f]{40})(,[a-z-]+=[0-9a-f]{40})*$ ]]; then
+            echo "::error::pins must look like post-kinds=<40-hex sha>[,xfn=<sha>]"; exit 1
+          fi
+          selection=all
+          if [[ "$RECORD" != true && "$CALLED" != true && -z "$PINS" && ( "$EVENT" == pull_request || "$EVENT" == push ) ]]; then
+            all=$(node tests/parity/lib/select.mjs --base "$BASE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).all))')
+            [[ "$all" == true ]] || selection=changed+smoke
+          fi
+          n=8
+          [[ "$selection" == all ]] || n=1
+          expected=$(node tests/parity/lib/select.mjs --expect "$selection" --base "$BASE" --shards "$n")
+          # Shards run exactly the plan's subjects, so they never recompute the selection from git history.
+          subjects=all
+          [[ "$selection" == all ]] || subjects=$(printf '%s' "$expected" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).subjects.join(",")))')
+          {
+            echo "selection=$selection"
+            echo "count=$n"
+            echo "shards=[$(seq -s, 1 "$n")]"
+            echo "pins=$PINS"
+            echo "base=$BASE"
+            [[ "$RECORD" == true ]] && echo "attempts=[1,2,3]" || echo "attempts=[1]"
+            echo "expected=$expected"
+            echo "subjects=$subjects"
+          } >> "$GITHUB_OUTPUT"
+
+  shard:
+    name: Editor parity shard ${{ matrix.shard }}${{ inputs.record && format(' attempt {0}', matrix.attempt) || '' }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON( needs.plan.outputs.shards ) }}
+        attempt: ${{ fromJSON( needs.plan.outputs.attempts ) }}
+    defaults:
+      run:
+        working-directory: tests/parity
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/courtneyr-child
+          ref: ${{ github.repository != 'courtneyr-dev/courtneyr-child' && inputs.child_ref || '' }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
+
+      - name: Install the harness's own packages and Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Self-tests (planted faults and review cases) and editor-parity.js unit tests
+        if: ${{ matrix.shard == 1 }}
+        run: |
+          node --test selftest/*.test.mjs
+          node ../js/editor-parity.test.mjs
+
+      - name: Parity run, 1280 and Pixel 7, light and dark
+        env:
+          SELECTION: ${{ needs.plan.outputs.subjects }}
+          SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
+          BASE: ${{ needs.plan.outputs.base }}
+          PINS: ${{ needs.plan.outputs.pins }}
+          CHECK: ${{ matrix.shard == 1 && '--coverage-check' || '' }}
+          RECORD: ${{ inputs.record && '--record' || '' }}
+          # Read-only; the harness sends it as an HTTP header for the pinned dependency fetches.
+          PARITY_FETCH_TOKEN: ${{ github.token }}
+        run: node run.mjs --subjects "$SELECTION" --base "$BASE" --shard "$SHARD" --pin "$PINS" ${CHECK:+"$CHECK"} ${RECORD:+"$RECORD"} --concurrency 3 --out results
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: cat results/results*.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: editor-parity-shard-${{ matrix.shard }}${{ inputs.record && format('-attempt-{0}', matrix.attempt) || '' }}
+          path: tests/parity/results/
+          retention-days: 14
+
+  report:
+    # The check to require. It passes only when the plan ran, every shard succeeded, and the merged
+    # report passes (on a full matrix that includes no stale gap entry).
+    name: Editor parity
+    needs: [ plan, shard ]
+    if: ${{ !cancelled() && !inputs.record }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every shard ran and passed
+        env:
+          PLAN: ${{ needs.plan.result }}
+          SHARDS: ${{ needs.shard.result }}
+        run: |
+          echo "plan: $PLAN, shards: $SHARDS"
+          [[ "$PLAN" == success && "$SHARDS" == success ]] || { echo "::error::plan $PLAN, shards $SHARDS"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          repository: courtneyr-dev/courtneyr-child
+          ref: ${{ github.repository != 'courtneyr-dev/courtneyr-child' && inputs.child_ref || '' }}
+          persist-credentials: false
+          sparse-checkout: tests/parity
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !cancelled() }}
+        with:
+          pattern: editor-parity-shard-*
+          path: shards
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
+
+      - name: Install the harness's own packages (no browser)
+        if: ${{ !cancelled() }}
+        working-directory: tests/parity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: One report for every shard, checked against the plan's pairs
+        if: ${{ !cancelled() }}
+        env:
+          EXPECTED: ${{ needs.plan.outputs.expected }}
+        run: |
+          printf '%s' "$EXPECTED" > expected.json
+          node tests/parity/merge.mjs shards --expect expected.json | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+
+  record:
+    # Record mode only: the three attempts of every shard become one baseline-gaps.json, uploaded on its own.
+    # It fails on a missing shard, a run problem, or an exact value the two attempts disagree on.
+    name: Editor parity record
+    needs: [ plan, shard ]
+    if: ${{ !cancelled() && inputs.record }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/parity
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: editor-parity-shard-*-attempt-*
+          path: shards
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
+
+      - name: Install the harness's own packages (no browser)
+        working-directory: tests/parity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Ceilings from the three attempts, or a refusal and nothing written
+        env:
+          NOTE: record run ${{ github.run_id }}, merge checkout ${{ github.sha }}
+          EXPECTED: ${{ needs.plan.outputs.expected }}
+        run: |
+          printf '%s' "$EXPECTED" > expected.json
+          node tests/parity/merge.mjs shards --expect expected.json --attempts 3 --record-gaps ceilings --note "$NOTE" | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ success() }}
+        with:
+          name: editor-parity-ceilings
+          path: ceilings/
+          retention-days: 14

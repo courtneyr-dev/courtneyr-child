@@ -1,0 +1,35 @@
+{
+	"$comment": "Everything the parity run installs besides the child checkout. Bump a SHA here, rerun, and commit both together. The run records these plus the child SHA in every result. options are site options the Blueprint sets: Post Formats' opt-in quote, image and gallery styles are on, so their styles are in the coverage manifest.",
+	"wordpress": "7.2-RC3",
+	"php": "8.4",
+	"repos": {
+		"ollie": {
+			"repo": "OllieWP/ollie",
+			"sha": "1089224d4e0fd7103a23d54943442190c3597c46",
+			"mount": "/wordpress/wp-content/themes/ollie",
+			"header": "style.css"
+		},
+		"post-kinds": {
+			"repo": "courtneyr-dev/post-kinds-for-indieweb",
+			"sha": "4f5e597ebaea01843ba529be277030726cd4b7f3",
+			"mount": "/wordpress/wp-content/plugins/post-kinds-for-indieweb-in-block-themes",
+			"header": "post-kinds-for-indieweb-in-block-themes.php"
+		},
+		"post-formats": {
+			"repo": "courtneyr-dev/post-formats-for-block-themes",
+			"sha": "3c880a42f87dd35ccee912ec3b04833f3db52414",
+			"mount": "/wordpress/wp-content/plugins/post-formats-for-block-themes",
+			"header": "post-formats-for-block-themes.php"
+		},
+		"xfn": {
+			"repo": "courtneyr-dev/link-extension-for-xfn",
+			"sha": "9bfe44abdc4a80641f4420f56e19636f1fb5928c",
+			"mount": "/wordpress/wp-content/plugins/link-extension-for-xfn",
+			"header": "link-extension-for-xfn.php"
+		}
+	},
+	"options": {
+		"pfbt_feature_quote_styles": "1",
+		"pfbt_feature_image_gallery_styles": "1"
+	}
+}
