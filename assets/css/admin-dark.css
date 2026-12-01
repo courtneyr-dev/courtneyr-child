@@ -110,9 +110,11 @@
 	color: var(--cr-admin-ink);
 }
 
-/* Core's list-table controls and Add New links sit on the page: secondary buttons get their own
-   fill. Primary buttons keep core's. */
+/* Core's list-table controls, search buttons and Add New links sit on the page: secondary buttons
+   get their own fill. Primary buttons keep core's. Left to core, the search button kept #183ad6 ink
+   over its 4%-alpha hover fill on the dark canvas: 2.16:1 (Search Kinds, run 46550612577). */
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav .button:not(.button-primary),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .search-box > .button:not(.button-primary),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > .submit > .button:not(.button-primary),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap, #wp-media-grid) > .page-title-action {
 	border-color: var(--cr-admin-link);
@@ -121,6 +123,7 @@
 }
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav .button:not(.button-primary):is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .search-box > .button:not(.button-primary):is(:hover, :focus),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > .submit > .button:not(.button-primary):is(:hover, :focus),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap, #wp-media-grid) > .page-title-action:is(:hover, :focus) {
 	border-color: var(--cr-admin-marker);
