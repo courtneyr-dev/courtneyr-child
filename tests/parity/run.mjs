@@ -19,7 +19,7 @@ import crypto from 'node:crypto';
 import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor, setWebfonts, frontIdentity, otherSideIdentity } from './lib/capture.mjs';
 import { compareStyles } from './lib/compare.mjs';
 import { comparePixels, readPng, writePng } from './lib/pixels.mjs';
-import { loadAllowlist, allowed, contextDiffs, pixelGap } from './lib/allowlist.mjs';
+import { loadAllowlist, allowed, contextDiffs, pixelGap, loadFontExceptions, fontSynthesisFailures } from './lib/allowlist.mjs';
 import { readPins, checkPins } from './lib/pins.mjs';
 import { changedFiles, changedSelection } from './lib/select.mjs';
 import { seed } from './lib/seed.mjs';
@@ -36,6 +36,7 @@ const viewports = list( opt( '--viewports', Object.keys( VIEWPORTS ).join( ',' )
 const schemes = list( opt( '--schemes', SCHEMES.join( ',' ) ) );
 const [ shardIndex, shardCount ] = opt( '--shard', '1/1' ).split( '/' ).map( Number );
 const RECORD = args.includes( '--record' );
+let fontExceptions = [];
 
 // The theme's webfonts: every theme.json and style variation font family that declares a fontFace.
 function webfonts() {
@@ -118,6 +119,9 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			// A webfont with no loaded face fails too, even when both sides lost its declaration alike.
 			...( editor.fontUndeclared.length ? [ { scope: 'render', key: 'root', kind: 'font-undeclared', side: 'editor', editor: editor.fontUndeclared.join( '; ' ), front: '' } ] : [] ),
 			...( front.fontUndeclared.length ? [ { scope: 'render', key: 'root', kind: 'font-undeclared', side: 'front', editor: '', front: front.fontUndeclared.join( '; ' ) } ] : [] ),
+			// A synthesized bold or italic fails unless font-exceptions.json lists that family and style.
+			...fontSynthesisFailures( editor.fontSynthesized, fontExceptions, 'editor' ),
+			...fontSynthesisFailures( front.fontSynthesized, fontExceptions, 'front' ),
 			...compareStyles( editor.probe.nodes, front.probe.nodes ).map( ( d ) => ( { scope: 'style', ...d } ) ),
 			...contextDiffs( editor.probe.context, front.probe.context ),
 		];
@@ -249,6 +253,9 @@ async function main() {
 		problems.push( ...a.problems.map( ( p ) => `${ file }: ${ p }` ) );
 	}
 	setWebfonts( webfonts() );
+	const fx = loadFontExceptions( path.join( HERE, 'font-exceptions.json' ) );
+	fontExceptions = fx.entries;
+	problems.push( ...fx.problems.map( ( p ) => `font-exceptions.json: ${ p }` ) );
 	const { subjects } = await import( './subjects.mjs' );
 	const { mode, picked } = await select( subjects );
 	const mine = picked.slice().sort( ( a, b ) => a.id.localeCompare( b.id ) ).filter( ( _s, i ) => i % shardCount === shardIndex - 1 );

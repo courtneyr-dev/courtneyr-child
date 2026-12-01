@@ -234,7 +234,7 @@ test( 'C3: a theme webfont with no loaded face fails on both sides, even when bo
 			Object.assign( globalThis, saved );
 		}
 	};
-	assert.deepEqual( ( await run( [] ) ).undeclared, [ 'roboto slab 400 normal (title): no loaded face' ] );
+	assert.deepEqual( ( await run( [] ) ).undeclared, [ 'roboto slab (title): no loaded face' ] );
 	assert.deepEqual( ( await run( [ { family: '"Roboto Slab"', status: 'loaded', weight: '400', style: 'normal' } ] ) ).undeclared, [] );
 	assert.deepEqual( ( await run( [], 'Georgia, serif' ) ).undeclared, [], 'a system font is not a webfont' );
 } );
