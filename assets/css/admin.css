@@ -137,6 +137,7 @@
 	#wpadminbar > #wp-toolbar > #wp-admin-bar-root-default {
 		flex-shrink: 1;
 		min-width: 0;
+
 		/* tokens.css caps every ul at --cr-measure (720px here), which cut
 		   labels at 1280px with 594px of the bar free (2026-12-01). */
 		max-width: none;
