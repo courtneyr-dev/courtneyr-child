@@ -1,0 +1,22 @@
+{
+  "name": "courtneyr-child-editor-parity",
+  "private": true,
+  "description": "Editor-to-front parity harness: boots a disposable WordPress Playground from a Blueprint, captures each subject in the editor iframe and on its permalink, and compares computed styles and pixels.",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "parity": "node run.mjs",
+    "selftest": "node --test selftest/*.test.mjs",
+    "coverage": "node coverage/generate.mjs --check"
+  },
+  "devDependencies": {
+    "@wp-playground/cli": "3.1.66",
+    "esbuild": "0.28.2",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.65.1",
+    "pngjs": "7.0.0"
+  }
+}
