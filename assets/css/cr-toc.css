@@ -120,11 +120,14 @@
   margin: 0;
 }
 
-.cr-toc--blog .cr-toc__summary h2 {
-  display: inline;
-  margin: 0;
-  font: inherit;
-  color: inherit;
+@media screen and (width < 80rem) {
+
+  .cr-toc--blog .cr-toc__summary h2 {
+    display: inline;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+  }
 }
 
 .cr-toc--blog .cr-toc__summary:focus-visible {
