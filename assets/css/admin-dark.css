@@ -69,7 +69,23 @@
 	box-shadow: 0 0 0 12px #fff;
 }
 
+/* Post Kinds' import cards are white, and an unavailable one fades to 70% opacity: over the dark
+   canvas its button measured 2.13:1 focused against 3.10:1 in light mode. A white field behind the
+   grid gives the faded cards the backdrop they fade over in light mode. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .post-kinds-indieweb-import .import-sources {
+	background-color: #fff;
+	box-shadow: 0 0 0 12px #fff;
+}
+
 /* ============ Text that sits on the canvas ============ */
+
+/* The file editors' "Selected file content:" label sits on the page, outside .fileedit-sub's
+   card: core's #3c434a there was 1.77:1 on the canvas. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #template > div > label#theme-plugin-editor-label {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > :is(h1, h2, h3),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > :is(h2, h3),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .wp-heading-inline {
