@@ -84,6 +84,45 @@ export function largestRegion( changed, width, height ) {
 	return best;
 }
 
+// Lines of a's coordinates (rows for axis 'y', columns for 'x') where a and b differ at shift (dx, dy).
+function mismatchLines( a, b, dx, dy, axis ) {
+	const ax = Math.max( dx, 0 );
+	const ay = Math.max( dy, 0 );
+	const bx = Math.max( -dx, 0 );
+	const by = Math.max( -dy, 0 );
+	const w = Math.min( a.width - ax, b.width - bx );
+	const h = Math.min( a.height - ay, b.height - by );
+	const out = new Set();
+	for ( let y = 0; y < h; y++ ) for ( let x = 0; x < w; x++ ) {
+		const i = ( ( y + ay ) * a.width + x + ax ) * 4;
+		const j = ( ( y + by ) * b.width + x + bx ) * 4;
+		if ( Math.abs( a.data[ i ] - b.data[ j ] ) > 24 || Math.abs( a.data[ i + 1 ] - b.data[ j + 1 ] ) > 24 || Math.abs( a.data[ i + 2 ] - b.data[ j + 2 ] ) > 24 ) out.add( axis === 'y' ? y + ay : x + ax );
+	}
+	return out;
+}
+// Is line n of png (a row for 'y', a column for 'x') one color, within 8 per channel?
+function uniformLine( png, n, axis ) {
+	const len = axis === 'y' ? png.width : png.height;
+	if ( n < 0 || n >= ( axis === 'y' ? png.height : png.width ) ) return true;
+	const lo = [ 255, 255, 255 ];
+	const hi = [ 0, 0, 0 ];
+	for ( let k = 0; k < len; k++ ) {
+		const i = ( axis === 'y' ? n * png.width + k : k * png.width + n ) * 4;
+		for ( let c = 0; c < 3; c++ ) {
+			lo[ c ] = Math.min( lo[ c ], png.data[ i + c ] );
+			hi[ c ] = Math.max( hi[ c ], png.data[ i + c ] );
+		}
+	}
+	return hi.every( ( v, c ) => v - lo[ c ] <= 8 );
+}
+// Does the shift along `axis` line up anything but uniform lines?
+function explains2d( a, b, dx, dy, axis ) {
+	const unshifted = mismatchLines( a, b, axis === 'x' ? 0 : dx, axis === 'y' ? 0 : dy, axis );
+	const shifted = mismatchLines( a, b, dx, dy, axis );
+	const helped = [ ...unshifted ].filter( ( n ) => ! shifted.has( n ) );
+	return helped.some( ( n ) => ! uniformLine( a, n, axis ) || ! uniformLine( b, n, axis ) );
+}
+
 // editor / front: { png, masks: [rects] }. Returns the verdict and the evidence behind it.
 export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 	const o = { ...DEFAULTS, ...options };
@@ -136,6 +175,17 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 			const better = ! best || pct < best.pct - 1e-9 || ( pct <= best.pct + 1e-9 && Math.abs( dx ) + Math.abs( dy ) < Math.abs( best.dx ) + Math.abs( best.dy ) );
 			if ( better ) best = { dx, dy, ax, ay, bx, by, w, h, pct, changed, masked, unmasked, out };
 		}
+	}
+	// A shift has to explain 2D content. Along each same-size axis, the lines (rows for dy, columns for dx) that
+	// mismatch unshifted but match shifted are what the shift explains; when every one of them is a
+	// uniform line in both images, the shift only slid a uniform edge into place (a 4 px edge over a 2 px
+	// one, round 3 M6), so that axis is compared unshifted.
+	if ( ! o.shift && best && ( best.dx || best.dy ) ) {
+		// Only along an axis where both images are the same size: where they differ by up to maxShift, the
+		// shift is the box taking in its surroundings, and the backdrop rule already judges those rows.
+		const keepAxis = ( axis, d ) => ! d || ( axis === 'x' ? a.width !== b.width : a.height !== b.height ) || explains2d( a, b, best.dx, best.dy, axis );
+		const keep = { dx: keepAxis( 'x', best.dx ) ? best.dx : 0, dy: keepAxis( 'y', best.dy ) ? best.dy : 0 };
+		if ( keep.dx !== best.dx || keep.dy !== best.dy ) return comparePixels( editor, front, { dpr, ...options, shift: keep } );
 	}
 	// The search may crop up to maxShift px off each edge. Judge every pixel of both images instead: each
 	// image is compared with the other aligned by the best shift. Where the shift leaves the other with no
@@ -195,9 +245,11 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 		const changed = new Uint8Array( W * H );
 		let count = 0;
 		let maskedCount = 0;
-		const R = o.maxShift;
-		// Within maxShift px of an edge, the same edge can land at another sub-pixel phase: a flagged pixel
-		// there counts only when no pixel of the aligned other image within ±maxShift has a close color.
+		// Sub-pixel phase: the element's box lands at a fractional position, so only its outermost device row or
+		// column is partly covered. A flagged pixel on that line counts only when no pixel of the aligned other
+		// image within 1 px has a close color. A wider band let a uniform edge thinned by up to 3 px pass
+		// (round 3 M6).
+		const R = 1;
 		const matchedNearby = ( x, y ) => {
 			const i = ( y * W + x ) * 4;
 			for ( let dy = -R; dy <= R; dy++ ) {
@@ -216,7 +268,7 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 			else if ( beyond[ i ] || isDiff( out, i ) ) {
 				const x = i % W;
 				const y = ( i - x ) / W;
-				const band = x <= R || y <= R || x >= W - 1 - R || y >= H - 1 - R;
+				const band = x === 0 || y === 0 || x === W - 1 || y === H - 1;
 				if ( ! strip[ i ] && band && matchedNearby( x, y ) ) continue;
 				changed[ i ] = 1;
 				count++;
@@ -250,7 +302,7 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 	if ( ! best.unmasked ) fail( 'no-unmasked-pixels', 'no-unmasked-pixels', { value: 100, editor: '0 px', front: '' } );
 	if ( result.diffPct > o.maxDiffPct ) fail( 'diff', `diff: ${ result.diffPct }% of unmasked pixels differ (bar ${ o.maxDiffPct }%)`, { value: result.diffPct, editor: `${ result.diffPct }%`, front: `bar ${ o.maxDiffPct }%` } );
 	if ( result.largestRegion.cssPx2 >= o.regionMinCssPx2 ) {
-		fail( 'region', `region: one connected change of ${ result.largestRegion.cssPx2 } CSS px² at ${ JSON.stringify( region.bbox ) } (limit ${ o.regionMinCssPx2 })`, { value: result.largestRegion.cssPx2, editor: `${ result.largestRegion.cssPx2 } CSS px²`, front: `limit ${ o.regionMinCssPx2 }` } );
+		fail( 'region', `region: one connected change of ${ result.largestRegion.cssPx2 } CSS px² at ${ JSON.stringify( region.bbox ) } (limit ${ o.regionMinCssPx2 })`, { value: result.largestRegion.cssPx2, editor: `${ result.largestRegion.cssPx2 } CSS px²`, front: `limit ${ o.regionMinCssPx2 }`, bbox: region.bbox, areaCssPx2: +( Math.max( a.width * a.height, b.width * b.height ) / ( dpr * dpr ) ).toFixed( 2 ) } );
 	}
 	result.pass = result.reasons.length === 0;
 	return result;

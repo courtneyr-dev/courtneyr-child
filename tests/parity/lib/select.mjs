@@ -11,12 +11,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NON_RENDER = [
-	/^docs\//, /\.md$/i, /^_archive\//, /^_handoffs\//, /^storybook\//, /^\.claude\//,
+	// storybook/recipes.mjs defines the child's block and pattern fixtures, so it isn't on this list.
+	/^docs\//, /\.md$/i, /^_archive\//, /^_handoffs\//, /^storybook\/(?!recipes\.mjs$)/, /^\.claude\//,
 	/^\.github\/(?!workflows\/editor-parity\.yml$)/,
 	// Coverage files and the merger stay off this list: coverage decides the subject registry, and the
 	// merger decides staleness, which only a full matrix exercises.
 	/^tests\/(?!parity\/)/, /^tests\/parity\/selftest\//, /^tests\/parity\/\.gitignore$/,
-	/^(composer\.json|composer\.lock|phpcs\.xml\.dist|stylelint\.config\.mjs|LICENSE|\.gitignore|\.gitattributes)$/,
+	// .gitattributes is off this list: the exported theme is a git archive, which honors export-ignore.
+	/^(composer\.json|composer\.lock|phpcs\.xml\.dist|stylelint\.config\.mjs|LICENSE|\.gitignore)$/,
 	/^tools\/(?!minify-css\.mjs$)/,
 	/^[^/]+\.png$/,
 ];
