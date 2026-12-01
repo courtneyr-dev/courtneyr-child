@@ -94,15 +94,39 @@ for ( const [ name, spec ] of Object.entries( LOCK.repos ) ) {
 		git( dir, [ 'fetch', '-q', '--depth', '1', `https://github.com/${ spec.repo }`, spec.sha ] );
 		git( dir, [ 'checkout', '-q', 'FETCH_HEAD' ] );
 	}
-	// A reused checkout can be at another commit; a fetch can land elsewhere. Boot only the pin.
-	let head = '';
-	try {
-		head = git( dir, [ 'rev-parse', 'HEAD' ] ).toString().trim();
-	} catch ( e ) {
-		throw new Error( `${ name }: ${ reused ? 'reused' : 'fetched' } checkout at ${ dir } has no readable HEAD` );
+	// Boot only the pin, from a checkout that is its own clean repository. A reused folder can be
+	// at another commit, edited, carry extra files, or have no .git of its own (git then finds a
+	// parent repository, or follows a .git file to another one); a fetch can land elsewhere.
+	const kind = reused ? 'reused' : 'fetched';
+	const real = ( p ) => {
+		try {
+			return fs.realpathSync( p );
+		} catch ( e ) {
+			return '';
+		}
+	};
+	const ask = ( a ) => {
+		try {
+			return git( dir, a ).toString().trim();
+		} catch ( e ) {
+			return null;
+		}
+	};
+	const top = ask( [ 'rev-parse', '--show-toplevel' ] );
+	const gitDir = ask( [ 'rev-parse', '--absolute-git-dir' ] );
+	if ( ! top || real( top ) !== real( dir ) || ! gitDir || real( gitDir ) !== real( path.join( dir, '.git' ) ) ) {
+		throw new Error( `${ name }: ${ kind } checkout at ${ dir } isn't its own repository (git resolves ${ top || 'nothing' }, git dir ${ gitDir || 'none' })` );
+	}
+	const head = ask( [ 'rev-parse', 'HEAD' ] );
+	if ( ! head ) {
+		throw new Error( `${ name }: ${ kind } checkout at ${ dir } has no readable HEAD` );
+	}
+	const status = ask( [ 'status', '--porcelain', '--ignored', '-uall' ] );
+	if ( status === null || status !== '' ) {
+		throw new Error( `${ name }: ${ kind } checkout at ${ dir } has changes (git status): ${ ( status ?? 'unreadable' ).split( '\n' ).slice( 0, 3 ).join( '; ' ) }` );
 	}
 	if ( head !== spec.sha ) {
-		throw new Error( `${ name }: ${ reused ? 'reused' : 'fetched' } checkout is at ${ head }, not the pinned ${ spec.sha }` );
+		throw new Error( `${ name }: ${ kind } checkout is at ${ head }, not the pinned ${ spec.sha }` );
 	}
 	heads[ name ] = head;
 	// Plugins version their assets by file time (?ver=<mtime>); a fresh checkout's times would
@@ -216,6 +240,9 @@ const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,
 	`--mount=${ wxr }:/wordpress/baseline-wxr.xml`,
 	...mounts ];
+// Provenance from an earlier boot in this work folder must not stand in for this one.
+fs.rmSync( path.join( work, 'out', 'provenance.json' ), { force: true } );
+fs.rmSync( path.join( work, 'provenance.json' ), { force: true } );
 const log = fs.openSync( path.join( work, 'boot.log' ), 'w' );
 const started = Date.now();
 const proc = spawn( bin, cli, { cwd: work, stdio: [ 'ignore', log, log ], detached: true } );

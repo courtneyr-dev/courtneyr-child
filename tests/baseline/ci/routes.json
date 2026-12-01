@@ -150,6 +150,10 @@
 	{
 		"name": "chatlog",
 		"path": "/w0-chat/",
-		"single": true
+		"single": true,
+		"require": [
+			"div.chatlog.chatlog--bubbles",
+			"div.chatlog.chatlog--irc"
+		]
 	}
 ]

@@ -149,7 +149,6 @@ const glob = ( pattern, value ) => {
 	return globs.get( p ).test( String( value ?? '' ) );
 };
 const hasGlob = ( p ) => /[*?]/.test( String( p ?? '' ) );
-
 // A row approves one difference record: one element line, one contrast change, one style
 // property, one focus stop, one byte counter, and only when it names every field the record changed.
 export function matchRow( row, d ) {
@@ -162,7 +161,11 @@ export function matchRow( row, d ) {
 	if ( ! ( d.fields || [ d.kind ] ).every( ( f ) => row.fields.includes( f ) ) ) {
 		return false;
 	}
-	return glob( row.view, `${ d.view }/${ d.scheme }/${ d.auth }` ) && glob( row.target, d.target ) && glob( row.before, d.before ) && glob( row.after, d.after );
+	const view = `${ d.view }/${ d.scheme }/${ d.auth }`;
+	if ( row.views !== undefined && ! row.views.includes( view ) ) {
+		return false;
+	}
+	return glob( row.view, view ) && glob( row.target, d.target ) && glob( row.before, d.before ) && glob( row.after, d.after );
 }
 
 // A row is active only for the comparison it was written for: the base commit captured as the old
@@ -187,6 +190,9 @@ export function loadLedger( file ) {
 		}
 		if ( typeof r.binding?.base !== 'string' || ! /^[0-9a-f]{7,40}$/i.test( r.binding.base ) || ! Number.isInteger( r.binding?.pr ) || r.binding.pr < 1 ) {
 			throw new InputError( `${ file } row ${ i }: "binding" must be { "base": "<main commit the diff compares against, 7 to 40 hex>", "pr": <pull request number> }.` );
+		}
+		if ( r.views !== undefined && ( ! Array.isArray( r.views ) || ! r.views.length || r.views.some( ( v ) => typeof v !== 'string' || ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( v ) ) ) ) {
+			throw new InputError( `${ file } row ${ i }: "views" must list exact views ("<viewport>/<scheme>/<auth>", no globs).` );
 		}
 		if ( ! Array.isArray( r.fields ) || ! r.fields.length || r.fields.some( ( f ) => ! FIELDS.includes( f ) ) ) {
 			throw new InputError( `${ file } row ${ i }: "fields" must list the fields the row approves, each one of: ${ FIELDS.join( ', ' ) }.` );
@@ -494,6 +500,19 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		if ( ja.status !== jb.status ) {
 			push( base, 'status', 'http', ja.status, jb.status );
 		}
+		// A route can list elements its page must render ("require": "tag.class" selectors as the
+		// capture writes them). Missing from either build, the route proves nothing: "status".
+		for ( const req of useRoutes.find( ( r ) => r.name === route )?.require || [] ) {
+			for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
+				const has = ( j.elements || [] ).some( ( l ) => {
+					const sel = l.split( '|' )[ 0 ];
+					return sel === req || sel.startsWith( `${ req }.` ) || sel.startsWith( `${ req }#` );
+				} );
+				if ( ! has ) {
+					push( base, 'status', `required element ${ req } missing in ${ label }`, 'present', 'missing' );
+				}
+			}
+		}
 		// Each build must serve the route's expected status (200 unless the route says otherwise),
 		// so an error page in both builds can't stand in for the published page.
 		const want = useRoutes.find( ( r ) => r.name === route )?.expect ?? 200;
@@ -742,6 +761,13 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	for ( const { r, i } of unused ) {
 		// A partial run compares some routes only, so an unused row there is reported, not failed.
 		push( { route: '_ledger', path: '', view: '*', scheme: '*', auth: '*' }, 'ledger', `row ${ i }`, '', `matched no difference (${ r.kind } ${ r.route } ${ r.target }: ${ r.reason })`, { fields: [ 'ledger' ], approved: null, ...( partial ? { advisory: true } : {} ) } );
+	}
+	// A row written for this pull request but against another main commit was checked against a
+	// different diff: it fails, so a stale approval can't pass by being ignored.
+	for ( const { row, binding: rb, reason } of stale ) {
+		if ( Number.isInteger( bound.pr ) && rb?.pr === bound.pr ) {
+			push( { route: '_ledger', path: '', view: '*', scheme: '*', auth: '*' }, 'ledger', `row ${ row }`, '', `stale base: bound to ${ rb.base }, this run compares main ${ bound.base } (${ reason })`, { fields: [ 'ledger' ], approved: null, ...( partial ? { advisory: true } : {} ) } );
+		}
 	}
 	if ( stale.length ) {
 		log( `${ stale.length } ledger rows are stale (bound to another base or pull request than ${ bound.base ?? '(no base)' } #${ bound.pr ?? '(no pr)' }) and were ignored.` );

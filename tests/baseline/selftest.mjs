@@ -818,10 +818,11 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	{
 		// The checkout's .git is a file pointing at another repository's git directory.
 		const other = reusedWork( 'w10-other' );
-		const { work, repo, head } = reusedWork( 'w10' );
+		const { work, repo } = reusedWork( 'w10' );
 		fs.rmSync( path.join( repo, '.git' ), { recursive: true, force: true } );
 		fs.writeFileSync( path.join( repo, '.git' ), `gitdir: ${ path.join( other.repo, '.git' ) }\n` );
-		refuses( 'a reused checkout whose .git points at another repository', boot( work, [ '--lock', lockFile( 'gitfile.json', only( head ) ) ] ), /has changes|isn't its own repository/ );
+		// Pinned at the other repository's commit, whose files match: only the git-dir check refuses it.
+		refuses( 'a reused checkout whose .git points at another repository', boot( work, [ '--lock', lockFile( 'gitfile.json', only( other.head ) ) ] ), /isn't its own repository/ );
 	}
 	{
 		// No .git of its own: git finds the parent repository instead.
@@ -844,7 +845,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		// A fetch that lands on another commit: a fake git makes "fetch" create a commit of its own.
 		const fake = path.join( bdir, 'fakegit' );
 		fs.mkdirSync( fake, { recursive: true } );
-		fs.writeFileSync( path.join( fake, 'git' ), `#!/bin/sh\nif [ "$1" = fetch ]; then "${ realGit }" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m fake && "${ realGit }" update-ref FETCH_HEAD HEAD; exit $?; fi\nexec "${ realGit }" "$@"\n` );
+		fs.writeFileSync( path.join( fake, 'git' ), `#!/bin/sh\nif [ "$1" = fetch ]; then "${ realGit }" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m fake && "${ realGit }" rev-parse HEAD > .git/FETCH_HEAD; exit $?; fi\nexec "${ realGit }" "$@"\n` );
 		fs.chmodSync( path.join( fake, 'git' ), 0o755 );
 		refuses( 'a fetched checkout at another commit than its pin', boot( path.join( bdir, 'w13' ), [ '--lock', lockFile( 'fetched.json', only( 'e'.repeat( 40 ) ) ) ], { ...offline, PATH: `${ fake }:${ process.env.PATH }` } ), /fetched checkout is at [0-9a-f]{40}, not the pinned/ );
 	}
