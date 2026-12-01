@@ -1,0 +1,1 @@
+Evidence for courtneyr-child#417: before (left, Post Formats 3c880a4) and after (right, c36f0b7) crops of the Chat Log IRC display on /w0-chat/, from published-page baseline run 46698832379, shard 0. Not part of the theme.
