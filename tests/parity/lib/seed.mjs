@@ -9,6 +9,10 @@
 // The first post is a minute past SEED_DATE: Post Kinds moves a sleep post to noon itself, so noon stays
 // unique. A post stored on another day is refused; a plugin's own time of day on SEED_DATE's day is kept.
 export const SEED_DATE = '2026-11-15T12:00:00';
+// One post at a time, in subject-id order: a fresh site then hands every subject the same post ID on
+// every run. Several blocks seed their tilt, paper or ink from the post ID (Stamps\seed( id, title )),
+// so IDs handed out in a race moved the quote note and the aside scrap between attempts.
+export const SEED_CONCURRENCY = 1;
 export const seedDates = ( ids ) => Object.fromEntries( ids.slice().sort().map( ( id, i ) => [ id, new Date( Date.parse( `${ SEED_DATE }Z` ) + ( i + 1 ) * 60000 ).toISOString().slice( 0, 19 ) ] ) );
 
 export async function seed( browser, url, storageState, subjects ) {
@@ -18,15 +22,15 @@ export async function seed( browser, url, storageState, subjects ) {
 	try {
 		await page.goto( `${ url }/wp-admin/post-new.php` );
 		await page.waitForFunction( () => window.wp?.blocks?.getBlockTypes?.().length > 50 && window.wp?.apiFetch );
-		const payload = subjects.map( ( s ) => ( { id: s.id, slug: s.slug, markup: s.markup, block: s.block, attributes: s.attributes, inner: s.inner, wrap: s.wrap, format: s.format, postKind: s.postKind, excerpt: s.excerpt } ) );
+		const payload = subjects.slice().sort( ( a, b ) => a.id.localeCompare( b.id ) ).map( ( s ) => ( { id: s.id, slug: s.slug, markup: s.markup, block: s.block, attributes: s.attributes, inner: s.inner, wrap: s.wrap, format: s.format, postKind: s.postKind, excerpt: s.excerpt } ) );
 		const dates = seedDates( subjects.map( ( s ) => s.id ) );
-		return await page.evaluate( async ( { list, dates } ) => {
+		return await page.evaluate( async ( { list, dates, concurrency } ) => {
 			const kinds = await wp.apiFetch( { path: '/wp/v2/kind?per_page=100&hide_empty=false&_fields=id,slug' } );
 			const cats = await wp.apiFetch( { path: '/wp/v2/categories?per_page=100&_fields=id,slug' } );
 			const catIds = cats.filter( ( c ) => [ 'wordpress', 'accessibility', 'indieweb' ].includes( c.slug ) ).map( ( c ) => c.id );
 			const build = ( [ name, attrs, inner ] ) => wp.blocks.createBlock( name, attrs || {}, ( inner || [] ).map( build ) );
 			const out = {};
-			// Four at a time: Playground serves six PHP workers.
+			// SEED_CONCURRENCY at a time, in list order.
 			const one = async ( s ) => {
 				const date = dates[ s.id ];
 				try {
@@ -56,11 +60,11 @@ export async function seed( browser, url, storageState, subjects ) {
 				}
 			};
 			let next = 0;
-			await Promise.all( Array.from( { length: 4 }, async () => {
+			await Promise.all( Array.from( { length: concurrency }, async () => {
 				while ( next < list.length ) await one( list[ next++ ] );
 			} ) );
 			return out;
-		}, { list: payload, dates } );
+		}, { list: payload, dates, concurrency: SEED_CONCURRENCY } );
 	} finally {
 		await ctx.close();
 	}
