@@ -84,10 +84,20 @@
 	};
 
 	// Would a label be cut? With cr-ab-measure (admin.css) no primary item may
-	// shrink, so the list overflows exactly when the items don't fit at full width.
+	// shrink, so an item runs past the list's end exactly when the items don't
+	// fit at full width. Item boxes, not scrollWidth: hidden submenus and
+	// screen-reader text are positioned and would count as overflow.
 	const cut = () => {
 		bar.classList.add( 'cr-ab-measure' );
-		const over = list.scrollWidth - list.clientWidth > 1;
+		const box = list.getBoundingClientRect();
+		const rtl = window.getComputedStyle( list ).direction === 'rtl';
+		const over = items().some( ( li ) => {
+			if ( ! li.getClientRects().length ) {
+				return false;
+			}
+			const r = li.getBoundingClientRect();
+			return rtl ? r.left < box.left - 1 : r.right > box.right + 1;
+		} );
 		bar.classList.remove( 'cr-ab-measure' );
 		return over;
 	};
