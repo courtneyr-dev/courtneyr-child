@@ -51,7 +51,12 @@ Kinds without fields of their own name their kind: `focus`, `scroll`, `outline`,
 
 ## Never approvable
 
-`privacy`, `status`, `theme-check`, `font-load` and `coverage` are failures of a check. So are these two:
+`privacy`, `status`, `theme-check`, `font-load` and `coverage` are failures of a check. So are these three:
 
 - `pairing`: a new text run with no old run at its DOM path, where the old runs with the same element and text have different contrast ratios and the verdict depends on which one it was. The gate reports every candidate ratio and doesn't pick one.
 - `ledger`: an active row that matched nothing.
+- `stale-cache`: an asset whose URL has a `ver` query and is the same in both builds, but whose bytes differ. A browser that cached the old file keeps serving it, so the change has to bump the theme version.
+
+## Version bumps need no row
+
+A theme asset URL in `<head>` (under `/wp-content/themes/`) whose only change is its `ver` value, moving from the old build's theme version to the new build's as each `style.css` declares it, is recorded as `version`. It's reported and passes without a row. Any other `ver` change fails as `head`: a plugin's or core's asset, or a theme URL whose `ver` isn't the theme version on both sides. A row can approve those like any other `head` record.
