@@ -4,7 +4,8 @@
  * When the primary items no longer fit, this file puts the bar in
  * cr-ab-compact mode: each item with an icon (an .ab-icon or a dashicon
  * on ::before) shows its icon alone, and its label stays in the markup,
- * clipped, as the link's accessible name. Items without an icon keep their
+ * clipped, as the link's accessible name (a bare text label is first
+ * wrapped in a span.cr-ab-text). Items without an icon keep their
  * text, with admin.css's ellipsis as the last resort.
  *
  * Why measure instead of a breakpoint or a container query: the room the
@@ -63,6 +64,16 @@
 			const iconic = on && !! a && hasIcon( a ) && visibleText( a ) !== '';
 			li.classList.toggle( 'cr-ab-iconic', iconic );
 			if ( iconic ) {
+				// A label that is bare text (the site name, Edit Post) gets a span, so
+				// admin.css can clip it like an .ab-label. Only in compact mode.
+				for ( const node of Array.from( a.childNodes ) ) {
+					if ( node.nodeType === Node.TEXT_NODE && node.textContent.trim() ) {
+						const span = document.createElement( 'span' );
+						span.className = 'cr-ab-text';
+						a.replaceChild( span, node );
+						span.appendChild( node );
+					}
+				}
 				li.setAttribute( 'data-cr-ab-tip', tipText( a ) );
 			} else {
 				li.removeAttribute( 'data-cr-ab-tip' );

@@ -125,7 +125,8 @@ async function tabTo( page, start, target, max = 80 ) {
 	return page.evaluate( ( t ) => document.activeElement === document.querySelector( t ), target );
 }
 
-const browser = await chromium.launch();
+// Headless Chromium hides scrollbars by default (--hide-scrollbars); the rail check needs them drawn.
+const browser = await chromium.launch( { ignoreDefaultArgs: [ '--hide-scrollbars' ] } );
 let loggedIn;
 {
 	const context = await browser.newContext();
@@ -165,7 +166,7 @@ for ( const auth of [ 'out', 'in' ] ) {
 			bar: el.offsetWidth - el.clientWidth - parseFloat( cs.borderLeftWidth ) - parseFloat( cs.borderRightWidth ),
 			details: !! details,
 			open: !! details && details.open,
-			shown: links.length > 0 && links.every( ( a ) => a.getClientRects().length > 0 ),
+			shown: links.length > 0 && links.every( ( a ) => a.checkVisibility() ),
 			links: links.length,
 		};
 	}, RAIL );
@@ -240,7 +241,7 @@ for ( const [ width, height ] of [ [ 412, 839 ], [ 1024, 768 ] ] ) {
 					details: !! details,
 					open: !! details && details.open,
 					summary: summary ? summary.textContent.trim() : null,
-					hidden: links.length > 0 && links.every( ( a ) => a.getClientRects().length === 0 ),
+					hidden: links.length > 0 && links.every( ( a ) => ! a.checkVisibility() ),
 				};
 			} );
 			check( state.toc, `${ tag }: the article renders its contents` );
@@ -268,7 +269,7 @@ for ( const [ width, height ] of [ [ 412, 839 ], [ 1024, 768 ] ] ) {
 			await page.keyboard.press( 'Enter' );
 			const opened = await page.evaluate( () => {
 				const d = document.querySelector( '.cr-toc--blog details' );
-				return d.open && [ ...d.querySelectorAll( 'a' ) ].every( ( a ) => a.getClientRects().length > 0 );
+				return d.open && [ ...d.querySelectorAll( 'a' ) ].every( ( a ) => a.checkVisibility() );
 			} );
 			check( opened, `${ tag }: Enter opens it and shows every entry` );
 			if ( scheme === 'light' && auth === 'out' && width === 412 && SHOTS ) {
@@ -411,7 +412,7 @@ for ( const width of [ 783, 830, 1024 ] ) {
 	const page = await newPage( browser, { width: 1280, height: 800, js: false } );
 	const shown = await page.evaluate( ( sel ) => {
 		const links = [ ...document.querySelectorAll( `${ sel } a[href^="#"]` ) ];
-		return links.length >= 6 && links.every( ( a ) => a.getClientRects().length > 0 );
+		return links.length >= 6 && links.every( ( a ) => a.checkVisibility() );
 	}, RAIL );
 	check( shown, 'rail 1280x800 JavaScript off: every entry renders' );
 	await page.context().close();

@@ -156,8 +156,8 @@
 	   be cut, assets/js/admin-bar-fit.js adds cr-ab-compact to the bar and
 	   cr-ab-iconic to each item with an icon. That item shows its icon in a
 	   2.5rem box; its label stays in the link, clipped, as the accessible
-	   name. An .ab-label span takes the visually-hidden clip; a bare text
-	   label sits past the icon and the box clips it. Items without an icon
+	   name. An .ab-label span, or the span.cr-ab-text the script wraps a
+	   bare text label in, takes the visually-hidden clip. Items without an icon
 	   keep their text and the ellipsis above as the last resort, and the
 	   room the icons give back goes to them first. */
 	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic {
@@ -175,7 +175,7 @@
 		white-space: nowrap;
 	}
 
-	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic > .ab-item > .ab-label {
+	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic > .ab-item > :is(.ab-label, .cr-ab-text) {
 		position: absolute;
 		inline-size: 1px;
 		block-size: 1px;
