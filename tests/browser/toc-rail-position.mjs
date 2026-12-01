@@ -107,6 +107,18 @@ for ( const route of ROUTES ) {
 				check( m.position === 'sticky', `${ tag }: the contents render as the sticky rail`, m.position );
 				check( m.left >= 0 && m.left >= m.pad - 0.5, `${ tag }: the rail starts on screen, at or past the root padding`, detail );
 				check( m.right <= m.proseLeft - GAP + 0.5, `${ tag }: the rail ends a gap before the prose, no overlap`, detail );
+				// The rail takes no room: hiding it moves nothing in the article.
+				const moved = await page.evaluate( ( sel ) => {
+					const nav = document.querySelector( sel );
+					const blocks = [ ...document.querySelectorAll( '.single-post__content .e-content > *, .single-post__content .cr-evidence' ) ].slice( 0, 12 );
+					const at = () => blocks.map( ( b ) => b.getBoundingClientRect() ).map( ( r ) => [ r.left, r.top ] );
+					const before = at();
+					nav.style.setProperty( 'display', 'none', 'important' );
+					const after = at();
+					nav.style.removeProperty( 'display' );
+					return blocks.map( ( b, i ) => ( Math.abs( before[ i ][ 0 ] - after[ i ][ 0 ] ) > 0.5 || Math.abs( before[ i ][ 1 ] - after[ i ][ 1 ] ) > 0.5 ? `${ b.tagName.toLowerCase() }.${ [ ...b.classList ].slice( 0, 2 ).join( '.' ) } ${ Math.round( after[ i ][ 1 ] - before[ i ][ 1 ] ) }px` : null ) ).filter( Boolean );
+				}, RAIL );
+				check( moved.length === 0, `${ tag }: the rail pushes nothing in the article`, moved.join( ', ' ) );
 				if ( SHOTS && auth === 'out' && route.wide && ( width === 1280 || width === 1536 ) ) {
 					await page.screenshot( { path: path.join( SHOTS, `rail-evidence-${ width }.png` ), clip: { x: 0, y: 0, width: Math.min( width, Math.ceil( m.proseLeft + 200 ) ), height: 900 } } );
 				}

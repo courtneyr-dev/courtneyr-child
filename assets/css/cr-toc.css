@@ -114,6 +114,7 @@
    always the content size, centered in the contents' containing block
    (.e-content's children and a constrained layout both are), so it starts
    (100% - content size) / 2 in, and the rail ends one gap before that.
+   Its margins add up to zero inline size, so it moves nothing in the flow.
 
    Guard: the rail only fits when the gutter beside a centered 720px column
    holds the rail, its gap and the root padding, with room for a classic
@@ -135,7 +136,11 @@
     inline-size: var(--cr-toc-rail);
     max-block-size: calc(100dvh - var(--cr-toc-offset) - var(--cr-space-lg));
     margin-block: 0;
-    margin-inline: calc(var(--cr-toc-prose-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) 0 !important;
+
+    /* The end margin brings the float's margin box to zero width, so the
+       rail takes no room: a block formatting context in the wrapper (the
+       evidence label's grid) would otherwise drop below it. */
+    margin-inline: calc(var(--cr-toc-prose-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-prose-start)) !important;
     padding: var(--cr-space-sm);
     overflow-y: auto;
     background: var(--cr-surface);
