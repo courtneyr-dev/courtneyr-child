@@ -407,6 +407,20 @@ for ( const width of [ 783, 830, 1024 ] ) {
 	}
 }
 
+// A bar that fits keeps its labels: at 1280 the fixture's bar has room, so no icons-only mode.
+{
+	const page = await newPage( browser, { width: 1280, height: 800, auth: 'in' } );
+	await page.waitForTimeout( 300 );
+	const state = await page.evaluate( () => ( {
+		compact: document.getElementById( 'wpadminbar' ).classList.contains( 'cr-ab-compact' ),
+		iconic: document.querySelectorAll( '.cr-ab-iconic, .cr-ab-text' ).length,
+		cut: [ ...document.querySelectorAll( '#wp-admin-bar-root-default > li > .ab-item' ) ].filter( ( a ) => a.getBoundingClientRect().width + 1 < a.scrollWidth ).length,
+		free: document.getElementById( 'wp-admin-bar-top-secondary' ).getBoundingClientRect().left - document.getElementById( 'wp-admin-bar-root-default' ).getBoundingClientRect().right,
+	} ) );
+	check( state.free > 0 && ! state.compact && state.iconic === 0, 'admin bar 1280: the items fit, so the bar keeps every label', `compact ${ state.compact }, ${ state.iconic } marked, ${ Math.round( state.free ) }px free` );
+	await page.context().close();
+}
+
 // ---------- 4. Without the scripts: the rail still shows its entries, the bar keeps links on screen ----------
 {
 	const page = await newPage( browser, { width: 1280, height: 800, js: false } );

@@ -12,7 +12,8 @@
  * bar needs depends on how many plugins add links, which differs by site
  * and over time, and a size query can't tell whether the items fit. So
  * this file checks the real thing: it lays the bar out without the compact
- * mode and turns it on only when a label would be cut. It runs again
+ * mode, with no item allowed to shrink, and turns it on only when the
+ * items overflow, that is, when a label would be cut. It runs again
  * whenever the bar's width changes and once the fonts have loaded.
  *
  * In compact mode a focused or hovered icon shows its full label as a
@@ -82,11 +83,14 @@
 		}
 	};
 
-	const cut = () =>
-		items().some( ( li ) => {
-			const a = linkOf( li );
-			return !! a && a.scrollWidth - a.clientWidth > 1;
-		} );
+	// Would a label be cut? With cr-ab-measure (admin.css) no primary item may
+	// shrink, so the list overflows exactly when the items don't fit at full width.
+	const cut = () => {
+		bar.classList.add( 'cr-ab-measure' );
+		const over = list.scrollWidth - list.clientWidth > 1;
+		bar.classList.remove( 'cr-ab-measure' );
+		return over;
+	};
 
 	const fit = () => {
 		if ( ! desktop.matches ) {
