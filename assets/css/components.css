@@ -8480,5 +8480,3 @@ body.home #h-are-you-passionate-about em {
 body.single-post[class*="kind-"].single .single-post__kind a:focus-visible {
 	box-shadow: 0 0 0 7px var(--cr-focus-halo);
 }
-
-/* Proof plant for #416, reverted next: bytes change, ver stays 0.7.190. */
