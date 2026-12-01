@@ -105,28 +105,10 @@
   padding-inline-start: var(--cr-space-md);
 }
 
-/* The rail sits in the gutter beside the prose column, wherever the
-   contents' wrapper puts it. Post Kinds wraps an article in
-   .pkiw-singular-entry, and cr-evidence-labels.css widens that wrapper to
-   the wide size (1100px) when the article holds evidence labels; the old
-   offset counted from the wrapper's edge, so the rail started at -38px at
-   1536px and -166px at 1280px (Courtney, 2026-12-01). The prose column is
-   always the content size, centered in the contents' containing block
-   (.e-content's children and a constrained layout both are), so it starts
-   (100% - content size) / 2 in, and the rail ends one gap before that.
-
-   Guard: the rail only fits when the gutter beside a centered 720px column
-   holds the rail, its gap and the root padding, with room for a classic
-   16px scrollbar: 720px + 2 * (14rem + 2rem + 1rem) + 16px = 1280px at the
-   default 16px root size. Below that the contents stay in the page flow.
-   Change this calc with --cr-toc-rail, the gap, the root padding or the
-   content size. */
-@media screen and (min-width: calc(720px + 2 * (14rem + 2rem + 1rem) + 16px)) {
+@media screen and (min-width: 80rem) {
 
   .single-post__content .cr-toc.cr-toc--blog {
     --cr-toc-rail: 14rem;
-    --cr-toc-gap: var(--cr-space-xl);
-    --cr-toc-prose-start: calc((100% - min(100%, var(--wp--style--global--content-size, 720px))) / 2);
     --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + var(--cr-sticky-header-clearance, 5rem));
 
     float: inline-start;
@@ -135,7 +117,7 @@
     inline-size: var(--cr-toc-rail);
     max-block-size: calc(100dvh - var(--cr-toc-offset) - var(--cr-space-lg));
     margin-block: 0;
-    margin-inline: calc(var(--cr-toc-prose-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) 0 !important;
+    margin-inline: calc(-1 * (var(--cr-toc-rail) + var(--cr-space-xl))) 0 !important;
     padding: var(--cr-space-sm);
     overflow-y: auto;
     background: var(--cr-surface);
