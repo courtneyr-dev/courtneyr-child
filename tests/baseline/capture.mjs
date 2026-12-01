@@ -584,7 +584,7 @@ function collect( { selectors, props, per } ) {
 		return o;
 	};
 	// The hover pass measures hovered text with the same arithmetic.
-	window.__crPaint = { sig, parse, backdrops, over, ratio, fade };
+	window.__crPaint = { sig, pathOf, parse, backdrops, over, ratio, fade };
 	const sx = scrollX;
 	const sy = scrollY;
 	const step = innerHeight;
@@ -871,6 +871,7 @@ async function hoverPass( page ) {
 		return { count: Math.min( list.length, max ), capped: list.length > max };
 	}, HOVER_MAX );
 	const lines = [];
+	const paths = [];
 	if ( found.count ) {
 		const cdp = await page.context().newCDPSession( page );
 		await cdp.send( 'DOM.enable' );
@@ -898,7 +899,10 @@ async function hoverPass( page ) {
 				return null;
 			}
 			const label = `${ P.sig( t ) } "${ ( t.getAttribute( 'aria-label' ) || t.textContent || '' ).replace( /\s+/g, ' ' ).trim().slice( 0, 40 ) }"`;
+			// Each line's identity: the hover target's DOM path and the changed node's, since a node can
+			// sit under more than one target.
 			const out = [];
+			const paths = [];
 			nodes.forEach( ( el, k ) => {
 				const now = paint( el );
 				if ( now === window.__crBefore[ k ] ) {
@@ -930,8 +934,9 @@ async function hoverPass( page ) {
 					}
 				}
 				out.push( `${ label } > ${ k ? P.sig( el ) : '(self)' }|${ now }|${ contrast }` );
+				paths.push( `${ P.pathOf( t ) } > ${ P.pathOf( el ) }` );
 			} );
-			return out.length ? out : [ `${ label }|no hover change` ];
+			return out.length ? { out, paths } : { out: [ `${ label }|no hover change` ], paths: [ P.pathOf( t ) ] };
 		};
 		for ( let i = 0; i < found.count; i++ ) {
 			if ( byIndex[ i ] === undefined ) {
@@ -939,7 +944,9 @@ async function hoverPass( page ) {
 			}
 			await page.evaluate( snap, { i, measure: false } );
 			await cdp.send( 'CSS.forcePseudoState', { nodeId: byIndex[ i ], forcedPseudoClasses: [ 'hover' ] } );
-			lines.push( ...( await page.evaluate( snap, { i, measure: true } ) ) );
+			const got = await page.evaluate( snap, { i, measure: true } );
+			lines.push( ...got.out );
+			paths.push( ...got.paths );
 			await cdp.send( 'CSS.forcePseudoState', { nodeId: byIndex[ i ], forcedPseudoClasses: [] } );
 		}
 		await cdp.detach();
@@ -948,7 +955,7 @@ async function hoverPass( page ) {
 		document.getElementById( 'cr-hover-freeze' )?.remove();
 		window.scrollTo( 0, 0 );
 	} );
-	return { lines, capped: found.capped };
+	return { lines, paths, capped: found.capped };
 }
 
 // ---------------------------------------------------------------- one capture
@@ -1056,7 +1063,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		} );
 		return {
 			png,
-			meta: { route: route.name, path: route.path, view, scheme, auth, cpu: os.cpus()[ 0 ]?.model ?? null, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, forcedPaths, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
+			meta: { route: route.name, path: route.path, view, scheme, auth, cpu: os.cpus()[ 0 ]?.model ?? null, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverPaths: hoverRun.paths, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, forcedPaths, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
 		};
 	} finally {
 		await ctx.close();
