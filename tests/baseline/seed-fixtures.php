@@ -146,7 +146,7 @@ w0_upsert( 'w0-long-form', array( 'post_title' => 'Long-form essay', 'post_date'
 		if ( 'plain' !== $key ) {
 			add_comment_meta( $cid, 'protocol', 'social-linkback', true );
 			add_comment_meta( $cid, 'url', $source, true );
-			add_comment_meta( $cid, '_swi_provider', $key, true );
+			add_comment_meta( $cid, '_swi_provider_renamed', $key, true );
 			add_comment_meta( $cid, '_swi_import_mode', 'social-linkback', true );
 			add_comment_meta( $cid, '_swi_original_source_url', $source, true );
 		}
