@@ -651,7 +651,8 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	{
 		const r = run( 'edits-base', 'edits-fewer', '--ledger', ledgerFile( sizeRows ) );
 		const f = hoverFails( r );
-		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 1 && f[ 0 ].fields.join() === 'presence' && f[ 0 ].before !== '', `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.node } ${ d.fields }` ).join( '; ' ) }`, true );
+		// One record per capture (light, dark), each the removed fourth link's old line.
+		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 2 && f.every( ( d ) => d.fields.join() === 'presence' && d.before !== '' && d.node === 'body>1>3 > body>1>3' ), `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.node } ${ d.fields }` ).join( '; ' ) }`, true );
 	}
 }
 
