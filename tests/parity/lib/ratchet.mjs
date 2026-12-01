@@ -7,7 +7,7 @@ export const viewOf = ( r ) => `${ r.viewport } ${ r.scheme }`;
 
 // Never recorded: a run error, a font that failed or has no face, a missing or unusable surface, a masked
 // or empty capture, and the pixel stage (recorded as pins by merge.mjs, not here).
-const NOT_A_GAP = new Set( [ 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned', 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
+const NOT_A_GAP = new Set( [ 'wrong-page', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned', 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
 export const unrecordable = ( f ) => f.scope === 'run' || NOT_A_GAP.has( f.kind );
 const exact = ( f ) => ( f.scope === 'style' || f.scope === 'context' ) && ! unrecordable( f );
 

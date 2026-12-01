@@ -305,12 +305,48 @@ function probeArgs( subject, extraClasses = [] ) {
 	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
 }
 
+// Did the route land on the page it asked for? A login page or a redirect can answer 200, so the status
+// proves nothing: the final URL has to be the one requested and the page has to carry the post's own
+// marker (front: body.postid-<id>; editor: the editor's current post ID). Returns a reason, or null.
+const bare = ( u ) => {
+	try {
+		const x = new URL( u );
+		return `${ x.origin }${ x.pathname.replace( /\/+$/, '' ) }${ x.search }`;
+	} catch {
+		return String( u );
+	}
+};
+export function pageIdentity( { side, requested, final, postId, marker } ) {
+	if ( side === 'front' ) {
+		if ( bare( final ) !== bare( requested ) ) return `front: asked for ${ requested }, landed on ${ final }`;
+		if ( marker !== postId ) return `front: ${ final } carries post marker ${ marker ?? 'none' }, not ${ postId }`;
+		return null;
+	}
+	let u;
+	try {
+		u = new URL( final );
+	} catch {
+		return `editor: landed on ${ final }`;
+	}
+	if ( ! u.pathname.endsWith( '/wp-admin/post.php' ) || u.searchParams.get( 'post' ) !== String( postId ) ) return `editor: asked for post ${ postId }, landed on ${ final }`;
+	if ( marker !== postId ) return `editor: the editor holds post ${ marker ?? 'none' }, not ${ postId }`;
+	return null;
+}
+const wrongPage = ( side, reason ) => {
+	const err = new Error( reason );
+	err.parity = { scope: 'run', key: 'root', kind: 'wrong-page', side, count: 0 };
+	return err;
+};
+
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();
 	const page = await ctx.newPage();
 	try {
 		const res = await page.goto( subject.link );
 		if ( ! res || res.status() !== 200 ) throw new Error( `front: HTTP ${ res && res.status() } for ${ subject.link }` );
+		const frontMarker = await page.evaluate( () => Number( ( /(?:^|\s)postid-(\d+)(?:\s|$)/.exec( document.body?.className || '' ) || [] )[ 1 ] ) || null );
+		const frontWrong = pageIdentity( { side: 'front', requested: subject.link, final: page.url(), postId: subject.postId, marker: frontMarker } );
+		if ( frontWrong ) throw wrongPage( 'front', frontWrong );
 		await page.evaluate( addStill, STILL );
 		try {
 			await page.locator( '.parity-subject' ).first().waitFor();
@@ -338,7 +374,11 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 	const page = await ctx.newPage();
 	try {
 		await page.goto( `${ url }/wp-admin/post.php?post=${ postId }&action=edit` );
+		const early = pageIdentity( { side: 'editor', requested: '', final: page.url(), postId, marker: postId } );
+		if ( early ) throw wrongPage( 'editor', early );
 		await page.waitForFunction( () => window.wp?.data?.select( 'core/editor' )?.getCurrentPostId() );
+		const editorWrong = pageIdentity( { side: 'editor', requested: '', final: page.url(), postId, marker: await page.evaluate( () => wp.data.select( 'core/editor' ).getCurrentPostId() ) } );
+		if ( editorWrong ) throw wrongPage( 'editor', editorWrong );
 		ctx.lastPage = page;
 		await page.evaluate( () => {
 			const d = wp.data.dispatch;

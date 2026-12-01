@@ -255,3 +255,24 @@ test( 'Fixtures: posts are seeded one at a time in subject-id order, so each sub
 	assert.match( src, /subjects\.slice\(\)\.sort\( \( a, b \) => a\.id\.localeCompare\( b\.id \) \)/ );
 	assert.match( src, /length: concurrency/ );
 } );
+
+test( 'Self-check 7: a route that lands on a login page or a redirect fails, even with a 200', async () => {
+	const { pageIdentity } = await import( '../lib/capture.mjs' );
+	const link = 'http://127.0.0.1:9500/2026/11/15/a-subject/';
+	assert.equal( pageIdentity( { side: 'front', requested: link, final: link, postId: 12, marker: 12 } ), null );
+	assert.equal( pageIdentity( { side: 'front', requested: link, final: link.replace( /\/$/, '' ), postId: 12, marker: 12 } ), null, 'a trailing slash is the same page' );
+	assert.match( pageIdentity( { side: 'front', requested: link, final: 'http://127.0.0.1:9500/wp-login.php?redirect_to=x', postId: 12, marker: null } ), /landed on .*wp-login/ );
+	assert.match( pageIdentity( { side: 'front', requested: link, final: 'http://127.0.0.1:9500/2026/11/15/another/', postId: 12, marker: 13 } ), /landed on/ );
+	assert.match( pageIdentity( { side: 'front', requested: link, final: link, postId: 12, marker: 13 } ), /marker 13, not 12/ );
+	const edit = 'http://127.0.0.1:9500/wp-admin/post.php?post=12&action=edit';
+	assert.equal( pageIdentity( { side: 'editor', final: edit, postId: 12, marker: 12 } ), null );
+	assert.match( pageIdentity( { side: 'editor', final: 'http://127.0.0.1:9500/wp-login.php?redirect_to=%2Fwp-admin%2Fpost.php', postId: 12, marker: 12 } ), /landed on/ );
+	assert.match( pageIdentity( { side: 'editor', final: edit, postId: 12, marker: 99 } ), /holds post 99/ );
+	// Nothing waives it or records it, an unavailable entry for a missing subject included.
+	const wrong = { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', editor: 'present', front: 'front: landed on wp-login.php' };
+	const bookmark = real.find( ( e ) => e.id === 'unavailable-style-post-kinds-indieweb-bookmark-card--cr-bookmark-index-card' );
+	assert.equal( allowed( real, bookmark.subject, wrong, 'desktop light' ), null );
+	const r = record( full( fail( wrong ) ), full( fail( wrong ) ) );
+	assert.equal( r.code, 1 );
+	assert.equal( r.wrote, false );
+} );
