@@ -7,7 +7,8 @@
 # On a pull request, adding the editor-parity-record label starts it:
 #   gh pr edit <number> --remove-label editor-parity-record; gh pr edit <number> --add-label editor-parity-record
 # Once this file is on main: gh workflow run editor-parity-record.yml --ref <branch>
-# Then: gh run download <run id> -n editor-parity-ceilings -D /tmp/<dir>, review, and commit it by hand.
+# Then: gh run download <run id> -n editor-parity-ceilings -D /tmp/<dir>, review it, and copy baseline-gaps.json and
+# gaps/ into tests/parity by hand. The artifact exists only when the record refused nothing.
 #
 # Its checks are named "record / …", so a record run never stands in for the required "Editor parity" check.
 
@@ -23,7 +24,8 @@ permissions:
 
 jobs:
   record:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'editor-parity-record' }}
+    # A label on a pull request from a fork never starts it.
+    if: ${{ github.event_name == 'workflow_dispatch' || ( github.event.label.name == 'editor-parity-record' && github.event.pull_request.head.repo.full_name == github.repository ) }}
     uses: ./.github/workflows/editor-parity.yml
     with:
       pins: ''

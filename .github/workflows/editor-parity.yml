@@ -15,8 +15,10 @@
 #
 # - Record mode (`record: true`, through editor-parity-record.yml): every subject, each shard run twice on
 #   separate runners, and no gating report. The "record" job merges both attempts with
-#   merge.mjs --record-gaps and uploads only the new baseline-gaps.json as the editor-parity-ceilings
-#   artifact. It commits nothing; review the file and commit it by hand.
+#   merge.mjs --record-gaps and, only when nothing was refused, uploads the new baseline-gaps.json and its
+#   pinned pixels (gaps/) as the editor-parity-ceilings artifact. It commits nothing; review and commit by hand.
+# - The plan writes the exact pairs it selected (lib/select.mjs --expect); the report and the record check
+#   every shard's results against them, so a short, empty or repeated matrix fails.
 #
 # A comparison failure is never retried: no job, step or Playwright retry.
 
@@ -66,6 +68,7 @@ jobs:
       pins: ${{ steps.plan.outputs.pins }}
       base: ${{ steps.plan.outputs.base }}
       attempts: ${{ steps.plan.outputs.attempts }}
+      expected: ${{ steps.plan.outputs.expected }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,6 +80,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
+
+      - name: Install the harness's own packages (no browser)
+        working-directory: tests/parity
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - id: plan
         env:
@@ -104,6 +113,7 @@ jobs:
             echo "pins=$PINS"
             echo "base=$BASE"
             [[ "$RECORD" == true ]] && echo "attempts=[1,2]" || echo "attempts=[1]"
+            echo "expected=$(node tests/parity/lib/select.mjs --expect "$selection" --base "$BASE" --shards "$n")"
           } >> "$GITHUB_OUTPUT"
 
   shard:
@@ -151,9 +161,10 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
           PINS: ${{ needs.plan.outputs.pins }}
           CHECK: ${{ matrix.shard == 1 && '--coverage-check' || '' }}
+          RECORD: ${{ inputs.record && '--record' || '' }}
           # Read-only; the harness sends it as an HTTP header for the pinned dependency fetches.
           PARITY_FETCH_TOKEN: ${{ github.token }}
-        run: node run.mjs --subjects "$SELECTION" --base "$BASE" --shard "$SHARD" --pin "$PINS" ${CHECK:+"$CHECK"} --concurrency 3 --out results
+        run: node run.mjs --subjects "$SELECTION" --base "$BASE" --shard "$SHARD" --pin "$PINS" ${CHECK:+"$CHECK"} ${RECORD:+"$RECORD"} --concurrency 3 --out results
 
       - name: Summary
         if: ${{ !cancelled() }}
@@ -200,10 +211,21 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
 
-      - name: One report for every shard
+      - name: Install the harness's own packages (no browser)
         if: ${{ !cancelled() }}
-        run: node tests/parity/merge.mjs shards | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+        working-directory: tests/parity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: One report for every shard, checked against the plan's pairs
+        if: ${{ !cancelled() }}
+        env:
+          EXPECTED: ${{ needs.plan.outputs.expected }}
+        run: |
+          printf '%s' "$EXPECTED" > expected.json
+          node tests/parity/merge.mjs shards --expect expected.json | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
 
   record:
     # Record mode only: both attempts of every shard become one baseline-gaps.json, uploaded on its own.
@@ -226,17 +248,24 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/parity/package-lock.json
 
-      - name: Ceilings from both attempts
+      - name: Install the harness's own packages (no browser)
+        working-directory: tests/parity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Ceilings from both attempts, or a refusal and nothing written
         env:
-          NOTE: run ${{ github.run_id }} at ${{ github.sha }}
+          NOTE: record run ${{ github.run_id }}, merge checkout ${{ github.sha }}
+          EXPECTED: ${{ needs.plan.outputs.expected }}
         run: |
-          mkdir -p ceilings
-          node tests/parity/merge.mjs shards --attempts 2 --record-gaps ceilings/baseline-gaps.json --note "$NOTE" | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+          printf '%s' "$EXPECTED" > expected.json
+          node tests/parity/merge.mjs shards --expect expected.json --attempts 2 --record-gaps ceilings --note "$NOTE" | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && hashFiles('ceilings/baseline-gaps.json') != '' }}
+        if: ${{ success() }}
         with:
           name: editor-parity-ceilings
-          path: ceilings/baseline-gaps.json
+          path: ceilings/
           retention-days: 14
