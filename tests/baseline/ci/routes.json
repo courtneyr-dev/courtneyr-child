@@ -107,6 +107,11 @@
 		"single": true
 	},
 	{
+		"name": "social-replies",
+		"path": "/w0-social-replies/",
+		"single": true
+	},
+	{
 		"name": "page",
 		"path": "/sample-page/"
 	},

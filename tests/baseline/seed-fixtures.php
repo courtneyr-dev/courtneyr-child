@@ -114,6 +114,31 @@ for ( $s = 1; $s <= 6; $s++ ) {
 }
 w0_upsert( 'w0-long-form', array( 'post_title' => 'Long-form essay', 'post_date' => '2026-11-27 09:00:00', 'post_content' => $long, 'page_template' => 'long-form-article' ), 'article' );
 
+// Social Webmention Importer: a curated LinkedIn reply (it gets the theme's LinkedIn badge), a
+// curated X reply and a plain comment. An old date keeps it off the dated and listing routes.
+$social = w0_upsert( 'w0-social-replies', array( 'post_title' => 'Replies from social networks', 'post_date' => '2010-01-01 00:00:00', 'comment_status' => 'open', 'post_content' => w0_p( 'A post with replies brought in from LinkedIn and X.' ) ) );
+foreach ( get_comments( array( 'post_id' => $social, 'status' => 'all', 'fields' => 'ids' ) ) as $old ) {
+	wp_delete_comment( $old, true );
+}
+$replies = array(
+	'linkedin' => array( 'Robin LinkedIn', 'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/' ),
+	'x'        => array( 'Sam X', 'https://x.com/example/status/1' ),
+	''         => array( 'Pat Plain', '' ),
+);
+$minute = 0;
+foreach ( $replies as $provider => list( $author, $source ) ) {
+	$date = sprintf( '2010-01-01 01:%02d:00', $minute++ );
+	$cid  = wp_insert_comment( array( 'comment_post_ID' => $social, 'comment_author' => $author, 'comment_content' => 'Thanks for writing this up.', 'comment_date' => $date, 'comment_date_gmt' => $date, 'comment_approved' => 1 ) );
+	if ( ! $cid ) {
+		WP_CLI::error( "w0-social-replies: could not add the $author comment" );
+	}
+	if ( $provider ) {
+		add_comment_meta( $cid, '_swi_provider', $provider, true );
+		add_comment_meta( $cid, '_swi_import_mode', 'social-linkback', true );
+		add_comment_meta( $cid, 'url', $source, true );
+	}
+}
+
 // Pages: no-title, sidebar, the Stream and Blog surfaces, and a static front page.
 w0_upsert( 'w0-no-title', array( 'post_type' => 'page', 'post_title' => 'No-title page', 'page_template' => 'page-no-title', 'post_content' => w0_p( 'This page uses the no-title template. ' . w0_words( 40 ) ) ) );
 w0_upsert( 'w0-sidebar', array( 'post_type' => 'page', 'post_title' => 'Sidebar page', 'page_template' => 'page-with-sidebar', 'post_content' => w0_p( 'This page uses the sidebar template. ' . w0_words( 60 ) ) ) );
