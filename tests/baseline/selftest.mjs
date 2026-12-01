@@ -47,6 +47,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${ TITLE }</title>
 <meta property="og:url" content="http://127.0.0.1/notes/release-41/">
+<!--ASSETS-->
 </head>
 <body>
 <script>
@@ -160,6 +161,13 @@ const DATES = ( { size = 14, wrap = false, dark = false } = {} ) => {
 // Repeated hover targets: n "Edit" links with one tag, class and label, each in a fixed 24px line
 // box. The third link's hover background is its own rule, so a case can repaint only that one.
 const EDITS = ( { size = 14, n = 4, third = '#e8e8e8' } = {} ) => `<style>.edits { background: #ffffff; } .edits a { display: inline-block; padding: 2px 6px; line-height: 20px; font-size: ${ size }px; color: #1a1a1a; background: #ffffff; } .edits a:hover { background: #e8e8e8; } .edits a:nth-child(3):hover { background: ${ third }; }</style><p class="edits">${ Array.from( { length: n }, ( _, i ) => `<a class="edit" href="/e/${ i + 1 }/">Edit</a>` ).join( ' ' ) }</p>\n`;
+// Versioned assets in <head>: two theme stylesheets and one plugin stylesheet, each with a ver
+// query, the way WordPress enqueues them. Cases change a ver value or a file's bytes.
+const ASSETS = { x: '1.0.0', z: '1.0.0', plugin: '2.0.0', xCss: '.cr-x { color: #000000; }' };
+const withAssets = ( v ) => {
+	const a = { ...ASSETS, ...v.assets };
+	return ( v.page ? v.page( PAGE ) : PAGE ).replace( '<!--ASSETS-->', `<link rel="stylesheet" id="cr-x-css" href="/wp-content/themes/courtneyr-child/assets/x.css?ver=${ a.x }" media="all">\n<link rel="stylesheet" id="cr-z-css" href="/wp-content/themes/courtneyr-child/assets/z.css?ver=${ a.z }" media="all">\n<link rel="stylesheet" id="demo-css" href="/wp-content/plugins/demo/demo.css?ver=${ a.plugin }" media="all">` );
+};
 // Two early links with the same tag, class and label, then a third whose focus ring a case changes.
 const DUP = ( ring ) => `<style>.third:focus-visible { outline: 3px solid ${ ring }; }</style><p><a class="more" href="/one/">Read more</a> <a class="more" href="/two/">Read more</a> <a class="third" href="/three/">Third link</a></p>\n`;
 const VARIANTS = {
@@ -237,6 +245,12 @@ const VARIANTS = {
 	'edits-big': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15 } ) }` ) },
 	'edits-third': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, third: '#333333' } ) }` ) },
 	'edits-fewer': { page: rep( '<body>\n', `<body>\n${ EDITS( { size: 15, n: 3 } ) }` ) },
+	// Theme version bumps and the cache-busting guard (#407: 318 URLs moved ver=0.7.190 to 0.7.191).
+	'ver-base': {},
+	'ver-bump': { assets: { x: '1.0.1', z: '1.0.1' } },
+	'ver-stale': { assets: { xCss: '.cr-x { color: #111111; }' } },
+	'ver-wrong': { assets: { x: '1.0.1', z: '9.9.9' } },
+	'ver-plugin': { assets: { x: '1.0.1', z: '1.0.1', plugin: '2.0.1' } },
 	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
 };
 let current = VARIANTS.base;
@@ -255,7 +269,7 @@ const server = http.createServer( async ( req, res ) => {
 		return res.writeHead( 200, { 'content-type': 'image/png' } ).end( swatch( 255, 255, 255 ) );
 	}
 	if ( url.pathname === '/post/' && v.status404 ) {
-		return res.writeHead( 404, { 'content-type': 'text/html' } ).end( v.page ? v.page( PAGE ) : PAGE );
+		return res.writeHead( 404, { 'content-type': 'text/html' } ).end( withAssets( v ) );
 	}
 	if ( url.pathname === '/font.woff2' ) {
 		await new Promise( ( ok ) => setTimeout( ok, v.fontDelay || 0 ) );
@@ -266,6 +280,9 @@ const server = http.createServer( async ( req, res ) => {
 	}
 	if ( url.pathname === '/post/' && v.status500 ) {
 		return res.writeHead( 500, { 'content-type': 'text/html' } ).end( '<!doctype html><title>Error</title><p>Error</p>' );
+	}
+	if ( url.pathname.startsWith( '/wp-content/' ) && url.pathname.endsWith( '.css' ) ) {
+		return res.writeHead( 200, { 'content-type': 'text/css' } ).end( url.pathname.endsWith( '/x.css' ) ? { ...ASSETS, ...v.assets }.xCss : '.cr-other { color: #000000; }' );
 	}
 	if ( url.pathname === '/style' ) {
 		return res.writeHead( 200, { 'content-type': 'text/css' } ).end( v.css || 'h1 { color: #333; }' );
@@ -280,7 +297,7 @@ const server = http.createServer( async ( req, res ) => {
 	if ( url.searchParams.get( 'feed' ) === 'rss2' ) {
 		return res.writeHead( 200, { 'content-type': 'application/rss+xml' } ).end( feedXml( items.filter( ( i ) => i.link === url.pathname ) ) );
 	}
-	const pages = { '/post/': [ 200, v.page ? v.page( PAGE ) : PAGE ], '/private/': [ v.privateStatus || 200, v.private ? v.private( PRIVATE ) : PRIVATE ], '/stream/': [ 200, STREAM ] };
+	const pages = { '/post/': [ 200, withAssets( v ) ], '/private/': [ v.privateStatus || 200, v.private ? v.private( PRIVATE ) : PRIVATE ], '/stream/': [ 200, STREAM ] };
 	if ( pages[ url.pathname ] ) {
 		return res.writeHead( pages[ url.pathname ][ 0 ], { 'content-type': 'text/html' } ).end( pages[ url.pathname ][ 1 ] );
 	}
@@ -653,6 +670,44 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		const f = hoverFails( r );
 		// One record per capture (light, dark), each the removed fourth link's old line.
 		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 2 && f.every( ( d ) => d.fields.join() === 'presence' && d.before !== '' && d.node === 'body>1>3 > body>1>3' ), `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.node } ${ d.fields }` ).join( '; ' ) }`, true );
+	}
+}
+
+// #407: a theme version bump moves every theme asset's ver. It's recorded as "version" and
+// passes; bytes changed under an unchanged ver fail as "stale-cache"; any other ver change fails.
+{
+	// A theme folder per version: the diff reads the theme version from its style.css.
+	const themeDir = ( version ) => {
+		const d = path.join( dir, `theme-${ version }` );
+		fs.mkdirSync( d, { recursive: true } );
+		fs.writeFileSync( path.join( d, 'style.css' ), `/*\nTheme Name: Selftest\nVersion: ${ version }\n*/\n` );
+		return d;
+	};
+	for ( const [ name, version ] of [ [ 'ver-base', '1.0.0' ], [ 'ver-bump', '1.0.1' ], [ 'ver-stale', '1.0.0' ], [ 'ver-wrong', '1.0.1' ], [ 'ver-plugin', '1.0.1' ] ] ) {
+		await build( name, name, { themeDir: themeDir( version ) } );
+	}
+	const fails = ( r, kind ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === kind && d.approved === null && ! d.advisory );
+	const versions = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'version' );
+	{
+		const r = run( 'ver-base', 'ver-bump' );
+		check( '#407 version: the theme bumps 1.0.0 to 1.0.1 and its asset URLs change only in ver', 0, r.code, versions( r ).length > 0, `${ summary( r ) }; ${ versions( r ).length } version records` );
+	}
+	{
+		const r = run( 'ver-base', 'ver-stale' );
+		check( '#407 version: a theme stylesheet\'s bytes change under an unchanged ver', 1, r.code, failing( r, 'stale-cache', ( d ) => /\/x\.css\?ver=1\.0\.0$/.test( d.target ) ), summary( r ) );
+	}
+	{
+		const r = run( 'ver-base', 'ver-wrong' );
+		const h = fails( r, 'head' );
+		check( '#407 version: one theme asset\'s ver moves to 9.9.9, not the theme version 1.0.1', 1, r.code, h.length > 0 && h.every( ( d ) => /z\.css/.test( d.target ) ) && versions( r ).some( ( d ) => /x\.css/.test( d.target ) ), `${ summary( r ) }; failing head ${ h.map( ( d ) => d.target.match( /[xz]\.css\?ver=[\d.]+|demo\.css\?ver=[\d.]+/ )?.[ 0 ] ).join( ', ' ) }`, true );
+	}
+	{
+		const r = run( 'ver-base', 'ver-plugin' );
+		const h = fails( r, 'head' );
+		check( '#407 version: a plugin asset\'s ver changes 2.0.0 to 2.0.1 during a theme bump', 1, r.code, h.length > 0 && h.every( ( d ) => /plugins\/demo/.test( d.target ) ) && versions( r ).length > 0, `${ summary( r ) }; failing head ${ h.length }`, true );
+		const row = bound( { route: 'post', view: '*', kind: 'head', target: '*/wp-content/plugins/demo/*', fields: [ 'head' ], before: '*', after: '*', reason: 'demo plugin update', approved_by: 'selftest' } );
+		const r2 = run( 'ver-base', 'ver-plugin', '--ledger', ledgerFile( [ row ] ) );
+		check( '#407 version: the same plugin ver change under a ledger row for it', 0, r2.code, true, summary( r2 ) );
 	}
 }
 

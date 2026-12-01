@@ -38,7 +38,9 @@
 // old run, when the contrast verdict depends on which, fails as "pairing". Lab LCP is advisory
 // unless --strict-lab; CLS fails past +0.02. Exit 1 when any non-advisory difference has no
 // matching ledger row (privacy, status, theme-check, font-load, coverage, pairing and ledger can't
-// be approved). --partial compares named routes only, refuses an unknown or empty selection, and is
+// be approved, nor stale-cache: an asset whose bytes changed under the same ver URL). A theme asset
+// URL in <head> whose ver moves from one build's style.css version to the other's is reported as
+// "version" and passes. --partial compares named routes only, refuses an unknown or empty selection, and is
 // labeled a diagnostic.
 //
 // Ledger rows (intended-changes.json; format and approval rules in README.md here): { binding:

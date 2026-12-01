@@ -16,11 +16,12 @@ const LCP_FLOOR_MS = 250;
 const LCP_FLOOR_SHARE = 0.25;
 const CLS_FLOOR = 0.02;
 
-export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'hover', 'coverage', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts', 'pairing', 'ledger' ];
+export const KINDS = [ 'element', 'contrast', 'text', 'forced-colors', 'style', 'focus', 'hover', 'coverage', 'outline', 'names', 'scroll', 'fonts', 'font-load', 'theme', 'theme-check', 'microformats', 'console', 'requests', 'bytes', 'lcp', 'cls', 'feed', 'head', 'privacy', 'status', 'pixels', 'painted-fonts', 'pairing', 'ledger', 'version', 'stale-cache' ];
 // Failures of a check, not changes a ledger can approve. "pairing": a text run the diff can't pair
 // with one old run, where the contrast verdict depends on which. "ledger": an active row that
-// matched nothing.
-const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage', 'pairing', 'ledger' ];
+// matched nothing. "stale-cache": an asset whose bytes changed under an unchanged ver query, so a
+// browser that cached the old file keeps serving it.
+const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage', 'pairing', 'ledger', 'stale-cache' ];
 // The fields a record can name. Layout and type fields move or resize what paints; paint fields
 // change what it looks like. A record is approved only when a row names every field it changed, so
 // a row naming layout or type fields never approves a paint change. Kinds without fields of their
@@ -28,8 +29,18 @@ const UNAPPROVABLE = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverag
 export const LAYOUT_FIELDS = [ 'x', 'y', 'width', 'height', 'font-size', 'line-height', 'font-family', 'font-weight', 'font-style', 'transform', 'display', 'letter-spacing', 'text-transform', 'text-align', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'gap', 'max-width' ];
 export const PAINT_FIELDS = [ 'presence', 'identity', 'text', 'color', 'background', 'background-color', 'border', 'border-top-color', 'border-top-left-radius', 'outline', 'outline-color', 'shadow', 'box-shadow', 'opacity', 'svg-paint', 'src', 'content', 'filter', 'text-decoration', 'text-decoration-line', 'contrast' ];
 export const FIELDS = [ ...new Set( [ ...LAYOUT_FIELDS, ...PAINT_FIELDS, ...PROPS, ...KINDS ] ) ];
-// Reported, never failing.
-const ADVISORY = [ 'painted-fonts' ];
+// Reported, never failing. "version": a theme asset URL in <head> whose only change is its ver
+// query moving from the old build's theme version to the new build's, as style.css declares them.
+const ADVISORY = [ 'painted-fonts', 'version' ];
+
+// A theme asset URL's ver value, when it equals the theme version, replaced by a placeholder; any
+// other ver (a plugin's, core's, or a theme URL with another value) stays as it is.
+const THEME_VER = /((?:href|src)=["'][^"']*\/wp-content\/themes\/[^"'?]*\?(?:[^"']*?&(?:amp;)?)?ver=)([^&"'#]+)/g;
+const themeVer = ( line, version ) => ( version ? line.replace( THEME_VER, ( m, pre, value ) => ( value === version ? `${ pre }<theme-version>` : m ) ) : line );
+const assetMap = ( m ) => new Map( ( m?.parts?.assets || [] ).map( ( s ) => {
+	const at = s.indexOf( ' ' );
+	return [ s.slice( 0, at ), s.slice( at + 1 ) ];
+} ) );
 
 // ---------------------------------------------------------------- pixels
 
@@ -605,7 +616,31 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		const pa = readJson( path.join( A.root, r.name, '_page.json' ) );
 		const pb = readJson( path.join( B.root, r.name, '_page.json' ) );
 		const base = { route: r.name, path: r.path, view: '*', scheme: '*', auth: 'out' };
-		lines( base, 'head', splitHtml( pa.head ), splitHtml( pb.head ) );
+		// <head>: theme asset URLs whose ver moved from the old theme version to the new one are a
+		// version bump, recorded as "version"; every other change fails as "head".
+		{
+			const ha = splitHtml( pa.head ).map( volatile );
+			const hb = splitHtml( pb.head ).map( volatile );
+			const na = ha.map( ( l ) => themeVer( l, A.m.parts.theme?.version ) );
+			const nb = hb.map( ( l ) => themeVer( l, B.m.parts.theme?.version ) );
+			const h = orderedDiff( na, nb );
+			h.removed.forEach( ( r ) => push( base, 'head', ha[ r.at ], ha[ r.at ], '', { at: r.at } ) );
+			h.added.forEach( ( r ) => push( base, 'head', hb[ r.at ], '', hb[ r.at ], { at: r.at } ) );
+			const gone = new Set( h.removed.map( ( r ) => r.at ) );
+			const came = new Set( h.added.map( ( r ) => r.at ) );
+			const waiting = new Map();
+			nb.forEach( ( l, j ) => {
+				if ( ! came.has( j ) && l !== hb[ j ] ) {
+					( waiting.get( l ) || waiting.set( l, [] ).get( l ) ).push( j );
+				}
+			} );
+			na.forEach( ( l, i ) => {
+				const j = ! gone.has( i ) && l !== ha[ i ] ? waiting.get( l )?.shift() : undefined;
+				if ( j !== undefined && ha[ i ] !== hb[ j ] ) {
+					push( base, 'version', l, ha[ i ], hb[ j ], { fields: [ 'version' ] } );
+				}
+			} );
+		}
 		if ( r.single ) {
 			if ( pa.feedStatus !== pb.feedStatus ) {
 				push( base, 'status', 'feed', pa.feedStatus, pb.feedStatus );
@@ -614,6 +649,17 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		}
 	}
 	const site = { route: '_site', path: '/feed/', view: '*', scheme: '*', auth: 'out' };
+	// The cache-busting guard: an asset with a ver query whose URL is the same in both builds must
+	// serve the same bytes.
+	{
+		const xa = assetMap( A.m );
+		const xb = assetMap( B.m );
+		for ( const [ url, hash ] of xa ) {
+			if ( /[?&]ver=/.test( url ) && xb.has( url ) && xb.get( url ) !== hash ) {
+				push( { ...site, path: '' }, 'stale-cache', url, hash, xb.get( url ), { fields: [ 'stale-cache' ] } );
+			}
+		}
+	}
 	const fa = readJson( path.join( A.root, '_site', 'feed.json' ) );
 	const fb = readJson( path.join( B.root, '_site', 'feed.json' ) );
 	if ( fa.status !== fb.status ) {
