@@ -182,6 +182,12 @@ const FOOT = ( spacer, skip = -1 ) => `<div class="spacer" style="height:${ spac
 const VARIANTS = {
 	base: {},
 	'foot-base': { page: rep( '<body>\n', `<body>\n${ FOOT( 52 ) }` ) },
+	// #417 round 2: Sol's probe, the whole page moved down 70px with nothing else changed.
+	'move-70': { page: rep( '<body>\n', '<body>\n<style>body { position: relative; top: 70px; }</style>\n' ) },
+	// A stylesheet line in <head>: its URL with "?ver=", the same with "&ver=", and twice.
+	'link-base': { page: rep( '<!--ASSETS-->', '<!--ASSETS-->\n<link rel="stylesheet" id="probe-css" href="/probe.css?ver=7.0" media="all">' ) },
+	'link-amp': { page: rep( '<!--ASSETS-->', '<!--ASSETS-->\n<link rel="stylesheet" id="probe-css" href="/probe.css&ver=7.1" media="all">' ) },
+	'link-dup': { page: rep( '<!--ASSETS-->', '<!--ASSETS-->\n<link rel="stylesheet" id="probe-css" href="/probe.css?ver=7.1" media="all">\n<link rel="stylesheet" id="probe-css" href="/probe.css?ver=7.1" media="all">' ) },
 	'foot-shift': { page: rep( '<body>\n', `<body>\n${ FOOT( 26 ) }` ) },
 	'foot-gone': { page: rep( '<body>\n', `<body>\n${ FOOT( 26, 5 ) }` ) },
 	padding: { page: rep( '<article class="card"><h3>Second', '<article class="card" style="padding:18px"><h3>Second' ) },
@@ -751,9 +757,11 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	}
 }
 
-// boot.mjs refuses a bad, missing or wrong-SHA lock before it boots anything (#417 round 1).
+// boot.mjs refuses a bad, missing or wrong-SHA lock, and any checkout it can't trust, before it
+// boots anything (#417 rounds 1 and 2). Runs the implementation under test's own boot.mjs, offline:
+// git may only use file:// remotes and never prompts, and the WXR comes from a local file.
 {
-	const bootJs = path.join( here, 'ci', 'boot.mjs' );
+	const bootJs = path.join( impl, 'ci', 'boot.mjs' );
 	const bdir = fs.mkdtempSync( path.join( dir, 'boot-' ) );
 	const pass = path.join( bdir, 'pass' );
 	fs.writeFileSync( pass, 'selftest' );
@@ -764,39 +772,89 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		fs.writeFileSync( f, typeof body === 'string' ? body : JSON.stringify( body ) );
 		return f;
 	};
-	const boot = ( work, ...extra ) => spawnSync( process.execPath, [ bootJs, '--theme', bdir, '--work', work, '--port', '9499', '--admin-pass-file', pass, ...extra ], { encoding: 'utf8', timeout: 120000 } );
+	const realGit = spawnSync( 'sh', [ '-c', 'command -v git' ], { encoding: 'utf8' } ).stdout.trim();
+	const offline = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'file' };
+	const boot = ( work, extra, env = offline ) => spawnSync( process.execPath, [ bootJs, '--theme', bdir, '--work', work, '--port', '9499', '--admin-pass-file', pass, ...extra ], { encoding: 'utf8', timeout: 120000, env } );
 	const error = ( r ) => ( ( r.stderr || '' ).split( '\n' ).find( ( l ) => /Error:/.test( l ) ) || ( r.stderr || '' ).trim().split( '\n' ).pop() || '' ).slice( 0, 220 );
 	const refuses = ( label, r, re ) => check( `boot --lock: ${ label }`, 1, r.status, re.test( r.stderr || '' ), error( r ), true );
+	const g = ( repo, ...a ) => spawnSync( realGit, [ '-C', repo, '-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', ...a ], { encoding: 'utf8' } );
 	// A checkout boot.mjs will reuse: its header file exists, and HEAD is a commit of its own.
-	const reusedWork = ( name ) => {
+	const reusedWork = ( name, { commit = true } = {} ) => {
 		const work = path.join( bdir, name );
 		const repo = path.join( work, 'deps', 'post-formats' );
 		fs.mkdirSync( repo, { recursive: true } );
 		fs.writeFileSync( path.join( repo, pf.header ), '<?php // selftest\n' );
-		const g = ( ...a ) => spawnSync( 'git', [ '-C', repo, '-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', ...a ], { encoding: 'utf8' } );
-		g( 'init', '-q' );
-		g( 'add', '-A' );
-		g( 'commit', '-q', '-m', 'selftest' );
-		return { work, head: g( 'rev-parse', 'HEAD' ).stdout.trim() };
+		g( repo, 'init', '-q' );
+		if ( commit ) {
+			g( repo, 'add', '-A' );
+			g( repo, 'commit', '-q', '-m', 'selftest' );
+		}
+		return { work, repo, head: commit ? g( repo, 'rev-parse', 'HEAD' ).stdout.trim() : '' };
 	};
 	const only = ( sha, extra = {} ) => ( { ...real, ...extra, repos: { 'post-formats': { ...pf, sha } } } );
 
-	refuses( 'a missing lock named as --lock <file>', boot( path.join( bdir, 'w1' ), '--lock', path.join( bdir, 'nope.json' ) ), /doesn't exist/ );
-	refuses( 'a missing lock named as --lock=<file>', boot( path.join( bdir, 'w2' ), `--lock=${ path.join( bdir, 'nope.json' ) }` ), /doesn't exist/ );
-	refuses( '--lock with no value', boot( path.join( bdir, 'w3' ), '--lock' ), /has no value/ );
-	refuses( 'a lock that isn\'t JSON', boot( path.join( bdir, 'w4' ), '--lock', lockFile( 'bad.json', '{ "repos": ' ) ), /isn't valid JSON/ );
-	refuses( 'a 7-character pin', boot( path.join( bdir, 'w5' ), `--lock=${ lockFile( 'short.json', only( pf.sha.slice( 0, 7 ) ) ) }` ), /not a 40-character SHA/ );
+	refuses( 'a missing lock named as --lock <file>', boot( path.join( bdir, 'w1' ), [ '--lock', path.join( bdir, 'nope.json' ) ] ), /doesn't exist/ );
+	refuses( 'a missing lock named as --lock=<file>', boot( path.join( bdir, 'w2' ), [ `--lock=${ path.join( bdir, 'nope.json' ) }` ] ), /doesn't exist/ );
+	refuses( '--lock with no value', boot( path.join( bdir, 'w3' ), [ '--lock' ] ), /has no value/ );
+	refuses( '--lock= with an empty value', boot( path.join( bdir, 'w3b' ), [ '--lock=' ] ), /has no value/ );
+	refuses( 'a lock that isn\'t JSON', boot( path.join( bdir, 'w4' ), [ '--lock', lockFile( 'bad.json', '{ "repos": ' ) ] ), /isn't valid JSON/ );
+	refuses( 'a 7-character pin', boot( path.join( bdir, 'w5' ), [ `--lock=${ lockFile( 'short.json', only( pf.sha.slice( 0, 7 ) ) ) }` ] ), /not a 40-character SHA/ );
+	refuses( 'a lock that pins no repos', boot( path.join( bdir, 'w5b' ), [ '--lock', lockFile( 'norepos.json', { ...real, repos: {} } ) ] ), /pins no repos/ );
 	{
 		const { work, head } = reusedWork( 'w6' );
 		const wrong = head.startsWith( 'f' ) ? '0'.repeat( 40 ) : 'f'.repeat( 40 );
-		refuses( 'a reused checkout at another commit than its pin', boot( work, '--lock', lockFile( 'wrong.json', only( wrong ) ) ), /reused checkout is at [0-9a-f]{40}, not the pinned/ );
+		refuses( 'a reused checkout at another commit than its pin', boot( work, [ '--lock', lockFile( 'wrong.json', only( wrong ) ) ] ), /reused checkout is at [0-9a-f]{40}, not the pinned/ );
+	}
+	{
+		const { work, repo, head } = reusedWork( 'w8' );
+		fs.appendFileSync( path.join( repo, pf.header ), '// edited\n' );
+		refuses( 'a reused checkout with an edited tracked file', boot( work, [ '--lock', lockFile( 'dirty.json', only( head ) ) ] ), /has changes/ );
+	}
+	{
+		const { work, repo, head } = reusedWork( 'w9' );
+		fs.writeFileSync( path.join( repo, 'extra.php' ), '<?php\n' );
+		refuses( 'a reused checkout with an untracked file', boot( work, [ '--lock', lockFile( 'untracked.json', only( head ) ) ] ), /has changes/ );
+	}
+	{
+		// The checkout's .git is a file pointing at another repository's git directory.
+		const other = reusedWork( 'w10-other' );
+		const { work, repo, head } = reusedWork( 'w10' );
+		fs.rmSync( path.join( repo, '.git' ), { recursive: true, force: true } );
+		fs.writeFileSync( path.join( repo, '.git' ), `gitdir: ${ path.join( other.repo, '.git' ) }\n` );
+		refuses( 'a reused checkout whose .git points at another repository', boot( work, [ '--lock', lockFile( 'gitfile.json', only( head ) ) ] ), /has changes|isn't its own repository/ );
+	}
+	{
+		// No .git of its own: git finds the parent repository instead.
+		const parent = path.join( bdir, 'w11' );
+		fs.mkdirSync( parent, { recursive: true } );
+		g( parent, 'init', '-q' );
+		const repo = path.join( parent, 'deps', 'post-formats' );
+		fs.mkdirSync( repo, { recursive: true } );
+		fs.writeFileSync( path.join( repo, pf.header ), '<?php // selftest\n' );
+		g( parent, 'add', '-A' );
+		g( parent, 'commit', '-q', '-m', 'parent' );
+		const head = g( parent, 'rev-parse', 'HEAD' ).stdout.trim();
+		refuses( 'a reused checkout with no .git inside a parent repository', boot( parent, [ '--lock', lockFile( 'parent.json', only( head ) ) ] ), /isn't its own repository/ );
+	}
+	{
+		const { work } = reusedWork( 'w12', { commit: false } );
+		refuses( 'a reused checkout with no commit (no readable HEAD)', boot( work, [ '--lock', lockFile( 'nohead.json', only( 'a'.repeat( 40 ) ) ) ] ), /no readable HEAD/ );
+	}
+	{
+		// A fetch that lands on another commit: a fake git makes "fetch" create a commit of its own.
+		const fake = path.join( bdir, 'fakegit' );
+		fs.mkdirSync( fake, { recursive: true } );
+		fs.writeFileSync( path.join( fake, 'git' ), `#!/bin/sh\nif [ "$1" = fetch ]; then "${ realGit }" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m fake && "${ realGit }" update-ref FETCH_HEAD HEAD; exit $?; fi\nexec "${ realGit }" "$@"\n` );
+		fs.chmodSync( path.join( fake, 'git' ), 0o755 );
+		refuses( 'a fetched checkout at another commit than its pin', boot( path.join( bdir, 'w13' ), [ '--lock', lockFile( 'fetched.json', only( 'e'.repeat( 40 ) ) ) ], { ...offline, PATH: `${ fake }:${ process.env.PATH }` } ), /fetched checkout is at [0-9a-f]{40}, not the pinned/ );
 	}
 	{
 		// Control: the same reused checkout with its own HEAD as the pin passes the pin check and
-		// stops at the next step, the WXR hash (pinned wrong here), so nothing boots.
+		// stops at the next step, the WXR hash (a local dummy file, pinned wrong), so nothing boots.
 		const { work, head } = reusedWork( 'w7' );
-		const r = boot( work, '--lock', lockFile( 'right.json', only( head, { wxr: { ...real.wxr, sha256: '0'.repeat( 64 ) } } ) ) );
-		check( 'boot --lock control: a reused checkout at its pin passes the pin check', 1, r.status, /WXR hash/.test( r.stderr || '' ) && ! /not the pinned|40-character|doesn't exist/.test( r.stderr || '' ), error( r ), true );
+		fs.writeFileSync( path.join( work, 'wxr.xml' ), '<rss></rss>\n' );
+		const r = boot( work, [ '--lock', lockFile( 'right.json', only( head, { wxr: { ...real.wxr, sha256: '0'.repeat( 64 ) } } ) ) ] );
+		check( 'boot --lock control: a reused checkout at its pin passes the pin check', 1, r.status, /WXR hash/.test( r.stderr || '' ) && ! /not the pinned|40-character|doesn't exist|has changes|own repository/.test( r.stderr || '' ), error( r ), true );
 	}
 }
 
@@ -817,6 +875,58 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	{
 		const r = run( 'foot-base', 'foot-gone' );
 		check( 'element pairing control: the same move with one footer link removed still fails as presence', 1, r.code, presence( r ).length > 0, `${ summary( r ) }; ${ presence( r ).length } link presence records`, true );
+	}
+}
+
+// #417 round 2: rows must approve only what they name.
+{
+	// #417's own rows for the chatlog route, moved onto this fixture's route and binding.
+	const ours = JSON.parse( fs.readFileSync( path.join( here, 'intended-changes.json' ), 'utf8' ) )
+		.filter( ( r ) => r.binding?.pr === 417 && r.route === 'chatlog' && [ 'element', 'pixels' ].includes( r.kind ) )
+		.map( ( r ) => ( { ...r, route: 'post', binding: BINDING } ) );
+	await build( 'move-70' );
+	{
+		const r = run( 'base', 'move-70', '--ledger', ledgerFile( ours ) );
+		const moved = ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && d.approved === null && ! d.advisory && d.fields?.includes( 'y' ) );
+		check( `#417 rows: the page moved 70px down fails under #417's ${ ours.length } chatlog element and pixel rows`, 1, r.code, ours.length > 0 && moved.length > 0, `${ summary( r ) }; ${ moved.length } unapproved moved elements`, true );
+	}
+	{
+		const r = run( 'base', 'img-bytes', '--ledger', ledgerFile( ours ) );
+		check( '#417 rows: a pixel-only change with no approved structure fails under #417\'s pixel rows', 1, r.code, failing( r, 'pixels' ), summary( r ), true );
+	}
+	for ( const name of [ 'link-base', 'link-amp', 'link-dup' ] ) {
+		await build( name );
+	}
+	const probe = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'head' && /probe-css/.test( d.target ) && d.after );
+	{
+		const row = bound( { route: 'post', view: '*', kind: 'head', target: '*probe-css*', fields: [ 'head' ], before: '', after: '*/probe.css?ver=7.1*', reason: 'literal ? probe', approved_by: 'selftest' } );
+		const r = run( 'link-base', 'link-amp', '--ledger', ledgerFile( [ row ] ) );
+		check( 'head rows: "?" in a row is a literal character, so "?ver=" does not approve "&ver="', 1, r.code, probe( r ).length === 1 && probe( r )[ 0 ].approved === null, `${ summary( r ) }; added probe lines ${ probe( r ).map( ( d ) => d.approved ).join( ',' ) }`, true );
+	}
+	{
+		const row = bound( { route: 'post', view: '*', kind: 'head', target: '*probe-css*', fields: [ 'head' ], before: '', after: '*/probe.css?ver=7.1*', count: 1, reason: 'one added line', approved_by: 'selftest' } );
+		const r = run( 'base', 'link-dup', '--ledger', ledgerFile( [ row ] ) );
+		check( 'head rows: a row with "count": 1 approves one added line; a duplicated line fails', 1, r.code, probe( r ).length === 2 && probe( r ).filter( ( d ) => d.approved === null ).length === 1, `${ summary( r ) }; added probe lines approved ${ probe( r ).map( ( d ) => d.approved ).join( ',' ) }`, true );
+	}
+	{
+		// A row bound to this pull request but an older main: stale bases fail instead of being ignored.
+		const row = bound( { route: 'post', view: '*', kind: 'element', target: '*', fields: [ 'y' ], before: '*', after: '*', reason: 'stale base', approved_by: 'selftest' }, { base: '0'.repeat( 40 ), pr: BINDING.pr } );
+		const r = run( 'base', 'base-again', '--ledger', ledgerFile( [ row ] ) );
+		check( 'ledger: a row for this pull request bound to another main commit fails', 1, r.code, failing( r, 'ledger', ( d ) => /stale base/.test( d.after ) ), summary( r ), true );
+		const other = bound( { ...row }, { base: '0'.repeat( 40 ), pr: BINDING.pr + 1 } );
+		const r2 = run( 'base', 'base-again', '--ledger', ledgerFile( [ other ] ) );
+		check( 'ledger control: another pull request\'s row with an old base stays informational', 0, labFree( r2 ), true, summary( r2 ) );
+	}
+	{
+		// A route can require elements the page must render, in both builds.
+		const saved = fs.readFileSync( routesFile, 'utf8' );
+		fs.writeFileSync( routesFile, JSON.stringify( [ { ...routes[ 0 ], require: [ 'div#no-such-element' ] } ] ) );
+		const r = run( 'base', 'base-again' );
+		fs.writeFileSync( routesFile, JSON.stringify( [ { ...routes[ 0 ], require: [ 'h1' ] } ] ) );
+		const r2 = run( 'base', 'base-again' );
+		fs.writeFileSync( routesFile, saved );
+		check( 'routes: a required element missing from both builds fails', 1, r.code, failing( r, 'status', ( d ) => /div#no-such-element/.test( d.target ) ), summary( r ), true );
+		check( 'routes control: a required element both builds render passes', 0, labFree( r2 ), true, summary( r2 ) );
 	}
 }
 
