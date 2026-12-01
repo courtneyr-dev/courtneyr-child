@@ -441,5 +441,536 @@
 		"after": "*",
 		"reason": "Type canon (Courtney, 2026-11-29): every page reflows. The structured records above show which changes paint; the pixel diff can't separate them, so this row covers every region.",
 		"approved_by": "Courtney (approved 2026-11-30)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "element",
+		"target": "*#wp-admin-bar-*",
+		"fields": [
+			"x",
+			"width"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "element",
+		"target": "a.ab-item|*",
+		"fields": [
+			"x",
+			"width"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "element",
+		"target": "span.ab-*",
+		"fields": [
+			"x"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen. (icons and labels inside the items)",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "element",
+		"target": "span.screen-reader-text*",
+		"fields": [
+			"x"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen. (the comments item's screen-reader text)",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "element",
+		"target": "svg|*",
+		"fields": [
+			"x"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen. (item icons)",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "element",
+		"target": "path|*",
+		"fields": [
+			"x"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen. (item icons)",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "style",
+		"target": "a[*] a.ab-item|width",
+		"fields": [
+			"width"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "scroll",
+		"target": "a.ab-item|hidden|*",
+		"fields": [
+			"scroll"
+		],
+		"before": "a.ab-item|hidden|*",
+		"after": "",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen. Each cut label's clipped overflow is gone.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "1280x800/*/in",
+		"kind": "pixels",
+		"target": "*",
+		"fields": [
+			"pixels"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): the primary list no longer stops at tokens.css's 720px ul cap, so at 1280px logged in its labels show whole instead of cut, and its items move and widen. (the bar's pixels)",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "*",
+		"view": "*/*/in",
+		"kind": "bytes",
+		"target": "*",
+		"fields": [
+			"bytes"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Admin bar icons-only (Courtney, 2026-12-01): admin.css grows and assets/js/admin-bar-fit.js loads wherever the admin bar shows.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*/*/out",
+		"kind": "bytes",
+		"target": "*",
+		"fields": [
+			"bytes"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents (Courtney, 2026-12-01): cr-toc.css grows and assets/js/cr-toc.js loads on a Blog article with contents.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "412x839/*/*",
+		"kind": "element",
+		"target": "*",
+		"fields": [
+			"y",
+			"height"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; collapsed, it is shorter, so the article below moves up and its containers shrink.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "412x839/*/*",
+		"kind": "pixels",
+		"target": "*",
+		"fields": [
+			"pixels"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look (the collapsed contents and the article below it).",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "320x800/*/*",
+		"kind": "element",
+		"target": "*",
+		"fields": [
+			"y",
+			"height"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; collapsed, it is shorter, so the article below moves up and its containers shrink.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "320x800/*/*",
+		"kind": "pixels",
+		"target": "*",
+		"fields": [
+			"pixels"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look (the collapsed contents and the article below it).",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "element",
+		"target": "nav.cr-toc--generated.cr-toc.cr-toc--blog|*",
+		"fields": [
+			"height",
+			"background",
+			"border",
+			"shadow"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look: the sheet's background, border and shadow give way to the details look, and it is shorter.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "element",
+		"target": "h2|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents (Courtney, 2026-12-01): inc/toc.php wraps the heading in a summary and the list in a details element, so the heading, list and entries sit at new DOM paths and the details and summary are new. Real structure, not the shifted-element presence bug.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "element",
+		"target": "ul|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents (Courtney, 2026-12-01): inc/toc.php wraps the heading in a summary and the list in a details element, so the heading, list and entries sit at new DOM paths and the details and summary are new. Real structure, not the shifted-element presence bug.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "element",
+		"target": "li|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents (Courtney, 2026-12-01): inc/toc.php wraps the heading in a summary and the list in a details element, so the heading, list and entries sit at new DOM paths and the details and summary are new. Real structure, not the shifted-element presence bug.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "element",
+		"target": "a|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents (Courtney, 2026-12-01): inc/toc.php wraps the heading in a summary and the list in a details element, so the heading, list and entries sit at new DOM paths and the details and summary are new. Real structure, not the shifted-element presence bug.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "element",
+		"target": "details.cr-toc__details|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents (Courtney, 2026-12-01): inc/toc.php wraps the heading in a summary and the list in a details element, so the heading, list and entries sit at new DOM paths and the details and summary are new. Real structure, not the shifted-element presence bug.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "element",
+		"target": "summary.cr-toc__summary|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents (Courtney, 2026-12-01): inc/toc.php wraps the heading in a summary and the list in a details element, so the heading, list and entries sit at new DOM paths and the details and summary are new. Real structure, not the shifted-element presence bug.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "text",
+		"target": "h2|Table of contents|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; the heading moves into the summary at a new DOM path, in the summary's type below 80rem.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "forced-colors",
+		"target": "h2|Table of contents|*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; the heading moves into the summary at a new DOM path.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "hover",
+		"target": "summary.cr-toc__summary*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; the summary is a new hover target.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "hover",
+		"target": "a \"Section ?\"*",
+		"fields": [
+			"presence"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; the entries sit at new DOM paths, and closed below 80rem they are not hover targets.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "style",
+		"target": "h2[0] h2|*",
+		"fields": [
+			"background-color",
+			"border-top-color",
+			"box-shadow",
+			"color",
+			"display",
+			"font-size",
+			"font-weight",
+			"line-height",
+			"margin-bottom",
+			"outline-color",
+			"padding-top",
+			"padding-right",
+			"padding-bottom",
+			"padding-left",
+			"width"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; the heading leaves the tape label for the summary's inline text.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "names",
+		"target": "*",
+		"fields": [
+			"names"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; the contents read as a details group, and closed below 80rem its list is out of the accessibility tree. At 80rem the rail is open.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "focus",
+		"target": "a \"Section ?\"*",
+		"fields": [
+			"focus"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; closed below 80rem, the entries are not focus stops until it opens.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"pr": 420
+		},
+		"route": "long-form",
+		"view": "*",
+		"kind": "focus",
+		"target": "summary.cr-toc__summary*",
+		"fields": [
+			"focus"
+		],
+		"before": "*",
+		"after": "*",
+		"reason": "Blog contents disclosure (Courtney, 2026-12-01): below 80rem the contents sit in a closed details element with the theme's details look; the summary is a new focus stop.",
+		"approved_by": "Courtney (approved 2026-12-01)"
 	}
 ]
