@@ -1,0 +1,312 @@
+/* =============================================================================
+   wp-admin dark mode in the courtneyr.dev dark palette.
+
+   Where it applies. inc/enqueue.php loads this file, and adds body.cr-admin-dark,
+   only on allowlisted screens: core's admin screens and the admin screens of the
+   owner's plugins (Outpost, Link Extension for XFN, Post Formats for Block
+   Themes, Post Kinds for IndieWeb, RSS Chat Routing, Social Webmention Importer).
+   assets/js/admin-scheme.js sets :root[data-cr-admin-scheme="dark"] there from
+   the stored choice the front end's toggle writes, or the OS. Every selector
+   starts with both, so light mode, and every other screen, is core's admin.
+   Nothing here sets a global token: --wp-admin-theme-color and core's colors
+   are untouched.
+
+   The contract (tests/lint/admin-dark-pairs.mjs enforces it):
+
+   1. A rule that sets `color` also sets an opaque background in the same rule,
+      so the ink sits on the fill it was chosen for wherever the element is.
+   2. Ink goes only on leaf elements: headings, paragraphs, links, labels, list
+      items, buttons, tabs. Containers get a background and no ink, so a box a
+      third-party plugin prints inside one (a notice, a meta box, a settings
+      field) keeps core's ink or its own. 0.7.176.1 set ivory ink on .wrap,
+      .card and .notice, and Accessibility Checker's scan card showed ivory on
+      white (1.04:1).
+   3. Core's own boxes (cards, notices, meta boxes, list tables, form tables)
+      stay core's light boxes on the dark canvas, so whatever plugins put in them
+      reads as it does in light mode.
+
+   Colors come from styles/dark.json: base #1a1714, tertiary #251f1c, main
+   #fbfaf5, primary #241c4a, sky-blue #8ecae6, selective-yellow #ffb703. New
+   here, pending wave 1's tokens: --cr-admin-ink-muted #c9c2b8 (10.11:1 on the
+   canvas), --cr-admin-chrome-deep #1a1433 and --cr-admin-focus #5f73aa, a ring
+   that reads 3:1 or more on white (4.65:1), the canvas (3.84:1), the menu
+   (3.37:1) and a plugin's pink callout (#e7d4e4, 3.30:1), so it holds on a
+   third-party box as well as on the page.
+   ============================================================================= */
+
+/* stylelint-disable no-descending-specificity -- footer, page, menu and theme-tile links are separate elements; each rule pairs its own ink and fill. */
+
+/* Forced colors: the system palette replaces fills but not every ink these rules pair, so a
+   white card could show core's #1d2327 label on the system's black. Under forced colors the
+   page is core's admin, as with stored light. */
+@media (forced-colors: none) {
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark {
+	--cr-admin-canvas: #1a1714;
+	--cr-admin-surface: #251f1c;
+	--cr-admin-ink: #fbfaf5;
+	--cr-admin-ink-muted: #c9c2b8;
+	--cr-admin-line-soft: #3a342f;
+	--cr-admin-link: #8ecae6;
+	--cr-admin-link-hover: #ffb703;
+	--cr-admin-chrome: #241c4a;
+	--cr-admin-chrome-hover: #3d2f6e;
+	--cr-admin-chrome-deep: #1a1433;
+	--cr-admin-marker: #ffb703;
+	--cr-admin-focus: #5f73aa;
+	background-color: var(--cr-admin-canvas);
+}
+
+/* ============ Canvas: fills only ============ */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#wpwrap, #wpcontent, #wpbody, #wpbody-content, #wpfooter) {
+	background-color: var(--cr-admin-canvas);
+}
+
+/* Core content that sits on the page in light mode becomes a light card here, so its
+   text and any field a plugin adds keep core's light ink. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap .form-table, .wrap .form-wrap, #export-filters, .health-check-body, .privacy-settings-body, .wp-privacy-request-form, #templateside, .fileedit-sub, .wrap .tool-box, .wrap .import-system, #your-profile) {
+	background-color: #fff;
+	box-shadow: 0 0 0 12px #fff;
+}
+
+/* Post Kinds' import cards are white, and an unavailable one fades to 70% opacity: over the dark
+   canvas its button measured 2.13:1 focused against 3.10:1 in light mode. Core's light canvas
+   (#f0f0f1) behind the grid gives the faded cards the backdrop they fade over in light mode; white
+   came out 0.06:1 lower than light mode (run 46560829354). */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .post-kinds-indieweb-import .import-sources {
+	background-color: #f0f0f1;
+	box-shadow: 0 0 0 12px #f0f0f1;
+}
+
+/* ============ Text that sits on the canvas ============ */
+
+/* The file editors' "Selected file content:" label sits on the page, outside .fileedit-sub's
+   card: core's #3c434a there was 1.77:1 on the canvas. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #template > div > label#theme-plugin-editor-label {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > :is(h1, h2, h3),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > :is(h2, h3),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .wp-heading-inline {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p.description,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .tablenav .displaying-num,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p a {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-link);
+	text-decoration: underline;
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p a:is(:hover, :focus) {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-link-hover);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a.current,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a .count {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+/* Core's list-table controls, search buttons and Add New links sit on the page: secondary buttons
+   get their own fill. Primary buttons keep core's. Left to core, the search button kept #183ad6 ink
+   over its 4%-alpha hover fill on the dark canvas: 2.16:1 (Search Kinds, run 46550612577). */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav .button:not(.button-primary),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .search-box > .button:not(.button-primary),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > .submit > .button:not(.button-primary),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap, #wp-media-grid) > .page-title-action {
+	border-color: var(--cr-admin-link);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav .button:not(.button-primary):is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .search-box > .button:not(.button-primary):is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > .submit > .button:not(.button-primary):is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.wrap, #wp-media-grid) > .page-title-action:is(:hover, :focus) {
+	border-color: var(--cr-admin-marker);
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .tablenav span.tablenav-paging-text,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .attachments-browser > p.no-media {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink-muted);
+}
+
+/* Core's add-new-theme tile is a dashed outline with its label on the page. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a > h2.theme-name {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+/* On hover core paints #3858e9 behind the label: ivory reads 5.6:1 there, gold only 3.22:1. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .theme-browser .theme.add-new-theme a:is(:hover, :focus) > h2.theme-name {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+/* ============ Tabs ============ */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .nav-tab-wrapper > .nav-tab {
+	border-color: var(--cr-admin-line-soft);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .nav-tab-wrapper > :is(.nav-tab:hover, .nav-tab:focus, .nav-tab-active) {
+	border-bottom-color: var(--cr-admin-canvas);
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .nav-tab-wrapper {
+	border-bottom-color: var(--cr-admin-line-soft);
+}
+
+/* ============ The owner's plugins: their text on the canvas ============ */
+
+/* Element by element, from each plugin's own wrapper classes, or its page's body class
+   where the markup is bare. Boxes these plugins fill themselves keep their colors. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.pfbt-repair-actions, .pfbt-mismatches, .pfbt-template-section) > h2,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.pfbt-template-actions, .pfbt-template-issues, .pfbt-help-section) > h3,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-dashboard-header > h1,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-stats-sidebar > .stats-card > h3,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-numbers > .stat-item > span.stat-value {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.outpost-admin__steps, .outpost-admin__platform-list) > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.outpost-admin__steps, .outpost-admin__platform-list) > li > strong,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(.outpost-appearance-source, .outpost-appearance-mode) > label.outpost-appearance-mode__option,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .outpost-appearance-preview-controls > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .outpost-settings-tab-body > p,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-help-section > ul > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_pfbt-block-templates .wrap > ul > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap > form > fieldset > p > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_social-webmention-importer .wrap > form > label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-numbers > .stat-item > span.stat-label,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-card > .top-venues-list > li,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .stats-card > .places-list > span.place-tag,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-grid-view > .checkin-loading {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#pfbt-bulk-repair-form, .pfbt-template-actions) > p.description,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap > form > fieldset > p > label > span.description {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .outpost-admin__steps > li > a {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-link);
+	text-decoration: underline;
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.tools_page_pfbt-block-templates .wrap > ul > li > code {
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-view-toggles > .button {
+	border-color: var(--cr-admin-line-soft);
+	background-color: var(--cr-admin-surface);
+	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .checkin-view-toggles > .button:is(.active, :hover, :focus) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+/* ============ Focus ============ */
+
+/* Core, plugins and Yoast ring focus in colors chosen for a light page (#3858e9 is 2.90:1 on
+   a dark surface). One ring that holds on light and dark boxes alike, outside the control.
+   Checkboxes, radios and file inputs keep theirs: plugins often hide them and ring the label. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(a, button, summary, select, textarea, [tabindex]:not([tabindex="-1"]), input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"])):focus-visible {
+	outline: 2px solid var(--cr-admin-focus) !important;
+	outline-offset: 2px;
+}
+
+/* In the menu and the toolbar core's ID selectors inset the ring (outline-offset -1px on
+   #adminmenu a, -4px on the toolbar's items), so it sits on the focus fill below, #3d2f6e,
+   where #5f73aa is 2.47:1. Sky blue there is 6.42:1 on that fill and 8.76:1 on the menu. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#adminmenu, #wpadminbar) :is(a, button, [tabindex]:not([tabindex="-1"])):focus-visible {
+	outline-color: var(--cr-admin-link) !important;
+}
+
+/* ============ Admin menu ============ */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
+	background-color: var(--cr-admin-chrome);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #adminmenu a {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#adminmenu .wp-submenu, #adminmenu .wp-has-current-submenu .wp-submenu, #adminmenu .wp-has-current-submenu.opensub .wp-submenu, .folded #adminmenu .wp-has-current-submenu .wp-submenu) {
+	background-color: var(--cr-admin-chrome-deep);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #adminmenu .wp-submenu a {
+	background-color: var(--cr-admin-chrome-deep);
+	color: var(--cr-admin-ink-muted);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#adminmenu li.menu-top:hover > a, #adminmenu li.opensub > a.menu-top, #adminmenu li > a.menu-top:focus, #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu, #adminmenu li.current a.menu-top) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#adminmenu .wp-submenu a:hover, #adminmenu .wp-submenu a:focus, #adminmenu .wp-submenu li.current a) {
+	background-color: var(--cr-admin-chrome-deep);
+	color: var(--cr-admin-marker);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #collapse-button {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink-muted);
+}
+
+/* ============ Toolbar ============ */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#wpadminbar, #wpadminbar .ab-sub-wrapper, #wpadminbar .quicklinks .menupop ul.ab-sub-secondary) {
+	background-color: var(--cr-admin-chrome);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpadminbar a.ab-item {
+	background-color: var(--cr-admin-chrome);
+	color: var(--cr-admin-ink);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#wpadminbar .ab-top-menu > li:hover > a.ab-item, #wpadminbar .ab-top-menu > li.hover > a.ab-item, #wpadminbar .ab-top-menu > li > a.ab-item:focus, #wpadminbar .quicklinks .menupop ul li a.ab-item:hover, #wpadminbar .quicklinks .menupop ul li a.ab-item:focus) {
+	background-color: var(--cr-admin-chrome-hover);
+	color: var(--cr-admin-marker);
+}
+}

@@ -39,7 +39,7 @@ function failures( run, onlyClean ) {
 			continue;
 		}
 		for ( const f of row.failures || [] ) {
-			const e = { owner: f.owner, version: run.meta.versions?.[ f.owner ] ?? null, surface: row.surface, screen: row.route, mode: baselineMode( row.surface, row.mode ), check: f.check, selector: f.selector, ratio: typeof f.ratio === 'number' ? Math.round( f.ratio * 100 ) / 100 : null, status: f.status };
+			const e = { owner: f.owner, version: run.meta.versions?.[ f.owner ] ?? null, surface: row.surface, screen: row.route, mode: baselineMode( row.surface, row.mode ), check: f.check, selector: f.selector, ratio: typeof f.ratio === 'number' ? Math.round( f.ratio * 100 ) / 100 : null, ...( f.fg ? { fg: f.fg } : {} ), ...( f.bg ? { bg: f.bg } : {} ), status: f.status };
 			const key = baselineKey( e );
 			const seen = out.get( key );
 			if ( ! seen || ( e.ratio !== null && ( seen.ratio === null || e.ratio < seen.ratio ) ) ) {
@@ -72,6 +72,16 @@ for ( const run of withRuns ) {
 			continue;
 		}
 		e.ratio = cleanRatio ?? e.ratio;
+		// The reviewed colors are the clean run's: a later run with other colors is a new cause.
+		const clean = by.seen.get( key );
+		delete e.fg;
+		delete e.bg;
+		if ( clean.fg ) {
+			e.fg = clean.fg;
+		}
+		if ( clean.bg ) {
+			e.bg = clean.bg;
+		}
 		delete e.status;
 		const how = by.run.meta.theme === 'courtneyr-child' ? 'courtneyr-child active, its stylesheets dequeued' : `${ by.run.meta.theme } active`;
 		merged.set( key, { ...e, reproduced: `${ how }; ${ by.run.meta.base }, core ${ by.run.meta.versions?.core ?? '?' }, ${ String( by.run.meta.at ).slice( 0, 10 ) }` } );

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin scheme with a plugin script that throws</title>
+<script>throw new Error( 'a plugin script fails before the theme scripts' );</script>
+<script src="/wp-content/themes/courtneyr-child/assets/js/theme-toggle/no-flash.js"></script>
+<script>throw new Error( 'a plugin script fails between no-flash and the scheme' );</script>
+<script src="/wp-content/themes/courtneyr-child/assets/js/admin-scheme.js"></script>
+<link rel="stylesheet" href="/wp-content/themes/courtneyr-child/assets/css/admin-dark.css">
+<style>
+	body { margin: 0; font: 14px/1.5 sans-serif; color: #3c434a; background: #f0f0f1; }
+	.wrap > h1 { color: #1d2327; }
+	.notice { margin: 8px; padding: 1px 12px; border-left: 4px solid #72aee6; background: #fff; }
+</style>
+</head>
+<body class="wp-admin wp-core-ui cr-admin-dark">
+<div id="wpwrap"><div id="wpcontent"><div id="wpbody"><div id="wpbody-content"><div class="wrap">
+	<h1 class="cr-check">A core screen</h1>
+	<p class="cr-check">Text core prints on the page.</p>
+	<div class="notice"><p class="cr-check">A third-party plugin's notice</p></div>
+</div></div></div></div></div>
+</body>
+</html>

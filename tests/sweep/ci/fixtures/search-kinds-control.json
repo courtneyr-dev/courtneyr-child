@@ -1,0 +1,28 @@
+{
+ "meta": {
+  "source": "run 46550612577 artifact sweep-post-kinds-control-0, the kind taxonomy row only, failures on #search-submit only",
+  "commit": "7eef8b8"
+ },
+ "results": [
+  {
+   "surface": "admin-screen",
+   "route": "edit-tags-taxonomy=kind",
+   "path": "/wp-admin/edit-tags.php?taxonomy=kind",
+   "logged": true,
+   "width": 1280,
+   "mode": "dark",
+   "screenOwner": "core",
+   "status": 200,
+   "dataTheme": "dark",
+   "adminScheme": null,
+   "adminWrap": true,
+   "adminDarkScreen": true,
+   "limits": [
+    "126 off-screen controls never shown by focus, so never hovered"
+   ],
+   "cutoffs": [],
+   "failures": [],
+   "review": []
+  }
+ ]
+}

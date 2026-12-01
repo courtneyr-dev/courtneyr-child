@@ -441,39 +441,5 @@
 		"after": "*",
 		"reason": "Type canon (Courtney, 2026-11-29): every page reflows. The structured records above show which changes paint; the pixel diff can't separate them, so this row covers every region.",
 		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "c8b8f5c02cac076aab787a21d980c1e6d990aeb9",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*",
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "539058",
-		"after": "539436",
-		"reason": "cr-swi-linkedin.css gains the .comment .swi-source-label rule (theme sm token, 0.875rem), +378 bytes on the one route with imported comments. 0 changed pixels: the label is already 0.875rem from SWI main's literal; the rule keeps it there once SWI #19 reads the small preset (1rem here).",
-		"approved_by": ""
-	},
-	{
-		"binding": {
-			"base": "c8b8f5c02cac076aab787a21d980c1e6d990aeb9",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*",
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "633816",
-		"after": "634194",
-		"reason": "cr-swi-linkedin.css gains the .comment .swi-source-label rule (theme sm token, 0.875rem), +378 bytes on the one route with imported comments. 0 changed pixels: the label is already 0.875rem from SWI main's literal; the rule keeps it there once SWI #19 reads the small preset (1rem here).",
-		"approved_by": ""
 	}
 ]
