@@ -1,1 +1,22 @@
-[]
+[
+	{
+		"route": "*",
+		"view": "*",
+		"kind": "head",
+		"target": "<*=?http://127.0.0.1:9400/wp-content/themes/courtneyr-child/*?ver=0.7.190?*",
+		"before": "<*=?http://127.0.0.1:9400/wp-content/themes/courtneyr-child/*?ver=0.7.190?*",
+		"after": "",
+		"reason": "PR #407 sets the release version to 0.7.191 (style.css and COURTNEYR_CHILD_VERSION), so every theme stylesheet and script tag drops its ?ver=0.7.190 URL. Run 46571371054: 318 such removals, each paired with the same tag at ?ver=0.7.191, and 0 of 576 captures differ by a pixel.",
+		"approved_by": "PR #407 round-three fix brief (release version step); Courtney to confirm at merge"
+	},
+	{
+		"route": "*",
+		"view": "*",
+		"kind": "head",
+		"target": "<*=?http://127.0.0.1:9400/wp-content/themes/courtneyr-child/*?ver=0.7.191?*",
+		"before": "",
+		"after": "<*=?http://127.0.0.1:9400/wp-content/themes/courtneyr-child/*?ver=0.7.191?*",
+		"reason": "The other half of the 0.7.191 release bump: the same 318 theme stylesheet and script tags with ?ver=0.7.191.",
+		"approved_by": "PR #407 round-three fix brief (release version step); Courtney to confirm at merge"
+	}
+]
