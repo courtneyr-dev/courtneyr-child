@@ -54,27 +54,43 @@ namespace {
 		echo $ok ? 'PASS ' : 'FAIL ', $label, "\n";
 		$fails += $ok ? 0 : 1;
 	};
-	$run = function ( string $hook, $value ): array {
+	// Runs one hook's callbacks with its real arguments; returns the SWI handles enqueued.
+	$run = function ( string $hook, $value, ...$args ): array {
 		$GLOBALS['cr_swi_enqueued'] = array();
 		foreach ( $GLOBALS['cr_swi_filters'][ $hook ] ?? array() as list( $callback ) ) {
-			$value = $callback( $value );
+			$value = $callback( $value, ...$args );
 		}
 		return array_values( array_filter( $GLOBALS['cr_swi_enqueued'], fn( $h ) => 'courtneyr-swi-linkedin' === $h ) );
 	};
-
+	$comment = function ( int $id ) {
+		return (object) array( 'comment_ID' => (string) $id );
+	};
+	$sheet = array( 'courtneyr-swi-linkedin' );
 	$label = '<p>Reply.</p><p class="swi-source-label"><a href="https://x.com/sam_example/status/1" rel="nofollow ugc noopener">Originally posted on X<span class="screen-reader-text"> (external)</span></a></p>';
+	$x     = array( 'comment', 'swi-provider-x', 'swi-no-avatar' );
 
-	$check( array() === $run( 'comment_class', array( 'comment', 'swi-provider-x', 'swi-no-avatar' ) ), 'an X comment class alone loads no SWI paint' );
-	$check( array() === $run( 'comment_text', '<p>Reply.</p><span class="screen-reader-text">via X</span>' ), 'an X-only verified webmention loads no SWI paint' );
-	$check( array() === $run( 'comment_text', '<p>The class swi-source-label is mentioned in text.</p>' ), 'the class name in comment text loads no SWI paint' );
-	$check( array() === $run( 'comment_text', '<p>Reply <span class="swi-source-label">not a label</span></p>' ), 'a non-paragraph with the class loads no SWI paint' );
-	$check( array() === $run( 'comment_text', 42 ), 'a non-string comment text loads no SWI paint' );
-	$check( array( 'courtneyr-swi-linkedin' ) === $run( 'comment_text', $label ), 'a visible source label loads the SWI paint once' );
-	$check( array( 'courtneyr-swi-linkedin' ) === $run( 'comment_class', array( 'comment', 'swi-provider-linkedin' ) ), 'a LinkedIn comment loads the SWI paint once' );
-	$check( $label === ( function () use ( $label ) {
+	// An X-only verified webmention, in block order (text, then classes): nothing.
+	$check( array() === $run( 'comment_text', '<p>Reply.</p><span class="screen-reader-text">via X</span>', $comment( 11 ), array() ), 'X-only webmention text loads no SWI paint' );
+	$check( array() === $run( 'comment_class', $x, '', '11', $comment( 11 ) ), 'X-only webmention classes load no SWI paint' );
+	// Look-alikes: the class name as text, a non-paragraph, a non-string.
+	$check( array() === $run( 'comment_text', '<p>The class swi-source-label is mentioned in text.</p>', $comment( 12 ), array() ), 'the class name in comment text loads no SWI paint' );
+	$check( array() === $run( 'comment_class', $x, '', '12', $comment( 12 ) ), '... nor at its classes' );
+	$check( array() === $run( 'comment_text', '<p>Reply <span class="swi-source-label">not a label</span></p>', $comment( 13 ), array() ), 'a non-paragraph with the class loads no SWI paint' );
+	$check( array() === $run( 'comment_class', $x, '', '13', $comment( 13 ) ), '... nor at its classes' );
+	$check( array() === $run( 'comment_text', 42, $comment( 14 ), array() ), 'a non-string comment text loads no SWI paint' );
+	// A curated X reply in block order: noted at its text, loaded at its classes, once.
+	$check( array() === $run( 'comment_text', $label, $comment( 21 ), array() ), 'block order: the label is noted, not loaded, at the text' );
+	$check( $sheet === $run( 'comment_class', $x, '', '21', $comment( 21 ) ), 'block order: the label loads the SWI paint at the classes, once' );
+	// The same in classic order: classes first, loaded at the text.
+	$check( array() === $run( 'comment_class', $x, '', '22', $comment( 22 ) ), 'classic order: an X class alone loads nothing' );
+	$check( $sheet === $run( 'comment_text', $label, $comment( 22 ), array() ), 'classic order: the label loads the SWI paint at the text, once' );
+	// A label with no comment object loads at once; a LinkedIn comment loads at its classes.
+	$check( $sheet === $run( 'comment_text', $label ), 'a label with no comment loads the SWI paint once' );
+	$check( $sheet === $run( 'comment_class', array( 'comment', 'swi-provider-linkedin' ), '', '31', $comment( 31 ) ), 'a LinkedIn comment loads the SWI paint once' );
+	$check( $label === ( function () use ( $label, $comment ) {
 		$value = $label;
 		foreach ( $GLOBALS['cr_swi_filters']['comment_text'] ?? array() as list( $callback ) ) {
-			$value = $callback( $value );
+			$value = $callback( $value, $comment( 41 ), array() );
 		}
 		return $value;
 	} )(), 'comment text passes through unchanged' );

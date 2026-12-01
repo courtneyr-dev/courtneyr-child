@@ -83,43 +83,75 @@ function enqueue_tooltip_paint(): void {
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_tooltip_paint', 20 );
 
 /**
- * Load the SWI paint for an imported LinkedIn comment, which gets the badge.
+ * Comment IDs comment_class has seen, and IDs whose text carries a visible source label.
  *
- * @param mixed $classes Comment classes.
+ * @param string   $list 'classed' or 'labelled'.
+ * @param int|null $id   Comment ID to add.
+ * @return int[]
+ */
+function swi_seen( string $list, ?int $id = null ): array {
+	static $seen = array(
+		'classed'  => array(),
+		'labelled' => array(),
+	);
+	if ( null !== $id ) {
+		$seen[ $list ][ $id ] = $id;
+	}
+	return $seen[ $list ];
+}
+
+/**
+ * Load the SWI paint for a LinkedIn comment (the badge) or a comment whose text carries a
+ * visible source label. Block themes render a comment's text before its classes, so the label
+ * is noted there and the sheet is enqueued here, where it prints for the badge alone too.
+ *
+ * @param mixed $classes    Comment classes.
+ * @param mixed $css_class  Extra classes (unused).
+ * @param mixed $comment_id Comment ID.
  * @return mixed
  */
-function linkedin_comment_class( $classes ) {
-	if ( is_array( $classes ) && in_array( 'swi-provider-linkedin', $classes, true ) ) {
+function linkedin_comment_class( $classes, $css_class = '', $comment_id = 0 ) {
+	unset( $css_class );
+	$id = (int) $comment_id;
+	if ( $id > 0 ) {
+		swi_seen( 'classed', $id );
+	}
+	if ( ( is_array( $classes ) && in_array( 'swi-provider-linkedin', $classes, true ) ) || isset( swi_seen( 'labelled' )[ $id ] ) ) {
 		enqueue_sheet( SWI_HANDLE, SWI_FILE );
 	}
 	return $classes;
 }
-add_filter( 'comment_class', __NAMESPACE__ . '\\linkedin_comment_class', 20 );
+add_filter( 'comment_class', __NAMESPACE__ . '\\linkedin_comment_class', 20, 3 );
 
 /**
- * Load the SWI paint when a comment's text carries the visible source label.
+ * Note a comment whose text carries SWI's visible source label. SWI appends it at comment_text
+ * priority 20 for curated imports only; a verified webmention gets screen-reader text, so an
+ * X-only webmention loads nothing. Enqueue here only when this comment's classes already ran
+ * (classic comment walkers) or the comment has no ID.
  *
- * SWI appends the label at comment_text priority 20, only for curated
- * imports. A verified webmention gets screen-reader text instead, so an X-only
- * webmention loads nothing.
- *
- * @param mixed $text Comment text.
+ * @param mixed $text    Comment text.
+ * @param mixed $comment Comment object.
  * @return mixed
  */
-function source_label_comment_text( $text ) {
+function source_label_comment_text( $text, $comment = null ) {
 	if ( ! is_string( $text ) || ! str_contains( $text, 'swi-source-label' ) ) {
 		return $text;
 	}
 	$tags = new \WP_HTML_Tag_Processor( $text );
 	while ( $tags->next_tag( array( 'class_name' => 'swi-source-label' ) ) ) {
 		if ( 'P' === $tags->get_tag() ) {
-			enqueue_sheet( SWI_HANDLE, SWI_FILE );
+			$id = is_object( $comment ) && isset( $comment->comment_ID ) ? (int) $comment->comment_ID : 0;
+			if ( $id > 0 && ! isset( swi_seen( 'classed' )[ $id ] ) ) {
+				swi_seen( 'labelled', $id );
+			} else {
+				enqueue_sheet( SWI_HANDLE, SWI_FILE );
+			}
 			break;
 		}
 	}
 	return $text;
 }
-add_filter( 'comment_text', __NAMESPACE__ . '\\source_label_comment_text', 30 );
+add_filter( 'comment_text', __NAMESPACE__ . '\\source_label_comment_text', 30, 2 );
 
 /**
  * Keep these conditional sheets out of shared used CSS.
