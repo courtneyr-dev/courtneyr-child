@@ -646,12 +646,12 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	{
 		const r = run( 'edits-base', 'edits-third', '--ledger', ledgerFile( sizeRows ) );
 		const f = hoverFails( r );
-		check( 'hover identity: the same four links, the third one\'s hover background turns #333333', 1, r.code, f.length > 0 && f.every( ( d ) => d.path === THIRD && d.fields.includes( 'background' ) ), `${ summary( r ) }; failing hover paths ${ [ ...new Set( f.map( ( d ) => d.path ) ) ].join( ', ' ) }`, true );
+		check( 'hover identity: the same four links, the third one\'s hover background turns #333333', 1, r.code, f.length > 0 && f.every( ( d ) => d.node === THIRD && d.fields.includes( 'background' ) ), `${ summary( r ) }; failing hover paths ${ [ ...new Set( f.map( ( d ) => d.node ) ) ].join( ', ' ) }`, true );
 	}
 	{
 		const r = run( 'edits-base', 'edits-fewer', '--ledger', ledgerFile( sizeRows ) );
 		const f = hoverFails( r );
-		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 1 && f[ 0 ].fields.join() === 'presence' && f[ 0 ].before !== '', `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.path } ${ d.fields }` ).join( '; ' ) }`, true );
+		check( 'hover identity: one of the four links removed', 1, r.code, f.length === 1 && f[ 0 ].fields.join() === 'presence' && f[ 0 ].before !== '', `${ summary( r ) }; failing hover ${ f.map( ( d ) => `${ d.node } ${ d.fields }` ).join( '; ' ) }`, true );
 	}
 }
 

@@ -393,8 +393,8 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 			f.set( o, changed.length ? changed : [ 'presence' ] );
 			f.set( n, f.get( o ) );
 		}
-		removed.forEach( ( r ) => push( base, kind, r.line, r.line, '', { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsA ? { path: pathsA[ r.at ] } : {} ) } ) );
-		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsB ? { path: pathsB[ r.at ] } : {} ) } ) );
+		removed.forEach( ( r ) => push( base, kind, r.line, r.line, '', { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsA ? { node: pathsA[ r.at ] } : {} ) } ) );
+		added.forEach( ( r ) => push( base, kind, r.line, '', r.line, { at: r.at, fields: f.get( r ) || [ 'presence' ], ...( pathsB ? { node: pathsB[ r.at ] } : {} ) } ) );
 	};
 	// For each added line, every unpaired removed line with the same key.
 	const pairByKey = ( removed, added, keyOf, each ) => {
