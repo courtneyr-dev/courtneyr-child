@@ -244,5 +244,6 @@ test( 'Fixtures: every seeded post has a fixed, distinct date on one day, so dat
 	assert.ok( Object.values( d ).every( ( x ) => x.startsWith( SEED_DATE.slice( 0, 10 ) ) ), 'all on one day' );
 	const src = fs.readFileSync( path.join( PARITY, 'lib', 'seed.mjs' ), 'utf8' );
 	assert.match( src, /status: 'publish', date,/ );
-	assert.match( src, /back\.date !== date/ );
+	assert.match( src, /String\( back\.date \)\.slice\( 0, 10 \) !== date\.slice\( 0, 10 \)/ );
+	assert.ok( ! Object.values( d ).includes( SEED_DATE ), 'noon itself stays free for a plugin that moves a post there' );
 } );
