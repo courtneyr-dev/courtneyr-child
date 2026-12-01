@@ -159,9 +159,11 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 }
 
 // Load every image in the subject (lazy ones made eager) and every face the keyed nodes use, then let
-// two frames pass. Returns the font specs it loaded and every font face whose load failed: a face that
-// fails fails the pair, even when both sides fall back to the same font.
-export function settleFonts() {
+// two frames pass. Returns the font specs it loaded, every font face whose load failed, and every keyed
+// node whose first font family is one of the theme's webfonts (args.webfonts, from theme.json fontFace)
+// with no loaded face of that family: a declaration missing on both sides falls back alike and would
+// otherwise compare equal. Either fails the pair.
+export function settleFonts( args = {} ) {
 	return ( async () => {
 		const imgs = [ ...document.querySelectorAll( '.parity-subject img' ) ];
 		for ( const img of imgs ) if ( img.loading === 'lazy' ) img.loading = 'eager';
@@ -183,11 +185,20 @@ export function settleFonts() {
 			}
 		}
 		await document.fonts.ready;
+		const unquote = ( f ) => f.trim().replace( /^["']|["']$/g, '' ).toLowerCase();
+		const loaded = new Set();
 		for ( const face of document.fonts ) {
 			if ( face.status === 'error' ) failed.add( `${ face.family.replace( /^["']|["']$/g, '' ) } ${ face.weight } ${ face.style }: failed to load` );
+			if ( face.status === 'loaded' ) loaded.add( unquote( face.family ) );
+		}
+		const webfonts = new Set( ( args.webfonts || [] ).map( unquote ) );
+		const undeclared = new Set();
+		for ( const el of document.querySelectorAll( '[data-parity-key]' ) ) {
+			const first = unquote( getComputedStyle( el ).fontFamily.split( ',' )[ 0 ] || '' );
+			if ( webfonts.has( first ) && ! loaded.has( first ) ) undeclared.add( `${ first } (${ el.getAttribute( 'data-parity-key' ) }): no loaded face` );
 		}
 		await new Promise( ( r ) => requestAnimationFrame( () => requestAnimationFrame( r ) ) );
-		return { specs, failed: [ ...failed ].sort() };
+		return { specs, failed: [ ...failed ].sort(), undeclared: [ ...undeclared ].sort() };
 	} )();
 }
 
@@ -264,15 +275,18 @@ async function stable( frame, locate, args, dpr, side ) {
 	}
 	let prev = null;
 	const fontFailures = new Set();
+	const fontUndeclared = new Set();
 	for ( let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ ) {
-		( await frame.evaluate( settleFonts ) ).failed.forEach( ( f ) => fontFailures.add( f ) );
+		const fonts = await frame.evaluate( settleFonts, { webfonts: args.webfonts } );
+		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
+		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
 		const probe = await frame.evaluate( stampAndProbe, args );
 		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
 		const empty = ! probe.box.width || ! probe.box.height;
 		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort() };
+			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort() };
 		}
 		prev = { sig, png };
 	}
@@ -281,8 +295,14 @@ async function stable( frame, locate, args, dpr, side ) {
 	throw err;
 }
 
+// The theme's webfont families (theme.json fontFamilies with a fontFace), set once by run.mjs.
+let WEBFONTS = [];
+export const setWebfonts = ( families ) => {
+	WEBFONTS = families;
+};
+
 function probeArgs( subject, extraClasses = [] ) {
-	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses };
+	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
 }
 
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {

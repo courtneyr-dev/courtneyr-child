@@ -3,20 +3,23 @@
 //
 //   node tests/parity/run.mjs [--subjects all|smoke|changed|changed+smoke|<id,id>] [--base <git ref>]
 //        [--viewports desktop,pixel7] [--schemes light,dark] [--shard 1/4] [--concurrency 2]
-//        [--out <dir>] [--work <dir>] [--port 9500] [--coverage-check]
+//        [--out <dir>] [--work <dir>] [--port 9500] [--coverage-check] [--record]
 //
 // Boots a disposable WordPress 7.2 Playground with the minified child, Ollie, Post Kinds and Post Formats
 // at the SHAs in parity.lock.json, seeds one post per subject, captures each subject in the editor iframe
 // and on its permalink, and compares computed styles (exact colors, families and weights; ±0.5px lengths)
 // and pixels (unmasked pixels only, ±3 device px alignment, connected-region check, 2% bar). A comparison
 // failure is never retried. Exit 0 only when every pair passes or matches an allowlist entry.
+// --record (record mode): baseline-gaps.json is not loaded, and every pair whose pixel stage failed saves
+// both captures under <out>/pixels/ so merge.mjs --record-gaps can pin them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { HERE, REPO, LOCK, pinRepos, exportChild, boot, provenance } from './lib/environment.mjs';
-import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor } from './lib/capture.mjs';
+import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor, setWebfonts } from './lib/capture.mjs';
 import { compareStyles } from './lib/compare.mjs';
 import { comparePixels, readPng, writePng } from './lib/pixels.mjs';
-import { loadAllowlist, allowed, contextDiffs } from './lib/allowlist.mjs';
+import { loadAllowlist, allowed, contextDiffs, pixelGap } from './lib/allowlist.mjs';
+import { readPins, checkPins } from './lib/pins.mjs';
 import { changedFiles, changedSelection } from './lib/select.mjs';
 import { seed } from './lib/seed.mjs';
 
@@ -31,6 +34,21 @@ const CONCURRENCY = Number( opt( '--concurrency', '2' ) );
 const viewports = list( opt( '--viewports', Object.keys( VIEWPORTS ).join( ',' ) ) );
 const schemes = list( opt( '--schemes', SCHEMES.join( ',' ) ) );
 const [ shardIndex, shardCount ] = opt( '--shard', '1/1' ).split( '/' ).map( Number );
+const RECORD = args.includes( '--record' );
+
+// The theme's webfonts: every theme.json and style variation font family that declares a fontFace.
+function webfonts() {
+	const files = [ path.join( REPO, 'theme.json' ) ];
+	const walk = ( d ) => fs.existsSync( d ) && fs.readdirSync( d, { withFileTypes: true } ).forEach( ( e ) => ( e.isDirectory() ? walk( path.join( d, e.name ) ) : e.name.endsWith( '.json' ) && files.push( path.join( d, e.name ) ) ) );
+	walk( path.join( REPO, 'styles' ) );
+	const out = new Set();
+	for ( const f of files ) {
+		let ff = JSON.parse( fs.readFileSync( f, 'utf8' ) ).settings?.typography?.fontFamilies || [];
+		if ( ! Array.isArray( ff ) ) ff = Object.values( ff ).flat();
+		for ( const x of ff ) if ( x.fontFace?.length ) out.add( String( x.fontFamily ).split( ',' )[ 0 ].trim().replace( /^["']|["']$/g, '' ) );
+	}
+	return [ ...out ].sort();
+}
 fs.mkdirSync( OUT, { recursive: true } );
 fs.mkdirSync( WORK, { recursive: true } );
 
@@ -96,6 +114,9 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			// A webfont that failed to load fails the pair on its own, even when both sides fell back alike.
 			...( editor.fontFailures.length ? [ { scope: 'render', key: 'root', kind: 'font-failed', side: 'editor', editor: editor.fontFailures.join( '; ' ), front: '' } ] : [] ),
 			...( front.fontFailures.length ? [ { scope: 'render', key: 'root', kind: 'font-failed', side: 'front', editor: '', front: front.fontFailures.join( '; ' ) } ] : [] ),
+			// A webfont with no loaded face fails too, even when both sides lost its declaration alike.
+			...( editor.fontUndeclared.length ? [ { scope: 'render', key: 'root', kind: 'font-undeclared', side: 'editor', editor: editor.fontUndeclared.join( '; ' ), front: '' } ] : [] ),
+			...( front.fontUndeclared.length ? [ { scope: 'render', key: 'root', kind: 'font-undeclared', side: 'front', editor: '', front: front.fontUndeclared.join( '; ' ) } ] : [] ),
 			...compareStyles( editor.probe.nodes, front.probe.nodes ).map( ( d ) => ( { scope: 'style', ...d } ) ),
 			...contextDiffs( editor.probe.context, front.probe.context ),
 		];
@@ -104,18 +125,48 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			const f = ( front.painted[ key ] || [] ).join( ', ' );
 			if ( e !== f ) diffs.push( { scope: 'style', key, kind: 'painted-font', property: 'painted-font', editor: e, front: f } );
 		}
-		// An empty root (0 px wide or tall) has nothing to screenshot: both empty passes the pixel stage,
-		// one empty is a size mismatch.
+		// An empty root (0 px wide or tall) has nothing to compare: it fails, on one side or both.
 		const box = ( p ) => `${ Math.round( p.box.width * dpr ) }×${ Math.round( p.box.height * dpr ) }`;
 		const pixel = editor.empty || front.empty
-			? ( editor.empty && front.empty ? { pass: true, failures: [], reasons: [], empty: true } : { pass: false, failures: [ { kind: 'size-mismatch', editor: box( editor.probe ), front: box( front.probe ) } ], reasons: [ 'one side is empty' ] } )
+			? { pass: false, failures: [ { kind: 'empty-capture', editor: box( editor.probe ), front: box( front.probe ) } ], reasons: [ 'nothing to compare: an empty root' ] }
 			: comparePixels( { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( front.png ), masks: front.masks, backdrop: front.probe.backdrop }, { dpr } );
-		r.pixel = { diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, empty: pixel.empty, reasons: pixel.reasons };
-		for ( const d of pixel.failures ) diffs.push( { scope: 'pixel', key: 'root', ...d } );
+		r.pixel = { compared: ! ( editor.empty || front.empty ), diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, reasons: pixel.reasons };
 		for ( const d of diffs ) {
 			const entry = allowed( allow, subject.id, d, view );
 			if ( entry ) r.allowed.push( { entry: entry.id, ...d } );
 			else r.failures.push( d );
+		}
+		// Pixel failures: a bounded quarantine first, then this view's pinned gap, which accepts them only
+		// when the capture shows the recorded pixels and colors and nothing else.
+		const left = [];
+		for ( const d of pixel.failures.map( ( f ) => ( { scope: 'pixel', key: 'root', ...f } ) ) ) {
+			const entry = allowed( allow, subject.id, d, view );
+			if ( entry ) r.allowed.push( { entry: entry.id, ...d } );
+			else left.push( d );
+		}
+		const gap = pixelGap( allow, subject.id );
+		const gv = gap?.views?.[ view ];
+		if ( left.length && gv && pixel.evidence && left.every( ( d ) => [ 'diff', 'region', 'size-mismatch' ].includes( d.kind ) ) ) {
+			let check;
+			try {
+				// Compared at the recorded alignment, so a near-tie in the search can't move the gap.
+				const at = pixel.evidence.size.editor === gv.size.editor && pixel.evidence.size.front === gv.size.front
+					? comparePixels( { png: pixel.evidence.editorPng, masks: editor.masks, backdrop: editor.probe.backdrop }, { png: pixel.evidence.frontPng, masks: front.masks, backdrop: front.probe.backdrop }, { dpr, shift: gv.shift } ).evidence
+					: pixel.evidence;
+				check = checkPins( gv, readPins( path.join( HERE, gv.dir ) ), at, { dpr } );
+			} catch ( e ) {
+				check = { ok: false, reasons: [ `pinned files unreadable: ${ e.message }` ] };
+			}
+			r.pinned = { entry: gap.id, ok: check.ok, reasons: check.reasons, outside: check.outside };
+			if ( check.ok ) for ( const d of left ) r.allowed.push( { entry: gap.id, ...d } );
+			else r.failures.push( ...left, { scope: 'pixel', key: 'root', kind: 'pinned', editor: check.reasons.join( '; ' ), front: '' } );
+		} else r.failures.push( ...left );
+		if ( RECORD && pixel.failures.length && pixel.evidence ) {
+			const dir = path.join( OUT, 'pixels', tag );
+			fs.mkdirSync( dir, { recursive: true } );
+			fs.writeFileSync( path.join( dir, 'editor.png' ), editor.png );
+			fs.writeFileSync( path.join( dir, 'front.png' ), front.png );
+			r.pixelInput = { dir: `pixels/${ tag }`, dpr, masks: { editor: editor.masks, front: front.masks }, backdrop: { editor: editor.probe.backdrop, front: front.probe.backdrop } };
 		}
 		r.pass = r.failures.length === 0;
 		if ( ! r.pass ) {
@@ -146,9 +197,11 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		await editorCtx.close();
 	}
 	r.ms = Date.now() - t0;
-	// pass, fail, or quarantined: no failures, but a quarantine entry absorbed at least one difference.
+	// pass, fail, excluded (an unavailable entry: part of the pair has nothing to compare), or quarantined
+	// (a quarantine entry absorbed at least one difference). Only pass counts as passed.
 	r.pass = r.failures.length === 0;
-	r.status = ! r.pass ? 'fail' : r.allowed.some( ( a ) => String( a.entry ).startsWith( 'quarantine-' ) ) ? 'quarantined' : 'pass';
+	const by = ( p ) => r.allowed.some( ( a ) => String( a.entry ).startsWith( p ) );
+	r.status = ! r.pass ? 'fail' : by( 'unavailable-' ) ? 'excluded' : by( 'quarantine-' ) ? 'quarantined' : 'pass';
 	return r;
 }
 
@@ -157,7 +210,7 @@ function report( result ) {
 	const p = result.provenance;
 	lines.push( `WordPress ${ p.wordpress.version }, PHP ${ p.php.version }, child ${ p.child.sha.slice( 0, 12 ) }${ p.child.dirty ? ' (dirty)' : '' } v${ p.child.version }, Ollie ${ p.ollie.sha.slice( 0, 12 ) } v${ p.ollie.version }, Post Kinds ${ p.postKinds.sha.slice( 0, 12 ) } v${ p.postKinds.version }, Post Formats ${ p.postFormats.sha.slice( 0, 12 ) } v${ p.postFormats.version }.`, '' );
 	const s = result.summary;
-	lines.push( `Subjects ${ s.subjects } (${ result.selection }), pairs ${ s.pairs }, passed ${ s.passed }, quarantined ${ s.quarantined }, failed ${ s.failed }. Boot ${ ( result.timing.bootMs / 1000 ).toFixed( 1 ) } s, total ${ ( result.timing.totalMs / 1000 ).toFixed( 1 ) } s, shard ${ result.shard }.`, '' );
+	lines.push( `Subjects ${ s.subjects } (${ result.selection }), pairs ${ s.pairs }, passed ${ s.passed }, quarantined ${ s.quarantined }, excluded ${ s.excluded }, failed ${ s.failed }. Boot ${ ( result.timing.bootMs / 1000 ).toFixed( 1 ) } s, total ${ ( result.timing.totalMs / 1000 ).toFixed( 1 ) } s, shard ${ result.shard }.`, '' );
 	const quarantined = result.results.filter( ( r ) => r.status === 'quarantined' );
 	if ( quarantined.length ) {
 		lines.push( '## Quarantined (recorded, not gating)', '', '| Subject | View | Difference |', '|---|---|---|' );
@@ -184,12 +237,13 @@ async function main() {
 	// allowlist.json: hand-written exceptions. baseline-gaps.json: differences main already had when the
 	// harness landed, recorded by merge.mjs --record-gaps; any change to either observed value fails.
 	const allow = { entries: [], problems: [] };
-	for ( const file of [ 'allowlist.json', 'baseline-gaps.json' ] ) {
+	for ( const file of RECORD ? [ 'allowlist.json' ] : [ 'allowlist.json', 'baseline-gaps.json' ] ) {
 		if ( ! fs.existsSync( path.join( HERE, file ) ) ) continue;
 		const a = loadAllowlist( path.join( HERE, file ) );
 		allow.entries.push( ...a.entries );
 		problems.push( ...a.problems.map( ( p ) => `${ file }: ${ p }` ) );
 	}
+	setWebfonts( webfonts() );
 	const { subjects } = await import( './subjects.mjs' );
 	const { mode, picked } = await select( subjects );
 	const mine = picked.slice().sort( ( a, b ) => a.id.localeCompare( b.id ) ).filter( ( _s, i ) => i % shardCount === shardIndex - 1 );
@@ -217,7 +271,7 @@ async function main() {
 			const { generate } = await import( './coverage/generate.mjs' );
 			const manifest = await generate( { depsDir: path.join( WORK, 'deps' ), runtimeFile: path.join( WORK, 'provenance.json' ) } );
 			fs.writeFileSync( path.join( OUT, 'coverage-manifest.json' ), JSON.stringify( manifest, null, '\t' ) );
-			coverage = manifest.counts;
+			coverage = { ...manifest.counts, exclusions: manifest.rows.filter( ( x ) => x.status === 'excluded' ).map( ( x ) => ( { id: x.id, kind: x.exclusionKind, reason: x.reason } ) ) };
 			for ( const r of manifest.rows.filter( ( x ) => x.status === 'missing' ) ) problems.push( `coverage: required row ${ r.id } has no fixture (${ r.sources.join( ', ' ) })` );
 			for ( const f of manifest.stale ) problems.push( `coverage: ${ f } is stale; run node tests/parity/coverage/generate.mjs --deps <deps> --runtime <provenance.json> --write` );
 			for ( const id of manifest.unusedExclusions ) problems.push( `coverage: exclusion ${ id } names no row` );
@@ -250,16 +304,19 @@ async function main() {
 		const pairsMs = Date.now() - tPairs;
 		const passed = results.filter( ( r ) => r.status === 'pass' ).length;
 		const quarantined = results.filter( ( r ) => r.status === 'quarantined' ).length;
+		const excluded = results.filter( ( r ) => r.status === 'excluded' ).length;
 		const failedPairs = results.filter( ( r ) => ! r.pass ).length;
 		result = {
 			schema: 'courtneyr-child/editor-parity@1',
 			when: new Date().toISOString(),
 			selection: mode,
+			record: RECORD,
+			webfonts: webfonts(),
 			shard: `${ shardIndex }/${ shardCount }`,
 			provenance: { ...prov, blockStyles: undefined },
 			coverage,
 			problems,
-			summary: { pass: ! problems.length && ! failedPairs, subjects: mine.length, pairs: results.length, passed, quarantined, failed: failedPairs },
+			summary: { pass: ! problems.length && ! failedPairs, subjects: mine.length, pairs: results.length, passed, quarantined, excluded, failed: failedPairs },
 			timing: {
 				bootMs: srv.bootMs, seedMs, pairsMs, totalMs: Date.now() - t0, concurrency: CONCURRENCY,
 				pairMs: stats( results.map( ( r ) => r.ms ) ), editorMs: stats( results.map( ( r ) => r.timing?.editorMs ) ), frontMs: stats( results.map( ( r ) => r.timing?.frontMs ) ),

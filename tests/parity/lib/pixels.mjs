@@ -1,6 +1,7 @@
 // Pixel comparison of two element screenshots. Only unmasked pixels count, the masked share is capped,
 // the best integer alignment within ±maxShift device px is used, and one large connected changed region
-// fails the pair even when the changed share stays under the bar.
+// fails the pair even when the changed share stays under the bar. Sizes more than maxShift apart fail as
+// size-mismatch and are still compared: every pixel past the other image's edge counts as changed.
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 
@@ -93,15 +94,21 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 		result.reasons.push( text );
 		result.failures.push( { kind, ...extra } );
 	};
-	if ( Math.abs( a.width - b.width ) > o.maxShift || Math.abs( a.height - b.height ) > o.maxShift ) {
+	// Sizes more than maxShift apart: the content reflowed, so there is no drift to absorb. The images are
+	// compared unshifted (a search there only lands on near-ties that flip between runs), and nothing past
+	// the shorter image is taken for surroundings.
+	const sizeMismatch = Math.abs( a.width - b.width ) > o.maxShift || Math.abs( a.height - b.height ) > o.maxShift;
+	const S = sizeMismatch ? 0 : o.maxShift;
+	// options.shift: compare at this alignment only (a pinned gap's recorded one), with no search.
+	const shifts = o.shift ? [ o.shift ] : Array.from( { length: ( 2 * S + 1 ) ** 2 }, ( _x, i ) => ( { dx: ( i % ( 2 * S + 1 ) ) - S, dy: Math.floor( i / ( 2 * S + 1 ) ) - S } ) );
+	if ( sizeMismatch ) {
 		fail( 'size-mismatch', `size-mismatch: editor ${ a.width }×${ a.height }, front ${ b.width }×${ b.height } device px (more than ${ o.maxShift } px apart)`, { editor: `${ a.width }×${ a.height }`, front: `${ b.width }×${ b.height }` } );
-		return result;
 	}
 	const maskA = maskFor( a.width, a.height, editor.masks );
 	const maskB = maskFor( b.width, b.height, front.masks );
 	let best = null;
-	for ( let dy = -o.maxShift; dy <= o.maxShift; dy++ ) {
-		for ( let dx = -o.maxShift; dx <= o.maxShift; dx++ ) {
+	for ( const { dx, dy } of shifts ) {
+		{
 			const ax = Math.max( dx, 0 );
 			const ay = Math.max( dy, 0 );
 			const bx = Math.max( -dx, 0 );
@@ -125,19 +132,23 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 			const changed = pixelmatch( A.data, B.data, out, w, h, { threshold: o.threshold, diffColor: DIFF, aaColor: [ 255, 255, 0 ], diffMask: true } );
 			const unmasked = w * h - masked;
 			const pct = unmasked ? ( 100 * changed ) / unmasked : 100;
-			if ( ! best || pct < best.pct ) best = { dx, dy, ax, ay, bx, by, w, h, pct, changed, masked, unmasked, out };
+			// Equal shares prefer the smaller shift, so an unrelated change elsewhere can't flip the alignment.
+			const better = ! best || pct < best.pct - 1e-9 || ( pct <= best.pct + 1e-9 && Math.abs( dx ) + Math.abs( dy ) < Math.abs( best.dx ) + Math.abs( best.dy ) );
+			if ( better ) best = { dx, dy, ax, ay, bx, by, w, h, pct, changed, masked, unmasked, out };
 		}
 	}
 	// The search may crop up to maxShift px off each edge. Judge every pixel of both images instead: each
-	// image is compared with the other aligned by the best shift, and where the other has no pixel (the
-	// strip the shift moved out) with its nearest pixel, as if its edge continued. A pure drift then
-	// compares like with like; a change along an edge still differs from the edge it replaced.
+	// image is compared with the other aligned by the best shift. Where the shift leaves the other with no
+	// pixel (the strip it moved out), the pixel is compared with the other's pixel at the same position,
+	// unshifted, and never excused by the edge band: a pure drift then shows the same background on both
+	// sides, while an edge the shift slid into place (4 px thinned to 1 px) still differs. A strip pixel
+	// past the other image's edge entirely counts as changed.
 	const isDiff = ( out, i ) => out[ i * 4 + 3 ] && out[ i * 4 ] === DIFF[ 0 ] && out[ i * 4 + 1 ] === DIFF[ 1 ] && out[ i * 4 + 2 ] === DIFF[ 2 ];
 	const clamp = ( v, n ) => ( v < 0 ? 0 : v >= n ? n - 1 : v );
-	// self (and its mask) against other placed at offset (ox, oy) in self's coordinates, edges replicated.
-	// A pixel the shift moved out that is self's backdrop color (the solid color just outside the element)
-	// is outside the element: the box took in up to maxShift px of surroundings (Pixel 7's sub-pixel
-	// drift). Any other color there is compared, so an added edge still fails.
+	// self (and its mask) against other placed at offset (ox, oy) in self's coordinates. A pixel the shift
+	// moved out that is self's backdrop color (the solid color just outside the element) is outside the
+	// element: the box took in up to maxShift px of surroundings (Pixel 7's sub-pixel drift). Any other
+	// color there is compared, so an added or thinned edge still fails.
 	const near = ( d, i, c ) => c && c.length === 3 && Math.abs( d[ i ] - c[ 0 ] ) <= 2 && Math.abs( d[ i + 1 ] - c[ 1 ] ) <= 2 && Math.abs( d[ i + 2 ] - c[ 2 ] ) <= 2;
 	const frame = ( self, selfMask, other, otherMask, ox, oy, backdrop ) => {
 		const W = self.width;
@@ -145,15 +156,32 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 		const A = Buffer.from( self.data );
 		const B = Buffer.alloc( W * H * 4 );
 		const masked = new Uint8Array( W * H );
+		let authorMasked = 0;
+		const strip = new Uint8Array( W * H );
+		const beyond = new Uint8Array( W * H );
+		const partner = new Int32Array( W * H ).fill( -1 );
 		for ( let y = 0; y < H; y++ ) {
 			for ( let x = 0; x < W; x++ ) {
 				const i = y * W + x;
-				const sx = clamp( x + ox, other.width );
-				const sy = clamp( y + oy, other.height );
-				const j = sy * other.width + sx;
-				other.data.copy( B, i * 4, j * 4, j * 4 + 4 );
-				const outside = ( sx !== x + ox || sy !== y + oy ) && near( self.data, i * 4, backdrop );
-				if ( selfMask[ i ] || otherMask[ j ] || outside ) {
+				const shifted = x + ox >= 0 && y + oy >= 0 && x + ox < other.width && y + oy < other.height;
+				const inOther = x < other.width && y < other.height;
+				let j;
+				if ( shifted ) j = ( y + oy ) * other.width + x + ox;
+				else {
+					strip[ i ] = 1;
+					if ( inOther ) j = y * other.width + x;
+					else {
+						beyond[ i ] = 1;
+						j = clamp( y, other.height ) * other.width + clamp( x, other.width );
+					}
+				}
+				if ( ! beyond[ i ] ) partner[ i ] = j;
+				if ( beyond[ i ] ) self.data.copy( B, i * 4, i * 4, i * 4 + 4 );
+				else other.data.copy( B, i * 4, j * 4, j * 4 + 4 );
+				const outside = ! sizeMismatch && strip[ i ] && near( self.data, i * 4, backdrop );
+				const authored = selfMask[ i ] || ( ! beyond[ i ] && otherMask[ j ] );
+				if ( authored ) authorMasked++;
+				if ( authored || outside ) {
 					masked[ i ] = 1;
 					for ( let c = 0; c < 4; c++ ) {
 						A[ i * 4 + c ] = MASKED[ c ];
@@ -185,16 +213,16 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 		};
 		for ( let i = 0; i < W * H; i++ ) {
 			if ( masked[ i ] ) maskedCount++;
-			else if ( isDiff( out, i ) ) {
+			else if ( beyond[ i ] || isDiff( out, i ) ) {
 				const x = i % W;
 				const y = ( i - x ) / W;
 				const band = x <= R || y <= R || x >= W - 1 - R || y >= H - 1 - R;
-				if ( band && matchedNearby( x, y ) ) continue;
+				if ( ! strip[ i ] && band && matchedNearby( x, y ) ) continue;
 				changed[ i ] = 1;
 				count++;
 			}
 		}
-		return { W, H, changed, count, maskedCount, unmasked: W * H - maskedCount };
+		return { W, H, changed, masked, partner, count, maskedCount, authorMasked, unmasked: W * H - maskedCount };
 	};
 	// Editor pixel (x, y) pairs with front pixel (x - ax + bx, y - ay + by), and the reverse.
 	const fa = frame( a, maskA, b, maskB, best.bx - best.ax, best.by - best.ay, editor.backdrop );
@@ -208,11 +236,15 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 	const unmasked = Math.min( fa.unmasked, fb.unmasked );
 	result.shift = { dx: best.dx, dy: best.dy };
 	result.diffPct = +Math.max( pa, pb ).toFixed( 4 );
-	result.maskedPct = +( 100 * Math.max( fa.maskedCount / ( fa.W * fa.H ), fb.maskedCount / ( fb.W * fb.H ) ) ).toFixed( 4 );
+	// The cap is on what the subject asked to mask; a backdrop strip set aside as surroundings doesn't count.
+	result.maskedPct = +( 100 * Math.max( fa.authorMasked / ( fa.W * fa.H ), fb.authorMasked / ( fb.W * fb.H ) ) ).toFixed( 4 );
 	result.largestRegion = { devicePx: region.area, cssPx2: +( region.area / ( dpr * dpr ) ).toFixed( 2 ), bbox: region.bbox };
 	const diffPng = new PNG( { width: worse.W, height: worse.H } );
 	for ( let i = 0; i < worse.W * worse.H; i++ ) if ( worse.changed[ i ] ) diffPng.data.set( [ ...DIFF, 255 ], i * 4 );
 	result.diffPng = diffPng;
+	// What a pinned gap (pins.mjs) records and checks: the alignment and, per side, which pixels changed
+	// and which pixel of the other image each one was compared with.
+	result.evidence = { shift: result.shift, size: { editor: `${ a.width }×${ a.height }`, front: `${ b.width }×${ b.height }` }, editor: fa, front: fb, editorPng: a, frontPng: b };
 	best.unmasked = unmasked;
 	if ( result.maskedPct > o.maskCapPct ) fail( 'mask-cap', `mask-cap: ${ result.maskedPct }% of the element is masked (cap ${ o.maskCapPct }%)`, { value: result.maskedPct, editor: `${ result.maskedPct }%`, front: `cap ${ o.maskCapPct }%` } );
 	if ( ! best.unmasked ) fail( 'no-unmasked-pixels', 'no-unmasked-pixels', { value: 100, editor: '0 px', front: '' } );
