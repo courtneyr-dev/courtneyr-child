@@ -76,7 +76,7 @@ const BLOCK_STYLE_MAP = array(
 function header_first_paint_css(): string {
 	$css = <<<'CSS'
 	.site-header > .site-header__inner > .site-header__brand { padding-left: var(--cr-space-md, 1rem); }
-	.site-header__brand .wp-block-site-title { font-family: var(--wp--preset--font-family--secondary, serif); letter-spacing: 0.01em; }
+	.site-header__brand .wp-block-site-title { font-family: var(--wp--preset--font-family--accent); letter-spacing: 0.01em; }
 	.site-header__controls { flex-wrap: nowrap !important; align-items: center; gap: var(--cr-space-sm, 0.75rem); flex-shrink: 0; min-height: 3.95rem; }
 	.cr-theme-cycle { display: none; }
 	.cr-theme-cycle__icon { display: none; line-height: 0; }
@@ -248,7 +248,7 @@ function enqueue_baseline(): void {
 				display: flex !important;
 				flex-direction: row !important;
 				flex-wrap: wrap !important;
-				gap: var(--wp--preset--spacing--medium, 1rem);
+				gap: var(--wp--preset--spacing--md);
 				justify-content: center;
 				max-width: 1100px !important;
 				margin-inline: auto !important;
@@ -281,22 +281,22 @@ function enqueue_baseline(): void {
 
 		/* Hero: bump "Join my newsletter…" intro paragraph. */
 		.cr-home-hero .has-border-dark-color {
-			font-size: var(--wp--preset--font-size--medium, 1.25rem);
+			font-size: var(--wp--preset--font-size--lg);
 			line-height: 1.5;
 		}
 
 		/* Newsletter Features left column: bump "Every Saturday…" intro
 		   paragraph + "Looking for personalized guidance?" text-box copy. */
 		.cr-home-features .wp-block-column:first-child p {
-			font-size: var(--wp--preset--font-size--medium, 1.25rem);
+			font-size: var(--wp--preset--font-size--lg);
 			line-height: 1.55;
 		}
 
 		/* Closer ("Start your journey today" CTA): bump "Every Saturday…"
 		   body paragraph. */
-		.cr-home-closer p.has-secondary-color,
+		.cr-home-closer p.has-glaucous-color,
 		.cr-home-closer .wp-block-column:first-child > p {
-			font-size: var(--wp--preset--font-size--medium, 1.25rem);
+			font-size: var(--wp--preset--font-size--lg);
 			line-height: 1.55;
 		}'
 	);
