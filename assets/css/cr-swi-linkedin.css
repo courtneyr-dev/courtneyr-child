@@ -7,9 +7,6 @@
  * plugin's single-class rule, whichever sheet prints last.
  */
 
-.comment .swi-source-label {
-	font-size: var(--wp--preset--font-size--sm);
-}
 
 /*
  * LinkedIn badge. LinkedIn imports carry no author URL, so the href-keyed
