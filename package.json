@@ -7,14 +7,17 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "lint": "npm run lint:php && npm run lint:css && npm run lint:theme-json && npm run lint:dark-tokens && npm run lint:contrast && npm run lint:preg",
+    "lint": "npm run lint:php && npm run lint:css && npm run lint:theme-json && npm run lint:presets && npm run lint:dark-tokens && npm run lint:contrast && npm run lint:admin-dark && npm run lint:preg",
     "lint:php": "node tests/lint/baseline.mjs phpcs",
     "lint:php:baseline": "node tests/lint/baseline.mjs phpcs --update",
     "lint:css": "node tests/lint/baseline.mjs stylelint",
     "lint:css:baseline": "node tests/lint/baseline.mjs stylelint --update",
     "lint:theme-json": "node tests/lint/theme-json-schema.mjs",
+    "lint:presets": "node tests/lint/preset-slugs.mjs",
+    "lint:spacing-kept": "node bin/neutralize-ollie-spacing.mjs --check",
     "lint:dark-tokens": "node tests/lint/dark-tokens-parity.mjs",
     "lint:contrast": "node tests/lint/contrast-tokens.mjs",
+    "lint:admin-dark": "node tests/lint/admin-dark-pairs.mjs",
     "build:css:check": "node tools/minify-css.mjs --dir assets/css --check",
     "lint:css-guardrails": "node tools/css-guardrails.mjs",
     "lint:preg": "node tests/lint/preg-ratchet.mjs",

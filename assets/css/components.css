@@ -50,7 +50,7 @@ p[style*="background-color: #eee"] > a {
    cell's white — producing dark-on-cerulean (~2.8:1, fails WCAG AA). Make
    headings/links inside header cells inherit the cell's (light) color. Scoped to
    <th> only, so normal data-cell links keep their link color. Inside post content the
-   band rules (`.has-tertiary-background-color h3`, the `:where(...) a` band link) outrank
+   band rules (`.has-light-orange-background-color h3`, the `:where(...) a` band link) outrank
    this; the table th rule in section (4) resolves the tokens they read to the cell's
    own colour instead. */
 th h1, th h2, th h3, th h4, th h5, th h6,
@@ -1081,7 +1081,7 @@ hr.is-style-cr-marker-bar-short { width: 8rem; height: 6px; transform: rotate(va
 }
 
 .site-header__brand .wp-block-site-title {
-	font-family: var(--wp--preset--font-family--secondary, serif);
+	font-family: var(--wp--preset--font-family--accent);
 	letter-spacing: 0.01em;
 }
 
@@ -1408,11 +1408,11 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
    ============================================================ */
 
 .site-footer {
-	margin-top: var(--wp--preset--spacing--xx-large);
+	margin-top: unset;
 }
 
 .site-footer__brand .wp-block-site-title a {
-	font-family: var(--wp--preset--font-family--secondary, serif);
+	font-family: var(--wp--preset--font-family--accent);
 	color: inherit;
 	text-decoration: none;
 }
@@ -1421,13 +1421,13 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	opacity: 0.85;
-	margin-block: var(--wp--preset--spacing--small);
+	margin-block: unset;
 }
 
 /* Social icon row */
 .site-footer__social.wp-block-social-links {
-	gap: var(--wp--preset--spacing--small);
-	row-gap: var(--wp--preset--spacing--small);
+	gap: unset;
+	row-gap: unset;
 }
 
 /* Custom-service icon polish — these come through as service="chain"
@@ -1453,7 +1453,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 
 .site-footer__colophon {
 	opacity: 0.75;
-	margin-top: var(--wp--preset--spacing--medium);
+	margin-top: unset;
 }
 
 .site-footer__colophon a {
@@ -1629,9 +1629,9 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
    ============================================================ */
 
 .single-post__title {
-	font-size: var(--wp--preset--font-size--x-large, 2.25rem);
+	font-size: var(--wp--preset--font-size--xxxl);
 	line-height: 1.15;
-	margin-bottom: var(--wp--preset--spacing--small);
+	margin-bottom: unset;
 }
 
 .single-post__byline {
@@ -1662,16 +1662,16 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 }
 
 .wp-block-indieblocks-facepile {
-	padding-bottom: var(--wp--preset--spacing--x-large, 3rem);
+	padding-bottom: var(--wp--preset--spacing--2-xl);
 }
 
 /* Comments — main-accent background distinguishes from peach tertiary tags */
 .single-post__comments-wrapper {
-	margin-top: var(--wp--preset--spacing--x-large);
+	margin-top: unset;
 }
 
 .single-post__comments-title {
-	margin-bottom: var(--wp--preset--spacing--small);
+	margin-bottom: unset;
 }
 
 .single-post__comment-item {
@@ -1686,15 +1686,15 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
    ============================================================ */
 
 .related-posts__heading {
-	font-size: var(--wp--preset--font-size--large, 1.5rem);
-	margin-bottom: var(--wp--preset--spacing--medium);
+	font-size: var(--wp--preset--font-size--xl);
+	margin-bottom: unset;
 }
 
 /* Outer item — horizontal flex with vertical-center alignment so the
    avatar and the title/date stack visually balance. flex-wrap:nowrap
    keeps the avatar from popping below the text on narrow cards. */
 .related-post {
-	gap: var(--wp--preset--spacing--small, 0.75rem);
+	gap: var(--wp--preset--spacing--sm);
 	align-items: center;
 	/* v0.5.71 — anchor for the stretched-link below. */
 	position: relative;
@@ -1782,11 +1782,11 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 .editor-post-title,
 .editor-post-title__input {
 	font-family: var(--cr-font-accent, serif) !important;
-	font-size: var(--wp--preset--font-size--x-large, 2.25rem) !important;
+	font-size: var(--wp--preset--font-size--xxxl) !important;
 	line-height: 1.15 !important;
 	font-weight: 700 !important;
 	color: var(--cr-ink, #241c4a) !important;
-	margin-bottom: var(--wp--preset--spacing--small, 0.5rem) !important;
+	margin-bottom: var(--wp--preset--spacing--xs) !important;
 	max-width: var(--cr-measure, 720px);
 }
 
@@ -1904,7 +1904,7 @@ ul.relsyn li {
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: var(--cr-periwinkle, #bcb5e3); /* softer than full ivory for hierarchy */
-	margin-bottom: var(--wp--preset--spacing--medium, 1rem);
+	margin-bottom: var(--wp--preset--spacing--md);
 }
 
 .site-footer .site-footer__colophon a {
@@ -1940,7 +1940,7 @@ ul.relsyn li {
    ============================================================ */
 
 .site-header__nav .wp-block-navigation__container {
-	gap: var(--wp--preset--spacing--medium, 1rem);
+	gap: var(--wp--preset--spacing--md);
 }
 
 .site-header__nav .wp-block-navigation-item__content {
@@ -2008,7 +2008,7 @@ ul.relsyn li {
 
 .related-posts__heading {
 	color: var(--cr-russian-violet, #241c4a);
-	margin-bottom: var(--wp--preset--spacing--large, 1.5rem);
+	margin-bottom: var(--wp--preset--spacing--lg);
 }
 
 .related-post__title a {
@@ -2185,33 +2185,33 @@ section.alignfull,
    second, !important override; components inside a band keep their own ink
    because nothing here targets descendants any more. Links use the band-link
    tokens (tokens.css) at :where() specificity so any component link rule wins. */
-.has-tertiary-background-color,
+.has-light-orange-background-color,
 .has-main-accent-background-color,
 .related-posts,
 .single-post__comments-wrapper {
 	color: var(--cr-ink, #241c4a);
 }
 
-:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a {
+:where(.has-light-orange-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a {
 	color: var(--cr-band-link, var(--cr-ink, #241c4a));
 }
 
 /* Buttons keep their own colors (band link colors were 1.02:1 on a CTA). */
-:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:visited:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
+:where(.has-light-orange-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:visited:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
 	color: var(--cr-band-link-visited, var(--cr-russian-violet-soft, #3d2f6e));
 }
 
-:where(.has-tertiary-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
+:where(.has-light-orange-background-color, .has-main-accent-background-color, .related-posts, .single-post__comments-wrapper) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
 	color: var(--cr-band-link-hover, var(--cr-cerulean, #126782));
 	text-decoration: underline;
 	text-underline-offset: 0.18em;
 }
 
 /* Headings inside light-bg sections — same dark-text lock */
-.has-tertiary-background-color h1,
-.has-tertiary-background-color h2,
-.has-tertiary-background-color h3,
-.has-tertiary-background-color h4,
+.has-light-orange-background-color h1,
+.has-light-orange-background-color h2,
+.has-light-orange-background-color h3,
+.has-light-orange-background-color h4,
 .has-main-accent-background-color h1,
 .has-main-accent-background-color h2,
 .has-main-accent-background-color h3,
@@ -2228,7 +2228,7 @@ section.alignfull,
 }
 
 /* Code blocks/inline code inside light sections — dark-on-light pair */
-.has-tertiary-background-color code,
+.has-light-orange-background-color code,
 .has-main-accent-background-color code,
 .related-posts code,
 .single-post__comments-wrapper code {
@@ -2245,7 +2245,7 @@ section.alignfull,
    `.entry-content code` covers page templates (.cr-page__content) too: the
    Resume page's inline <code> measured periwinkle on Ollie's tertiary
    background at 1.55:1 in dark mode (2026-09-25). */
-:root[data-theme="dark"] .has-tertiary-background-color code,
+:root[data-theme="dark"] .has-light-orange-background-color code,
 :root[data-theme="dark"] .has-main-accent-background-color code,
 :root[data-theme="dark"] .related-posts code,
 :root[data-theme="dark"] .single-post__comments-wrapper code,
@@ -2254,11 +2254,11 @@ section.alignfull,
 	background: var(--cr-code-bg, #2a2520) !important;
 }
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) .has-tertiary-background-color code,
+	:root:not([data-theme]) .has-light-orange-background-color code,
 	:root:not([data-theme]) .has-main-accent-background-color code,
 	:root:not([data-theme]) .related-posts code,
 	:root:not([data-theme]) .single-post__comments-wrapper code,
-	:root[data-theme="system"] .has-tertiary-background-color code,
+	:root[data-theme="system"] .has-light-orange-background-color code,
 	:root[data-theme="system"] .has-main-accent-background-color code,
 	:root[data-theme="system"] .related-posts code,
 	:root[data-theme="system"] .single-post__comments-wrapper code,
@@ -2327,15 +2327,15 @@ body.home .homepage__content > h1:first-child {
    their own ink (stream cards, chips, glyph panels, audience strips) and
    the forced inherit / !important ivory painted them ivory-on-ivory in
    dark mode and ink-on-ink in light; they style themselves, as on /stream/. */
-body.home .has-tertiary-background-color,
+body.home .has-light-orange-background-color,
 body.home .has-main-accent-background-color,
 body.home .has-base-background-color,
-body.home .has-secondary-background-color,
+body.home .has-glaucous-background-color,
 body.home .has-primary-accent-background-color {
 	color: var(--cr-ink, #241c4a);
 }
 
-:where(body.home .has-tertiary-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a {
+:where(body.home .has-light-orange-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a {
 	color: var(--cr-band-link, var(--cr-ink, #241c4a));
 	text-decoration: underline;
 	text-underline-offset: 0.15em;
@@ -2343,7 +2343,7 @@ body.home .has-primary-accent-background-color {
 }
 
 /* Buttons keep their own hover colors, as in the band rule above (2.45:1 on an ivory band). */
-:where(body.home .has-tertiary-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
+:where(body.home .has-light-orange-background-color, body.home .has-main-accent-background-color, body.home .has-base-background-color) a:hover:where(:not(.wp-element-button, .wp-block-button__link, .cr-cta)) {
 	color: var(--cr-band-link-hover, var(--cr-cerulean, #126782));
 }
 
@@ -2429,12 +2429,12 @@ body.home button[type="submit"]:active {
 
 .home-stream__head .cr-eyebrow {
 	color: var(--cr-marker, var(--cr-ut-orange, #fb8500));
-	margin-bottom: var(--wp--preset--spacing--2x-small, 0.25rem);
+	margin-bottom: var(--wp--preset--spacing--2-xs);
 }
 
 .home-stream__title {
 	font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
-	margin: 0 0 var(--wp--preset--spacing--medium, 1rem);
+	margin: 0 0 var(--wp--preset--spacing--md);
 	color: var(--cr-ink);
 }
 
@@ -2504,7 +2504,7 @@ body.home button[type="submit"]:active {
 }
 
 .home-stream__more {
-	margin-top: var(--wp--preset--spacing--medium, 1rem);
+	margin-top: var(--wp--preset--spacing--md);
 }
 
 .home-stream__more a {
@@ -2539,12 +2539,12 @@ hr.cr-marker-bar.wp-block-separator {
 
 /* (8) Homepage main padding — give breathing room around content */
 body.home .homepage {
-	padding-inline: var(--wp--preset--spacing--medium, 1rem);
+	padding-inline: var(--wp--preset--spacing--md);
 }
 
 @media (min-width: 768px) {
 	body.home .homepage {
-		padding-inline: var(--wp--preset--spacing--large, 1.5rem);
+		padding-inline: var(--wp--preset--spacing--lg);
 	}
 }
 
@@ -2617,14 +2617,40 @@ body.home .home-stream .home-stream-item .wp-block-post-title {
 	color: var(--cr-callout-ink, #241c4a);
 }
 
+/* Ollie keeps pre-migration secondary/tertiary. */
+div[class*="wp-block-"] figcaption,
+input,
+textarea,
+code,
+.wp-block-table,
+.wp-block-calendar,
+.is-style-media-boxed,
+ol.is-style-list-boxed,
+.is-style-term-button,
+[class*="__responsive-container-"] {
+	--wp--preset--color--secondary: var(--wp--preset--color--glaucous);
+	--wp--preset--color--tertiary: var(--wp--preset--color--light-orange);
+}
+
+/* Dark captions; (0,1,3) beats Ollie, not frames. */
+:where(:root[data-theme="dark"]) body div[class*="wp-block-"] figcaption {
+	color: var(--cr-ink-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+	:where(:root:not([data-theme]), :root[data-theme="system"]) body div[class*="wp-block-"] figcaption {
+		color: var(--cr-ink-muted);
+	}
+}
+
 /* (3) Aggressive dark-mode flip — ANY palette-color background class
    anywhere on the site, when in dark mode, gets re-painted with the
    semantic surface token + ivory text. This eliminates the
    white-card-on-dark-page visual noise the user called out. */
 :root[data-theme="dark"] .has-main-accent-background-color,
-:root[data-theme="dark"] .has-tertiary-background-color,
+:root[data-theme="dark"] .has-light-orange-background-color,
 :root[data-theme="dark"] .has-base-background-color,
-:root[data-theme="dark"] .has-secondary-background-color,
+:root[data-theme="dark"] .has-glaucous-background-color,
 :root[data-theme="dark"] .has-primary-accent-background-color {
 	background-color: var(--cr-surface-soft) !important;
 	color: var(--cr-ink, #fbfaf5);
@@ -2633,14 +2659,14 @@ body.home .home-stream .home-stream-item .wp-block-post-title {
 
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme]) .has-main-accent-background-color,
-	:root:not([data-theme]) .has-tertiary-background-color,
+	:root:not([data-theme]) .has-light-orange-background-color,
 	:root:not([data-theme]) .has-base-background-color,
-	:root:not([data-theme]) .has-secondary-background-color,
+	:root:not([data-theme]) .has-glaucous-background-color,
 	:root:not([data-theme]) .has-primary-accent-background-color,
 	:root[data-theme="system"] .has-main-accent-background-color,
-	:root[data-theme="system"] .has-tertiary-background-color,
+	:root[data-theme="system"] .has-light-orange-background-color,
 	:root[data-theme="system"] .has-base-background-color,
-	:root[data-theme="system"] .has-secondary-background-color,
+	:root[data-theme="system"] .has-glaucous-background-color,
 	:root[data-theme="system"] .has-primary-accent-background-color {
 		background-color: var(--cr-surface-soft) !important;
 		color: var(--cr-ink, #fbfaf5);
@@ -2656,7 +2682,7 @@ body.home .home-stream .home-stream-item .wp-block-post-title {
    so their text takes --cr-ink-inverse instead of the flipped ink.
    Comments-area and Search block fields flip with the tokens, so they are
    left out. */
-:root[data-theme="dark"] :is(.has-main-accent-background-color, .has-tertiary-background-color, .has-base-background-color, .has-secondary-background-color) {
+:root[data-theme="dark"] :is(.has-main-accent-background-color, .has-light-orange-background-color, .has-base-background-color, .has-glaucous-background-color) {
 	--wp--preset--color--main: var(--cr-ink);
 }
 
@@ -2664,13 +2690,13 @@ body.home .home-stream .home-stream-item .wp-block-post-title {
 	--wp--preset--color--main: var(--cr-callout-ink);
 }
 
-:root[data-theme="dark"] :is(.has-main-accent-background-color, .has-tertiary-background-color, .has-base-background-color, .has-secondary-background-color, .related-posts) :is(input, textarea, select):not([type="submit"], [type="button"], [type="checkbox"], [type="radio"], .single-post__comments-wrapper *, .comment-form *, .wp-block-search__input) {
+:root[data-theme="dark"] :is(.has-main-accent-background-color, .has-light-orange-background-color, .has-base-background-color, .has-glaucous-background-color, .related-posts) :is(input, textarea, select):not([type="submit"], [type="button"], [type="checkbox"], [type="radio"], .single-post__comments-wrapper *, .comment-form *, .wp-block-search__input) {
 	color: var(--cr-ink-inverse);
 }
 
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) :is(.has-main-accent-background-color, .has-tertiary-background-color, .has-base-background-color, .has-secondary-background-color),
-	:root[data-theme="system"] :is(.has-main-accent-background-color, .has-tertiary-background-color, .has-base-background-color, .has-secondary-background-color) {
+	:root:not([data-theme]) :is(.has-main-accent-background-color, .has-light-orange-background-color, .has-base-background-color, .has-glaucous-background-color),
+	:root[data-theme="system"] :is(.has-main-accent-background-color, .has-light-orange-background-color, .has-base-background-color, .has-glaucous-background-color) {
 		--wp--preset--color--main: var(--cr-ink);
 	}
 
@@ -2679,8 +2705,8 @@ body.home .home-stream .home-stream-item .wp-block-post-title {
 		--wp--preset--color--main: var(--cr-callout-ink);
 	}
 
-	:root:not([data-theme]) :is(.has-main-accent-background-color, .has-tertiary-background-color, .has-base-background-color, .has-secondary-background-color, .related-posts) :is(input, textarea, select):not([type="submit"], [type="button"], [type="checkbox"], [type="radio"], .single-post__comments-wrapper *, .comment-form *, .wp-block-search__input),
-	:root[data-theme="system"] :is(.has-main-accent-background-color, .has-tertiary-background-color, .has-base-background-color, .has-secondary-background-color, .related-posts) :is(input, textarea, select):not([type="submit"], [type="button"], [type="checkbox"], [type="radio"], .single-post__comments-wrapper *, .comment-form *, .wp-block-search__input) {
+	:root:not([data-theme]) :is(.has-main-accent-background-color, .has-light-orange-background-color, .has-base-background-color, .has-glaucous-background-color, .related-posts) :is(input, textarea, select):not([type="submit"], [type="button"], [type="checkbox"], [type="radio"], .single-post__comments-wrapper *, .comment-form *, .wp-block-search__input),
+	:root[data-theme="system"] :is(.has-main-accent-background-color, .has-light-orange-background-color, .has-base-background-color, .has-glaucous-background-color, .related-posts) :is(input, textarea, select):not([type="submit"], [type="button"], [type="checkbox"], [type="radio"], .single-post__comments-wrapper *, .comment-form *, .wp-block-search__input) {
 		color: var(--cr-ink-inverse);
 	}
 }
@@ -2713,7 +2739,7 @@ body.home .home-stream .home-stream-item .wp-block-post-title {
 	--dsgo-text-color: var(--cr-callout-ink);
 
 	/* The content-band rules colour nested headings and links through these tokens
-	   (`.has-tertiary-background-color h3 { color: var(--cr-ink) }`, the band link
+	   (`.has-light-orange-background-color h3 { color: var(--cr-ink) }`, the band link
 	   `var(--cr-band-link, ...)`, `a { color: var(--cr-link) }`), and at 0,1,1 they
 	   outrank `th h3` above. `currentColor` set on the color property means inherit,
 	   so every one of them resolves to the cell's own ink: light on cerulean here,
@@ -3194,7 +3220,7 @@ body.home .wp-block-cover.has-primary-alt-background-color:not(:has(.wp-block-he
 }
 
 body.home main.homepage {
-	gap: var(--wp--preset--spacing--large, 1.5rem);
+	gap: var(--wp--preset--spacing--lg);
 }
 
 /* (H) Style the home-stream__more "See all posts →" link as a CTA */
@@ -3238,7 +3264,7 @@ body.home main.homepage {
    - Arrow circles (peach circles holding the right arrows next to the
      "Empower your open source / Equip educators / Support leaders /
      Advance your skills" headings) lose color in dark mode because
-     v0.2.6 dark-mode flip rule paints .has-tertiary-background-color
+     v0.2.6 dark-mode flip rule paints .has-light-orange-background-color
      to cr-surface-soft. Distinguish small icon circles from full
      section bgs and keep them yellow (zine pop) in both modes.
    - Recent Posts heading bleeds against the peach callout above it
@@ -3309,8 +3335,8 @@ body.home .wp-block-cover:not(:has(.wp-block-heading)):not(:has(h1)):not(:has(h2
    has tertiary bg AND inline border-radius (indicating it's a circle/
    pill, not a full section) gets the yellow + violet treatment. */
 body.home .wp-block-cover[style*="border-radius"],
-body.home .wp-block-group[style*="border-radius"][class*="has-tertiary"],
-body.home .wp-block-cover[style*="border-radius"][class*="has-tertiary"],
+body.home .wp-block-group[style*="border-radius"][class*="has-light-orange"],
+body.home .wp-block-cover[style*="border-radius"][class*="has-light-orange"],
 body.home .wp-block-cover.is-style-rounded,
 body.home .wp-block-group.is-style-rounded {
 	background-color: var(--cr-selective-yellow, #ffb703) !important;
@@ -3328,17 +3354,17 @@ body.home .wp-block-group[style*="border-radius"] svg path {
 
 /* Same in dark mode — DO NOT let the v0.2.6 dark-mode flip override */
 :root[data-theme="dark"] body.home .wp-block-cover[style*="border-radius"],
-:root[data-theme="dark"] body.home .wp-block-cover[style*="border-radius"][class*="has-tertiary"],
-:root[data-theme="dark"] body.home .wp-block-group[style*="border-radius"][class*="has-tertiary"] {
+:root[data-theme="dark"] body.home .wp-block-cover[style*="border-radius"][class*="has-light-orange"],
+:root[data-theme="dark"] body.home .wp-block-group[style*="border-radius"][class*="has-light-orange"] {
 	background-color: var(--cr-selective-yellow, #ffb703) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme]) body.home .wp-block-cover[style*="border-radius"],
-	:root:not([data-theme]) body.home .wp-block-group[style*="border-radius"][class*="has-tertiary"],
+	:root:not([data-theme]) body.home .wp-block-group[style*="border-radius"][class*="has-light-orange"],
 	:root[data-theme="system"] body.home .wp-block-cover[style*="border-radius"],
-	:root[data-theme="system"] body.home .wp-block-group[style*="border-radius"][class*="has-tertiary"] {
+	:root[data-theme="system"] body.home .wp-block-group[style*="border-radius"][class*="has-light-orange"] {
 		background-color: var(--cr-selective-yellow, #ffb703) !important;
 		color: var(--cr-russian-violet, #241c4a) !important;
 	}
@@ -3353,8 +3379,8 @@ body.home main.homepage > .wp-block-cover,
 body.home .wp-block-post-content > .alignfull,
 body.home .wp-block-post-content > .wp-block-cover,
 body.home .wp-block-post-content > .wp-block-group.alignfull {
-	padding-top: var(--wp--preset--spacing--xx-large, 3rem) !important;
-	padding-bottom: var(--wp--preset--spacing--xx-large, 3rem) !important;
+	padding-top: var(--wp--preset--spacing--2-xl) !important;
+	padding-bottom: var(--wp--preset--spacing--2-xl) !important;
 }
 
 @media (min-width: 768px) {
@@ -3492,31 +3518,31 @@ body.home .has-primary-alt-background-color h2 {
    Target ALL wp-block-cover with tertiary bg on home. The "Looking for
    personalized guidance?" callout uses wp-block-group not cover, so it
    stays peach. */
-body.home .wp-block-cover.has-tertiary-background-color,
-body.home .wp-block-cover.has-tertiary-background-color > .wp-block-cover__background {
+body.home .wp-block-cover.has-light-orange-background-color,
+body.home .wp-block-cover.has-light-orange-background-color > .wp-block-cover__background {
 	background-color: var(--cr-selective-yellow, #ffb703) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
 }
 
-body.home .wp-block-cover.has-tertiary-background-color *,
-body.home .wp-block-cover.has-tertiary-background-color svg,
-body.home .wp-block-cover.has-tertiary-background-color svg * {
+body.home .wp-block-cover.has-light-orange-background-color *,
+body.home .wp-block-cover.has-light-orange-background-color svg,
+body.home .wp-block-cover.has-light-orange-background-color svg * {
 	color: var(--cr-russian-violet, #241c4a) !important;
 	fill: currentColor;
 }
 
 /* Override v0.2.6 dark-mode flip for these specifically */
-:root[data-theme="dark"] body.home .wp-block-cover.has-tertiary-background-color,
-:root[data-theme="dark"] body.home .wp-block-cover.has-tertiary-background-color > .wp-block-cover__background {
+:root[data-theme="dark"] body.home .wp-block-cover.has-light-orange-background-color,
+:root[data-theme="dark"] body.home .wp-block-cover.has-light-orange-background-color > .wp-block-cover__background {
 	background-color: var(--cr-selective-yellow, #ffb703) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
 }
 
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) body.home .wp-block-cover.has-tertiary-background-color,
-	:root:not([data-theme]) body.home .wp-block-cover.has-tertiary-background-color > .wp-block-cover__background,
-	:root[data-theme="system"] body.home .wp-block-cover.has-tertiary-background-color,
-	:root[data-theme="system"] body.home .wp-block-cover.has-tertiary-background-color > .wp-block-cover__background {
+	:root:not([data-theme]) body.home .wp-block-cover.has-light-orange-background-color,
+	:root:not([data-theme]) body.home .wp-block-cover.has-light-orange-background-color > .wp-block-cover__background,
+	:root[data-theme="system"] body.home .wp-block-cover.has-light-orange-background-color,
+	:root[data-theme="system"] body.home .wp-block-cover.has-light-orange-background-color > .wp-block-cover__background {
 		background-color: var(--cr-selective-yellow, #ffb703) !important;
 		color: var(--cr-russian-violet, #241c4a) !important;
 	}
@@ -3555,13 +3581,13 @@ body.home .has-night-elevated-background-color li {
 }
 
 /* (4) RECENT POSTS — peach band extends from heading through the list.
-   The heading already has peach via has-tertiary background; we apply
+   The heading already has peach via has-light-orange background; we apply
    the same to wp:latest-posts and zero the gap between. */
 body.home .wp-block-latest-posts {
 	background-color: var(--cr-callout-bg, #fee2c3);
 	color: var(--cr-callout-ink, #241c4a);
 	margin-top: 0 !important;
-	padding: 0 var(--wp--preset--spacing--medium, 1rem) var(--wp--preset--spacing--xx-large, 3rem) !important;
+	padding: 0 var(--wp--preset--spacing--md) var(--wp--preset--spacing--2-xl) !important;
 }
 
 body.home .wp-block-latest-posts li {
@@ -3591,12 +3617,12 @@ body.home .wp-block-heading + .wp-block-latest-posts {
 	margin-top: 0 !important;
 }
 
-body.home .has-tertiary-background-color.wp-block-heading,
-body.home .has-tertiary-background-color h1,
-body.home .has-tertiary-background-color h2,
-body.home .has-tertiary-background-color h3 {
+body.home .has-light-orange-background-color.wp-block-heading,
+body.home .has-light-orange-background-color h1,
+body.home .has-light-orange-background-color h2,
+body.home .has-light-orange-background-color h3 {
 	margin-bottom: 0 !important;
-	padding-bottom: var(--wp--preset--spacing--medium, 1rem) !important;
+	padding-bottom: var(--wp--preset--spacing--md) !important;
 }
 
 /* Dark mode flip — the peach band on Recent Posts goes dark */
@@ -3877,14 +3903,14 @@ body.home .wp-block-latest-posts li > a {
 
 /* Start your journey (tertiary bg page block): peach in light, night-
    elevated in dark — distinct from Recent Posts */
-:root[data-theme="dark"] body.home .has-tertiary-background-color:not(.wp-block-cover):not(.wp-block-latest-posts) {
+:root[data-theme="dark"] body.home .has-light-orange-background-color:not(.wp-block-cover):not(.wp-block-latest-posts) {
 	background-color: var(--cr-night-elevated, #251f1c) !important;
 	color: var(--cr-printer-ivory, #fbfaf5) !important;
 }
 
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) body.home .has-tertiary-background-color:not(.wp-block-cover):not(.wp-block-latest-posts),
-	:root[data-theme="system"] body.home .has-tertiary-background-color:not(.wp-block-cover):not(.wp-block-latest-posts) {
+	:root:not([data-theme]) body.home .has-light-orange-background-color:not(.wp-block-cover):not(.wp-block-latest-posts),
+	:root[data-theme="system"] body.home .has-light-orange-background-color:not(.wp-block-cover):not(.wp-block-latest-posts) {
 		background-color: var(--cr-night-elevated, #251f1c) !important;
 		color: var(--cr-printer-ivory, #fbfaf5) !important;
 	}
@@ -3921,14 +3947,14 @@ body.home .wp-block-latest-posts li::marker {
 }
 
 /* Bigger arrow icons in cover circles */
-body.home .wp-block-cover.has-tertiary-background-color svg {
+body.home .wp-block-cover.has-light-orange-background-color svg {
 	width: 2em !important;
 	height: 2em !important;
 	transform: scale(1.4);
 	transform-origin: center;
 }
 
-body.home .wp-block-cover.has-tertiary-background-color .wp-block-cover__inner-container {
+body.home .wp-block-cover.has-light-orange-background-color .wp-block-cover__inner-container {
 	font-size: 1.4em;
 	font-weight: 700;
 }
@@ -3974,7 +4000,7 @@ body.home .wp-block-cover h2 em {
 /* Notebook lines on tertiary (peach) sections in light mode — subtle
    horizontal rules every 2.5rem, mimicking ruled paper. Disabled in
    dark mode where the section flips to night-elevated. */
-body.home .has-tertiary-background-color:not(.wp-block-cover):not(.wp-block-latest-posts) {
+body.home .has-light-orange-background-color:not(.wp-block-cover):not(.wp-block-latest-posts) {
 	background-image: linear-gradient(
 		0deg,
 		transparent 96%,
@@ -3985,13 +4011,13 @@ body.home .has-tertiary-background-color:not(.wp-block-cover):not(.wp-block-late
 	background-repeat: repeat-y;
 }
 
-:root[data-theme="dark"] body.home .has-tertiary-background-color {
+:root[data-theme="dark"] body.home .has-light-orange-background-color {
 	background-image: none !important;
 }
 
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) body.home .has-tertiary-background-color,
-	:root[data-theme="system"] body.home .has-tertiary-background-color {
+	:root:not([data-theme]) body.home .has-light-orange-background-color,
+	:root[data-theme="system"] body.home .has-light-orange-background-color {
 		background-image: none !important;
 	}
 }
@@ -5133,7 +5159,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--inverse {
 	background-color: var(--cr-night-elevated, #251f1c) !important;
 	color: var(--cr-printer-ivory, #fbfaf5) !important;
-	padding: var(--wp--preset--spacing--xx-large, 3rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--2-xl) var(--wp--preset--spacing--lg);
 }
 
 .is-style-cr-inverse h1,
@@ -5166,7 +5192,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--journey {
 	background-color: var(--cr-sky-blue, #8ecae6) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
-	padding: var(--wp--preset--spacing--xx-large, 3rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--2-xl) var(--wp--preset--spacing--lg);
 	position: relative;
 }
 
@@ -5241,7 +5267,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--notebook {
 	background-color: var(--cr-tertiary, #fee2c3) !important;
 	color: var(--cr-russian-violet, #241c4a);
-	padding: var(--wp--preset--spacing--xx-large, 3rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--2-xl) var(--wp--preset--spacing--lg);
 	background-image: linear-gradient(
 		0deg,
 		transparent 0,
@@ -5265,7 +5291,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
 .cr-section--tape {
 	background-color: var(--cr-selective-yellow, #ffb703) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
-	padding: var(--wp--preset--spacing--medium, 1rem) var(--wp--preset--spacing--large, 1.5rem);
+	padding: var(--wp--preset--spacing--md) var(--wp--preset--spacing--lg);
 	transform: rotate(-0.6deg);
 	box-shadow: 0 4px 0 rgba(36, 28, 74, 0.15);
 }
@@ -5289,7 +5315,7 @@ body.single .single-post__tags a:hover { box-shadow: 3px 3px 0 rgba(36, 28, 74, 
    Discovered via inspecting live HTML:
    - Arrow circles are wp-block-outermost-icon-block (Spectra plugin),
      not native Cover blocks. My v0.2.6.* selectors targeting
-     .wp-block-cover.has-tertiary-background-color were never matching.
+     .wp-block-cover.has-light-orange-background-color were never matching.
      The actual element is .wp-block-outermost-icon-block .icon-container
      with inline style="width:3.3em".
    - Start your journey IS already .has-sky-blue-background-color
@@ -5449,57 +5475,57 @@ body.home .homepage__content > .has-base-background-color {
 }
 
 /* Position 1 in rotation: printer-ivory / photocopier-black */
-body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2) {
+body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2) {
 	background-color: var(--cr-printer-ivory, #fbfaf5) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
 }
 
-:root[data-theme="dark"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2) {
+:root[data-theme="dark"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2) {
 	background-color: var(--cr-photocopier-black, #1a1714) !important;
 	color: var(--cr-printer-ivory, #fbfaf5) !important;
 }
 
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2),
-	:root[data-theme="system"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2) {
+	:root:not([data-theme]) body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2),
+	:root[data-theme="system"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+2) {
 		background-color: var(--cr-photocopier-black, #1a1714) !important;
 		color: var(--cr-printer-ivory, #fbfaf5) !important;
 	}
 }
 
 /* Position 2 in rotation: tertiary peach / russian-violet-soft */
-body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n) {
+body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n) {
 	background-color: var(--cr-tertiary, #fee2c3) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
 }
 
-:root[data-theme="dark"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n) {
+:root[data-theme="dark"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n) {
 	background-color: var(--cr-russian-violet-soft, #3d2f6e) !important;
 	color: var(--cr-printer-ivory, #fbfaf5) !important;
 }
 
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n),
-	:root[data-theme="system"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n) {
+	:root:not([data-theme]) body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n),
+	:root[data-theme="system"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n) {
 		background-color: var(--cr-russian-violet-soft, #3d2f6e) !important;
 		color: var(--cr-printer-ivory, #fbfaf5) !important;
 	}
 }
 
 /* Position 3 in rotation: glaucous-light / prussian-blue */
-body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1) {
+body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1) {
 	background-color: var(--cr-glaucous-light, #c7d3f3) !important;
 	color: var(--cr-russian-violet, #241c4a) !important;
 }
 
-:root[data-theme="dark"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1) {
+:root[data-theme="dark"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1) {
 	background-color: var(--cr-prussian-blue, #023047) !important;
 	color: var(--cr-printer-ivory, #fbfaf5) !important;
 }
 
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1),
-	:root[data-theme="system"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-tertiary-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1) {
+	:root:not([data-theme]) body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1),
+	:root[data-theme="system"] body.home .homepage__content > .alignfull:not(.has-cerulean-background-color):not(.has-sky-blue-background-color):not(.has-light-orange-background-color):not(.has-primary-background-color):not(.has-main-accent-background-color):nth-of-type(3n+1) {
 		background-color: var(--cr-prussian-blue, #023047) !important;
 		color: var(--cr-printer-ivory, #fbfaf5) !important;
 	}
@@ -5573,10 +5599,10 @@ body.home .homepage__content .newsletter-inline-form {
    `revert` walks the cascade back to the user-agent / theme.json
    level so the has-base-color (or any other palette text color)
    actually applies. */
-body.home .has-tertiary-background-color .has-text-color,
+body.home .has-light-orange-background-color .has-text-color,
 body.home .has-main-accent-background-color .has-text-color,
 body.home .has-base-background-color .has-text-color,
-body.home .has-secondary-background-color .has-text-color,
+body.home .has-glaucous-background-color .has-text-color,
 body.home .has-primary-accent-background-color .has-text-color {
 	color: revert !important;
 }
@@ -7338,7 +7364,7 @@ body.home .wp-block-cover:has(img[src*="courtney-pirate"]) .is-style-cr-tape-lab
 	.cr-newsletter-banner__inner {
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--wp--preset--spacing--medium, 1rem);
+		gap: var(--wp--preset--spacing--md);
 	}
 	.cr-newsletter-banner__cta {
 		width: 100%;
@@ -7356,14 +7382,14 @@ body.home .wp-block-cover:has(img[src*="courtney-pirate"]) .is-style-cr-tape-lab
 	   --spacing--x-large) which the !important here overrides. */
 	.cr-newsletter-banner.alignfull,
 	.cr-newsletter-banner {
-		margin-left: var(--wp--preset--spacing--medium, 1rem) !important;
-		margin-right: var(--wp--preset--spacing--medium, 1rem) !important;
-		max-width: calc(100vw - 2 * var(--wp--preset--spacing--medium, 1rem)) !important;
+		margin-left: var(--wp--preset--spacing--md) !important;
+		margin-right: var(--wp--preset--spacing--md) !important;
+		max-width: calc(100vw - 2 * var(--wp--preset--spacing--md)) !important;
 		width: auto !important;
-		padding-top: var(--wp--preset--spacing--medium, 1rem) !important;
-		padding-bottom: var(--wp--preset--spacing--medium, 1rem) !important;
-		padding-left: var(--wp--preset--spacing--medium, 1rem) !important;
-		padding-right: var(--wp--preset--spacing--medium, 1rem) !important;
+		padding-top: var(--wp--preset--spacing--md) !important;
+		padding-bottom: var(--wp--preset--spacing--md) !important;
+		padding-left: var(--wp--preset--spacing--md) !important;
+		padding-right: var(--wp--preset--spacing--md) !important;
 	}
 	.cr-newsletter-banner__copy {
 		flex: 0 0 auto;
@@ -7901,8 +7927,8 @@ body.single-format-video main.single-post   { background-color: var(--cr-type-vi
 .format-quote .cr-stream-item,
 .format-status .cr-stream-item,
 .format-video .cr-stream-item {
-	padding-inline: var(--wp--preset--spacing--medium, 1rem);
-	padding-block: var(--wp--preset--spacing--small, 0.75rem);
+	padding-inline: var(--wp--preset--spacing--md);
+	padding-block: var(--wp--preset--spacing--sm);
 	border-radius: 0.5rem;
 	border-inline-start: 4px solid currentColor;
 }
@@ -8303,7 +8329,7 @@ figure.wp-block-image.is-style-overlay-caption figcaption {
 		display: flex !important;
 		flex-wrap: wrap !important;
 		flex-direction: row !important;
-		gap: var(--wp--preset--spacing--small) !important;
+		gap: unset !important;
 		align-items: center !important;
 	}
 	.site-header__nav .wp-block-navigation__responsive-container .wp-block-navigation-item,

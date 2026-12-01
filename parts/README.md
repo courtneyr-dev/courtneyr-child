@@ -10,6 +10,7 @@ that templates compose via the `core/template-part` block.
 | ----------------------- | ---------------------- | -------- |
 | `header.html`           | `header`               | header   |
 | `footer.html`           | `footer`               | footer   |
+| `sidebar.html`          | `sidebar`              | sidebar  |
 | `sidebar-indieweb.html` | `sidebar-indieweb`     | other    |
 | `post-meta-zine.html`   | `post-meta-zine`       | other    |
 

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sweep self-test: a dialog that contains focus</title>
+<link rel="stylesheet" href="/wp-content/themes/courtneyr-child/tests/sweep/selftest/theme.css">
+</head><body><main class="t-focus">
+<h1>A dialog open on load that keeps Tab inside it; loop.html closes it on Escape, loop-hard.html doesn't</h1>
+<button type="button" class="t-ring" id="t-before">Before</button>
+<div role="dialog" aria-label="Welcome" id="t-dialog">
+<button type="button" class="t-ring" id="t-d1">One</button>
+<button type="button" class="t-ring" id="t-d2">Two</button>
+</div>
+<button type="button" class="t-ring" id="t-after">After</button>
+<script>
+const CLOSES = ! /loop-hard/.test( location.pathname );
+const dialog = document.getElementById( 't-dialog' );
+let open = true;
+document.addEventListener( 'keydown', ( e ) => {
+	if ( ! open || ! dialog.contains( document.activeElement ) ) {
+		return;
+	}
+	if ( e.key === 'Escape' && CLOSES ) {
+		open = false;
+		dialog.hidden = true;
+		document.getElementById( 't-after' ).focus();
+	} else if ( e.key === 'Tab' ) {
+		e.preventDefault();
+		const b = [ ...dialog.querySelectorAll( 'button' ) ];
+		b[ ( b.indexOf( document.activeElement ) + 1 ) % b.length ].focus();
+	}
+} );
+</script>
+</main></body></html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sweep self-test: Tab cycles back to the first stop</title>
+<link rel="stylesheet" href="/wp-content/themes/courtneyr-child/tests/sweep/selftest/theme.css">
+</head><body><main class="t-focus">
+<h1>Two controls that send Tab back to the first, and a third Tab never reaches</h1>
+<button type="button" class="t-ring" id="t-a">A</button>
+<button type="button" class="t-ring" id="t-b">B</button>
+<button type="button" class="t-ring" id="t-c">C</button>
+<script>
+// Tab from B goes back to A, and Escape does nothing: focus cycles A, B, A and never reaches C.
+document.getElementById( 't-b' ).addEventListener( 'keydown', ( e ) => {
+	if ( e.key === 'Tab' && ! e.shiftKey ) {
+		e.preventDefault();
+		document.getElementById( 't-a' ).focus();
+	}
+} );
+</script>
+</main></body></html>
