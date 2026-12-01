@@ -1,8 +1,9 @@
 # Re-record the gap ceilings in tests/parity/baseline-gaps.json from GitHub runners.
 #
-# Runs editor-parity.yml in record mode: every subject, each shard twice on separate runners, then one
-# baseline-gaps.json built from both attempts (a pixel share or region keeps the higher value) and uploaded
-# as the editor-parity-ceilings artifact. Read-only: it commits nothing.
+# Runs editor-parity.yml in record mode: every subject, each shard three times on separate runners, then
+# one baseline-gaps.json built from the three attempts: exact entries every attempt agrees on, and pinned
+# pixel gaps (pins.mjs) whose footprint every attempt agrees on. It is uploaded with gaps/ as the
+# editor-parity-ceilings artifact only when nothing was refused. Read-only: it commits nothing.
 #
 # On a pull request, adding the editor-parity-record label starts it:
 #   gh pr edit <number> --remove-label editor-parity-record; gh pr edit <number> --add-label editor-parity-record
