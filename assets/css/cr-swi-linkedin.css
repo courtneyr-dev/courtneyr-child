@@ -1,23 +1,12 @@
 /**
- * Paint for comments Social Webmention Importer brought in.
+ * LinkedIn badge for comments Social Webmention Importer brought in.
  *
- * The plugin sizes its "Originally posted on …" label with the theme's
- * `small` preset, which here is 1rem. The label keeps this site's 0.875rem
- * through the theme's own `sm` token. `.comment` lifts the rule above the
- * plugin's single-class rule, whichever sheet prints last.
- */
-
-.comment .swi-source-label {
-	font-size: var(--wp--preset--font-size--sm);
-}
-
-/*
- * LinkedIn badge. LinkedIn imports carry no author URL, so the href-keyed
- * comment badges in components.css never fire. The plugin tags them
- * .swi-provider-linkedin (comment_class); this paints the same badge shape
- * from that class. The class is tripled so the rule (0,4,1) beats the
- * :has() badges (0,3,2) when an author URL is added later. The glyph fill
- * matches the other badges' data URIs, which cannot read a custom property.
+ * LinkedIn imports carry no author URL, so the href-keyed comment badges in
+ * components.css never fire. The plugin tags them .swi-provider-linkedin
+ * (comment_class); this paints the same badge shape from that class. The
+ * class is tripled so the rule (0,4,1) beats the :has() badges (0,3,2)
+ * when an author URL is added later. The glyph fill matches the other
+ * badges' data URIs, which cannot read a custom property.
  */
 
 .swi-provider-linkedin.swi-provider-linkedin.swi-provider-linkedin .single-post__comment-item::after {
