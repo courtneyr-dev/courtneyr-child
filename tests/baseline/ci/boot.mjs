@@ -3,7 +3,10 @@
 // test WXR at a pinned commit, seeds the baseline fixtures, creates the temporary admin, and
 // writes the site's versions for the capture fingerprint.
 //
-//   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file>
+//   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--lock <lock.json>]
+//
+// --lock names the pins to boot with; without it, the lock.json beside this file. The workflow
+// passes each build's own lock.json, so a pin bump shows up as a difference between the builds.
 //
 // Resolves when Playground prints "Ready!", writes <work>/server.pid and <work>/provenance.json,
 // and leaves the server running for capture. Kill the pid when done.
@@ -15,8 +18,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const TOOL = path.resolve( HERE, '..' );
-const LOCK = JSON.parse( fs.readFileSync( path.join( HERE, 'lock.json' ), 'utf8' ) );
 const args = process.argv.slice( 2 );
+const lockArg = args.indexOf( '--lock' );
+const LOCK = JSON.parse( fs.readFileSync( lockArg < 0 ? path.join( HERE, 'lock.json' ) : path.resolve( args[ lockArg + 1 ] ), 'utf8' ) );
 const opt = ( n ) => {
 	const i = args.indexOf( `--${ n }` );
 	if ( i < 0 ) {

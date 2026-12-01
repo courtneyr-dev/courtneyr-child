@@ -130,6 +130,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/theme-main" "$RUNNER_TEMP/theme-candidate"
           git archive "$MAIN" | tar -x -C "$RUNNER_TEMP/theme-main"
           git archive "$CANDIDATE" | tar -x -C "$RUNNER_TEMP/theme-candidate"
+          # Each build boots with its own pins, so bumping a plugin in lock.json is compared
+          # against the plugin main runs today. git archive skips tests/, so read it with git show.
+          git show "$MAIN:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-main.json"
+          git show "$CANDIDATE:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-candidate.json"
           echo "main $MAIN, candidate $CANDIDATE"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -152,7 +156,7 @@ jobs:
             work="$RUNNER_TEMP/work-$build"
             mkdir -p "$work"
             openssl rand -hex 16 > "$work/pass"
-            node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme-$build" --work "$work" --port $port --admin-pass-file "$work/pass"
+            node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme-$build" --work "$work" --port $port --admin-pass-file "$work/pass" --lock "$RUNNER_TEMP/lock-$build.json"
             set +e
             CR_BASE_URL=http://127.0.0.1:$port CR_BASELINE_ADMIN_PASS_FILE="$work/pass" CR_BASELINE_PROVENANCE="$work/provenance.json" \
               node tests/baseline/baseline.mjs capture --build $build --theme-dir "$RUNNER_TEMP/theme-$build" --routes-file tests/baseline/ci/routes.json --routes "$routes"

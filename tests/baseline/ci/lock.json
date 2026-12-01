@@ -1,5 +1,5 @@
 {
-	"$comment": "What the CI baseline site runs besides the child build under test. Same pins as the editor parity harness (tests/parity/parity.lock.json on PR #409). Bump a SHA here and the next run captures a new main baseline, because the fingerprint changes.",
+	"$comment": "What the CI baseline site runs besides the child build under test. Same pins as the editor parity harness (tests/parity/parity.lock.json on PR #409). Each build boots with the lock.json at its own commit, so a pull request that bumps a SHA here is compared against main running the old pin.",
 	"wordpress": "7.2-RC3",
 	"php": "8.4",
 	"wxr": {
@@ -23,7 +23,7 @@
 		},
 		"post-formats": {
 			"repo": "courtneyr-dev/post-formats-for-block-themes",
-			"sha": "3c880a42f87dd35ccee912ec3b04833f3db52414",
+			"sha": "d153bbee4ba5983d28d25d0f23f59bc7fc166a14",
 			"mount": "/wordpress/wp-content/plugins/post-formats-for-block-themes",
 			"header": "post-formats-for-block-themes.php"
 		},

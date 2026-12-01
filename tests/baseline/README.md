@@ -2,6 +2,10 @@
 
 `baseline.mjs` captures every route of two theme builds and fails on any difference that a row in `intended-changes.json` doesn't approve. The header of `baseline.mjs` covers capture and diff. This page covers the ledger.
 
+## Plugin and WordPress pins
+
+`ci/lock.json` pins WordPress, PHP, Ollie, the plugins and the test data. Each build boots with the `lock.json` at its own commit: main with main's pins, the candidate with the pull request's. A pull request that bumps a pin is compared against main running the old pin, so any change the bump makes to a published page fails the gate like any other change.
+
 ## Who approves a row
 
 Only Courtney fills in `approved_by`. An agent or contributor can propose rows in a pull request with `approved_by` empty; the gate refuses to load a ledger with an empty `approved_by`, so a proposed row can't pass a run until Courtney signs it.
