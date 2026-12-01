@@ -56,205 +56,7 @@
 			"scope": "quarantine",
 			"subject": "plugin-post-kinds-indieweb-exercise-card",
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-01-31",
-			"views": [
-				"desktop dark",
-				"desktop light",
-				"pixel7 dark",
-				"pixel7 light"
-			],
-			"kinds": [
-				"size-mismatch",
-				"style"
-			],
-			"bounds": {
-				"size-mismatch": {
-					"maxDeltaWidth": 11,
-					"maxDeltaHeight": 273
-				},
-				"style": {
-					"keys": [
-						"root"
-					],
-					"properties": [
-						"background-color",
-						"border-bottom-color",
-						"border-bottom-style",
-						"border-bottom-width",
-						"border-left-color",
-						"border-left-style",
-						"border-left-width",
-						"border-right-color",
-						"border-right-style",
-						"border-right-width",
-						"border-top-color",
-						"border-top-style",
-						"border-top-width",
-						"color",
-						"display",
-						"font-family",
-						"margin-bottom",
-						"margin-top",
-						"painted-background",
-						"position"
-					]
-				}
-			}
-		},
-		{
-			"id": "quarantine-style-post-kinds-indieweb-exercise-card--cr-race-bib",
-			"scope": "quarantine",
-			"subject": "style-post-kinds-indieweb-exercise-card--cr-race-bib",
-			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-01-31",
-			"views": [
-				"desktop dark",
-				"desktop light",
-				"pixel7 dark",
-				"pixel7 light"
-			],
-			"kinds": [
-				"size-mismatch",
-				"style"
-			],
-			"bounds": {
-				"size-mismatch": {
-					"maxDeltaWidth": 11,
-					"maxDeltaHeight": 273
-				},
-				"style": {
-					"keys": [
-						"root"
-					],
-					"properties": [
-						"background-color",
-						"border-bottom-color",
-						"border-bottom-style",
-						"border-bottom-width",
-						"border-left-color",
-						"border-left-style",
-						"border-left-width",
-						"border-right-color",
-						"border-right-style",
-						"border-right-width",
-						"border-top-color",
-						"border-top-style",
-						"border-top-width",
-						"color",
-						"display",
-						"font-family",
-						"margin-bottom",
-						"margin-top",
-						"painted-background",
-						"position"
-					]
-				}
-			}
-		},
-		{
-			"id": "quarantine-plugin-post-kinds-indieweb-craft-card",
-			"scope": "quarantine",
-			"subject": "plugin-post-kinds-indieweb-craft-card",
-			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-01-31",
-			"views": [
-				"desktop dark",
-				"desktop light",
-				"pixel7 dark",
-				"pixel7 light"
-			],
-			"kinds": [
-				"size-mismatch",
-				"style"
-			],
-			"bounds": {
-				"size-mismatch": {
-					"maxDeltaWidth": 532,
-					"maxDeltaHeight": 189
-				},
-				"style": {
-					"keys": [
-						"root"
-					],
-					"properties": [
-						"background-color",
-						"background-image",
-						"border-bottom-color",
-						"border-left-color",
-						"border-right-color",
-						"border-top-color",
-						"color",
-						"font-family",
-						"font-size",
-						"line-height",
-						"padding-bottom",
-						"padding-left",
-						"padding-right",
-						"padding-top",
-						"painted-background"
-					]
-				}
-			}
-		},
-		{
-			"id": "quarantine-style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
-			"scope": "quarantine",
-			"subject": "style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
-			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
-			"date": "2026-11-30",
-			"expires": "2027-01-31",
-			"views": [
-				"desktop dark",
-				"desktop light",
-				"pixel7 dark",
-				"pixel7 light"
-			],
-			"kinds": [
-				"size-mismatch",
-				"style"
-			],
-			"bounds": {
-				"size-mismatch": {
-					"maxDeltaWidth": 532,
-					"maxDeltaHeight": 189
-				},
-				"style": {
-					"keys": [
-						"root"
-					],
-					"properties": [
-						"background-color",
-						"background-image",
-						"border-bottom-color",
-						"border-left-color",
-						"border-right-color",
-						"border-top-color",
-						"color",
-						"font-family",
-						"font-size",
-						"line-height",
-						"padding-bottom",
-						"padding-left",
-						"padding-right",
-						"padding-top",
-						"painted-background"
-					]
-				}
-			}
-		},
-		{
-			"id": "quarantine-plugin-post-kinds-indieweb-collection-item",
-			"scope": "quarantine",
-			"subject": "plugin-post-kinds-indieweb-collection-item",
-			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. It moved again between two attempts of CI run 46452211098 (desktop light, desktop dark). In one attempt its editor capture never repeated itself (unstable) at desktop dark. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"views": [
@@ -266,7 +68,239 @@
 			"kinds": [
 				"size-mismatch",
 				"style",
-				"unstable"
+				"diff",
+				"region"
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 11,
+					"maxDeltaHeight": 273
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"border-bottom-color",
+						"border-bottom-style",
+						"border-bottom-width",
+						"border-left-color",
+						"border-left-style",
+						"border-left-width",
+						"border-right-color",
+						"border-right-style",
+						"border-right-width",
+						"border-top-color",
+						"border-top-style",
+						"border-top-width",
+						"color",
+						"display",
+						"font-family",
+						"margin-bottom",
+						"margin-top",
+						"painted-background",
+						"position"
+					]
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 78589.0
+				}
+			}
+		},
+		{
+			"id": "quarantine-style-post-kinds-indieweb-exercise-card--cr-race-bib",
+			"scope": "quarantine",
+			"subject": "style-post-kinds-indieweb-exercise-card--cr-race-bib",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kinds": [
+				"size-mismatch",
+				"style",
+				"diff",
+				"region"
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 11,
+					"maxDeltaHeight": 273
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"border-bottom-color",
+						"border-bottom-style",
+						"border-bottom-width",
+						"border-left-color",
+						"border-left-style",
+						"border-left-width",
+						"border-right-color",
+						"border-right-style",
+						"border-right-width",
+						"border-top-color",
+						"border-top-style",
+						"border-top-width",
+						"color",
+						"display",
+						"font-family",
+						"margin-bottom",
+						"margin-top",
+						"painted-background",
+						"position"
+					]
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 78589.0
+				}
+			}
+		},
+		{
+			"id": "quarantine-plugin-post-kinds-indieweb-craft-card",
+			"scope": "quarantine",
+			"subject": "plugin-post-kinds-indieweb-craft-card",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kinds": [
+				"size-mismatch",
+				"style",
+				"diff",
+				"region"
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 532,
+					"maxDeltaHeight": 189
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"background-image",
+						"border-bottom-color",
+						"border-left-color",
+						"border-right-color",
+						"border-top-color",
+						"color",
+						"font-family",
+						"font-size",
+						"line-height",
+						"padding-bottom",
+						"padding-left",
+						"padding-right",
+						"padding-top",
+						"painted-background"
+					]
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 97422.0
+				}
+			}
+		},
+		{
+			"id": "quarantine-style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
+			"scope": "quarantine",
+			"subject": "style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kinds": [
+				"size-mismatch",
+				"style",
+				"diff",
+				"region"
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 532,
+					"maxDeltaHeight": 189
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"background-image",
+						"border-bottom-color",
+						"border-left-color",
+						"border-right-color",
+						"border-top-color",
+						"color",
+						"font-family",
+						"font-size",
+						"line-height",
+						"padding-bottom",
+						"padding-left",
+						"padding-right",
+						"padding-top",
+						"painted-background"
+					]
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 97422.0
+				}
+			}
+		},
+		{
+			"id": "quarantine-plugin-post-kinds-indieweb-collection-item",
+			"scope": "quarantine",
+			"subject": "plugin-post-kinds-indieweb-collection-item",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. It moved again between two attempts of CI run 46452211098 (desktop light, desktop dark). In one attempt its editor capture never repeated itself (unstable) at desktop dark. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kinds": [
+				"size-mismatch",
+				"style",
+				"unstable",
+				"diff",
+				"region"
 			],
 			"bounds": {
 				"size-mismatch": {
@@ -284,6 +318,12 @@
 				},
 				"unstable": {
 					"side": "editor"
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 217742.0
 				}
 			}
 		},
@@ -292,7 +332,7 @@
 			"scope": "quarantine",
 			"subject": "plugin-post-kinds-indieweb-checkin-dashboard",
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"views": [
@@ -302,12 +342,20 @@
 				"pixel7 light"
 			],
 			"kinds": [
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"bounds": {
 				"size-mismatch": {
 					"maxDeltaWidth": 0,
 					"maxDeltaHeight": 767
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 220626.0
 				}
 			}
 		},
@@ -316,7 +364,7 @@
 			"scope": "quarantine",
 			"subject": "plugin-post-kinds-indieweb-sleep-card",
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs, and 46441668190) in desktop dark, desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs, and 46441668190) in desktop dark, desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"views": [
@@ -328,7 +376,9 @@
 			"kinds": [
 				"painted-font",
 				"size-mismatch",
-				"style"
+				"style",
+				"diff",
+				"region"
 			],
 			"bounds": {
 				"painted-font": {
@@ -355,6 +405,12 @@
 						"padding-right",
 						"padding-top"
 					]
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 211253.0
 				}
 			}
 		},
@@ -363,7 +419,7 @@
 			"scope": "quarantine",
 			"subject": "plugin-post-kinds-indieweb-checkins-feed",
 			"owner": "courtneyr-dev",
-			"reason": "Lists live check-ins, and its height changed between CI runs at a fixed SHA (Pixel 7 editor 998×992 against a recorded value that matched in pixel7 light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not fail the run. Give the feed fixed fixture data, then delete this entry.",
+			"reason": "Lists live check-ins, and its height changed between CI runs at a fixed SHA (Pixel 7 editor 998×992 against a recorded value that matched in pixel7 light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not fail the run. Give the feed fixed fixture data, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"views": [
@@ -373,12 +429,20 @@
 				"pixel7 light"
 			],
 			"kinds": [
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"bounds": {
 				"size-mismatch": {
 					"maxDeltaWidth": 0,
 					"maxDeltaHeight": 299
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 206206.0
 				}
 			}
 		},
@@ -394,10 +458,12 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs, and 46441668190) in desktop dark, desktop light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs, and 46441668190) in desktop dark, desktop light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -409,6 +475,12 @@
 				"size-mismatch": {
 					"maxDeltaWidth": 137,
 					"maxDeltaHeight": 110
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 68495.0
 				}
 			}
 		},
@@ -424,10 +496,12 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -439,6 +513,12 @@
 				"size-mismatch": {
 					"maxDeltaWidth": 207,
 					"maxDeltaHeight": 179
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 68495.0
 				}
 			}
 		},
@@ -454,10 +534,12 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -469,6 +551,12 @@
 				"size-mismatch": {
 					"maxDeltaWidth": 137,
 					"maxDeltaHeight": 110
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 68495.0
 				}
 			}
 		},
@@ -484,10 +572,12 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -499,6 +589,12 @@
 				"size-mismatch": {
 					"maxDeltaWidth": 137,
 					"maxDeltaHeight": 110
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 68495.0
 				}
 			}
 		},
@@ -514,10 +610,12 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -529,6 +627,12 @@
 				"size-mismatch": {
 					"maxDeltaWidth": 207,
 					"maxDeltaHeight": 179
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 68495.0
 				}
 			}
 		},
@@ -543,10 +647,12 @@
 				"pixel7 light"
 			],
 			"kinds": [
-				"style"
+				"style",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark. It moved again between two attempts of CI run 46452211098 (desktop light). Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark. It moved again between two attempts of CI run 46452211098 (desktop light). Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -559,6 +665,12 @@
 						"margin-right",
 						"painted-background"
 					]
+				},
+				"diff": {
+					"maxPct": 47.245
+				},
+				"region": {
+					"maxCssPx2": 17011.37
 				}
 			}
 		},
@@ -574,10 +686,12 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -589,6 +703,12 @@
 				"size-mismatch": {
 					"maxDeltaWidth": 207,
 					"maxDeltaHeight": 179
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 68495.0
 				}
 			}
 		},
@@ -603,16 +723,24 @@
 				"pixel7 light"
 			],
 			"kinds": [
-				"size-mismatch"
+				"size-mismatch",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: size-mismatch differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
 				"size-mismatch": {
 					"maxDeltaWidth": 0,
 					"maxDeltaHeight": 443
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 1002911.0
 				}
 			}
 		},
@@ -626,10 +754,12 @@
 			"kinds": [
 				"painted-font",
 				"size-mismatch",
-				"style"
+				"style",
+				"diff",
+				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Bounds: the whole render changes between runs, so the size change is capped at the largest seen in runs 46515965533 through 46545317537, a changed region at the largest element area seen, and the share is not capped.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -656,6 +786,12 @@
 						"transform",
 						"vertical-align"
 					]
+				},
+				"diff": {
+					"maxPct": 100
+				},
+				"region": {
+					"maxCssPx2": 24332.19
 				}
 			}
 		},
@@ -671,15 +807,15 @@
 				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: passed in both attempts of CI run 46452211098, then at Pixel 7 light in run 46468750417 the front painted the block’s dark fill (26,23,20) from row 5 while the editor showed 33,26,60 there (2.38% of pixels, a 140.77 CSS px² region). Its differences are captured and listed as quarantined but do not gate. Find why the fill differs between runs, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: passed in both attempts of CI run 46452211098, then at Pixel 7 light in run 46468750417 the front painted the block’s dark fill (26,23,20) from row 5 while the editor showed 33,26,60 there (2.38% of pixels, a 140.77 CSS px² region). Its differences are captured and listed as quarantined but do not gate. Find why the fill differs between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
 				"diff": {
-					"maxPct": 2.3839
+					"maxPct": 2.3878
 				},
 				"region": {
-					"maxCssPx2": 140.77
+					"maxCssPx2": 141.21
 				}
 			}
 		},
@@ -715,7 +851,7 @@
 				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: all four attempts of record runs 46515965533 and 46521303368 measured 92.8824% and a 17585.2 CSS px² region at Pixel 7 light, then run 46530747696 measured 92.8832% and a larger region there. Its differences are captured and listed as quarantined but do not gate. Find what moves in the dark code block between runs, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: all four attempts of record runs 46515965533 and 46521303368 measured 92.8824% and a 17585.2 CSS px² region at Pixel 7 light, then run 46530747696 measured 92.8832% and a larger region there. Its differences are captured and listed as quarantined but do not gate. Find what moves in the dark code block between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -738,7 +874,7 @@
 				"region"
 			],
 			"owner": "courtneyr-dev",
-			"reason": "Nondeterministic at a fixed SHA: the largest changed region at Pixel 7 light was at most 161.09 CSS px² in all four attempts of record runs 46515965533 and 46521303368, then 254.11 CSS px² in run 46530747696. Its differences are captured and listed as quarantined but do not gate. Find why the boxed image's region moves between runs, then delete this entry.",
+			"reason": "Nondeterministic at a fixed SHA: the largest changed region at Pixel 7 light was at most 161.09 CSS px² in all four attempts of record runs 46515965533 and 46521303368, then 254.11 CSS px² in run 46530747696. Its differences are captured and listed as quarantined but do not gate. Find why the boxed image's region moves between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537.",
 			"date": "2026-11-30",
 			"expires": "2027-01-31",
 			"bounds": {
@@ -746,6 +882,26 @@
 					"maxCssPx2": 254.11
 				}
 			}
+		},
+		{
+			"id": "quarantine-style-core-gallery--map-pinned-geo",
+			"scope": "quarantine",
+			"subject": "style-core-gallery--map-pinned-geo",
+			"views": [
+				"pixel7 light"
+			],
+			"kinds": [
+				"region"
+			],
+			"bounds": {
+				"region": {
+					"maxCssPx2": 128.73
+				}
+			},
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: in record run 46545317537, attempt 1 measured a 128.73 CSS px² changed region at Pixel 7 light and attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Bounds: a region up to the 128.73 CSS px² seen. Find what moves in the map gallery between runs, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
 		},
 		{
 			"id": "unavailable-block-post-glyph--blog",
