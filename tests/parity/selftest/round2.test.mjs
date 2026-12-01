@@ -36,7 +36,7 @@ function merge( layout, expected, ...flags ) {
 		fs.mkdirSync( path.dirname( path.join( dir, rel ) ), { recursive: true } );
 		fs.writeFileSync( path.join( dir, rel ), JSON.stringify( body ) );
 	}
-	const args = [ path.join( PARITY, 'merge.mjs' ), dir ];
+	const args = [ path.join( PARITY, 'merge.mjs' ), dir, '--gaps', 'none' ];
 	if ( expected ) {
 		fs.writeFileSync( path.join( dir, 'expected.json' ), JSON.stringify( expected ) );
 		args.push( '--expect', path.join( dir, 'expected.json' ) );

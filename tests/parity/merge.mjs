@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One report for a sharded run:
 //   node tests/parity/merge.mjs <dir with shard results> --expect <expected.json> [--attempts <n>]
-//        [--record-gaps <out dir>] [--note <text>]
+//        [--record-gaps <out dir>] [--note <text>] [--gaps <file>|none]
 //
 // expected.json comes from the plan (node tests/parity/lib/select.mjs --expect): the selected subject ids,
 // the viewports and schemes, and the shard count. The report passes only when every expected shard ran
@@ -96,8 +96,8 @@ const p = runs[ 0 ].provenance;
 
 // Stale entries: on a complete full matrix, every gap or unavailable entry must be used in each view it names.
 const allow = loadAllowlist( path.join( HERE, 'allowlist.json' ) );
-const gapsPath = path.join( HERE, 'baseline-gaps.json' );
-const gaps = ! outDir && fs.existsSync( gapsPath ) ? loadAllowlist( gapsPath ).entries : [];
+const gapsPath = arg( '--gaps' ) ? ( arg( '--gaps' ) === 'none' ? null : path.resolve( arg( '--gaps' ) ) ) : path.join( HERE, 'baseline-gaps.json' );
+const gaps = ! outDir && gapsPath && fs.existsSync( gapsPath ) ? loadAllowlist( gapsPath ).entries : [];
 const complete = !! expected && ! problems.some( ( x ) => /^attempt|^shards disagree|^expected pairs/.test( x ) );
 const fullMatrix = complete && runs.every( ( r ) => r.selection === 'all' );
 const stale = fullMatrix ? Array.from( { length: attempts }, ( _x, i ) => staleEntries( [ ...gaps, ...allow.entries ], results.filter( ( r ) => r.attempt === i + 1 ) ) ).flat() : [];
