@@ -221,62 +221,98 @@
 				{
 					"slug": "brand-warm",
 					"name": "Brand Warm",
-					"colors": ["#241c4a", "#fee2c3"]
+					"colors": [
+						"#241c4a",
+						"#fee2c3"
+					]
 				},
 				{
 					"slug": "brand-cool",
 					"name": "Brand Cool",
-					"colors": ["#023047", "#8ecae6"]
+					"colors": [
+						"#023047",
+						"#8ecae6"
+					]
 				},
 				{
 					"slug": "brand-fire",
 					"name": "Brand Fire",
-					"colors": ["#241c4a", "#fb8500"]
+					"colors": [
+						"#241c4a",
+						"#fb8500"
+					]
 				},
 				{
 					"slug": "brand-twilight",
 					"name": "Brand Twilight",
-					"colors": ["#241c4a", "#bcb5e3"]
+					"colors": [
+						"#241c4a",
+						"#bcb5e3"
+					]
 				},
 				{
 					"slug": "brand-press-ink",
 					"name": "Brand Press Ink",
-					"colors": ["#1a1714", "#fbfaf5"]
+					"colors": [
+						"#1a1714",
+						"#fbfaf5"
+					]
 				},
 				{
 					"slug": "brand-highlight",
 					"name": "Brand Highlight",
-					"colors": ["#241c4a", "#ffb703"]
+					"colors": [
+						"#241c4a",
+						"#ffb703"
+					]
 				},
 				{
 					"slug": "brand-drift",
 					"name": "Brand Drift",
-					"colors": ["#126782", "#8ecae6"]
+					"colors": [
+						"#126782",
+						"#8ecae6"
+					]
 				},
 				{
 					"slug": "brand-glaucous-wash",
 					"name": "Brand Glaucous Wash",
-					"colors": ["#023047", "#bcb5e3"]
+					"colors": [
+						"#023047",
+						"#bcb5e3"
+					]
 				},
 				{
 					"slug": "brand-marker",
 					"name": "Brand Marker",
-					"colors": ["#126782", "#ffb703"]
+					"colors": [
+						"#126782",
+						"#ffb703"
+					]
 				},
 				{
 					"slug": "brand-field",
 					"name": "Brand Field",
-					"colors": ["#126782", "#fee2c3"]
+					"colors": [
+						"#126782",
+						"#fee2c3"
+					]
 				},
 				{
 					"slug": "brand-stamp",
 					"name": "Brand Stamp",
-					"colors": ["#1a1714", "#219ebc"]
+					"colors": [
+						"#1a1714",
+						"#219ebc"
+					]
 				},
 				{
 					"slug": "brand-bookmark",
 					"name": "Brand Bookmark",
-					"colors": ["#1a1714", "#fb8500"]
+					"colors": [
+						"#1a1714",
+						"#fb8500"
+					]
 				}
 			]
 		},
@@ -939,183 +975,176 @@
 			"core/button": {
 				"variations": {
 					"cr-cta": {
-					"typography": {
-						"fontFamily": "var(--cr-font-accent)",
-						"fontWeight": "700",
-						"fontSize": "var(--cr-text-md)"
-					},
-					"border": {
-						"width": "2px",
-						"style": "solid",
-						"color": "var(--cr-ink)"
-					},
-					"spacing": {
-						"padding": {
-							"top": "var(--cr-space-sm)",
-							"right": "var(--cr-space-lg)",
-							"bottom": "var(--cr-space-sm)",
-							"left": "var(--cr-space-lg)"
-						}
-					},
-					"shadow": "var(--cr-shadow-hard)",
-					"color": {
-						"background": "var(--cr-cta-bg)",
-						"text": "var(--cr-cta-ink)"
-					},
-					":hover": {
-						"color": {
-							"background": "var(--cr-cta-bg-hover)",
-							"text": "var(--cr-cta-ink-hover)"
-						}
-					},
-					":active": {
-						"shadow": "2px 2px 0 var(--cr-ink)"
-					},
-					":focus-visible": {
-						"outline": {
-							"color": "var(--cr-focus-ring)",
+						"typography": {
+							"fontFamily": "var(--cr-font-accent)",
+							"fontWeight": "700",
+							"fontSize": "var(--cr-text-md)"
+						},
+						"border": {
+							"width": "2px",
 							"style": "solid",
-							"width": "3px",
-							"offset": "2px"
+							"color": "var(--cr-ink)"
+						},
+						"spacing": {
+							"padding": {
+								"top": "var(--cr-space-sm)",
+								"right": "var(--cr-space-lg)",
+								"bottom": "var(--cr-space-sm)",
+								"left": "var(--cr-space-lg)"
+							}
+						},
+						"shadow": "var(--cr-shadow-hard)",
+						"color": {
+							"background": "var(--cr-cta-bg)",
+							"text": "var(--cr-cta-ink)"
+						},
+						":hover": {
+							"color": {
+								"background": "var(--cr-cta-bg-hover)",
+								"text": "var(--cr-cta-ink-hover)"
+							}
+						},
+						":active": {
+							"shadow": "2px 2px 0 var(--cr-ink)"
+						},
+						":focus-visible": {
+							"outline": {
+								"color": "var(--cr-focus-ring)",
+								"style": "solid",
+								"width": "3px",
+								"offset": "2px"
+							}
 						}
-					}
-				},
+					},
 					"cr-button-secondary": {
-					"typography": {
-						"fontFamily": "var(--cr-font-accent)",
-						"fontWeight": "700",
-						"fontSize": "var(--cr-text-md)"
-					},
-					"border": {
-						"width": "2px",
-						"style": "solid",
-						"color": "var(--cr-ink)"
-					},
-					"spacing": {
-						"padding": {
-							"top": "var(--cr-space-sm)",
-							"right": "var(--cr-space-lg)",
-							"bottom": "var(--cr-space-sm)",
-							"left": "var(--cr-space-lg)"
-						}
-					},
-					"shadow": "var(--cr-shadow-hard)",
-					"color": {
-						"background": "var(--cr-russian-violet)",
-						"text": "var(--cr-sky-blue)"
-					},
-					":hover": {
-						"color": {
-							"background": "var(--cr-cerulean)",
-							"text": "var(--cr-printer-ivory)"
-						}
-					},
-					":active": {
-						"shadow": "2px 2px 0 var(--cr-ink)"
-					},
-					":focus-visible": {
-						"outline": {
-							"color": "var(--cr-focus-ring)",
+						"typography": {
+							"fontFamily": "var(--cr-font-accent)",
+							"fontWeight": "700",
+							"fontSize": "var(--cr-text-md)"
+						},
+						"border": {
+							"width": "2px",
 							"style": "solid",
-							"width": "3px",
-							"offset": "2px"
+							"color": "var(--cr-ink)"
+						},
+						"spacing": {
+							"padding": {
+								"top": "var(--cr-space-sm)",
+								"right": "var(--cr-space-lg)",
+								"bottom": "var(--cr-space-sm)",
+								"left": "var(--cr-space-lg)"
+							}
+						},
+						"shadow": "var(--cr-shadow-hard)",
+						"color": {
+							"background": "var(--cr-russian-violet)",
+							"text": "var(--cr-sky-blue)"
+						},
+						":hover": {
+							"color": {
+								"background": "var(--cr-cerulean)",
+								"text": "var(--cr-printer-ivory)"
+							}
+						},
+						":active": {
+							"shadow": "2px 2px 0 var(--cr-ink)"
+						},
+						":focus-visible": {
+							"outline": {
+								"color": "var(--cr-focus-ring)",
+								"style": "solid",
+								"width": "3px",
+								"offset": "2px"
+							}
 						}
-					}
-				},
+					},
 					"cr-button-outline": {
-					"typography": {
-						"fontFamily": "var(--cr-font-accent)",
-						"fontWeight": "700",
-						"fontSize": "var(--cr-text-md)"
-					},
-					"border": {
-						"width": "2px",
-						"style": "solid",
-						"color": "var(--cr-ink)"
-					},
-					"spacing": {
-						"padding": {
-							"top": "var(--cr-space-sm)",
-							"right": "var(--cr-space-lg)",
-							"bottom": "var(--cr-space-sm)",
-							"left": "var(--cr-space-lg)"
-						}
-					},
-					"shadow": "var(--cr-shadow-hard)",
-					"color": {
-						"background": "transparent",
-						"text": "var(--cr-ink)"
-					},
-					":hover": {
-						"color": {
-							"background": "var(--cr-ink)",
-							"text": "var(--cr-ink-inverse)"
-						}
-					},
-					":active": {
-						"shadow": "2px 2px 0 var(--cr-ink)"
-					},
-					":focus-visible": {
-						"outline": {
-							"color": "var(--cr-focus-ring)",
+						"typography": {
+							"fontFamily": "var(--cr-font-accent)",
+							"fontWeight": "700",
+							"fontSize": "var(--cr-text-md)"
+						},
+						"border": {
+							"width": "2px",
 							"style": "solid",
-							"width": "3px",
-							"offset": "2px"
+							"color": "var(--cr-ink)"
+						},
+						"spacing": {
+							"padding": {
+								"top": "var(--cr-space-sm)",
+								"right": "var(--cr-space-lg)",
+								"bottom": "var(--cr-space-sm)",
+								"left": "var(--cr-space-lg)"
+							}
+						},
+						"shadow": "var(--cr-shadow-hard)",
+						"color": {
+							"background": "transparent",
+							"text": "var(--cr-ink)"
+						},
+						":hover": {
+							"color": {
+								"background": "var(--cr-ink)",
+								"text": "var(--cr-ink-inverse)"
+							}
+						},
+						":active": {
+							"shadow": "2px 2px 0 var(--cr-ink)"
+						},
+						":focus-visible": {
+							"outline": {
+								"color": "var(--cr-focus-ring)",
+								"style": "solid",
+								"width": "3px",
+								"offset": "2px"
+							}
 						}
-					}
-				},
+					},
 					"cr-button-soft": {
-					"typography": {
-						"fontFamily": "var(--cr-font-accent)",
-						"fontWeight": "700",
-						"fontSize": "var(--cr-text-md)"
-					},
-					"border": {
-						"width": "2px",
-						"style": "solid",
-						"color": "var(--cr-ink)"
-					},
-					"spacing": {
-						"padding": {
-							"top": "var(--cr-space-sm)",
-							"right": "var(--cr-space-lg)",
-							"bottom": "var(--cr-space-sm)",
-							"left": "var(--cr-space-lg)"
-						}
-					},
-					"shadow": "var(--cr-shadow-hard)",
-					"color": {
-						"background": "var(--cr-light-orange)",
-						"text": "var(--cr-russian-violet)"
-					},
-					":hover": {
-						"color": {
-							"background": "var(--cr-selective-yellow)",
-							"text": "var(--cr-prussian-blue)"
-						}
-					},
-					":active": {
-						"shadow": "2px 2px 0 var(--cr-ink)"
-					},
-					":focus-visible": {
-						"outline": {
-							"color": "var(--cr-focus-ring)",
+						"typography": {
+							"fontFamily": "var(--cr-font-accent)",
+							"fontWeight": "700",
+							"fontSize": "var(--cr-text-md)"
+						},
+						"border": {
+							"width": "2px",
 							"style": "solid",
-							"width": "3px",
-							"offset": "2px"
+							"color": "var(--cr-ink)"
+						},
+						"spacing": {
+							"padding": {
+								"top": "var(--cr-space-sm)",
+								"right": "var(--cr-space-lg)",
+								"bottom": "var(--cr-space-sm)",
+								"left": "var(--cr-space-lg)"
+							}
+						},
+						"shadow": "var(--cr-shadow-hard)",
+						"color": {
+							"background": "var(--cr-light-orange)",
+							"text": "var(--cr-russian-violet)"
+						},
+						":hover": {
+							"color": {
+								"background": "var(--cr-selective-yellow)",
+								"text": "var(--cr-prussian-blue)"
+							}
+						},
+						":active": {
+							"shadow": "2px 2px 0 var(--cr-ink)"
+						},
+						":focus-visible": {
+							"outline": {
+								"color": "var(--cr-focus-ring)",
+								"style": "solid",
+								"width": "3px",
+								"offset": "2px"
+							}
 						}
 					}
-				}
 				}
 			},
 			"core/quote": {
-				"border": {
-					"left": {
-						"color": "var(--cr-marker)",
-						"style": "solid",
-						"width": "4px"
-					}
-				},
 				"spacing": {
 					"padding": {
 						"left": "var:preset|spacing|lg"
@@ -1186,17 +1215,26 @@
 		{
 			"name": "page-no-title",
 			"title": "Page (Full Width, No Title)",
-			"postTypes": [ "page", "ollie_pattern", "post" ]
+			"postTypes": [
+				"page",
+				"ollie_pattern",
+				"post"
+			]
 		},
 		{
 			"name": "page-with-sidebar",
 			"title": "Page (With Sidebar)",
-			"postTypes": [ "post", "page" ]
+			"postTypes": [
+				"post",
+				"page"
+			]
 		},
 		{
 			"name": "long-form-article",
 			"title": "Long-form article",
-			"postTypes": [ "post" ]
+			"postTypes": [
+				"post"
+			]
 		}
 	],
 	"templateParts": [
