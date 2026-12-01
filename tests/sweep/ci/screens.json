@@ -225,6 +225,15 @@
 				"edit-tags-taxonomy=kind",
 				"edit-tags-taxonomy=pkiw_venue"
 			]
+		},
+		"w9-dark": {
+			"$comment": "Wave 9: the Post Format Repair notes and the RSS Chat routing preview's pagination on the dark admin canvas. Seeded (seeds/w9-admin.php) with one template-only repair and 141 posts, so both render.",
+			"mode": "dark",
+			"seed": "w9-admin",
+			"screens": [
+				"pfbt-repair-tool",
+				"rss-chat-routing-preview"
+			]
 		}
 	},
 	"unavailable": {

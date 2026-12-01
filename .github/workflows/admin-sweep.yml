@@ -92,12 +92,12 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ matrix.shards }}
         run: |
-          read -r mode re < <(node -e '
+          read -r mode re seed < <(node -e '
             const s = require("./tests/sweep/ci/screens.json").sets[process.env.SET];
             const mine = s.screens.filter((_, k) => k % +process.env.SHARDS === +process.env.SHARD);
             const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            console.log(s.mode, "^(?:" + mine.map(esc).join("|") + ")$");')
-          echo "mode $mode, screens $re"
+            console.log(s.mode, "^(?:" + mine.map(esc).join("|") + ")$", s.seed || "");')
+          echo "mode $mode, screens $re, seed ${seed:-none}"
           for variant in branch no-admin-dark; do
             run=$([ "$variant" = branch ] && echo branch || echo control)
             port=$([ "$variant" = branch ] && echo 9400 || echo 9401)
@@ -106,7 +106,7 @@ jobs:
             openssl rand -hex 16 > "$work/pass"
             echo "::add-mask::$(cat "$work/pass")"
             started=$(date +%s)
-            node tests/sweep/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$work" --port "$port" --admin-pass-file "$work/pass" --variant "$variant"
+            node tests/sweep/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$work" --port "$port" --admin-pass-file "$work/pass" --variant "$variant" ${seed:+--seed "$seed"}
             cp "$work/provenance.json" "$work/boot.log" "$OUT/$run/"
             set +e
             CR_BASE_URL=http://127.0.0.1:$port CR_SWEEP_USER=cr-sweep-admin CR_SWEEP_PASS="$(cat "$work/pass")" \
