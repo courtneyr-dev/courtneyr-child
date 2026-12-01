@@ -88,3 +88,18 @@ test( 'B: attempts that disagree on alignment are refused, not pinned', () => {
 	const r = pin( [ cmp( editor(), front() ).evidence, cmp( paint( blank(), 0, 0, W, 1, [ 0, 0, 0 ] ), shifted ).evidence ] );
 	assert.equal( r.ok, false );
 } );
+
+test( 'B: a gap is checked at its recorded alignment, so a near-tie in the shift search cannot move it', () => {
+	// The editor box is 2 px taller; the best shift is 1 or 2 for nearly the same share.
+	const tall = () => {
+		const p = new PNG( { width: W, height: H + 2 } );
+		for ( let i = 0; i < W * ( H + 2 ); i++ ) p.data.set( [ 250, 250, 250, 255 ], i * 4 );
+		return paint( p, 0, 0, W, 2, [ 200, 200, 200 ] );
+	};
+	const a = comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] } ).evidence;
+	const forced = comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: { dx: a.shift.dx, dy: a.shift.dy === 1 ? 2 : 1 } } ).evidence;
+	assert.notDeepEqual( forced.shift, a.shift );
+	const p = pin( [ a, comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: a.shift } ).evidence ] );
+	assert.equal( p.ok, true, p.reason );
+	assert.equal( checkPins( p.view, p, comparePixels( { png: tall(), masks: [] }, { png: front(), masks: [] }, { shift: p.view.shift } ).evidence ).ok, true );
+} );

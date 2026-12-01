@@ -99,14 +99,16 @@ export function comparePixels( editor, front, { dpr = 1, ...options } = {} ) {
 	// the shorter image is taken for surroundings.
 	const sizeMismatch = Math.abs( a.width - b.width ) > o.maxShift || Math.abs( a.height - b.height ) > o.maxShift;
 	const S = sizeMismatch ? 0 : o.maxShift;
+	// options.shift: compare at this alignment only (a pinned gap's recorded one), with no search.
+	const shifts = o.shift ? [ o.shift ] : Array.from( { length: ( 2 * S + 1 ) ** 2 }, ( _x, i ) => ( { dx: ( i % ( 2 * S + 1 ) ) - S, dy: Math.floor( i / ( 2 * S + 1 ) ) - S } ) );
 	if ( sizeMismatch ) {
 		fail( 'size-mismatch', `size-mismatch: editor ${ a.width }×${ a.height }, front ${ b.width }×${ b.height } device px (more than ${ o.maxShift } px apart)`, { editor: `${ a.width }×${ a.height }`, front: `${ b.width }×${ b.height }` } );
 	}
 	const maskA = maskFor( a.width, a.height, editor.masks );
 	const maskB = maskFor( b.width, b.height, front.masks );
 	let best = null;
-	for ( let dy = -S; dy <= S; dy++ ) {
-		for ( let dx = -S; dx <= S; dx++ ) {
+	for ( const { dx, dy } of shifts ) {
+		{
 			const ax = Math.max( dx, 0 );
 			const ay = Math.max( dy, 0 );
 			const bx = Math.max( -dx, 0 );
