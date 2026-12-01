@@ -121,8 +121,8 @@ add_filter( 'pre_wp_mail', '__return_true' );
 add_filter( 'pre_http_request', static fn( $r ) => false !== $r ? $r : new WP_Error( 'offline', 'Network disabled in the sweep fixture.' ), PHP_INT_MAX );
 MU
 );
-// PLANT (revert next): an unowned failure the baseline doesn't list. A constructed stylesheet, the
-// kind core's CSS-module screens use, which the sweep can't map to a file, on a paragraph outside
+// PLANT (revert next): an unowned failure the baseline doesn't list. A <style> with no id, as
+// core's CSS-module screens inject, which the sweep can't map to a file, on a paragraph outside
 // every plugin's markup, so the markup can't name an owner either.
 file_put_contents( WPMU_PLUGIN_DIR . '/cr-sweep-plant-unowned.php', <<<'MU'
 <?php
@@ -130,7 +130,7 @@ add_action( 'admin_footer', static function () {
 	if ( 'post-kinds-for-indieweb-in-block-themes' !== ( $_GET['page'] ?? '' ) ) {
 		return;
 	}
-	echo "<script>( () => { const p = document.createElement( 'p' ); p.className = 'cr-sweep-plant'; p.textContent = 'Planted text with no owner'; document.getElementById( 'wpbody-content' ).append( p ); const s = new CSSStyleSheet(); s.replaceSync( '.cr-sweep-plant { color: #2b2622; background-color: #1a1714; }' ); document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, s ]; } )();</script>";
+	echo "<script>( () => { const p = document.createElement( 'p' ); p.className = 'cr-sweep-plant'; p.textContent = 'Planted text with no owner'; document.getElementById( 'wpbody-content' ).append( p ); const s = document.createElement( 'style' ); s.textContent = '.cr-sweep-plant { color: #2b2622; background-color: #1a1714; }'; document.head.append( s ); } )();</script>";
 } );
 MU
 );
