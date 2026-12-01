@@ -904,6 +904,32 @@
 			"expires": "2027-01-31"
 		},
 		{
+			"id": "quarantine-style-post-kinds-indieweb-comic-card--cr-bagged-comic",
+			"scope": "quarantine",
+			"subject": "style-post-kinds-indieweb-comic-card--cr-bagged-comic",
+			"views": [
+				"pixel7 dark"
+			],
+			"kinds": [
+				"style"
+			],
+			"bounds": {
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"margin-left",
+						"margin-right"
+					]
+				}
+			},
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: at Pixel 7 dark the root's margin-left and margin-right were 0px in the editor and 46px on the front in all 9 captures of runs 46515965533 through 46553205200, then matched in run 46557813666. Its differences are captured and listed as quarantined but do not gate. Bounds: the root's margin-left and margin-right only. Find why the front's margins change between runs, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
 			"id": "unavailable-block-post-glyph--blog",
 			"scope": "unavailable",
 			"subject": "block-post-glyph--blog",

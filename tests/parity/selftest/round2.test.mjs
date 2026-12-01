@@ -233,3 +233,11 @@ test( 'C3: a theme webfont with no loaded face fails on both sides, even when bo
 	assert.deepEqual( ( await run( [ { family: '"Roboto Slab"', status: 'loaded', weight: '400', style: 'normal' } ] ) ).undeclared, [] );
 	assert.deepEqual( ( await run( [], 'Georgia, serif' ) ).undeclared, [], 'a system font is not a webfont' );
 } );
+
+test( 'Fixtures: every seeded post has the same fixed date, so a date-printing block renders alike every day', async () => {
+	const { SEED_DATE } = await import( '../lib/seed.mjs' );
+	assert.match( SEED_DATE, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/ );
+	const src = fs.readFileSync( path.join( PARITY, 'lib', 'seed.mjs' ), 'utf8' );
+	assert.match( src, /status: 'publish', date,/ );
+	assert.match( src, /back\.date !== date/ );
+} );
