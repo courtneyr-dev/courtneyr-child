@@ -140,7 +140,7 @@
     /* The end margin brings the float's margin box to zero width, so the
        rail takes no room: a block formatting context in the wrapper (the
        evidence label's grid) would otherwise drop below it. */
-    margin-inline: calc(var(--cr-toc-prose-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) 0 !important;
+    margin-inline: calc(var(--cr-toc-prose-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-prose-start)) !important;
     padding: var(--cr-space-sm);
     overflow-y: auto;
     background: var(--cr-surface);
