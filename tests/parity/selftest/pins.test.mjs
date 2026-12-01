@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
 import { comparePixels } from '../lib/pixels.mjs';
-import { pin, checkPins } from '../lib/pins.mjs';
+import { pin, checkPins, COLOR_FLOOR } from '../lib/pins.mjs';
 
 const W = 300;
 const H = 300;
@@ -72,15 +72,16 @@ test( 'B: a moved alignment or a new size fails before any pixel is read', () =>
 	assert.match( r.reasons[ 0 ], /alignment or size moved/ );
 } );
 
-test( 'B: the tolerance comes from the attempts: a pixel that varied between them gets that spread, others the floor', () => {
-	const a = cmp( editor(), front( [ 128, 128, 128 ] ) ).evidence;
-	const b = cmp( editor(), front( [ 140, 128, 128 ] ) ).evidence;
-	const p = pin( [ a, b ] );
+test( 'B: the tolerance comes from the attempts: a pixel that varied between them gets that spread, never under the floor', () => {
 	const i = ( 291 * W + 10 ) * 4;
-	assert.equal( 255 - p.front.data[ i + 3 ], 12 + 3 );
-	assert.equal( checkPins( p.view, p, cmp( editor(), front( [ 143, 128, 128 ] ) ).evidence ).ok, true );
-	assert.equal( checkPins( p.view, p, cmp( editor(), front( [ 147, 128, 128 ] ) ).evidence ).ok, false );
-	assert.equal( 255 - p.editor.data[ i + 3 ], 3 );
+	const small = pin( [ cmp( editor(), front( [ 128, 128, 128 ] ) ).evidence, cmp( editor(), front( [ 140, 128, 128 ] ) ).evidence ] );
+	assert.equal( 255 - small.front.data[ i + 3 ], COLOR_FLOOR );
+	assert.equal( checkPins( small.view, small, cmp( editor(), front( [ 128 + COLOR_FLOOR, 128, 128 ] ) ).evidence ).ok, true );
+	assert.equal( checkPins( small.view, small, cmp( editor(), front( [ 128 + COLOR_FLOOR + 1, 128, 128 ] ) ).evidence ).ok, false );
+	const wide = pin( [ cmp( editor(), front( [ 128, 128, 128 ] ) ).evidence, cmp( editor(), front( [ 158, 128, 128 ] ) ).evidence ] );
+	assert.equal( 255 - wide.front.data[ i + 3 ], 30 );
+	assert.equal( checkPins( wide.view, wide, cmp( editor(), front( [ 158, 128, 128 ] ) ).evidence ).ok, true );
+	assert.equal( checkPins( wide.view, wide, cmp( editor(), front( [ 159, 128, 128 ] ) ).evidence ).ok, false );
 } );
 
 test( 'B: attempts that disagree on alignment are refused, not pinned', () => {
