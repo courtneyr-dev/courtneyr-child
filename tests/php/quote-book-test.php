@@ -129,6 +129,10 @@ namespace {
 		return empty( $GLOBALS['cr_qb_request']['private'][ $id ] );
 	}
 
+	function wp_allowed_protocols(): array {
+		return array( 'http', 'https', 'ftp', 'ftps', 'mailto', 'news', 'irc', 'irc6', 'ircs', 'gopher', 'nntp', 'feed', 'telnet', 'mms', 'rtsp', 'sms', 'svn', 'tel', 'fax', 'xmpp', 'webcal', 'urn' );
+	}
+
 	function wp_strip_all_tags( $text, $remove_breaks = false ): string {
 		return trim( strip_tags( (string) $text ) );
 	}
@@ -457,7 +461,7 @@ namespace Courtneyr\Child\QuoteBookTests {
 	check( 'pkiw-quote-201-text' === attribute( $card, 'pkiw-quote-entry__text', 'id' ) && str_contains( $text_class, 'wp-block-quote' ) && str_contains( $text_class, 'is-style-cr-quote-paper-lavender' ) && str_contains( $text_class, 'e-content' ) && ! str_contains( $text_class, 'p-summary' ), 'notecard: the block\'s blockquote carries the plugin text id and e-content' );
 	check( ! str_contains( $card, 'Plain excerpt' ), 'notecard: the plain-text excerpt is gone' );
 	check( false !== $q_close && false !== $c_open && $q_close < $c_open, 'notecard: the citation sits after the blockquote, outside the clamp' );
-	check( 'pkiw-quote-201-cite' === attribute( $card, 'pkiw-quote-entry__cite', 'id' ) && 1 === preg_match( '#<cite [^>]*><em><a\s*>Maggie Kuhn</a></em></cite>#', substr( $card, (int) $c_open ) ), 'notecard: the block\'s own citation markup fills the plugin cite slot' );
+	check( 'pkiw-quote-201-cite' === attribute( $card, 'pkiw-quote-entry__cite', 'id' ) && 1 === preg_match( '#<cite [^>]*><em>Maggie Kuhn</em></cite>#', substr( $card, (int) $c_open ) ), 'notecard: the block\'s own citation markup fills the plugin cite slot, without a link inside the card link' );
 	check( 1 === tags_with( $card, 'href' ) && 1 === tags_with( $card, 'href', 'A' ) && 0 === tags_with( $card, 'tabindex' ) && 0 === tags_with( $card, 'target' ), 'notecard: one link, the overlay; quote and cite anchors lose href and target' );
 	check( 'https://example.test/q201/' === attribute( $card, 'pkiw-quote-entry__link', 'href' ) && 'pkiw-quote-201-text pkiw-quote-201-cite' === attribute( $card, 'pkiw-quote-entry__link', 'aria-labelledby' ), 'notecard: the overlay keeps its destination and is named by the visible quote and cite' );
 	foreach ( array( 'pkiw-quote-201-text', 'pkiw-quote-201-cite' ) as $id ) {
