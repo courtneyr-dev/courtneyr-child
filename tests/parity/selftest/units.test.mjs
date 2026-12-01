@@ -105,9 +105,11 @@ test( 'pixels: scattered noise passes at 1.9% and fails at 2.1%', () => {
 	assert.deepEqual( high.failures.map( ( f ) => f.kind ), [ 'diff' ] );
 } );
 
-test( 'pixels: sizes more than 3 px apart fail before any diff', () => {
+test( 'pixels: sizes more than 3 px apart fail as size-mismatch and are still compared, the missing rows counting as changed', () => {
 	const r = comparePixels( { png: card( { height: 590 } ), masks: [] }, { png: card(), masks: [] } );
-	assert.deepEqual( r.failures, [ { kind: 'size-mismatch', editor: '800×590', front: '800×600' } ] );
+	assert.deepEqual( r.failures[ 0 ], { kind: 'size-mismatch', editor: '800×590', front: '800×600' } );
+	assert.ok( r.failures.some( ( f ) => f.kind === 'region' ), r.reasons.join( '; ' ) );
+	assert.ok( r.evidence.front.count >= 800 * 7, `front changed ${ r.evidence.front.count }` );
 } );
 
 test( 'allowlist: the seeded is-dark-theme entry is valid, and an expired or incomplete entry is reported', () => {
@@ -136,7 +138,7 @@ test( 'context: only body classes a front stylesheet names count', () => {
 } );
 
 test( 'allowlist: a quarantine entry covers only its subject, views and failure kinds', () => {
-	const entries = [ { id: 'quarantine-x', scope: 'quarantine', subject: 'x', views: [ 'desktop light' ], kinds: [ 'size-mismatch' ] } ];
+	const entries = [ { id: 'quarantine-x', scope: 'quarantine', subject: 'x', views: [ 'desktop light' ], kinds: [ 'size-mismatch' ], bounds: { 'size-mismatch': { maxDeltaWidth: 1, maxDeltaHeight: 1 } } } ];
 	assert.equal( allowed( entries, 'x', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' }, 'desktop light' )?.id, 'quarantine-x' );
 	assert.equal( allowed( entries, 'y', { scope: 'pixel', kind: 'size-mismatch', editor: '1×1', front: '2×2' }, 'desktop light' ), null );
 } );
