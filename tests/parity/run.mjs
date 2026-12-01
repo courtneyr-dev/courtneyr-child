@@ -149,7 +149,11 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		if ( left.length && gv && pixel.evidence && left.every( ( d ) => [ 'diff', 'region', 'size-mismatch' ].includes( d.kind ) ) ) {
 			let check;
 			try {
-				check = checkPins( gv, readPins( path.join( HERE, gv.dir ) ), pixel.evidence, { dpr } );
+				// Compared at the recorded alignment, so a near-tie in the search can't move the gap.
+				const at = pixel.evidence.size.editor === gv.size.editor && pixel.evidence.size.front === gv.size.front
+					? comparePixels( { png: pixel.evidence.editorPng, masks: editor.masks, backdrop: editor.probe.backdrop }, { png: pixel.evidence.frontPng, masks: front.masks, backdrop: front.probe.backdrop }, { dpr, shift: gv.shift } ).evidence
+					: pixel.evidence;
+				check = checkPins( gv, readPins( path.join( HERE, gv.dir ) ), at, { dpr } );
 			} catch ( e ) {
 				check = { ok: false, reasons: [ `pinned files unreadable: ${ e.message }` ] };
 			}

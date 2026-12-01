@@ -182,13 +182,18 @@ for ( const [ k, rs ] of byPair ) {
 		refusals.push( `${ k.replace( '|', ' (' ) }): a pixel difference in ${ withPixels.length } of ${ attempts } attempts` );
 		continue;
 	}
+	// Every attempt is compared at the first attempt's alignment: a near-tie between two shifts must not
+	// decide what the gap is.
 	let evidences;
 	try {
+		let shift = null;
 		evidences = rs.map( ( r ) => {
 			const i = r.pixelInput;
 			if ( ! i ) throw new Error( `attempt ${ r.attempt } saved no captures` );
 			const load = ( side ) => readPng( fs.readFileSync( path.join( r.runDir, i.dir, `${ side }.png` ) ) );
-			return comparePixels( { png: load( 'editor' ), masks: i.masks.editor, backdrop: i.backdrop.editor }, { png: load( 'front' ), masks: i.masks.front, backdrop: i.backdrop.front }, { dpr: i.dpr } ).evidence;
+			const ev = comparePixels( { png: load( 'editor' ), masks: i.masks.editor, backdrop: i.backdrop.editor }, { png: load( 'front' ), masks: i.masks.front, backdrop: i.backdrop.front }, { dpr: i.dpr, ...( shift ? { shift } : {} ) } ).evidence;
+			shift ||= ev.shift;
+			return ev;
 		} );
 	} catch ( e ) {
 		refusals.push( `${ k }: ${ e.message }` );
