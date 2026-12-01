@@ -1,17 +1,29 @@
-// The gap ratchet: differences main already had, recorded per subject and per view. An entry allows a
-// difference only in a view it recorded, with the same observed values; a pixel share or region may not
-// exceed the value measured in that view. Entries a full matrix no longer uses are stale.
+// The gap ratchet: differences the recorded checkout already had, per subject and per view. An exact entry
+// (a style or context difference) allows that difference only in a view it recorded, with the same observed
+// values. A pixel gap is pinned (pins.mjs): its pixels and colors, never an area or a share. Every entry
+// a full matrix doesn't use in a view it recorded is stale, and so is an unavailable entry whose surface
+// came back.
 export const viewOf = ( r ) => `${ r.viewport } ${ r.scheme }`;
-export const VALUE_KINDS = new Set( [ 'diff', 'region', 'mask-cap' ] );
-// Never recorded: a run error or a font that failed to load is a fault, not a known gap.
-const UNRECORDABLE = ( f ) => f.scope === 'run' || f.kind === 'font-failed';
+
+// Never recorded: a run error, a font that failed or has no face, a missing or unusable surface, a masked
+// or empty capture, and the pixel stage (recorded as pins by merge.mjs, not here).
+const NOT_A_GAP = new Set( [ 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'pinned', 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
+export const unrecordable = ( f ) => f.scope === 'run' || NOT_A_GAP.has( f.kind );
+const exact = ( f ) => ( f.scope === 'style' || f.scope === 'context' ) && ! unrecordable( f );
 
 const what = ( f ) => f.property || f.class || f.kind;
 
-// Several attempts of one matrix go in together: a share or region keeps the highest value any attempt
-// measured in a view. An exact difference whose values disagree between attempts, or that only some attempts
-// showed, is pushed onto `conflicts` (it would fail one of them, or go stale), not recorded as it stands.
-export function recordGaps( results, { sha, date, expires = '2027-03-31', conflicts = [] } ) {
+// The pair failures recording can't turn into a gap: the record has to stop on any of them.
+export function unusable( results ) {
+	const out = [];
+	for ( const r of results ) for ( const f of r.failures ) if ( unrecordable( f ) ) out.push( { subject: r.subject, view: viewOf( r ), failure: f } );
+	return out;
+}
+
+// Several attempts of one matrix go in together. An exact difference whose values disagree between
+// attempts, or that only some attempts showed, is pushed onto `conflicts` (it would fail one of them, or
+// go stale), not recorded as it stands.
+export function recordGaps( results, { checkout, date, expires = '2027-03-31', conflicts = [] } ) {
 	const byKey = new Map();
 	const ran = new Map(); // subject|view -> results
 	const hits = new Map(); // entry key|view -> results that showed the exact difference
@@ -21,7 +33,7 @@ export function recordGaps( results, { sha, date, expires = '2027-03-31', confli
 		const counted = new Set();
 		const items = [ ...r.failures, ...( r.allowed || [] ).filter( ( a ) => String( a.entry ).startsWith( 'gap-' ) ) ];
 		for ( const f of items ) {
-			if ( UNRECORDABLE( f ) ) continue;
+			if ( ! exact( f ) ) continue;
 			const k = [ r.subject, f.scope, f.key || '', what( f ), f.side || '' ].join( '|' );
 			if ( ! byKey.has( k ) ) {
 				byKey.set( k, {
@@ -31,26 +43,21 @@ export function recordGaps( results, { sha, date, expires = '2027-03-31', confli
 					...( f.key ? { key: f.key } : {} ),
 					...( f.scope === 'style' ? { kind: f.kind, ...( f.property ? { property: f.property } : {} ) } : {} ),
 					...( f.scope === 'context' ? { class: f.class } : {} ),
-					...( f.scope === 'pixel' || f.scope === 'render' ? { kind: f.kind } : {} ),
 					...( f.side ? { side: f.side } : {} ),
 					views: {},
 					owner: 'courtneyr-dev',
-					reason: `Pre-existing on main at ${ sha } when the parity harness landed (full matrix ${ date }). Fix it in the wave that owns this subject, then delete this entry.`,
+					reason: `Recorded from ${ checkout } on ${ date }. Fix it in the wave that owns this subject, then delete this entry.`,
 					date,
 					expires,
 				} );
 			}
 			const entry = byKey.get( k );
 			const view = viewOf( r );
-			if ( f.scope === 'pixel' && VALUE_KINDS.has( f.kind ) ) {
-				entry.views[ view ] = { max: Math.max( entry.views[ view ]?.max ?? 0, f.value ) };
-			} else {
-				if ( ! counted.has( k ) ) counted.add( k ), hits.set( `${ k }|${ view }`, ( hits.get( `${ k }|${ view }` ) || 0 ) + 1 );
-				const v = { editor: f.editor, front: f.front, ...( f.count !== undefined ? { count: f.count } : {} ) };
-				const had = entry.views[ view ];
-				if ( had && JSON.stringify( had ) !== JSON.stringify( v ) ) conflicts.push( { id: entry.id, view, values: [ had, v ] } );
-				else entry.views[ view ] = v;
-			}
+			if ( ! counted.has( k ) ) counted.add( k ), hits.set( `${ k }|${ view }`, ( hits.get( `${ k }|${ view }` ) || 0 ) + 1 );
+			const v = { editor: f.editor, front: f.front, ...( f.count !== undefined ? { count: f.count } : {} ) };
+			const had = entry.views[ view ];
+			if ( had && JSON.stringify( had ) !== JSON.stringify( v ) ) conflicts.push( { id: entry.id, view, values: [ had, v ] } );
+			else entry.views[ view ] = v;
 		}
 	}
 	for ( const [ hv, n ] of hits ) {
@@ -69,29 +76,19 @@ export function recordGaps( results, { sha, date, expires = '2027-03-31', confli
 	} );
 }
 
-// Does a recorded gap entry allow this difference in this view?
+// Does a recorded exact gap entry allow this difference in this view? Pixel gaps never match here.
 export function gapAllows( e, subjectId, diff, view ) {
+	if ( e.scope === 'pixel' || diff.scope === 'pixel' || ! exact( diff ) ) return false;
 	if ( e.subject !== subjectId || e.scope !== diff.scope || ( e.key || '' ) !== ( diff.key || '' ) ) return false;
 	if ( what( e ) !== what( diff ) || ( e.side || '' ) !== ( diff.side || '' ) ) return false;
 	if ( e.scope === 'style' && e.kind && e.kind !== diff.kind ) return false;
 	const v = e.views?.[ view ];
 	if ( ! v ) return false;
-	if ( diff.scope === 'pixel' && VALUE_KINDS.has( diff.kind ) ) return typeof v.max === 'number' && diff.value <= v.max;
 	return v.editor === diff.editor && v.front === diff.front && ( v.count === undefined || v.count === diff.count );
 }
 
-// Gap entries with a recorded view that a result for that subject and view didn't use. Only exact
-// differences (a style, context, render or size value) go stale this way: a share or region that drops
-// under its bar in one run hasn't shown its gap is fixed, so those are left to idleEntries().
+// Gap and unavailable entries with a view a result for that subject and view didn't use.
 export function staleEntries( entries, results ) {
-	return unused( entries.filter( ( e ) => ! ( e.scope === 'pixel' && VALUE_KINDS.has( e.kind ) ) ), results );
-}
-
-export function idleEntries( entries, results ) {
-	return unused( entries.filter( ( e ) => e.scope === 'pixel' && VALUE_KINDS.has( e.kind ) ), results );
-}
-
-function unused( entries, results ) {
 	const used = new Set();
 	const ran = new Set();
 	for ( const r of results ) {
@@ -100,9 +97,10 @@ function unused( entries, results ) {
 	}
 	const stale = [];
 	for ( const e of entries ) {
-		if ( ! e.views || Array.isArray( e.views ) ) continue;
-		const views = Object.keys( e.views ).filter( ( v ) => ran.has( `${ e.subject }|${ v }` ) && ! used.has( `${ e.id }|${ v }` ) );
-		if ( views.length ) stale.push( { ...e, staleViews: views } );
+		if ( ! String( e.id ).startsWith( 'gap-' ) && e.scope !== 'unavailable' ) continue;
+		const views = Array.isArray( e.views ) ? e.views : Object.keys( e.views || {} );
+		const left = views.filter( ( v ) => ran.has( `${ e.subject }|${ v }` ) && ! used.has( `${ e.id }|${ v }` ) );
+		if ( left.length ) stale.push( { ...e, staleViews: left } );
 	}
 	return stale;
 }

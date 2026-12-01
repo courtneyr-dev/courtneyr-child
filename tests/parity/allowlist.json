@@ -68,7 +68,40 @@
 			"kinds": [
 				"size-mismatch",
 				"style"
-			]
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 11,
+					"maxDeltaHeight": 273
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"border-bottom-color",
+						"border-bottom-style",
+						"border-bottom-width",
+						"border-left-color",
+						"border-left-style",
+						"border-left-width",
+						"border-right-color",
+						"border-right-style",
+						"border-right-width",
+						"border-top-color",
+						"border-top-style",
+						"border-top-width",
+						"color",
+						"display",
+						"font-family",
+						"margin-bottom",
+						"margin-top",
+						"painted-background",
+						"position"
+					]
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-post-kinds-indieweb-exercise-card--cr-race-bib",
@@ -87,7 +120,40 @@
 			"kinds": [
 				"size-mismatch",
 				"style"
-			]
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 11,
+					"maxDeltaHeight": 273
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"border-bottom-color",
+						"border-bottom-style",
+						"border-bottom-width",
+						"border-left-color",
+						"border-left-style",
+						"border-left-width",
+						"border-right-color",
+						"border-right-style",
+						"border-right-width",
+						"border-top-color",
+						"border-top-style",
+						"border-top-width",
+						"color",
+						"display",
+						"font-family",
+						"margin-bottom",
+						"margin-top",
+						"painted-background",
+						"position"
+					]
+				}
+			}
 		},
 		{
 			"id": "quarantine-plugin-post-kinds-indieweb-craft-card",
@@ -106,7 +172,35 @@
 			"kinds": [
 				"size-mismatch",
 				"style"
-			]
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 532,
+					"maxDeltaHeight": 189
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"background-image",
+						"border-bottom-color",
+						"border-left-color",
+						"border-right-color",
+						"border-top-color",
+						"color",
+						"font-family",
+						"font-size",
+						"line-height",
+						"padding-bottom",
+						"padding-left",
+						"padding-right",
+						"padding-top",
+						"painted-background"
+					]
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
@@ -125,7 +219,35 @@
 			"kinds": [
 				"size-mismatch",
 				"style"
-			]
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 532,
+					"maxDeltaHeight": 189
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"background-color",
+						"background-image",
+						"border-bottom-color",
+						"border-left-color",
+						"border-right-color",
+						"border-top-color",
+						"color",
+						"font-family",
+						"font-size",
+						"line-height",
+						"padding-bottom",
+						"padding-left",
+						"padding-right",
+						"padding-top",
+						"painted-background"
+					]
+				}
+			}
 		},
 		{
 			"id": "quarantine-plugin-post-kinds-indieweb-collection-item",
@@ -142,11 +264,28 @@
 				"pixel7 light"
 			],
 			"kinds": [
-				"context",
 				"size-mismatch",
 				"style",
 				"unstable"
-			]
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 0,
+					"maxDeltaHeight": 543
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"display",
+						"painted-background"
+					]
+				},
+				"unstable": {
+					"side": "editor"
+				}
+			}
 		},
 		{
 			"id": "quarantine-plugin-post-kinds-indieweb-checkin-dashboard",
@@ -164,7 +303,13 @@
 			],
 			"kinds": [
 				"size-mismatch"
-			]
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 0,
+					"maxDeltaHeight": 767
+				}
+			}
 		},
 		{
 			"id": "quarantine-plugin-post-kinds-indieweb-sleep-card",
@@ -184,7 +329,34 @@
 				"painted-font",
 				"size-mismatch",
 				"style"
-			]
+			],
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 11,
+					"maxDeltaHeight": 509
+				},
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"color",
+						"display",
+						"font-family",
+						"margin-bottom",
+						"margin-top",
+						"padding-bottom",
+						"padding-left",
+						"padding-right",
+						"padding-top"
+					]
+				}
+			}
 		},
 		{
 			"id": "quarantine-plugin-post-kinds-indieweb-checkins-feed",
@@ -202,7 +374,13 @@
 			],
 			"kinds": [
 				"size-mismatch"
-			]
+			],
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 0,
+					"maxDeltaHeight": 299
+				}
+			}
 		},
 		{
 			"id": "quarantine-plugin-xfn-blogroll",
@@ -216,13 +394,23 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch",
-				"style"
+				"size-mismatch"
 			],
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs, and 46441668190) in desktop dark, desktop light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 137,
+					"maxDeltaHeight": 110
+				}
+			}
 		},
 		{
 			"id": "quarantine-plugin-xfn-relationship-badge",
@@ -236,13 +424,23 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch",
-				"style"
+				"size-mismatch"
 			],
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 207,
+					"maxDeltaHeight": 179
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-xfn-blogroll--pills",
@@ -256,13 +454,23 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch",
-				"style"
+				"size-mismatch"
 			],
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 137,
+					"maxDeltaHeight": 110
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-xfn-blogroll--plain",
@@ -276,13 +484,23 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch",
-				"style"
+				"size-mismatch"
 			],
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 137,
+					"maxDeltaHeight": 110
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-xfn-relationship-badge--pills",
@@ -296,13 +514,23 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch",
-				"style"
+				"size-mismatch"
 			],
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 207,
+					"maxDeltaHeight": 179
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-core-gallery--card-deck-swipe",
@@ -320,7 +548,19 @@
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark. It moved again between two attempts of CI run 46452211098 (desktop light). Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"style": {
+					"keys": [
+						"root"
+					],
+					"properties": [
+						"margin-left",
+						"margin-right",
+						"painted-background"
+					]
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-xfn-relationship-badge--plain",
@@ -334,13 +574,23 @@
 			],
 			"kinds": [
 				"painted-font",
-				"size-mismatch",
-				"style"
+				"size-mismatch"
 			],
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 207,
+					"maxDeltaHeight": 179
+				}
+			}
 		},
 		{
 			"id": "quarantine-pattern-cr-home-field-notes",
@@ -358,7 +608,13 @@
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: size-mismatch differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"size-mismatch": {
+					"maxDeltaWidth": 0,
+					"maxDeltaHeight": 443
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-core-post-terms--term-button",
@@ -375,7 +631,33 @@
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"painted-font": {
+					"keys": [
+						"root"
+					]
+				},
+				"size-mismatch": {
+					"maxDeltaWidth": 0,
+					"maxDeltaHeight": 89
+				},
+				"style": {
+					"keys": [
+						"first",
+						"root"
+					],
+					"properties": [
+						"border-left-color",
+						"border-left-style",
+						"border-left-width",
+						"display",
+						"painted-background",
+						"transform",
+						"vertical-align"
+					]
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-core-preformatted--preformatted-dark",
@@ -391,7 +673,15 @@
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: passed in both attempts of CI run 46452211098, then at Pixel 7 light in run 46468750417 the front painted the block’s dark fill (26,23,20) from row 5 while the editor showed 33,26,60 there (2.38% of pixels, a 140.77 CSS px² region). Its differences are captured and listed as quarantined but do not gate. Find why the fill differs between runs, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"diff": {
+					"maxPct": 2.3839
+				},
+				"region": {
+					"maxCssPx2": 140.77
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-core-quote--comment-card",
@@ -406,7 +696,12 @@
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: in record run 46515965533 at 77252ea, attempt 1 found the editor capture never repeated itself in 5 tries at desktop light (render unstable), while attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Give the harness a readiness signal for this block or make it settle, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"unstable": {
+					"side": "editor"
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-core-code--dark-code",
@@ -422,7 +717,15 @@
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: all four attempts of record runs 46515965533 and 46521303368 measured 92.8824% and a 17585.2 CSS px² region at Pixel 7 light, then run 46530747696 measured 92.8832% and a larger region there. Its differences are captured and listed as quarantined but do not gate. Find what moves in the dark code block between runs, then delete this entry.",
 			"date": "2026-11-30",
-			"expires": "2027-01-31"
+			"expires": "2027-01-31",
+			"bounds": {
+				"diff": {
+					"maxPct": 92.8832
+				},
+				"region": {
+					"maxCssPx2": 17585.34
+				}
+			}
 		},
 		{
 			"id": "quarantine-style-core-image--media-boxed",
@@ -436,6 +739,330 @@
 			],
 			"owner": "courtneyr-dev",
 			"reason": "Nondeterministic at a fixed SHA: the largest changed region at Pixel 7 light was at most 161.09 CSS px² in all four attempts of record runs 46515965533 and 46521303368, then 254.11 CSS px² in run 46530747696. Its differences are captured and listed as quarantined but do not gate. Find why the boxed image's region moves between runs, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-01-31",
+			"bounds": {
+				"region": {
+					"maxCssPx2": 254.11
+				}
+			}
+		},
+		{
+			"id": "unavailable-block-post-glyph--blog",
+			"scope": "unavailable",
+			"subject": "block-post-glyph--blog",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-block-term-chips--kind-chip",
+			"scope": "unavailable",
+			"subject": "block-term-chips--kind",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "unpaired",
+			"key": "chip",
+			"editor": 0,
+			"front": 0,
+			"reason": "Key \"chip\" matches 0 nodes in the editor and 0 on the front: the editor renders no search button, so the key has nothing to pair with (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-pattern-cr-home-field-notes",
+			"scope": "unavailable",
+			"subject": "pattern-cr-home-field-notes",
+			"views": [
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "unstable",
+			"key": "root",
+			"side": "front",
+			"count": 5,
+			"reason": "At Pixel 7 the front capture never repeats itself in 5 tries, so there is no capture to compare (CI full matrices 46526173690 and 46535267547, both Pixel 7 views).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-pattern-cr-home-newsletter-reasons",
+			"scope": "unavailable",
+			"subject": "pattern-cr-home-newsletter-reasons",
+			"views": [
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "unstable",
+			"key": "root",
+			"side": "front",
+			"count": 5,
+			"reason": "At Pixel 7 the front capture never repeats itself in 5 tries, so there is no capture to compare (CI full matrices 46526173690 and 46535267547, both Pixel 7 views).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-pattern-cr-stream-item",
+			"scope": "unavailable",
+			"subject": "pattern-cr-stream-item",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "invalid-block",
+			"key": "root",
+			"side": "editor",
+			"count": 1,
+			"reason": "In the editor the canvas never settles for this pattern: a block in it shows a spinner or an invalid-block warning (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-bookmark-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-bookmark-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-event-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-event-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-favorite-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-favorite-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-rsvp-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-rsvp-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-tag-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-tag-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-venue-detail",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-venue-detail",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-wrapped",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-wrapped",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-wrapped-strip",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-wrapped-strip",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-style-core-search--cr-header-search-button",
+			"scope": "unavailable",
+			"subject": "style-core-search--cr-header-search",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "unpaired",
+			"key": "button",
+			"editor": 0,
+			"front": 1,
+			"reason": "Key \"button\" matches 0 nodes in the editor and 1 on the front: the editor renders no search button, so the key has nothing to pair with (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-bookmark-card--cr-bookmark-index-card",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-bookmark-card--cr-bookmark-index-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-event-card--cr-flyer",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-event-card--cr-flyer",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-31"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-rsvp-card--cr-event-ticket",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-rsvp-card--cr-event-ticket",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
 			"date": "2026-11-30",
 			"expires": "2027-01-31"
 		}

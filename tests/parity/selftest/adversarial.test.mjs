@@ -134,13 +134,16 @@ test( '5. the core-wrapper position entry approves core\'s rule and refuses the 
 	assert.equal( allowed( entries, 'any', { scope: 'style', ...dTheme }, 'desktop light' ), null );
 } );
 
-test( '5. a gap entry approves only its own subject, view and recorded extent', () => {
-	const d = { scope: 'pixel', key: 'root', kind: 'region', value: 400 };
-	const entries = recordGaps( [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [ d ], allowed: [] } ], { sha: 'x', date: '2026-11-30' } );
+test( '5. a gap entry approves only its own subject, view and recorded values; an area is never recorded', () => {
+	const d = { scope: 'style', key: 'root', kind: 'style', property: 'color', editor: 'rgb(0, 0, 0)', front: 'rgb(1, 1, 1)' };
+	const area = { scope: 'pixel', key: 'root', kind: 'region', value: 400 };
+	const entries = recordGaps( [ { subject: 'a', viewport: 'desktop', scheme: 'light', failures: [ d, area ], allowed: [] } ], { checkout: 'x', date: '2026-11-30' } );
+	assert.equal( entries.length, 1 );
 	assert.ok( allowed( entries, 'a', d, 'desktop light' ) );
 	assert.equal( allowed( entries, 'b', d, 'desktop light' ), null, 'another subject' );
 	assert.equal( allowed( entries, 'a', d, 'desktop dark' ), null, 'another view' );
-	assert.equal( allowed( entries, 'a', { ...d, value: 400.01 }, 'desktop light' ), null, 'a wider region' );
+	assert.equal( allowed( entries, 'a', { ...d, front: 'rgb(2, 2, 2)' }, 'desktop light' ), null, 'another value' );
+	assert.equal( allowed( entries, 'a', area, 'desktop light' ), null, 'an area' );
 } );
 
 test( '3. an edge strip in the backdrop color is the box taking in its surroundings (sub-pixel drift); any other color fails', () => {
