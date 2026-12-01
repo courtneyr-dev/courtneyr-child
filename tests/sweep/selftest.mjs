@@ -37,8 +37,11 @@ const server = http.createServer( ( req, res ) => {
 await new Promise( ( ok ) => server.listen( 0, '127.0.0.1', ok ) );
 const base = `http://127.0.0.1:${ server.address().port }`;
 process.env.CR_BASE_URL = base;
-const { measurePage, normalizeSelector, CAP = null } = await import( './sweep.mjs' );
-const { runProblems, report } = await import( './report.mjs' );
+// CR_SWEEP_IMPL runs these cases against another copy of the sweep (an earlier commit's), to show
+// a new case failing there.
+const impl = process.env.CR_SWEEP_IMPL ? path.resolve( process.env.CR_SWEEP_IMPL ) : here;
+const { measurePage, normalizeSelector, CAP = null } = await import( path.join( impl, 'sweep.mjs' ) );
+const { runProblems, report } = await import( path.join( impl, 'report.mjs' ) );
 
 const probeSource = fs.readFileSync( path.join( here, 'probe.js' ), 'utf8' );
 const results = [];
@@ -141,6 +144,15 @@ check( 'a dialog that contains focus and closes on Escape: the scan leaves it an
 r = await sweepPage( 'loop-hard.html', 1280 );
 f = r.failures.filter( ( x ) => x.check === 'keyboard-trap' );
 check( 'a dialog that contains focus and ignores Escape fails 2.1.2 on its loop, and the scan ends without a cap cut', f.length === 1 && /2 stops/.test( f[ 0 ].note ) && ! ( r.cutoffs || [] ).length, `${ brief( r.failures ) }; cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }` );
+
+// 3b2c. Focus that comes back to the first stop without leaving the page is a loop, not the end of
+// a cycle: A, B, A with C never reached fails 2.1.2. A full cycle (out of the page and back to the
+// first stop, every control reached) passes, as many-controls.html and focus.html show.
+r = await sweepPage( 'cycle-first.html', 1280, trackFocus );
+f = r.failures.filter( ( x ) => x.check === 'keyboard-trap' );
+check( 'Tab that cycles back to the first stop without leaving the page, with a control never reached, fails 2.1.2', f.length === 1 && /2 stops/.test( f[ 0 ].note ) && /t-c/.test( f[ 0 ].note ) && ! r.seen.includes( 't-c' ), `${ brief( r.failures ) }; cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }; focused ${ [ ...new Set( r.seen ) ].join( ', ' ) }` );
+r = await sweepPage( 'many-controls.html', 1280 );
+check( 'a full Tab cycle, out of the page and back to the first stop, ends with every control reached and no cut', ! ( r.cutoffs || [] ).length && r.stats?.unreached === 0 && ! r.failures.some( ( x ) => x.check === 'keyboard-trap' ), `unreached ${ r.stats?.unreached }; cutoffs ${ ( r.cutoffs || [] ).join( '; ' ) }` );
 
 // 3b3. The pointer is parked off the page: a hover flyout at the old spot, the viewport's bottom-left
 // corner, covered the focused control there and its ring read as painting nothing.

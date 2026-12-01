@@ -28,6 +28,7 @@ import { chromium } from '@playwright/test';
 import { BASE_URL, ROUTE_NAMES, assertLocalTarget, resolveRoute } from '../routes.mjs';
 import { openCdp, docNode, markedNodes, forcedStyle, declOwner, nodeBy, isThemeOwner, themeLayoutRule, themeSheets, coverRule } from './cdp.mjs';
 import { loadBaseline } from './report.mjs';
+import { identityProblem } from './identity.mjs';
 
 assertLocalTarget();
 
@@ -436,6 +437,17 @@ export async function measurePage( page, job ) {
 		let lastNew = 0;
 		let escaped = false;
 		const recent = [];
+		// Exits. Focus leaving the page and coming back to the first stop is a full cycle. Coming back
+		// to any earlier stop without leaving the page is a loop: Escape once, the way out of a
+		// dialog, then WCAG 2.1.2 fails if focus loops again with controls left unreached. A cycle
+		// that ends with controls Tab never reached, or focus that stays off the page, cuts the
+		// scan short: a run problem that names them.
+		let leftPage = false;
+		let offPage = 0;
+		let loopEscaped = false;
+		let loopSize = 0;
+		let lastKey = null;
+		const order = [];
 		for ( ; k < cap; k++ ) {
 			await page.keyboard.press( 'Tab' );
 			let s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
@@ -484,23 +496,56 @@ export async function measurePage( page, job ) {
 				cycled = true;
 				break;
 			}
-			if ( s.none || s.iframe ) {
-				if ( s.none && k > 2 ) {
+			if ( s.none ) {
+				leftPage = true;
+				if ( ++offPage >= 5 ) {
+					res.cutoffs.push( `focus left the page after ${ stops } stops and didn't come back in 5 presses` );
 					break;
 				}
 				continue;
 			}
-			const key = s.fid;
-			if ( key === first ) {
-				cycled = true;
-				break;
+			offPage = 0;
+			if ( s.iframe ) {
+				continue;
 			}
+			let key = s.fid;
+			if ( seen.has( key ) && key !== lastKey ) {
+				if ( key === first && leftPage ) {
+					cycled = true;
+					break;
+				}
+				const left = await page.evaluate( () => window.__crSweep.unvisited() ).catch( () => ( { count: 0, sample: [] } ) );
+				loopSize = loopEscaped ? loopSize : order.length - order.indexOf( key );
+				if ( ! left.count ) {
+					res.limits.push( `focus came back to ${ s.selector } without leaving the page, with every control reached` );
+					cycled = true;
+					break;
+				}
+				if ( loopEscaped ) {
+					res.failures.push( { check: 'keyboard-trap', sc: '2.1.2', selector: s.selector, label: s.label, note: `Tab loops through ${ loopSize } stops without leaving the page, and Escape doesn't leave; ${ left.count } controls never reached: ${ left.sample.join( ' | ' ) }` } );
+					cycled = true;
+					break;
+				}
+				loopEscaped = true;
+				res.limits.push( `Tab came back to ${ s.selector } after ${ loopSize } stops without leaving the page, ${ left.count } controls unreached; pressed Escape` );
+				await page.keyboard.press( 'Escape' );
+				s = await page.evaluate( ( fc ) => window.__crSweep.focusState( fc ), forced ).catch( () => ( { none: true } ) );
+				if ( s.none || s.iframe || seen.has( s.fid ) ) {
+					lastKey = s.none ? null : s.fid;
+					continue;
+				}
+				key = s.fid;
+			}
+			lastKey = key;
 			first = first || key;
 			if ( seen.has( key ) ) {
 				continue;
 			}
 			seen.add( key );
+			order.push( key );
 			lastNew = k;
+			leftPage = false;
+			loopEscaped = false;
 			stops++;
 			const fails = [];
 			if ( s.text && s.text.ratio < required( s.large ) ) {
@@ -552,6 +597,13 @@ export async function measurePage( page, job ) {
 		}
 		res.stats.tabStops = stops;
 		res.stats.focusHovered = focusHovered.size;
+		if ( cycled ) {
+			const left = await page.evaluate( () => window.__crSweep.unvisited() ).catch( () => ( { count: 0, sample: [] } ) );
+			res.stats.unreached = left.count;
+			if ( left.count && ! res.failures.some( ( x ) => x.check === 'keyboard-trap' ) ) {
+				res.cutoffs.push( `Tab cycled after ${ stops } stops with ${ left.count } controls never reached: ${ left.sample.join( ' | ' ) }` );
+			}
+		}
 		if ( k >= cap && ! cycled ) {
 			res.cutoffs.push( `Tab cap (${ cap }) hit before focus cycled: ${ seen.size } distinct stops, the last at ${ recent.slice( -3 ).join( ' | ' ) || 'none' }` );
 		}
@@ -916,7 +968,19 @@ async function main() {
 			try {
 				const response = await page.goto( BASE_URL + job.path, { waitUntil: 'load', timeout: 90000 } );
 				await settle( page );
-				row = await measurePage( page, { ...job, status: response?.status() ?? null } );
+				// What page this is, after redirects: a login page answers 200 too.
+				const identity = job.surface === 'admin-screen' ? await page.evaluate( () => ( {
+					url: location.pathname + location.search,
+					wpwrap: !! document.getElementById( 'wpwrap' ),
+					loggedIn: !! document.querySelector( '#wpadminbar #wp-admin-bar-my-account' ) && document.body.classList.contains( 'wp-admin' ),
+					adminpage: window.adminpage || null,
+					pagenow: window.pagenow || null,
+					darkHref: document.getElementById( 'courtneyr-admin-dark-css' )?.getAttribute( 'href' ) || null,
+				} ) ) : null;
+				const wrong = identity ? identityProblem( job.path, identity ) : null;
+				row = wrong
+					? { ...job, status: response?.status() ?? null, identity, error: `wrong page: ${ wrong }`, failures: [], review: [] }
+					: { ...( await measurePage( page, { ...job, status: response?.status() ?? null } ) ), ...( identity ? { identity } : {} ) };
 			} catch ( error ) {
 				row = { ...job, error: String( error ).split( '\n' )[ 0 ].slice( 0, 240 ), failures: [], review: [] };
 			}

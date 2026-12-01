@@ -173,7 +173,10 @@
 		const stops = [];
 		layers.forEach( ( l, k ) => l.grad.forEach( ( g ) => stops.push( solid( above( k, composite( g, below( k ) ) ) ) ) ) );
 		const nearest = layers.find( ( l ) => l.c );
-		return { c: solid( below( 0 ) ), stops, from: nearest ? selectorFor( nearest.node ) + ( nearest.pseudo || '' ) : 'page canvas' };
+		// Every layer the measured color composites, nearest first, as evidence: the owner lookup names
+		// one declaration, and a translucent top fill hides the backdrop under it.
+		const trace = layers.map( ( l ) => `${ selectorFor( l.node ) }${ l.pseudo || '' } ${ l.c ? `rgba(${ l.c.map( ( v, j ) => ( j < 3 ? Math.round( v ) : Math.round( v * 1000 ) / 1000 ) ).join( ',' ) })` : 'gradient' }` );
+		return { c: solid( below( 0 ) ), stops, from: nearest ? selectorFor( nearest.node ) + ( nearest.pseudo || '' ) : 'page canvas', trace };
 	}
 	function opacityOf( el ) {
 		let o = 1;
@@ -402,7 +405,7 @@
 		if ( fill ) {
 			fill.setAttribute( 'data-cr-sweep-b', String( i ) );
 		}
-		return { ratio: ratio( f, b.c ), worst, fg: hex( f ), bg: hex( b.c ), bgFrom: b.from, bgMark: fill ? String( i ) : null };
+		return { ratio: ratio( f, b.c ), worst, fg: hex( f ), bg: hex( b.c ), bgFrom: b.from, bgLayers: b.trace, bgMark: fill ? String( i ) : null };
 	}
 
 	function fieldChecks( info ) {
@@ -461,6 +464,7 @@
 			return { none: true };
 		}
 		if ( el.tagName === 'IFRAME' ) {
+			el.__crFid = el.__crFid || ( window.__crFidNext = ( window.__crFidNext || 0 ) + 1 );
 			return { iframe: true, selector: selectorFor( el ) };
 		}
 		const cs = getComputedStyle( el );
@@ -647,5 +651,36 @@
 		return null;
 	}
 
-	window.__crSweep = { markupOwner, collect, stateRatio, hoverPoint, markChain, liveRatio, fieldChecks, focusState, markLayout, behind, selectorFor, mark, parse, hex, ratio };
+	// Controls Tab can reach that the scan never focused: visible, enabled, tabindex 0 or more, outside
+	// [inert]; a radio group counts once (Tab reaches one radio in it). Shadow roots and frames aren't
+	// walked.
+	function unvisited() {
+		const groups = new Set();
+		const left = [];
+		for ( const e of document.querySelectorAll( 'a[href], area[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable="true"]' ) ) {
+			if ( e.tabIndex < 0 || e.matches( ':disabled' ) || e.closest( '[inert]' ) || ( e.type === 'hidden' ) ) {
+				continue;
+			}
+			if ( typeof e.checkVisibility === 'function' ? ! e.checkVisibility( { visibilityProperty: true, checkVisibilityCSS: true } ) : ! e.getClientRects().length ) {
+				continue;
+			}
+			if ( e.type === 'radio' && e.name ) {
+				const key = `${ e.form ? 'f' : 'd' }:${ e.name }`;
+				if ( groups.has( key ) ) {
+					continue;
+				}
+				groups.add( key );
+				const any = [ ...document.querySelectorAll( `input[type="radio"][name="${ CSS.escape( e.name ) }"]` ) ].some( ( r ) => r.__crFid );
+				if ( any ) {
+					continue;
+				}
+			}
+			if ( ! e.__crFid ) {
+				left.push( selectorFor( e ) );
+			}
+		}
+		return { count: left.length, sample: left.slice( 0, 4 ) };
+	}
+
+	window.__crSweep = { unvisited, markupOwner, collect, stateRatio, hoverPoint, markChain, liveRatio, fieldChecks, focusState, markLayout, behind, selectorFor, mark, parse, hex, ratio };
 }() );
