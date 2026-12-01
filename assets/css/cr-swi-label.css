@@ -8,3 +8,7 @@
 .comment .swi-source-label {
 	font-size: var(--wp--preset--font-size--sm);
 }
+
+.comment .wp-block-comment-content {
+	opacity: 0;
+}
