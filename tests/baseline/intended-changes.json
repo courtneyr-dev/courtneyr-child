@@ -444,20 +444,11 @@
 	},
 	{
 		"binding": {
-			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
 			"pr": 418
 		},
-		"route": "social-replies",
+		"route": "social-x-only",
 		"view": "*/*/out",
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "539058",
-		"after": "539436",
-		"reason": "cr-swi-linkedin.css gains .comment .swi-source-label (theme sm token, 0.875rem): page CSS 539058 -> 539436 bytes (+378) on social-replies, logged out, all 3 widths x light, dark and system-dark (9 views). 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)",
 		"views": [
 			"1280x800/light/out",
 			"1280x800/dark/out",
@@ -468,24 +459,24 @@
 			"320x800/light/out",
 			"320x800/dark/out",
 			"320x800/system-dark/out"
-		]
-	},
-	{
-		"binding": {
-			"base": "28cddb9c087c45e7609770b4f8825f8feadac503",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*/*/in",
+		],
 		"kind": "bytes",
 		"target": "css",
 		"fields": [
 			"bytes"
 		],
-		"before": "633816",
-		"after": "634194",
-		"reason": "cr-swi-linkedin.css gains .comment .swi-source-label (theme sm token, 0.875rem): page CSS 633816 -> 634194 bytes (+378) on social-replies, logged in, all 3 widths x light, dark and system-dark (9 views). 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)",
+		"before": "537416",
+		"after": "537822",
+		"reason": "X-only post (like live comment 27687): cr-swi-label.css loads (+406 bytes of page CSS, 537416 -> 537822), logged out, 9 views. 0 changed pixels.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-x-only",
+		"view": "*/*/in",
 		"views": [
 			"1280x800/light/in",
 			"1280x800/dark/in",
@@ -496,6 +487,217 @@
 			"320x800/light/in",
 			"320x800/dark/in",
 			"320x800/system-dark/in"
-		]
+		],
+		"kind": "bytes",
+		"target": "css",
+		"fields": [
+			"bytes"
+		],
+		"before": "632174",
+		"after": "632580",
+		"reason": "X-only post (like live comment 27687): cr-swi-label.css loads (+406 bytes of page CSS, 632174 -> 632580), logged in, 9 views. 0 changed pixels.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-x-only",
+		"view": "*/*/out",
+		"views": [
+			"1280x800/light/out",
+			"1280x800/dark/out",
+			"1280x800/system-dark/out",
+			"412x839/light/out",
+			"412x839/dark/out",
+			"412x839/system-dark/out",
+			"320x800/light/out",
+			"320x800/dark/out",
+			"320x800/system-dark/out"
+		],
+		"kind": "bytes",
+		"target": "cssFiles",
+		"fields": [
+			"bytes"
+		],
+		"before": "13",
+		"after": "14",
+		"reason": "X-only post (like live comment 27687): one more stylesheet, cr-swi-label.css (13 -> 14 files), logged out, 9 views.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-x-only",
+		"view": "*/*/in",
+		"views": [
+			"1280x800/light/in",
+			"1280x800/dark/in",
+			"1280x800/system-dark/in",
+			"412x839/light/in",
+			"412x839/dark/in",
+			"412x839/system-dark/in",
+			"320x800/light/in",
+			"320x800/dark/in",
+			"320x800/system-dark/in"
+		],
+		"kind": "bytes",
+		"target": "cssFiles",
+		"fields": [
+			"bytes"
+		],
+		"before": "16",
+		"after": "17",
+		"reason": "X-only post (like live comment 27687): one more stylesheet, cr-swi-label.css (16 -> 17 files), logged in, 9 views.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-x-only",
+		"view": "*/*/out",
+		"kind": "head",
+		"target": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
+		"fields": [
+			"head"
+		],
+		"before": "",
+		"after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
+		"reason": "X-only post (like live comment 27687): the head gains the cr-swi-label.css link.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-replies",
+		"view": "*/*/out",
+		"views": [
+			"1280x800/light/out",
+			"1280x800/dark/out",
+			"1280x800/system-dark/out",
+			"412x839/light/out",
+			"412x839/dark/out",
+			"412x839/system-dark/out",
+			"320x800/light/out",
+			"320x800/dark/out",
+			"320x800/system-dark/out"
+		],
+		"kind": "bytes",
+		"target": "css",
+		"fields": [
+			"bytes"
+		],
+		"before": "539058",
+		"after": "539464",
+		"reason": "Mixed post: cr-swi-label.css loads (+406 bytes of page CSS, 539058 -> 539464), logged out, 9 views. 0 changed pixels.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-replies",
+		"view": "*/*/in",
+		"views": [
+			"1280x800/light/in",
+			"1280x800/dark/in",
+			"1280x800/system-dark/in",
+			"412x839/light/in",
+			"412x839/dark/in",
+			"412x839/system-dark/in",
+			"320x800/light/in",
+			"320x800/dark/in",
+			"320x800/system-dark/in"
+		],
+		"kind": "bytes",
+		"target": "css",
+		"fields": [
+			"bytes"
+		],
+		"before": "633816",
+		"after": "634222",
+		"reason": "Mixed post: cr-swi-label.css loads (+406 bytes of page CSS, 633816 -> 634222), logged in, 9 views. 0 changed pixels.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-replies",
+		"view": "*/*/out",
+		"views": [
+			"1280x800/light/out",
+			"1280x800/dark/out",
+			"1280x800/system-dark/out",
+			"412x839/light/out",
+			"412x839/dark/out",
+			"412x839/system-dark/out",
+			"320x800/light/out",
+			"320x800/dark/out",
+			"320x800/system-dark/out"
+		],
+		"kind": "bytes",
+		"target": "cssFiles",
+		"fields": [
+			"bytes"
+		],
+		"before": "14",
+		"after": "15",
+		"reason": "Mixed post: one more stylesheet, cr-swi-label.css (14 -> 15 files), logged out, 9 views.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-replies",
+		"view": "*/*/in",
+		"views": [
+			"1280x800/light/in",
+			"1280x800/dark/in",
+			"1280x800/system-dark/in",
+			"412x839/light/in",
+			"412x839/dark/in",
+			"412x839/system-dark/in",
+			"320x800/light/in",
+			"320x800/dark/in",
+			"320x800/system-dark/in"
+		],
+		"kind": "bytes",
+		"target": "cssFiles",
+		"fields": [
+			"bytes"
+		],
+		"before": "17",
+		"after": "18",
+		"reason": "Mixed post: one more stylesheet, cr-swi-label.css (17 -> 18 files), logged in, 9 views.",
+		"approved_by": "Courtney (approved 2026-12-01)"
+	},
+	{
+		"binding": {
+			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
+			"pr": 418
+		},
+		"route": "social-replies",
+		"view": "*/*/out",
+		"kind": "head",
+		"target": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
+		"fields": [
+			"head"
+		],
+		"before": "",
+		"after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
+		"reason": "Mixed post: the head gains the cr-swi-label.css link.",
+		"approved_by": "Courtney (approved 2026-12-01)"
 	}
 ]
