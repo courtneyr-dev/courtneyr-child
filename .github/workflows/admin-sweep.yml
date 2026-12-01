@@ -125,17 +125,23 @@ jobs:
         env:
           SET: ${{ matrix.set }}
         run: node tests/sweep/ci/gate.mjs --set "$SET" "$OUT/results.json"
+      # The files go up inside a folder named like the artifact: download-artifact v8 extracts a
+      # single matching artifact without its folder, so the summary finds results by that name.
       - name: Keep the boot log
         if: always()
+        env:
+          NAME: sweep-${{ matrix.set }}-${{ matrix.shard }}
         run: |
           cp "$WORK/boot.log" "$OUT/" 2>/dev/null || true
           cp "$WORK/provenance.json" "$OUT/" 2>/dev/null || true
           for f in "$WORK"/server.pid; do kill "$(cat "$f")" 2>/dev/null || true; done
+          mkdir -p "$RUNNER_TEMP/up"
+          cp -R "$OUT" "$RUNNER_TEMP/up/$NAME"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: sweep-${{ matrix.set }}-${{ matrix.shard }}
-          path: ${{ runner.temp }}/out
+          path: ${{ runner.temp }}/up
           retention-days: 14
           if-no-files-found: error
 
@@ -162,8 +168,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/summary"
           code=0
           for s in ${SETS//,/ }; do
-            node tests/sweep/ci/coverage.mjs --set "$s" --summary "$RUNNER_TEMP/summary/$s.json" "$RUNNER_TEMP"/shards/sweep-"$s"-*/results.json | tee -a "$GITHUB_STEP_SUMMARY" || code=1
-            node tests/sweep/ci/gate.mjs --set "$s" --gone --write "$RUNNER_TEMP/summary/$s.rows.json" "$RUNNER_TEMP"/shards/sweep-"$s"-*/results.json | tee -a "$GITHUB_STEP_SUMMARY" || code=1
+            mapfile -t files < <(find "$RUNNER_TEMP/shards" -path "*/sweep-$s-[0-9]*/results.json" | sort)
+            echo "$s: ${#files[@]} results files"
+            node tests/sweep/ci/coverage.mjs --set "$s" --summary "$RUNNER_TEMP/summary/$s.json" "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || code=1
+            node tests/sweep/ci/gate.mjs --set "$s" --gone --write "$RUNNER_TEMP/summary/$s.rows.json" "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || code=1
           done
           exit $code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
