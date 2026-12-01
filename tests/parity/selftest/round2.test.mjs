@@ -247,3 +247,11 @@ test( 'Fixtures: every seeded post has a fixed, distinct date on one day, so dat
 	assert.match( src, /String\( back\.date \)\.slice\( 0, 10 \) !== date\.slice\( 0, 10 \)/ );
 	assert.ok( ! Object.values( d ).includes( SEED_DATE ), 'noon itself stays free for a plugin that moves a post there' );
 } );
+
+test( 'Fixtures: posts are seeded one at a time in subject-id order, so each subject gets the same post ID every run', async () => {
+	const { SEED_CONCURRENCY } = await import( '../lib/seed.mjs' );
+	assert.equal( SEED_CONCURRENCY, 1 );
+	const src = fs.readFileSync( path.join( PARITY, 'lib', 'seed.mjs' ), 'utf8' );
+	assert.match( src, /subjects\.slice\(\)\.sort\( \( a, b \) => a\.id\.localeCompare\( b\.id \) \)/ );
+	assert.match( src, /length: concurrency/ );
+} );
