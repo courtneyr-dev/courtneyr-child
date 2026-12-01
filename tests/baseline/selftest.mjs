@@ -914,7 +914,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		const row = bound( { route: 'post', view: '*', kind: 'element', target: '*', fields: [ 'y' ], before: '*', after: '*', reason: 'stale base', approved_by: 'selftest' }, { base: '0'.repeat( 40 ), pr: BINDING.pr } );
 		const r = run( 'base', 'base-again', '--ledger', ledgerFile( [ row ] ) );
 		check( 'ledger: a row for this pull request bound to another main commit fails', 1, r.code, failing( r, 'ledger', ( d ) => /stale base/.test( d.after ) ), summary( r ), true );
-		const other = bound( { ...row }, { base: '0'.repeat( 40 ), pr: BINDING.pr + 1 } );
+		const other = { ...row, binding: { base: '0'.repeat( 40 ), pr: BINDING.pr + 1 } };
 		const r2 = run( 'base', 'base-again', '--ledger', ledgerFile( [ other ] ) );
 		check( 'ledger control: another pull request\'s row with an old base stays informational', 0, labFree( r2 ), true, summary( r2 ) );
 	}
