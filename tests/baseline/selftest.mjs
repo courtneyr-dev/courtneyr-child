@@ -807,20 +807,44 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const error = ( r ) => ( ( r.stderr || '' ).split( '\n' ).find( ( l ) => /Error:/.test( l ) ) || ( r.stderr || '' ).trim().split( '\n' ).pop() || '' ).slice( 0, 220 );
 	const refuses = ( label, r, re ) => check( `boot --lock: ${ label }`, 1, r.status, re.test( r.stderr || '' ), error( r ), true );
 	const g = ( repo, ...a ) => spawnSync( realGit, [ '-C', repo, '-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', ...a ], { encoding: 'utf8' } );
-	// A checkout boot.mjs will reuse: its header file exists, and HEAD is a commit of its own.
-	const reusedWork = ( name, { commit = true } = {} ) => {
-		const work = path.join( bdir, name );
-		const repo = path.join( work, 'deps', 'post-formats' );
-		fs.mkdirSync( repo, { recursive: true } );
-		fs.writeFileSync( path.join( repo, pf.header ), '<?php // selftest\n' );
-		g( repo, 'init', '-q' );
-		if ( commit ) {
-			g( repo, 'add', '-A' );
-			g( repo, 'commit', '-q', '-m', 'selftest' );
-		}
-		return { work, repo, head: commit ? g( repo, 'rev-parse', 'HEAD' ).stdout.trim() : '' };
-	};
+	// A local stand-in for the pinned repository: git rewrites boot.mjs's https://github.com/ fetch
+	// to it (url.insteadOf), so the fetch runs offline through boot.mjs's own git commands.
+	const remote = path.join( bdir, 'remote' );
+	const upstream = path.join( remote, pf.repo );
+	fs.mkdirSync( upstream, { recursive: true } );
+	fs.writeFileSync( path.join( upstream, pf.header ), '<?php // pinned\n' );
+	g( upstream, 'init', '-q' );
+	g( upstream, 'add', '-A' );
+	g( upstream, 'commit', '-q', '-m', 'pinned' );
+	const pinned = g( upstream, 'rev-parse', 'HEAD' ).stdout.trim();
+	const fetchEnv = { ...offline, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: `url.file://${ remote }/.insteadOf`, GIT_CONFIG_VALUE_0: 'https://github.com/' };
 	const only = ( sha, extra = {} ) => ( { ...real, ...extra, repos: { 'post-formats': { ...pf, sha } } } );
+	// Pinned to the stand-in's commit with a dummy WXR pinned wrong: a boot that trusts its checkout
+	// stops at the WXR hash, so nothing boots.
+	const atPin = ( name ) => {
+		const work = path.join( bdir, name );
+		fs.mkdirSync( work, { recursive: true } );
+		fs.writeFileSync( path.join( work, 'wxr.xml' ), '<rss></rss>\n' );
+		return { work, lock: lockFile( `${ name }.json`, only( pinned, { wxr: { ...real.wxr, sha256: '0'.repeat( 64 ) } } ) ) };
+	};
+	const passesPins = ( r ) => /WXR hash/.test( r.stderr || '' ) && ! /not the pinned|40-character|doesn't exist|has changes|own repository|no readable HEAD/.test( r.stderr || '' );
+	// A deps folder left from an earlier boot: a clone of the stand-in, at the pinned commit.
+	const leftover = ( work ) => {
+		const repo = path.join( work, 'deps', 'post-formats' );
+		fs.mkdirSync( path.dirname( repo ), { recursive: true } );
+		spawnSync( realGit, [ 'clone', '-q', upstream, repo ], { encoding: 'utf8' } );
+		return repo;
+	};
+	// After boot, the deps folder must be the stand-in's commit and nothing else: its header
+	// unedited, no index flags but "H", no replace refs, and a .git directory of its own.
+	const fresh = ( work ) => {
+		const repo = path.join( work, 'deps', 'post-formats' );
+		const header = fs.readFileSync( path.join( repo, pf.header ), 'utf8' );
+		const flags = g( repo, 'ls-files', '-v' ).stdout.trim().split( '\n' ).map( ( l ) => l[ 0 ] );
+		const replaced = fs.existsSync( path.join( repo, '.git', 'refs', 'replace' ) ) && fs.readdirSync( path.join( repo, '.git', 'refs', 'replace' ) ).length;
+		const dotGit = fs.lstatSync( path.join( repo, '.git' ) );
+		return { ok: header === '<?php // pinned\n' && flags.every( ( f ) => f === 'H' ) && ! replaced && dotGit.isDirectory() && ! dotGit.isSymbolicLink(), detail: `header ${ JSON.stringify( header.trim() ) }, flags ${ [ ...new Set( flags ) ].join( '' ) }, replace refs ${ replaced || 0 }, .git ${ dotGit.isSymbolicLink() ? 'symlink' : 'directory' }` };
+	};
 
 	refuses( 'a missing lock named as --lock <file>', boot( path.join( bdir, 'w1' ), [ '--lock', path.join( bdir, 'nope.json' ) ] ), /doesn't exist/ );
 	refuses( 'a missing lock named as --lock=<file>', boot( path.join( bdir, 'w2' ), [ `--lock=${ path.join( bdir, 'nope.json' ) }` ] ), /doesn't exist/ );
@@ -830,45 +854,14 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	refuses( 'a 7-character pin', boot( path.join( bdir, 'w5' ), [ `--lock=${ lockFile( 'short.json', only( pf.sha.slice( 0, 7 ) ) ) }` ] ), /not a 40-character SHA/ );
 	refuses( 'a lock that pins no repos', boot( path.join( bdir, 'w5b' ), [ '--lock', lockFile( 'norepos.json', { ...real, repos: {} } ) ] ), /pins no repos/ );
 	{
-		const { work, head } = reusedWork( 'w6' );
-		const wrong = head.startsWith( 'f' ) ? '0'.repeat( 40 ) : 'f'.repeat( 40 );
-		refuses( 'a reused checkout at another commit than its pin', boot( work, [ '--lock', lockFile( 'wrong.json', only( wrong ) ) ] ), /reused checkout is at [0-9a-f]{40}, not the pinned/ );
-	}
-	{
-		const { work, repo, head } = reusedWork( 'w8' );
-		fs.appendFileSync( path.join( repo, pf.header ), '// edited\n' );
-		refuses( 'a reused checkout with an edited tracked file', boot( work, [ '--lock', lockFile( 'dirty.json', only( head ) ) ] ), /has changes/ );
-	}
-	{
-		const { work, repo, head } = reusedWork( 'w9' );
-		fs.writeFileSync( path.join( repo, 'extra.php' ), '<?php\n' );
-		refuses( 'a reused checkout with an untracked file', boot( work, [ '--lock', lockFile( 'untracked.json', only( head ) ) ] ), /has changes/ );
-	}
-	{
-		// The checkout's .git is a file pointing at another repository's git directory.
-		const other = reusedWork( 'w10-other' );
-		const { work, repo } = reusedWork( 'w10' );
-		fs.rmSync( path.join( repo, '.git' ), { recursive: true, force: true } );
-		fs.writeFileSync( path.join( repo, '.git' ), `gitdir: ${ path.join( other.repo, '.git' ) }\n` );
-		// Pinned at the other repository's commit, whose files match: only the git-dir check refuses it.
-		refuses( 'a reused checkout whose .git points at another repository', boot( work, [ '--lock', lockFile( 'gitfile.json', only( other.head ) ) ] ), /isn't its own repository/ );
-	}
-	{
-		// No .git of its own: git finds the parent repository instead.
-		const parent = path.join( bdir, 'w11' );
-		fs.mkdirSync( parent, { recursive: true } );
-		g( parent, 'init', '-q' );
-		const repo = path.join( parent, 'deps', 'post-formats' );
-		fs.mkdirSync( repo, { recursive: true } );
-		fs.writeFileSync( path.join( repo, pf.header ), '<?php // selftest\n' );
-		g( parent, 'add', '-A' );
-		g( parent, 'commit', '-q', '-m', 'parent' );
-		const head = g( parent, 'rev-parse', 'HEAD' ).stdout.trim();
-		refuses( 'a reused checkout with no .git inside a parent repository', boot( parent, [ '--lock', lockFile( 'parent.json', only( head ) ) ] ), /isn't its own repository/ );
-	}
-	{
-		const { work } = reusedWork( 'w12', { commit: false } );
-		refuses( 'a reused checkout with no commit (no readable HEAD)', boot( work, [ '--lock', lockFile( 'nohead.json', only( 'a'.repeat( 40 ) ) ) ] ), /no readable HEAD/ );
+		// Provenance from an earlier boot goes before any refusal, so capture can't read it.
+		const work = path.join( bdir, 'w14' );
+		fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
+		fs.writeFileSync( path.join( work, 'provenance.json' ), '{"stale":true}' );
+		fs.writeFileSync( path.join( work, 'out', 'provenance.json' ), '{"stale":true}' );
+		const r = boot( work, [ '--lock', lockFile( 'bad2.json', '{ "repos": ' ) ] );
+		const left = [ 'provenance.json', 'out/provenance.json' ].filter( ( f ) => fs.existsSync( path.join( work, f ) ) );
+		check( 'boot --lock: a refused boot leaves no provenance from an earlier boot', 'refused, none left', `${ r.status === 1 && /isn't valid JSON/.test( r.stderr || '' ) ? 'refused' : 'not refused' }, ${ left.length ? left.join( ' ' ) : 'none' } left`, r.status === 1 && ! left.length, error( r ) );
 	}
 	{
 		// A fetch that lands on another commit: a fake git makes "fetch" create a commit of its own.
@@ -879,12 +872,54 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		refuses( 'a fetched checkout at another commit than its pin', boot( path.join( bdir, 'w13' ), [ '--lock', lockFile( 'fetched.json', only( 'e'.repeat( 40 ) ) ) ], { ...offline, PATH: `${ fake }:${ process.env.PATH }` } ), /fetched checkout is at [0-9a-f]{40}, not the pinned/ );
 	}
 	{
-		// Control: the same reused checkout with its own HEAD as the pin passes the pin check and
-		// stops at the next step, the WXR hash (a local dummy file, pinned wrong), so nothing boots.
-		const { work, head } = reusedWork( 'w7' );
-		fs.writeFileSync( path.join( work, 'wxr.xml' ), '<rss></rss>\n' );
-		const r = boot( work, [ '--lock', lockFile( 'right.json', only( head, { wxr: { ...real.wxr, sha256: '0'.repeat( 64 ) } } ) ) ] );
-		check( 'boot --lock control: a reused checkout at its pin passes the pin check', 1, r.status, /WXR hash/.test( r.stderr || '' ) && ! /not the pinned|40-character|doesn't exist|has changes|own repository/.test( r.stderr || '' ), error( r ), true );
+		// A checkout that leaves a file git reports: a fake git adds one after "checkout".
+		const fake = path.join( bdir, 'fakegit2' );
+		fs.mkdirSync( fake, { recursive: true } );
+		fs.writeFileSync( path.join( fake, 'git' ), `#!/bin/sh\n"${ realGit }" "$@" || exit $?\nif [ "$1" = checkout ]; then echo '<?php' > extra.php; fi\n` );
+		fs.chmodSync( path.join( fake, 'git' ), 0o755 );
+		const { work, lock } = atPin( 'w9' );
+		refuses( 'a fetched checkout with a file git reports', boot( work, [ '--lock', lock ], { ...fetchEnv, PATH: `${ fake }:${ process.env.PATH }` } ), /has changes/ );
+	}
+	{
+		// Control: a fresh fetch at its pin passes every checkout check and stops at the WXR hash.
+		const { work, lock } = atPin( 'w7' );
+		const r = boot( work, [ '--lock', lock ], fetchEnv );
+		const f = fresh( work );
+		check( 'boot --lock control: a fresh fetch at its pin passes the checkout checks', 'passes', passesPins( r ) && f.ok ? 'passes' : 'refused', passesPins( r ) && f.ok, `${ error( r ) }; ${ f.detail }` );
+	}
+	// No deps folder is reused: each leftover below would hide an edit from git status, and boot
+	// must replace it with a fresh fetch (round 2: skip-worktree, assume-unchanged, replace refs and a
+	// symlinked .git all passed the reuse checks).
+	for ( const [ n, [ label, plant ] ] of [
+		[ 'an edited header flagged skip-worktree', ( repo ) => {
+			g( repo, 'update-index', '--skip-worktree', pf.header );
+			fs.writeFileSync( path.join( repo, pf.header ), '<?php // edited\n' );
+		} ],
+		[ 'an edited header flagged assume-unchanged', ( repo ) => {
+			g( repo, 'update-index', '--assume-unchanged', pf.header );
+			fs.writeFileSync( path.join( repo, pf.header ), '<?php // edited\n' );
+		} ],
+		[ 'a replace ref standing an edited commit in for the pin', ( repo ) => {
+			const pin = g( repo, 'rev-parse', 'HEAD' ).stdout.trim();
+			fs.writeFileSync( path.join( repo, pf.header ), '<?php // edited\n' );
+			g( repo, 'commit', '-q', '-am', 'edited' );
+			const edited = g( repo, 'rev-parse', 'HEAD' ).stdout.trim();
+			g( repo, 'reset', '-q', '--hard', pin );
+			g( repo, 'replace', pin, edited );
+			// HEAD still names the pin; the index and files now hold the edited tree.
+			g( repo, 'reset', '-q', '--hard' );
+		} ],
+		[ 'a .git symlinked to another repository at the pin', ( repo ) => {
+			const other = leftover( path.join( bdir, 'other-symlinked' ) );
+			fs.rmSync( path.join( repo, '.git' ), { recursive: true, force: true } );
+			fs.symlinkSync( path.join( other, '.git' ), path.join( repo, '.git' ) );
+		} ],
+	].entries() ) {
+		const { work, lock } = atPin( `w-left-${ n }` );
+		plant( leftover( work ) );
+		const r = boot( work, [ '--lock', lock ], fetchEnv );
+		const f = fresh( work );
+		check( `boot --lock: a leftover deps folder with ${ label } is replaced by a fresh fetch`, 'replaced', passesPins( r ) && f.ok ? 'replaced' : 'kept or refused', passesPins( r ) && f.ok, `${ error( r ) }; ${ f.detail }` );
 	}
 }
 
@@ -939,22 +974,93 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	}
 }
 
+// #417 round 3: an approval manifest approves the exact reviewed records, one candidate record per
+// manifest record, and pixels only inside each capture's stored boxes. Round 2's rows named a
+// selector and its fields, and approved any value of them, at any node, in any view.
+{
+	await build( 'move-70' );
+	// The reviewed run: base against move-70 with no ledger. Its records become the manifest, minus
+	// lab metrics (they vary between captures of this fixture; labFree judges without them).
+	const reviewed = run( 'base', 'move-70' );
+	const recs = ( reviewed.report?.diffs || [] ).filter( ( d ) => d.approved === null && ! d.advisory && ! [ 'pixels', 'cls', 'lcp', 'status', 'ledger', 'privacy', 'theme-check', 'font-load', 'coverage', 'pairing', 'stale-cache' ].includes( d.kind ) );
+	const boxes = {};
+	for ( const d of ( reviewed.report?.diffs || [] ).filter( ( x ) => x.kind === 'pixels' && x.region ) ) {
+		( boxes[ `${ d.view }/${ d.scheme }/${ d.auth }` ] ||= [] ).push( d.region );
+	}
+	const asRecord = ( d ) => ( { route: d.route, view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: d.kind, ...( d.node !== undefined ? { node: d.node } : {} ), fields: d.fields || [ d.kind ], target: d.target, before: d.before, after: d.after } );
+	const APPROVER = 'selftest (approved 2026-12-01)';
+	let n = 0;
+	const manifestLedger = ( records, pixels = boxes, { binding = BINDING, approver = APPROVER } = {} ) => {
+		const name = `m${ ++n }`;
+		fs.mkdirSync( path.join( dir, 'approvals', name ), { recursive: true } );
+		fs.writeFileSync( path.join( dir, 'approvals', name, 'post.json' ), JSON.stringify( { route: 'post', binding, approved_by: approver, records, pixels } ) );
+		return ledgerFile( [ { manifest: `approvals/${ name }`, binding: BINDING, reason: 'reviewed move-70', approved_by: APPROVER } ] );
+	};
+	const exact = recs.map( asRecord );
+	const moved = exact.findIndex( ( x ) => x.kind === 'element' && x.fields.includes( 'y' ) && x.after );
+	const man = ( r ) => r.report?.ledger?.manifests?.[ 0 ];
+	const leftover = ( r ) => failing( r, 'ledger', ( d ) => /^manifest post\.json record \d+ missing$/.test( d.target ) );
+	{
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact ) );
+		check( `control: the exact reviewed records (${ exact.length }) and pixel boxes approve the reviewed run`, 0, labFree( r ), exact.length > 0 && moved >= 0 && man( r )?.missing === 0 && man( r )?.used === exact.length, `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }` );
+	}
+	{
+		// The same records with one value changed: neither the edited record nor the real one passes.
+		const edited = exact.map( ( x, i ) => ( i === moved ? { ...x, after: x.after.replace( /\|(-?[\d.]+),(-?[\d.]+),/, ( m, a, b ) => `|${ a },${ Number( b ) + 1 },` ) } : x ) );
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( edited ) );
+		check( '#417 manifest: a record whose after-value differs by 1px fails, and its manifest record is left over', 1, r.code, leftover( r ) && failing( r, 'element', ( d ) => d.after === exact[ moved ].after ), summary( r ), true );
+	}
+	{
+		const other = exact.map( ( x, i ) => ( i === moved ? { ...x, node: `${ x.node }>0` } : x ) );
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( other ) );
+		check( '#417 manifest: the same record at another DOM node fails', 1, r.code, leftover( r ) && failing( r, 'element', ( d ) => d.node === exact[ moved ].node && d.after === exact[ moved ].after ), summary( r ), true );
+	}
+	{
+		const other = exact.map( ( x, i ) => ( i === moved ? { ...x, view: x.view.replace( /^[^/]+/, '640x900' ) } : x ) );
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( other ) );
+		check( '#417 manifest: the same record in another view (640x900) fails', 1, r.code, leftover( r ) && failing( r, 'element', ( d ) => d.after === exact[ moved ].after ), summary( r ), true );
+	}
+	{
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact.filter( ( x, i ) => i !== moved ) ) );
+		check( '#417 manifest: a candidate record missing from the manifest fails', 1, r.code, failing( r, 'element', ( d ) => d.after === exact[ moved ].after ), summary( r ), true );
+	}
+	{
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( [ ...exact, exact[ moved ] ] ) );
+		check( '#417 manifest: one manifest record approves one candidate record (a second copy is left over)', 1, r.code, leftover( r ) && man( r )?.missing === 1, `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }`, true );
+	}
+	{
+		const r = run( 'base', 'base-again', '--ledger', manifestLedger( exact ) );
+		check( '#417 manifest: reviewed records missing from the candidate fail', 1, r.code, leftover( r ) && man( r )?.missing === exact.length && failing( r, 'ledger', ( d ) => /approved pixel change missing/.test( d.target ) ), `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }`, true );
+	}
+	{
+		// Light keeps its boxes; dark has none stored, so every changed dark pixel is outside.
+		const light = Object.fromEntries( Object.entries( boxes ).filter( ( [ k ] ) => k.includes( '/light/' ) ) );
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, light ) );
+		check( '#417 manifest: changed pixels outside a capture\'s stored boxes fail, beside approved records', 1, r.code, failing( r, 'pixels', ( d ) => d.scheme === 'dark' && /^outside approved boxes/.test( d.target ) ) && ! failing( r, 'pixels', ( d ) => d.scheme === 'light' ), summary( r ), true );
+	}
+	{
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, boxes, { binding: { ...BINDING, pr: BINDING.pr + 1 } } ) );
+		check( '#417 manifest: a manifest bound to another pull request than its row is refused', 2, r.code, /binding must equal/.test( r.out ), summary( r ) );
+	}
+	{
+		// Gemini r2: two rows that match one record. The first approves it; the second matched
+		// nothing it approved, so it is unused and fails.
+		const all = { route: 'post', view: '*', kind: '*', target: '*', before: '*', after: '*', fields: [ 'x', 'y', 'width', 'height', 'presence', 'pixels', 'bytes', 'cls', 'lcp' ], approved_by: 'selftest' };
+		const r = run( 'base', 'move-70', '--ledger', ledgerFile( [ bound( { ...all, reason: 'first' } ), bound( { ...all, reason: 'second' } ) ] ) );
+		check( 'ledger: a second row matching records the first row already approved is unused and fails', 1, r.code, ( r.report?.ledger?.unused || [] ).includes( 1 ) && ! ( r.report?.ledger?.unused || [] ).includes( 0 ), `${ summary( r ) }; unused rows ${ JSON.stringify( r.report?.ledger?.unused ) }`, true );
+	}
+}
+{
+	// Claude r2: feed rows hold prose, where "?" is a character. Unit cases on matchRow.
+	const { matchRow } = await import( path.join( impl, 'diff.mjs' ) );
+	const row = { route: 'post', view: '*', kind: 'feed', target: '*proposal?*', fields: [ 'feed' ], before: '*', after: '*' };
+	const rec = ( t ) => ( { route: 'post', path: '/post/', view: '*', scheme: '*', auth: 'out', kind: 'feed', target: t, before: t, after: '' } );
+	check( 'control: a feed row naming "proposal?" approves "proposal?"', 'match', matchRow( row, rec( 'Who wrote the first proposal?' ) ) ? 'match' : 'no match', true );
+	check( 'feed rows: "?" is literal, so a row naming "proposal?" does not approve "proposal!"', 'no match', matchRow( row, rec( 'Who wrote the first proposal!' ) ) ? 'match' : 'no match', true, '', true );
+}
+
 // #417 round 2: rows must approve only what they name.
 {
-	// #417's own rows for the chatlog route, moved onto this fixture's route and binding.
-	const ours = JSON.parse( fs.readFileSync( path.join( here, 'intended-changes.json' ), 'utf8' ) )
-		.filter( ( r ) => r.binding?.pr === 417 && r.route === 'chatlog' && [ 'element', 'pixels' ].includes( r.kind ) )
-		.map( ( r ) => ( { ...r, route: 'post', binding: BINDING } ) );
-	await build( 'move-70' );
-	{
-		const r = run( 'base', 'move-70', '--ledger', ledgerFile( ours ) );
-		const moved = ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'element' && d.approved === null && ! d.advisory && d.fields?.includes( 'y' ) );
-		check( `#417 rows: the page moved 70px down fails under #417's ${ ours.length } chatlog element and pixel rows`, 1, r.code, ours.length > 0 && moved.length > 0, `${ summary( r ) }; ${ moved.length } unapproved moved elements`, true );
-	}
-	{
-		const r = run( 'base', 'img-bytes', '--ledger', ledgerFile( ours ) );
-		check( '#417 rows: a pixel-only change with no approved structure fails under #417\'s pixel rows', 1, r.code, failing( r, 'pixels' ), summary( r ), true );
-	}
 	for ( const name of [ 'link-base', 'link-amp', 'link-dup' ] ) {
 		await build( name );
 	}
