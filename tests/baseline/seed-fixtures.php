@@ -128,6 +128,13 @@ for ( $s = 1; $s <= 6; $s++ ) {
 }
 w0_upsert( 'w0-evidence', array( 'post_title' => 'Essay with an evidence label', 'post_date' => '2026-11-26 12:00:00', 'post_content' => $with_evidence ), 'article' );
 
+// An article with 20 sections, so the contents rail scrolls inside itself (tests/browser/toc-rail-position.mjs).
+$long_toc = w0_p( 'Leading paragraph. ' . w0_words( 40 ) );
+for ( $s = 1; $s <= 20; $s++ ) {
+	$long_toc .= w0_h( "Step $s" ) . w0_p( w0_words( 60 ) );
+}
+w0_upsert( 'w0-long-toc', array( 'post_title' => 'Essay with twenty sections', 'post_date' => '2026-11-26 11:00:00', 'post_content' => $long_toc ), 'article' );
+
 // Social Webmention Importer: a curated LinkedIn reply (it gets the theme's LinkedIn badge), a
 // curated X reply (its x.com author URL gets the theme's href-keyed X badge) and a plain comment,
 // with the meta a real import writes. An old date keeps it off the dated and listing routes.

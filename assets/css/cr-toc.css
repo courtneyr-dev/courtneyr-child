@@ -105,11 +105,16 @@
   padding-inline-start: var(--cr-space-md);
 }
 
-/* In the page flow the contents keep the prose column's width, also when
-   Post Kinds' wrapper is wider (an article with evidence labels). */
-.pkiw-singular-entry > .cr-toc.cr-toc--blog {
-  max-inline-size: var(--wp--style--global--content-size, 720px);
-  margin-inline: auto;
+/* On an evidence article between the two rail thresholds below (1280px to
+   1659px), the contents stay in the page flow at the prose column's width,
+   not the wide wrapper's (Courtney approved this fallback, 2026-12-01).
+   Narrower screens keep the card as it was. */
+@media screen and (min-width: calc(720px + 2 * (14rem + 2rem + 1rem) + 16px)) and (max-width: calc(1100px + 2 * (14rem + 2rem + 1rem) + 16px - 0.02px)) {
+
+  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog {
+    max-inline-size: var(--wp--style--global--content-size, 720px);
+    margin-inline: auto;
+  }
 }
 
 /* The rail sits in the gutter beside the column it belongs to, wherever

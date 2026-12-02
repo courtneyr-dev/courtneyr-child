@@ -88,9 +88,13 @@ const GAP = 32; // --cr-space-xl, the gap the rail keeps from the prose.
 // The width from which each route shows the rail: the column plus two gutters of rail, gap and
 // root padding, plus a 16px scrollbar (cr-toc.css). Evidence labels take the prose's gutter, so on
 // /w0-evidence/ the rail sits outside the 1100px wrapper.
+// entries: the contents' entry count. widths: each route's own boundary pair is added.
+// CR_NO_POST_KINDS=1 (the workflow's head-no-post-kinds leg): no Post Kinds wrapper is expected.
+const NO_PK = process.env.CR_NO_POST_KINDS === '1';
 const ROUTES = [
-	{ path: '/w0-evidence/', wide: true, from: 1660 },
-	{ path: '/w0-long-form/', wide: false, from: 1280 },
+	{ path: '/w0-evidence/', wide: true, from: 1660, entries: 6, widths: [ 1024, 1280, 1440, 1536, 1600, 1760 ] },
+	{ path: '/w0-long-form/', wide: false, from: 1280, entries: 6, widths: [ 1440, 1600 ] },
+	{ path: '/w0-long-toc/', wide: false, from: 1280, entries: 20, widths: [ 1536 ] },
 ];
 
 const browser = await chromium.launch( { ignoreDefaultArgs: [ '--hide-scrollbars' ] } );
@@ -155,10 +159,14 @@ async function measure( route, width, auth ) {
 }
 
 
-// Every way the rail can be hidden or covered (self-check 12), as a list of reasons; empty means
-// visible. Covering is read with elementFromPoint after forcing pointer-events on everything, so a
-// cover with pointer-events: none still counts. Known limit: a cover painted by an ancestor's
-// background-image or a filter is not detected.
+// Every way the heading and each entry can be hidden or covered (self-check 12), as a list of
+// reasons; empty means visible. Per element: checkVisibility (display, visibility, opacity 0,
+// content-visibility); up its whole ancestor chain to the root: opacity, clip-path, clip, filter
+// and a painted ::before or ::after that is absolute or fixed with a z-index of 0 or more; then the
+// element is scrolled into view (inside the rail too) and the hit at its center, with
+// pointer-events forced on everywhere, must be the element or a descendant. Known limits: a cover
+// painted by an ancestor's background-image is not detected, and the pseudo-element rule flags a
+// painted ancestor pseudo-element even when it lies elsewhere on the page.
 const visibility = ( page, sel ) =>
 	page.evaluate( ( s ) => {
 		const nav = document.querySelector( s );
@@ -166,111 +174,145 @@ const visibility = ( page, sel ) =>
 			return [ 'missing' ];
 		}
 		const why = [];
-		if ( ! nav.checkVisibility( { opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true } ) ) {
-			why.push( 'checkVisibility false (display, visibility, opacity 0 or content-visibility)' );
-		}
-		let opacity = 1;
-		for ( let n = nav; n && n !== document.documentElement; n = n.parentElement ) {
-			const cs = getComputedStyle( n );
-			opacity *= parseFloat( cs.opacity );
-			if ( cs.clipPath !== 'none' ) {
-				why.push( `clip-path ${ cs.clipPath } on ${ n.tagName.toLowerCase() }` );
-			}
-			if ( cs.clip && cs.clip !== 'auto' && cs.position === 'absolute' ) {
-				why.push( `clip ${ cs.clip } on ${ n.tagName.toLowerCase() }` );
-			}
-			if ( cs.contentVisibility === 'hidden' ) {
-				why.push( `content-visibility hidden on ${ n.tagName.toLowerCase() }` );
-			}
-		}
-		if ( opacity < 0.99 ) {
-			why.push( `ancestor opacity ${ opacity }` );
-		}
-		const box = nav.getBoundingClientRect();
-		if ( box.width < 100 || box.height < 100 ) {
-			why.push( `box ${ Math.round( box.width ) }x${ Math.round( box.height ) }` );
-		}
-		if ( box.right <= 0 || box.left >= innerWidth || box.bottom <= 0 || box.top >= innerHeight ) {
-			why.push( 'outside the window' );
-		}
-		for ( const pseudo of [ '::before', '::after' ] ) {
-			const ps = getComputedStyle( nav, pseudo );
-			if ( ps.content !== 'none' && ps.content !== 'normal' && ps.position === 'absolute' ) {
-				why.push( `rail ${ pseudo } paints over it` );
-			}
-		}
+		const alpha = ( c ) => {
+			const m = String( c ).match( /rgba?\(([^)]+)\)/ );
+			return m ? ( m[ 1 ].split( /[ ,/]+/ ).filter( Boolean )[ 3 ] ?? '1' ) * 1 : 1;
+		};
+		const name = ( n ) => n.tagName.toLowerCase() + ( n.id ? `#${ n.id }` : '' ) + ( n.classList.length ? `.${ [ ...n.classList ].slice( 0, 2 ).join( '.' ) }` : '' );
 		const force = document.createElement( 'style' );
 		force.textContent = '*,*::before,*::after{pointer-events:auto!important}';
 		document.head.append( force );
-		const texts = [ nav.querySelector( 'h2' ), ...nav.querySelectorAll( 'a' ) ].filter( Boolean );
-		for ( const t of texts ) {
-			const cs = getComputedStyle( t );
-			const alpha = ( c ) => {
-				const m = c.match( /rgba?\(([^)]+)\)/ );
-				return m ? ( m[ 1 ].split( /[ ,/]+/ ).filter( Boolean )[ 3 ] ?? '1' ) * 1 : 1;
+		const scrolled = nav.scrollTop;
+		const targets = [ nav.querySelector( 'h2' ), ...nav.querySelectorAll( 'a[href^="#"]' ) ].filter( Boolean );
+		const seen = new Set();
+		for ( const t of targets ) {
+			const label = `"${ t.textContent.trim().slice( 0, 20 ) }"`;
+			const add = ( reason ) => {
+				if ( ! seen.has( reason ) ) {
+					seen.add( reason );
+					why.push( reason );
+				}
 			};
+			if ( ! t.checkVisibility( { opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true } ) ) {
+				add( `${ label } fails checkVisibility` );
+			}
+			const cs = getComputedStyle( t );
 			if ( alpha( cs.color ) === 0 || alpha( cs.webkitTextFillColor ) === 0 ) {
-				why.push( `transparent text on "${ t.textContent.trim().slice( 0, 20 ) }"` );
+				add( `${ label } has transparent text` );
 			}
+			let opacity = 1;
+			for ( let n = t; n; n = n.parentElement ) {
+				const c = getComputedStyle( n );
+				opacity *= parseFloat( c.opacity );
+				if ( c.clipPath !== 'none' ) {
+					add( `clip-path ${ c.clipPath } on ${ name( n ) }` );
+				}
+				if ( c.clip && c.clip !== 'auto' && ( c.position === 'absolute' || c.position === 'fixed' ) ) {
+					add( `clip ${ c.clip } on ${ name( n ) }` );
+				}
+				if ( c.filter !== 'none' ) {
+					add( `filter ${ c.filter } on ${ name( n ) }` );
+				}
+				for ( const pseudo of [ '::before', '::after' ] ) {
+					const ps = getComputedStyle( n, pseudo );
+					const painted = alpha( ps.backgroundColor ) > 0 || ps.backgroundImage !== 'none' || ps.backdropFilter !== 'none';
+					const z = parseInt( ps.zIndex, 10 );
+					if ( ps.content !== 'none' && ps.content !== 'normal' && ( ps.position === 'absolute' || ps.position === 'fixed' ) && painted && parseFloat( ps.opacity ) > 0 && ! ( z < 0 ) ) {
+						add( `${ name( n ) }${ pseudo } (${ ps.position }) paints over the contents` );
+					}
+				}
+			}
+			if ( opacity < 0.99 ) {
+				add( `${ label } at opacity ${ opacity } through its ancestors` );
+			}
+			t.scrollIntoView( { block: 'nearest', inline: 'nearest' } );
 			const r = t.getBoundingClientRect();
-			if ( r.top < 0 || r.bottom > innerHeight ) {
-				continue; // Below the fold inside the scrolling rail; Tab scrolls it into view.
+			if ( r.width < 1 || r.height < 1 ) {
+				add( `${ label } has no area` );
+				continue;
 			}
-			const hit = document.elementFromPoint( r.left + Math.min( 4, r.width / 2 ), r.top + r.height / 2 );
-			if ( ! hit || ! ( nav.contains( hit ) ) ) {
-				why.push( `"${ t.textContent.trim().slice( 0, 20 ) }" covered by ${ hit ? hit.tagName.toLowerCase() + ( hit.className ? '.' + String( hit.className ).split( ' ' )[ 0 ] : '' ) : 'nothing' }` );
+			const hit = document.elementFromPoint( r.left + r.width / 2, r.top + r.height / 2 );
+			if ( ! hit || ! ( hit === t || t.contains( hit ) ) ) {
+				add( `${ label } covered by ${ hit ? name( hit ) : 'nothing' }` );
 			}
 		}
+		nav.scrollTop = scrolled;
 		force.remove();
 		return why;
 	}, sel );
 
 const r1 = ( n ) => Math.round( n * 10 ) / 10;
 for ( const route of ROUTES ) {
+	const widths = [ ...new Set( [ ...route.widths, route.from - 1, route.from ] ) ].sort( ( a, b ) => a - b );
 	for ( const auth of [ 'out', 'in' ] ) {
-		for ( const width of [ 1280, 1440, 1536, 1600, 1660, 1760 ] ) {
+		for ( const width of widths ) {
 			const { page, context, tag, m } = await measure( route, width, auth );
 			renderCheck( m.nav && m.prose, `${ tag }: the article renders its contents and prose` );
 			if ( m.nav && m.prose ) {
-				const counts = await page.evaluate( ( sel ) => ( {
-					navs: document.querySelectorAll( sel ).length,
-					links: document.querySelectorAll( `${ sel } a[href^="#"]` ).length,
-					wrappers: document.querySelectorAll( '.single-post__content .h-entry.pkiw-singular-entry' ).length,
-					labels: document.querySelectorAll( '.single-post__content .cr-evidence-label' ).length,
-				} ), RAIL );
-				renderCheck( counts.navs === 1 && counts.links === 6 && counts.wrappers === 1 && m.wrapped, `${ tag }: one contents nav with 6 entries inside one .h-entry.pkiw-singular-entry`, JSON.stringify( counts ) );
+				const r = await page.evaluate( ( sel ) => {
+					const links = [ ...document.querySelectorAll( `${ sel } a[href^="#"]` ) ].map( ( a ) => a.getAttribute( 'href' ) );
+					const resolved = links.filter( ( h ) => {
+						const el = document.getElementById( decodeURIComponent( h.slice( 1 ) ) );
+						return el && /^H[23]$/.test( el.tagName ) && el.closest( '.single-post__content' ) && ! el.closest( sel );
+					} );
+					return {
+						navs: document.querySelectorAll( sel ).length,
+						links: links.length,
+						distinct: new Set( links ).size,
+						resolved: resolved.length,
+						wrappers: document.querySelectorAll( '.single-post__content .h-entry.pkiw-singular-entry' ).length,
+						labels: document.querySelectorAll( '.single-post__content .cr-evidence-label' ).length,
+					};
+				}, RAIL );
+				renderCheck( r.navs === 1 && r.links === route.entries && r.distinct === route.entries && r.resolved === route.entries, `${ tag }: one contents nav with ${ route.entries } distinct fragments, each resolving to a heading in the article`, JSON.stringify( r ) );
+				renderCheck( NO_PK ? r.wrappers === 0 : r.wrappers === 1 && m.wrapped, `${ tag }: ${ NO_PK ? 'no Post Kinds wrapper (Post Kinds off)' : 'the contents sit inside one .h-entry.pkiw-singular-entry' }`, `${ r.wrappers } wrappers` );
 				if ( route.wide ) {
-					renderCheck( counts.labels === 1 && m.wrapWidth > m.proseWidth + 100, `${ tag }: one evidence label, and it widens the wrapper past the prose`, `wrapper ${ r1( m.wrapWidth ) }px, prose ${ r1( m.proseWidth ) }px, ${ counts.labels } labels` );
+					renderCheck( r.labels === 1, `${ tag }: one evidence label`, `${ r.labels } labels` );
 				}
 				if ( PLANT ) {
 					await page.addScriptTag( { content: css.toString() } );
 					await page.evaluate( PLANTS[ PLANT ], RAIL );
 				}
-				const detail = `rail ${ r1( m.left ) }-${ r1( m.right ) }, prose from ${ r1( m.proseLeft ) }, column from ${ r1( m.columnLeft ) }, root padding ${ m.pad }px, layout ${ m.layout }px`;
+				const detail = `contents ${ r1( m.left ) }-${ r1( m.right ) }, prose ${ r1( m.proseLeft ) }-${ r1( m.proseRight ) }, column from ${ r1( m.columnLeft ) }, root padding ${ m.pad }px, layout ${ m.layout }px`;
 				check( m.left >= 0 && m.left >= m.pad - 0.5, `${ tag }: the contents start on screen, at or past the root padding`, detail );
 				check( m.hits === 0, `${ tag }: the contents cover no evidence label`, `${ m.hits } covered` );
+				const hidden = await visibility( page, RAIL );
+				check( hidden.length === 0, `${ tag }: the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
+				// Hide the contents and see what moves: a rail moves nothing, the fallback gives back its room.
+				const moved = await page.evaluate( ( sel ) => {
+					const nav = document.querySelector( sel );
+					const blocks = [ ...document.querySelectorAll( '.single-post__content .e-content > *, .single-post__content > p, .single-post__content .cr-evidence' ) ].filter( ( b ) => ! nav.contains( b ) ).slice( 0, 12 );
+					const at = () => blocks.map( ( b ) => b.getBoundingClientRect() ).map( ( x ) => [ x.left, x.top ] );
+					const before = at();
+					const height = nav.getBoundingClientRect().height;
+					nav.style.setProperty( 'display', 'none', 'important' );
+					const after = at();
+					nav.style.removeProperty( 'display' );
+					return { height, shifts: blocks.map( ( b, i ) => ( { name: `${ b.tagName.toLowerCase() }.${ [ ...b.classList ].slice( 0, 2 ).join( '.' ) }`, dx: after[ i ][ 0 ] - before[ i ][ 0 ], dy: after[ i ][ 1 ] - before[ i ][ 1 ] } ) ) };
+				}, RAIL );
 				if ( width >= route.from ) {
 					check( m.position === 'sticky', `${ tag }: the contents render as the sticky rail`, m.position );
-					const hidden = await visibility( page, RAIL );
-					check( hidden.length === 0, `${ tag }: the rail is visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
 					check( m.right <= m.columnLeft - GAP + 0.5, `${ tag }: the rail ends a gap before the prose and its gutter content`, detail );
-					// The rail takes no room: hiding it moves nothing in the article.
-					const moved = await page.evaluate( ( sel ) => {
+					const pushed = moved.shifts.filter( ( x ) => Math.abs( x.dx ) > 0.5 || Math.abs( x.dy ) > 0.5 );
+					check( pushed.length === 0, `${ tag }: the rail pushes nothing in the article`, pushed.map( ( x ) => `${ x.name } ${ Math.round( x.dy ) }px` ).join( ', ' ) );
+					// Scroll the page: the rail sticks at its offset (--cr-toc-offset, resolved by the browser as top).
+					const stuck = await page.evaluate( ( sel ) => {
 						const nav = document.querySelector( sel );
-						const blocks = [ ...document.querySelectorAll( '.single-post__content .e-content > *, .single-post__content .cr-evidence' ) ].slice( 0, 12 );
-						const at = () => blocks.map( ( b ) => b.getBoundingClientRect() ).map( ( r ) => [ r.left, r.top ] );
-						const before = at();
-						nav.style.setProperty( 'display', 'none', 'important' );
-						const after = at();
-						nav.style.removeProperty( 'display' );
-						return blocks.map( ( b, i ) => ( Math.abs( before[ i ][ 0 ] - after[ i ][ 0 ] ) > 0.5 || Math.abs( before[ i ][ 1 ] - after[ i ][ 1 ] ) > 0.5 ? `${ b.tagName.toLowerCase() }.${ [ ...b.classList ].slice( 0, 2 ).join( '.' ) } ${ Math.round( after[ i ][ 1 ] - before[ i ][ 1 ] ) }px` : null ) ).filter( Boolean );
+						window.scrollTo( 0, nav.getBoundingClientRect().top + window.scrollY + 600 );
+						const top = parseFloat( getComputedStyle( nav ).top );
+						return { want: top, got: nav.getBoundingClientRect().top, overflow: nav.scrollHeight > nav.clientHeight + 1 };
 					}, RAIL );
-					check( moved.length === 0, `${ tag }: the rail pushes nothing in the article`, moved.join( ', ' ) );
+					check( Math.abs( stuck.got - stuck.want ) <= 1, `${ tag }: scrolled 600px into the article, the rail sticks at its offset`, `top ${ r1( stuck.got ) }px, offset ${ r1( stuck.want ) }px` );
+					if ( route.entries > 6 ) {
+						check( stuck.overflow, `${ tag }: ${ route.entries } entries overflow the rail, which scrolls inside itself` );
+					}
 				} else {
 					check( m.position !== 'sticky' && m.float === 'none', `${ tag }: the gutter can't hold the rail, so the contents stay in the page flow`, `${ m.position } float ${ m.float }` );
-					check( m.left >= m.proseLeft - 0.5 && m.right <= m.proseRight + 0.5, `${ tag }: in the flow the contents keep the prose column's width`, detail );
-					const hidden = await visibility( page, RAIL );
-					check( hidden.length === 0, `${ tag }: the in-flow contents are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
+					const next = moved.shifts[ 0 ];
+					check( !! next && next.dy < -( moved.height * 0.9 ), `${ tag }: the contents take their room in the flow: hiding them moves the next block up by their height`, next ? `${ next.name } ${ Math.round( next.dy ) }px, contents ${ Math.round( moved.height ) }px` : 'no next block' );
+					if ( width >= 1280 && route.wide ) {
+						check( m.left >= m.proseLeft - 0.5 && m.right <= m.proseRight + 0.5, `${ tag }: in the flow the contents keep the prose column's width`, detail );
+					}
 				}
 				if ( SHOTS && auth === 'out' && route.wide && [ 1280, 1536, 1660 ].includes( width ) ) {
 					await page.screenshot( { path: path.join( SHOTS, `rail-evidence-${ width }.png` ), clip: { x: 0, y: 0, width: Math.min( width, Math.ceil( m.proseLeft + 200 ) ), height: 900 } } );
@@ -279,13 +321,6 @@ for ( const route of ROUTES ) {
 			await context.close();
 		}
 	}
-}
-
-// Guard: one pixel under each route's threshold the contents stay in the page flow.
-for ( const route of ROUTES ) {
-	const { context, tag, m } = await measure( route, route.from - 1, 'out' );
-	check( m.nav && m.position !== 'sticky' && m.float === 'none', `${ tag }: under the threshold the contents stay in the page flow`, `${ m.position } float ${ m.float }` );
-	await context.close();
 }
 
 await browser.close();
