@@ -1,6 +1,6 @@
 // Writes an approval manifest from a reviewed run: every record the reviewed ledger rows for one pull
-// request approved, exactly as the diff produced it, and every changed-pixel region of each capture
-// where those rows approved pixels. The manifest then replaces those rows.
+// request approved, exactly as the diff produced it, and for each capture where those rows approved
+// pixels, the fingerprint of every changed pixel (plus its region boxes, for review only). The manifest then replaces those rows.
 //
 //   node tests/baseline/make-manifest.mjs <captures dir with main/ and candidate/> \
 //     --ledger <reviewed ledger> --base <reviewed main sha> --pr <n> \
@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { diff, loadLedger, pixelRegions } from './diff.mjs';
+import { diff, loadLedger, pixelFingerprint, pixelRegions } from './diff.mjs';
 import { decodePng } from './png.mjs';
 import { readJson } from './common.mjs';
 
@@ -66,7 +66,9 @@ for ( const [ route, list ] of [ ...byRoute ].sort() ) {
 		const png = ( build ) => decodePng( fs.readFileSync( path.join( dir, build, route, `${ key }.png` ) ) );
 		const [ view, ...rest ] = key.split( '-' );
 		const auth = rest.pop();
-		pixels[ `${ view }/${ rest.join( '-' ) }/${ auth }` ] = pixelRegions( png( 'main' ), png( 'candidate' ) ).regions.map( ( r ) => r.box ).sort( ( p, q ) => p[ 1 ] - q[ 1 ] || p[ 0 ] - q[ 0 ] );
+		const [ a, b ] = [ png( 'main' ), png( 'candidate' ) ];
+		const { fingerprint, changed } = pixelFingerprint( a, b );
+		pixels[ `${ view }/${ rest.join( '-' ) }/${ auth }` ] = { fingerprint, changed, boxes: pixelRegions( a, b ).regions.map( ( r ) => r.box ).sort( ( p, q ) => p[ 1 ] - q[ 1 ] || p[ 0 ] - q[ 0 ] ) };
 	}
 	const manifest = {
 		route,
@@ -81,6 +83,6 @@ for ( const [ route, list ] of [ ...byRoute ].sort() ) {
 	const body = `\t"records": [\n${ records.map( ( r ) => `\t\t${ JSON.stringify( r ) }` ).join( ',\n' ) }\n\t],\n\t"pixels": {\n${ Object.entries( pixels ).map( ( [ k, v ] ) => `\t\t${ JSON.stringify( k ) }: ${ JSON.stringify( v ) }` ).join( ',\n' ) }\n\t}\n}\n`;
 	fs.writeFileSync( path.join( out, `${ route }.json` ), head + body );
 	total += records.length;
-	console.log( `${ route }: ${ records.length } records, ${ Object.keys( pixels ).length } captures with pixel boxes (${ Object.values( pixels ).reduce( ( n, b ) => n + b.length, 0 ) } boxes)` );
+	console.log( `${ route }: ${ records.length } records, ${ Object.keys( pixels ).length } captures with a pixel fingerprint (${ Object.values( pixels ).reduce( ( n, p ) => n + p.changed, 0 ) } changed px, ${ Object.values( pixels ).reduce( ( n, p ) => n + p.boxes.length, 0 ) } review boxes)` );
 }
 console.log( `${ total } records in ${ byRoute.size } files; matches the reviewed report's ${ reviewed.length } non-pixel records.` );

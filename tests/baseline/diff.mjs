@@ -273,7 +273,7 @@ export const recordKey = ( d ) => JSON.stringify( [ d.route, `${ d.view }/${ d.s
 
 // A ledger row { "manifest": "<directory beside the ledger>", binding, reason, approved_by } approves
 // exactly the records listed in that directory's JSON files, one candidate record per manifest record,
-// and pixel changes only inside each capture's stored boxes.
+// and each capture's pixel change only when it hashes to the stored fingerprint.
 function loadManifest( file, r, i ) {
 	const at = `${ file } row ${ i }`;
 	if ( typeof r.manifest !== 'string' || ! r.manifest.trim() ) {
@@ -314,11 +314,11 @@ function loadManifest( file, r, i ) {
 			const [ view, scheme, auth ] = d.view.split( '/' );
 			records.push( { key: recordKey( { ...d, view, scheme, auth } ), file: n, index: j, d } );
 		}
-		for ( const [ view, boxes ] of Object.entries( m.pixels ) ) {
-			if ( ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( view ) || ! Array.isArray( boxes ) || boxes.some( ( b ) => ! Array.isArray( b ) || b.length !== 4 || b.some( ( v ) => ! Number.isInteger( v ) || v < 0 ) || b[ 2 ] < 1 || b[ 3 ] < 1 ) ) {
-				throw new InputError( `${ where }: pixels "${ view }" must map an exact view to [x, y, width, height] boxes, as the diff reports regions.` );
+		for ( const [ view, px ] of Object.entries( m.pixels ) ) {
+			if ( ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( view ) || ! /^[0-9a-f]{64}$/.test( px?.fingerprint ?? '' ) || ! Number.isInteger( px.changed ) || px.changed < 1 || ( px.boxes !== undefined && ! Array.isArray( px.boxes ) ) ) {
+				throw new InputError( `${ where }: pixels "${ view }" must map an exact view to { "fingerprint": <64 hex>, "changed": <pixels>, "boxes": [ review only ] }.` );
 			}
-			pixels.set( `${ m.route }|${ view.split( '/' ).join( '|' ) }`, boxes );
+			pixels.set( `${ m.route }|${ view.split( '/' ).join( '|' ) }`, px );
 		}
 	}
 	Object.defineProperty( r, '_manifest', { value: { dir: mdir, files: names, records, pixels }, enumerable: false } );
@@ -558,9 +558,11 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	const bound = { base: binding?.base || A.m.parts.theme?.sha || null, pr: Number.isInteger( binding?.pr ) ? binding.pr : null };
 	const active = ledger.map( ( r, i ) => ( { r, i } ) ).filter( ( { r } ) => isActive( r, bound ) );
 	const manifests = active.filter( ( { r } ) => r._manifest );
-	const boxesFor = ( ck ) => {
-		const hit = manifests.find( ( { r } ) => r._manifest.pixels.has( ck ) || r._manifest.records.some( ( x ) => x.d.route === ck.split( '|' )[ 0 ] ) || [ ...r._manifest.pixels.keys() ].some( ( k ) => k.split( '|' )[ 0 ] === ck.split( '|' )[ 0 ] ) );
-		return hit ? { i: hit.i, boxes: hit.r._manifest.pixels.get( ck ) || [] } : null;
+	// The manifest covering a capture's route, and that capture's stored pixel change (null: none).
+	const pixelsFor = ( ck ) => {
+		const route = ck.split( '|' )[ 0 ];
+		const hit = manifests.find( ( { r } ) => r._manifest.records.some( ( x ) => x.d.route === route ) || [ ...r._manifest.pixels.keys() ].some( ( k ) => k.split( '|' )[ 0 ] === route ) );
+		return hit ? { i: hit.i, stored: hit.r._manifest.pixels.get( ck ) || null } : null;
 	};
 	const boxesSeen = new Set();
 
@@ -782,55 +784,21 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		const pd = pixelRegions( imgA, imgB );
 		const fp = pd.changed ? pixelFingerprint( imgA, imgB ).fingerprint : null;
 		pixelStats.push( { ...base, changed: pd.changed, regions: pd.regions.length } );
-		// A route under an approval manifest: changed pixels pass only inside this capture's stored
-		// boxes. Every changed pixel outside them counts in one failing record.
-		const mb = boxesFor( `${ route }|${ view }|${ scheme }|${ auth }` );
-		let covered = null;
-		if ( mb ) {
-			covered = new Uint8Array( pd.W * ( pd.mask.length / pd.W ) );
-			for ( const [ bx, by, bw, bh ] of mb.boxes ) {
-				for ( let y = by; y < by + bh && y < pd.mask.length / pd.W; y++ ) {
-					covered.fill( 1, y * pd.W + Math.min( bx, pd.W ), y * pd.W + Math.min( bx + bw, pd.W ) );
-				}
-			}
-			let outside = 0;
-			const ob = [ pd.W, Infinity, -1, -1 ];
-			for ( let p = 0; p < pd.mask.length; p++ ) {
-				if ( pd.mask[ p ] && ! covered[ p ] ) {
-					outside++;
-					const x = p % pd.W;
-					const y = ( p - x ) / pd.W;
-					ob[ 0 ] = Math.min( ob[ 0 ], x );
-					ob[ 1 ] = Math.min( ob[ 1 ], y );
-					ob[ 2 ] = Math.max( ob[ 2 ], x );
-					ob[ 3 ] = Math.max( ob[ 3 ], y );
-				}
-			}
-			if ( outside ) {
-				const box = [ ob[ 0 ], ob[ 1 ], ob[ 2 ] - ob[ 0 ] + 1, ob[ 3 ] - ob[ 1 ] + 1 ];
-				push( base, 'pixels', `outside approved boxes ${ box.join( ',' ) }`, '', `${ outside } px`, { region: box, pixels: outside, fields: [ 'pixels' ], manifestOutside: true } );
-			}
-			if ( mb.boxes.length ) {
-				boxesSeen.add( `${ route }|${ view }|${ scheme }|${ auth }` );
-				if ( ! pd.changed ) {
-					push( base, 'ledger', `approved pixel change missing on ${ view }/${ scheme }/${ auth }`, `${ mb.boxes.length } boxes`, '0 px changed', { fields: [ 'ledger' ] } );
-				}
-			}
+		// A route under an approval manifest: a capture's pixel records pass only when its changed
+		// pixels hash to the stored fingerprint. Any other pixel change, or none where one was
+		// stored, fails. Region boxes are for crops and review.
+		const mp = pixelsFor( `${ route }|${ view }|${ scheme }|${ auth }` );
+		const pixelOk = !! mp?.stored && pd.changed > 0 && fp === mp.stored.fingerprint;
+		const verdict = mp ? ( pixelOk ? { manifestRow: mp.i } : { manifestOutside: true } ) : {};
+		if ( mp?.stored ) {
+			boxesSeen.add( `${ route }|${ view }|${ scheme }|${ auth }` );
 		}
-		const inside = ( r ) => {
-			if ( ! covered ) {
-				return false;
-			}
-			const [ bx, by, bw, bh ] = r.box;
-			for ( let y = by; y < by + bh; y++ ) {
-				for ( let x = bx; x < bx + bw; x++ ) {
-					if ( pd.mask[ y * pd.W + x ] && ! covered[ y * pd.W + x ] ) {
-						return false;
-					}
-				}
-			}
-			return true;
-		};
+		if ( mp && pd.changed && ! pixelOk ) {
+			push( base, 'pixels', `pixel fingerprint ${ fp.slice( 0, 12 ) } isn't the reviewed one`, mp.stored ? `${ mp.stored.fingerprint.slice( 0, 12 ) } (${ mp.stored.changed } px)` : 'no reviewed pixel change', `${ pd.changed } px`, { fields: [ 'pixels' ], fingerprint: fp, manifestOutside: true } );
+		}
+		if ( mp?.stored && ! pd.changed ) {
+			push( base, 'ledger', `approved pixel change missing on ${ view }/${ scheme }/${ auth }`, `${ mp.stored.changed } px`, '0 px changed', { fields: [ 'ledger' ] } );
+		}
 		for ( const r of pd.regions.sort( ( p, q ) => q.pixels - p.pixels ).slice( 0, REGIONS_PER_CAPTURE ) ) {
 			let crop = null;
 			if ( crops < cropLimit ) {
@@ -838,11 +806,10 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 				writeCrop( path.join( outDir, crop ), imgB, pd.mask, pd.W, r.box );
 				crops++;
 			}
-			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop, fields: [ 'pixels' ], fingerprint: fp, ...( mb ? ( inside( r ) ? { manifestRow: mb.i } : { manifestOutside: true } ) : {} ) } );
+			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop, fields: [ 'pixels' ], fingerprint: fp, ...verdict } );
 		}
 		if ( pd.regions.length > REGIONS_PER_CAPTURE ) {
-			const rest = pd.regions.slice( REGIONS_PER_CAPTURE );
-			push( base, 'pixels', `${ rest.length } more regions`, '', `${ pd.changed } px in all`, { fields: [ 'pixels' ], fingerprint: fp, ...( mb ? ( rest.every( inside ) ? { manifestRow: mb.i } : { manifestOutside: true } ) : {} ) } );
+			push( base, 'pixels', `${ pd.regions.length - REGIONS_PER_CAPTURE } more regions`, '', `${ pd.changed } px in all`, { fields: [ 'pixels' ], fingerprint: fp, ...verdict } );
 		}
 	}
 

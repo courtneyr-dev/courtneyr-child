@@ -983,9 +983,12 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	// lab metrics (they vary between captures of this fixture; labFree judges without them).
 	const reviewed = run( 'base', 'move-70' );
 	const recs = ( reviewed.report?.diffs || [] ).filter( ( d ) => d.approved === null && ! d.advisory && ! [ 'pixels', 'cls', 'lcp', 'status', 'ledger', 'privacy', 'theme-check', 'font-load', 'coverage', 'pairing', 'stale-cache' ].includes( d.kind ) );
+	// Each capture's pixel change: its fingerprint and count, from the reviewed run's records.
 	const boxes = {};
-	for ( const d of ( reviewed.report?.diffs || [] ).filter( ( x ) => x.kind === 'pixels' && x.region ) ) {
-		( boxes[ `${ d.view }/${ d.scheme }/${ d.auth }` ] ||= [] ).push( d.region );
+	for ( const d of ( reviewed.report?.diffs || [] ).filter( ( x ) => x.kind === 'pixels' && x.fingerprint ) ) {
+		const v = `${ d.view }/${ d.scheme }/${ d.auth }`;
+		const changed = reviewed.report.pixelStats.find( ( p ) => `${ p.view }/${ p.scheme }/${ p.auth }` === v )?.changed;
+		( boxes[ v ] ||= { fingerprint: d.fingerprint, changed, boxes: [] } ).boxes.push( d.region );
 	}
 	const asRecord = ( d ) => ( { route: d.route, view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: d.kind, ...( d.node !== undefined ? { node: d.node } : {} ), fields: d.fields || [ d.kind ], target: d.target, before: d.before, after: d.after } );
 	const APPROVER = 'selftest (approved 2026-12-01)';
@@ -1002,7 +1005,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const leftover = ( r ) => failing( r, 'ledger', ( d ) => /^manifest post\.json record \d+ missing$/.test( d.target ) );
 	{
 		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact ) );
-		check( `control: the exact reviewed records (${ exact.length }) and pixel boxes approve the reviewed run`, 0, labFree( r ), exact.length > 0 && moved >= 0 && man( r )?.missing === 0 && man( r )?.used === exact.length, `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }` );
+		check( `control: the exact reviewed records (${ exact.length }) and pixel fingerprints approve the reviewed run`, 0, labFree( r ), exact.length > 0 && moved >= 0 && man( r )?.missing === 0 && man( r )?.used === exact.length, `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }` );
 	}
 	{
 		// The same records with one value changed: neither the edited record nor the real one passes.
@@ -1033,10 +1036,11 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		check( '#417 manifest: reviewed records missing from the candidate fail', 1, r.code, leftover( r ) && man( r )?.missing === exact.length && failing( r, 'ledger', ( d ) => /approved pixel change missing/.test( d.target ) ), `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }`, true );
 	}
 	{
-		// Light keeps its boxes; dark has none stored, so every changed dark pixel is outside.
-		const light = Object.fromEntries( Object.entries( boxes ).filter( ( [ k ] ) => k.includes( '/light/' ) ) );
-		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, light ) );
-		check( '#417 manifest: changed pixels outside a capture\'s stored boxes fail, beside approved records', 1, r.code, failing( r, 'pixels', ( d ) => d.scheme === 'dark' && /^outside approved boxes/.test( d.target ) ) && ! failing( r, 'pixels', ( d ) => d.scheme === 'light' ), summary( r ), true );
+		// Light keeps its fingerprint; dark's is another capture's (light's), so dark's pixels fail.
+		const light = Object.entries( boxes ).find( ( [ k ] ) => k.includes( '/light/' ) )?.[ 1 ];
+		const swapped = Object.fromEntries( Object.entries( boxes ).map( ( [ k, v ] ) => [ k, k.includes( '/dark/' ) ? { ...v, fingerprint: light.fingerprint } : v ] ) );
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, swapped ) );
+		check( '#417 manifest: a capture whose changed pixels don\'t hash to its stored fingerprint fails, beside approved records', 1, r.code, failing( r, 'pixels', ( d ) => d.scheme === 'dark' && /^pixel fingerprint/.test( d.target ) ) && ! failing( r, 'pixels', ( d ) => d.scheme === 'light' ), summary( r ), true );
 	}
 	{
 		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, boxes, { binding: { ...BINDING, pr: BINDING.pr + 1 } } ) );
