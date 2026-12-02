@@ -8,3 +8,7 @@
 .comment .swi-source-label {
 	font-size: var(--wp--preset--font-size--sm);
 }
+
+.comment .swi-source-label a {
+	clip-path: inset(50%);
+}
