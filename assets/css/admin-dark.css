@@ -221,21 +221,38 @@
 /* Descriptions that sit on the canvas, by an inclusion list of the containers that put them there:
    core's #646970 is 3.23:1 on #1a1714. An exclusion list ("every description except inside these
    light boxes") missed white panels (nav-menus.php's .menu-item-settings, Post Kinds' Quick Post
-   forms, legacy notices, dialogs), and with an opaque fill it painted a dark box inside them that
-   axe then passed. This sets color only: a description outside these containers keeps core's ink,
-   and a miss on the canvas shows up in the sweep as low contrast instead of hiding. */
+   forms, legacy notices, dialogs) and painted a dark box inside them that axe then passed. These
+   selectors name only containers that sit on the canvas, so the canvas fill rule 1 above asks for
+   matches what's already behind them. A description anywhere else keeps core's ink and fill, and a
+   miss on the canvas shows up in the sweep as low contrast instead of hiding. */
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p.description,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :is(#pfbt-bulk-repair-form, .pfbt-template-actions, .pfbt-mismatches, .pfbt-template-issues) > p.description {
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-actions > p.description,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-mismatches > p.description,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-issues > p.description {
+	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink-muted);
 }
 
 /* Code and links inside those descriptions: core's code ink is 2.47:1 and its link 3.66:1 on the
-   canvas. :where() keeps the container IDs out of the specificity, so link hover rules still win. */
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :where(.wrap, .wrap > form, #pfbt-bulk-repair-form, .pfbt-template-actions, .pfbt-mismatches, .pfbt-template-issues) > p.description code {
+   canvas. */
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p.description code,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p.description code,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description code,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-actions > p.description code,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-mismatches > p.description code,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-issues > p.description code {
+	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark :where(.wrap, .wrap > form, #pfbt-bulk-repair-form, .pfbt-template-actions, .pfbt-mismatches, .pfbt-template-issues) > p.description a {
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p.description a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p.description a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-actions > p.description a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-mismatches > p.description a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-issues > p.description a {
+	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-link);
 }
 
