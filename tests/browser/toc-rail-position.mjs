@@ -251,6 +251,8 @@ for ( const route of ROUTES ) {
 				} else {
 					check( m.position !== 'sticky' && m.float === 'none', `${ tag }: the gutter can't hold the rail, so the contents stay in the page flow`, `${ m.position } float ${ m.float }` );
 					check( m.left >= m.proseLeft - 0.5 && m.right <= m.proseRight + 0.5, `${ tag }: in the flow the contents keep the prose column's width`, detail );
+					const hidden = await visibility( page, RAIL );
+					check( hidden.length === 0, `${ tag }: the in-flow contents are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
 				}
 				if ( SHOTS && auth === 'out' && route.wide && [ 1280, 1536, 1660 ].includes( width ) ) {
 					await page.screenshot( { path: path.join( SHOTS, `rail-evidence-${ width }.png` ), clip: { x: 0, y: 0, width: Math.min( width, Math.ceil( m.proseLeft + 200 ) ), height: 900 } } );
