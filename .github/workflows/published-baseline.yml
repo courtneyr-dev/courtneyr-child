@@ -184,7 +184,7 @@ jobs:
   diff:
     needs: [ plan, capture ]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -206,12 +206,22 @@ jobs:
           name: published-capture-${{ needs.plan.outputs.candidate }}
           path: ${{ runner.temp }}/captures/candidate
           retention-days: 30
+      # Plant branch only: each plant alone (exit 1 if any passes), then every plant left in place so
+      # the gate below must fail.
+      - name: Plants, one at a time
+        env:
+          MAIN: ${{ needs.plan.outputs.main }}
+        run: node tests/baseline/plant-rows.mjs "$RUNNER_TEMP/captures" --base "$MAIN" --pr 417 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Apply every plant
+        env:
+          MAIN: ${{ needs.plan.outputs.main }}
+        run: node tests/baseline/plant-rows.mjs "$RUNNER_TEMP/captures" --base "$MAIN" --pr 417 --apply-all | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Diff the candidate against main
         env:
           CR_BASELINE_DIR: ${{ runner.temp }}/captures
           SHARD_LIST: ${{ needs.plan.outputs.shards }}
           MAIN: ${{ needs.plan.outputs.main }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: 417
         run: |
           set +e
           # A probe compares only the routes of the shards it captured.
