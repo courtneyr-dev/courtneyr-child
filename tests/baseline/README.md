@@ -29,7 +29,8 @@ Only Courtney fills in `approved_by`. An agent or contributor can propose rows i
 
 - `binding.base`: the main commit the run captured as the old build, 7 to 40 hex characters. The workflow passes it as `--base`.
 - `binding.pr`: the pull request the row is for. The workflow passes it as `--pr`.
-- `route`, `view`, `target`, `before`, `after`: globs (`*`, `?`) over the record, as before. `view` is `<viewport>/<scheme>/<auth>`, for example `1280x800/dark/out`.
+- `route`, `view`, `target`, `before`, `after`: globs over the record. `*` matches any run of characters. `?` matches one character, except in `head` and `feed` rows, where it's a literal `?`: those rows hold URLs and prose, so `?ver=` doesn't approve `&ver=` and `proposal?` doesn't approve `proposal!`. `view` is `<viewport>/<scheme>/<auth>`, for example `1280x800/dark/out`.
+- `count` (optional): how many records the row approves on each capture.
 - `views` (optional): the exact views the row may approve, each `<viewport>/<scheme>/<auth>`, no globs. A record in any other view, scheme or login state doesn't match, whatever `view` says.
 - `kind`: one record kind, or `*`.
 - `fields`: every field the row approves. No globs.
@@ -38,11 +39,37 @@ Only Courtney fills in `approved_by`. An agent or contributor can propose rows i
 
 A row approves a record only when all of these hold:
 
-1. **The binding matches the run.** A row bound to another base commit or pull request is stale: the gate ignores it and lists it under "Stale ledger rows" in the report. When main moves, the next run captures a new base, so every row goes stale until you check the new diff and update `binding.base`. After the pull request merges, its rows stay stale on every later run; delete them whenever convenient.
+1. **The binding matches the run.** A row bound to another base commit or pull request is stale. A stale row for the pull request under test fails the run (`stale base`), so an approval checked against an older main can't pass by being skipped: when main moves, check the new diff and update `binding.base`. A stale row for another pull request is ignored and listed under "Stale ledger rows"; after that pull request merges, delete its rows whenever convenient.
 2. **The row names every field the record changed.** The diff pairs each old element line, text run, forced-colors run and hover line with the new one at the same DOM path and lists the fields that differ. The report's "Fields" column shows them. A row naming `font-size` approves a record that changed only `font-size`. The same element repainted shows `color` too, and that row doesn't approve it.
 3. **Pixels have structure behind them.** A `pixels` row whose `view` contains a glob approves pixels only on a capture (route and view) that also holds a structured record the ledger approved. To approve pixels on a capture with no structured change, name the view outright, one row per view.
 
-An active row that matches no record fails the run as `ledger`, the same as an unused baseline entry.
+An active row that matches no record fails the run as `ledger`, the same as an unused baseline entry. A row counts as used only by a record it approved: when two rows match one record, the first approves it and the second still has to approve something.
+
+## Approval manifests
+
+A row that names a selector and its changed fields approves only the reviewed change. False: it approves any value of those fields, at any element matching the selector, in any view the globs reach. For a reviewed change with thousands of records, approve the records themselves with a manifest row:
+
+```json
+{
+  "manifest": "approvals/417",
+  "binding": { "base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 417 },
+  "reason": "The exact records and pixel regions of reviewed run 46778920732.",
+  "approved_by": "Courtney (approved 2026-12-01)"
+}
+```
+
+`manifest` names a directory beside the ledger. Each JSON file in it covers one route:
+
+- `route`, `binding` and `approved_by`, which must equal the row's.
+- `reviewed`: the run, base and head the records came from.
+- `records`: one entry per record the reviewed run approved: `route`, `view` (exact, such as `1280x800/light/out`; page-level head and feed records hold `*/*/out`, compared as text), `kind`, `node` (the element's DOM path, such as `body>2>2>1>0>0>0`), `fields`, `target`, `before`, `after`.
+- `pixels`: for each capture, the `[x, y, width, height]` boxes of every changed-pixel region in the reviewed run, in the diff's region format.
+
+The diff approves a record only when an identical record (route, exact view, node, kind, fields, target, before, after) sits in the manifest, and each manifest record approves one candidate record. A manifest record no candidate record takes fails as `ledger` ("manifest <file> record <n> missing"): the reviewed change is gone, or came back with another value, node or view. On a route with a manifest, every changed pixel outside its capture's boxes fails as `pixels` ("outside approved boxes"), whatever records the capture also holds, and a capture whose boxes find no changed pixel fails as `ledger`. The report's `ledger.manifests` gives each manifest's used and missing record counts.
+
+The limit: inside a stored box, a pixel-only change with no record of its own (an SVG's paint, a background image, a filter) still passes. The diff records geometry and computed styles, not every painted pixel.
+
+`make-manifest.mjs` writes a manifest from a reviewed run's captures and ledger, and exits 1 unless its records match that run's `report.json` field for field. `plant-rows.mjs` plants changes the review didn't approve into a copy of the captures and checks each one fails.
 
 ## Fields
 
