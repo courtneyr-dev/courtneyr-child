@@ -1097,6 +1097,44 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	}
 }
 
+// Sol's #422 review: region boxes and changed-pixel counts don't bind a pixel approval. Four changed
+// pixels moved elsewhere, or a 16x16 patch recolored inside a changed region, keep both. A pixels row
+// with a fingerprint (every changed pixel's position and both colors) approves only its own change.
+// Unit cases on synthetic images.
+{
+	const { pixelFingerprint, matchRow } = await import( path.join( impl, 'diff.mjs' ) );
+	if ( typeof pixelFingerprint !== 'function' ) {
+		check( 'pixel fingerprint: diff.mjs exports pixelFingerprint', 'pixelFingerprint', 'missing', false, '' );
+	} else {
+		const img = ( w, h ) => ( { width: w, height: h, data: Buffer.alloc( w * h * 4, 255 ) } );
+		const paint = ( im, x0, y0, w, h, rgba ) => {
+			const out = { ...im, data: Buffer.from( im.data ) };
+			for ( let y = y0; y < y0 + h; y++ ) {
+				for ( let x = x0; x < x0 + w; x++ ) {
+					out.data.set( rgba, ( y * out.width + x ) * 4 );
+				}
+			}
+			return out;
+		};
+		const base = img( 1280, 4000 );
+		const RED = [ 200, 0, 0, 255 ];
+		// The reviewed change: four pixels near the bottom, and a 100x100 block in the footer.
+		const four = ( im, x, y ) => paint( paint( im, x, y, 2, 1, RED ), x, y + 1, 2, 1, RED );
+		const reviewed = paint( four( base, 10, 3802 ), 400, 3600, 100, 100, RED );
+		const fp = pixelFingerprint( base, reviewed );
+		const row = { route: 'post', view: '1280x800/light/out', kind: 'pixels', target: '*', fields: [ 'pixels' ], before: '*', after: '*', fingerprint: fp.fingerprint };
+		const rec = ( f ) => ( { route: 'post', path: '/post/', view: '1280x800', scheme: 'light', auth: 'out', kind: 'pixels', target: '0,0,1,1', before: '', after: '1 px', fields: [ 'pixels' ], fingerprint: f.fingerprint } );
+		check( 'control: a fingerprint row approves its own capture\'s pixel records', 'match', matchRow( row, rec( fp ) ) ? 'match' : 'no match', fp.changed === 10004 );
+		const moved = pixelFingerprint( base, paint( four( base, 500, 55 ), 400, 3600, 100, 100, RED ) );
+		check( 'pixel fingerprint: the four pixels moved from (10,3802) to (500,55), same count', 'no match', matchRow( row, rec( moved ) ) ? 'match' : 'no match', moved.changed === fp.changed, `${ moved.changed } px changed in both`, true );
+		const patch = pixelFingerprint( base, paint( reviewed, 420, 3620, 16, 16, [ 0, 0, 200, 255 ] ) );
+		check( 'pixel fingerprint: a 16x16 patch recolored inside the changed block, same count', 'no match', matchRow( row, rec( patch ) ) ? 'match' : 'no match', patch.changed === fp.changed, `${ patch.changed } px changed in both`, true );
+		const magenta = pixelFingerprint( base, paint( reviewed, 0, 0, 1280, 800, [ 255, 0, 255, 255 ] ) );
+		check( 'pixel fingerprint: a magenta 1280x800 block at 0,0 beside the reviewed change', 'no match', matchRow( row, rec( magenta ) ) ? 'match' : 'no match', true, `${ magenta.changed } px changed`, true );
+		check( 'pixel fingerprint: the same images hash the same', fp.fingerprint, pixelFingerprint( base, reviewed ).fingerprint, true );
+	}
+}
+
 // The ledger still refuses an unsigned row.
 {
 	const r = run( 'base', 'color', '--ledger', ledgerFile( [ bound( { route: '*', view: '*', kind: '*', target: '*', fields: [ 'pixels' ], before: '*', after: '*', reason: 'no approver', approved_by: '' } ) ] ) );

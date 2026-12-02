@@ -4,6 +4,7 @@
 // feed, head and bytes. Pixels are compared exactly too: any changed pixel fails, reported as
 // regions with a crop each, unless a ledger row approves that region. Records are paired by DOM path,
 // and each names the fields that changed, so a ledger row approves only the fields it names.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodePng, encodePng } from './png.mjs';
@@ -43,6 +44,44 @@ const assetMap = ( m ) => new Map( ( m?.parts?.assets || [] ).map( ( s ) => {
 } ) );
 
 // ---------------------------------------------------------------- pixels
+
+// A capture's pixel change, exactly: SHA-256 over both image sizes and, for every pixel that differs
+// (the same test as pixelRegions, from the full diff, not the display-capped regions), its x and y
+// and its RGBA in each build (zeros where an image doesn't reach). Region boxes and pixel counts
+// stay the same when changed pixels move or are recolored inside a region; this doesn't.
+export function pixelFingerprint( A, B ) {
+	const W = Math.max( A.width, B.width );
+	const H = Math.max( A.height, B.height );
+	const hash = crypto.createHash( 'sha256' ).update( `${ A.width }x${ A.height } ${ B.width }x${ B.height }\n` );
+	const buf = Buffer.alloc( 16 * 8192 );
+	let at = 0;
+	let changed = 0;
+	for ( let y = 0; y < H; y++ ) {
+		for ( let x = 0; x < W; x++ ) {
+			const inA = x < A.width && y < A.height;
+			const inB = x < B.width && y < B.height;
+			const oa = ( y * A.width + x ) * 4;
+			const ob = ( y * B.width + x ) * 4;
+			if ( inA && inB && A.data[ oa ] === B.data[ ob ] && A.data[ oa + 1 ] === B.data[ ob + 1 ] && A.data[ oa + 2 ] === B.data[ ob + 2 ] ) {
+				continue;
+			}
+			changed++;
+			buf.writeUInt32BE( x, at );
+			buf.writeUInt32BE( y, at + 4 );
+			for ( let c = 0; c < 4; c++ ) {
+				buf[ at + 8 + c ] = inA ? A.data[ oa + c ] : 0;
+				buf[ at + 12 + c ] = inB ? B.data[ ob + c ] : 0;
+			}
+			at += 16;
+			if ( at === buf.length ) {
+				hash.update( buf );
+				at = 0;
+			}
+		}
+	}
+	hash.update( buf.subarray( 0, at ) );
+	return { fingerprint: hash.digest( 'hex' ), changed };
+}
 
 export function pixelRegions( A, B ) {
 	const W = Math.max( A.width, B.width );
@@ -163,6 +202,11 @@ const globLiteralQ = ( pattern, value ) => {
 // A row approves one difference record: one element line, one contrast change, one style
 // property, one focus stop, one byte counter, and only when it names every field the record changed.
 export function matchRow( row, d ) {
+	// A pixels row with a fingerprint approves a capture's pixel records only when that capture's
+	// changed pixels hash to it.
+	if ( row.fingerprint !== undefined && row.fingerprint !== d.fingerprint ) {
+		return false;
+	}
 	if ( row.manifest !== undefined || UNAPPROVABLE.includes( d.kind ) || ( row.kind !== '*' && row.kind !== d.kind ) || ! Array.isArray( row.fields ) ) {
 		return false;
 	}
@@ -206,6 +250,9 @@ export function loadLedger( file ) {
 		}
 		if ( typeof r.binding?.base !== 'string' || ! /^[0-9a-f]{7,40}$/i.test( r.binding.base ) || ! Number.isInteger( r.binding?.pr ) || r.binding.pr < 1 ) {
 			throw new InputError( `${ file } row ${ i }: "binding" must be { "base": "<main commit the diff compares against, 7 to 40 hex>", "pr": <pull request number> }.` );
+		}
+		if ( r.fingerprint !== undefined && ( r.kind !== 'pixels' || typeof r.fingerprint !== 'string' || ! /^[0-9a-f]{64}$/.test( r.fingerprint ) ) ) {
+			throw new InputError( `${ file } row ${ i }: "fingerprint" goes on a pixels row only, as the 64-hex SHA-256 the report gives the capture's pixel records.` );
 		}
 		if ( r.views !== undefined && ( ! Array.isArray( r.views ) || ! r.views.length || r.views.some( ( v ) => typeof v !== 'string' || ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( v ) ) ) ) {
 			throw new InputError( `${ file } row ${ i }: "views" must list exact views ("<viewport>/<scheme>/<auth>", no globs).` );
@@ -733,6 +780,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		const imgA = decodePng( fs.readFileSync( path.join( A.root, `${ k }.png` ) ) );
 		const imgB = decodePng( fs.readFileSync( path.join( B.root, `${ k }.png` ) ) );
 		const pd = pixelRegions( imgA, imgB );
+		const fp = pd.changed ? pixelFingerprint( imgA, imgB ).fingerprint : null;
 		pixelStats.push( { ...base, changed: pd.changed, regions: pd.regions.length } );
 		// A route under an approval manifest: changed pixels pass only inside this capture's stored
 		// boxes. Every changed pixel outside them counts in one failing record.
@@ -790,11 +838,11 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 				writeCrop( path.join( outDir, crop ), imgB, pd.mask, pd.W, r.box );
 				crops++;
 			}
-			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop, fields: [ 'pixels' ], ...( mb ? ( inside( r ) ? { manifestRow: mb.i } : { manifestOutside: true } ) : {} ) } );
+			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop, fields: [ 'pixels' ], fingerprint: fp, ...( mb ? ( inside( r ) ? { manifestRow: mb.i } : { manifestOutside: true } ) : {} ) } );
 		}
 		if ( pd.regions.length > REGIONS_PER_CAPTURE ) {
 			const rest = pd.regions.slice( REGIONS_PER_CAPTURE );
-			push( base, 'pixels', `${ rest.length } more regions`, '', `${ pd.changed } px in all`, mb ? ( rest.every( inside ) ? { manifestRow: mb.i } : { manifestOutside: true } ) : {} );
+			push( base, 'pixels', `${ rest.length } more regions`, '', `${ pd.changed } px in all`, { fields: [ 'pixels' ], fingerprint: fp, ...( mb ? ( rest.every( inside ) ? { manifestRow: mb.i } : { manifestOutside: true } ) : {} ) } );
 		}
 	}
 
@@ -939,7 +987,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	};
 	diffs.filter( ( d ) => d.kind !== 'pixels' ).forEach( ( d ) => approve( d, () => true ) );
 	const structured = new Set( diffs.filter( ( d ) => d.kind !== 'pixels' && d.approved !== null ).map( capKey ) );
-	diffs.filter( ( d ) => d.kind === 'pixels' ).forEach( ( d ) => approve( d, ( r ) => ! hasGlob( r.view ) || structured.has( capKey( d ) ) ) );
+	diffs.filter( ( d ) => d.kind === 'pixels' ).forEach( ( d ) => approve( d, ( r ) => r.fingerprint !== undefined || ! hasGlob( r.view ) || structured.has( capKey( d ) ) ) );
 	// A manifest record no candidate record took is a reviewed change that isn't there any more, or
 	// is there with another value, path or view: it fails.
 	const leftover = [ ...pending.values() ].flat();
