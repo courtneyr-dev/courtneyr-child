@@ -128,6 +128,88 @@ for ( $s = 1; $s <= 6; $s++ ) {
 }
 w0_upsert( 'w0-evidence', array( 'post_title' => 'Essay with an evidence label', 'post_date' => '2026-11-26 12:00:00', 'post_content' => $with_evidence ), 'article' );
 
+// Social Webmention Importer: a curated LinkedIn reply (it gets the theme's LinkedIn badge), a
+// curated X reply (its x.com author URL gets the theme's href-keyed X badge) and a plain comment,
+// with the meta a real import writes. An old date keeps it off the dated and listing routes.
+// The seed fails unless SWI is active and each comment, found by ID, renders as SWI would: its
+// provider class and one source label for the imports, neither for the plain comment. The IDs go
+// to the cr_baseline_swi_comments option for the capture step's own check of the served page.
+// Its own scope, so none of these variables (a WP_Comment among them) leak into the rest of the
+// seed or boot.mjs.
+( function () {
+	if ( ! class_exists( '\\CourtneyRDev\\SocialWebmentionImporter\\Plugin' ) ) {
+		WP_CLI::error( 'w0-social-replies: Social Webmention Importer is not active' );
+	}
+	// w0-social-replies mixes a LinkedIn import, an X import and a plain comment; w0-social-x-only
+	// has an X import alone, so the LinkedIn badge sheet never loads there.
+	$posts      = array(
+		'mixed' => array(
+			'w0-social-replies',
+			array( 'post_title' => 'Replies from social networks', 'post_date' => '2010-01-01 00:00:00', 'comment_status' => 'open', 'post_content' => w0_p( 'A post with replies brought in from LinkedIn and X.' ) ),
+			array(
+				'linkedin' => array( 'Robin LinkedIn', 'https://www.linkedin.com/in/robin-example/', 'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/' ),
+				'x'        => array( 'Sam X', 'https://x.com/sam_example', 'https://x.com/sam_example/status/1' ),
+				'plain'    => array( 'Pat Plain', '', '' ),
+			),
+		),
+		'xonly' => array(
+			'w0-social-x-only',
+			array( 'post_title' => 'A reply from X', 'post_date' => '2010-01-02 00:00:00', 'comment_status' => 'open', 'post_content' => w0_p( 'A post with one reply brought in from X.' ) ),
+			array(
+				'x' => array( 'Jo X', 'https://x.com/jo_example', 'https://x.com/jo_example/status/2' ),
+			),
+		),
+	);
+	$social_ids = array();
+	foreach ( $posts as $group => list( $slug, $args, $replies ) ) {
+		$post_id = w0_upsert( $slug, $args );
+		foreach ( get_comments( array( 'post_id' => $post_id, 'status' => 'all', 'fields' => 'ids' ) ) as $old ) {
+			wp_delete_comment( $old, true );
+		}
+		$minute = 0;
+		foreach ( $replies as $key => list( $author, $author_url, $source ) ) {
+			$date = substr( $args['post_date'], 0, 10 ) . sprintf( ' 01:%02d:00', $minute++ );
+			$cid  = wp_insert_comment( array( 'comment_post_ID' => $post_id, 'comment_author' => $author, 'comment_author_url' => $author_url, 'comment_content' => 'Thanks for writing this up.', 'comment_date' => $date, 'comment_date_gmt' => $date, 'comment_approved' => 1 ) );
+			if ( ! $cid ) {
+				WP_CLI::error( "$slug: could not add the $author comment" );
+			}
+			if ( 'plain' !== $key ) {
+				add_comment_meta( $cid, 'protocol', 'social-linkback', true );
+				add_comment_meta( $cid, 'url', $source, true );
+				add_comment_meta( $cid, '_swi_provider', $key, true );
+				add_comment_meta( $cid, '_swi_import_mode', 'social-linkback', true );
+				add_comment_meta( $cid, '_swi_original_source_url', $source, true );
+			}
+			$social_ids[ $group ][ $key ] = (int) $cid;
+		}
+	}
+	// SWI's own output for each comment, called directly: the full page, with every theme and plugin
+	// filter, is the capture step's check (ci/check-swi.mjs).
+	$swi_display = '\\CourtneyRDev\\SocialWebmentionImporter\\Display\\Attribution';
+	foreach ( $social_ids as $group => $ids ) {
+		foreach ( $ids as $key => $cid ) {
+			$swi_comment = get_comment( $cid );
+			try {
+				$classes = (array) $swi_display::provider_comment_class( array(), '', (string) $cid, $swi_comment );
+				$html    = (string) $swi_display::append_source_label( (string) $swi_comment->comment_content, $swi_comment );
+			} catch ( Throwable $e ) {
+				WP_CLI::error( sprintf( '%s: SWI failed to render comment %d (%s): %s', $posts[ $group ][0], $cid, $key, $e->getMessage() ) );
+			}
+			$providers = array_values( array_filter( $classes, fn( $c ) => str_starts_with( (string) $c, 'swi-provider-' ) ) );
+			$labels    = 0;
+			$tags      = new WP_HTML_Tag_Processor( $html );
+			while ( $tags->next_tag( array( 'class_name' => 'swi-source-label' ) ) ) {
+				++$labels;
+			}
+			$want = 'plain' === $key ? array( array(), 0 ) : array( array( "swi-provider-$key" ), 1 );
+			if ( array( $providers, $labels ) !== $want ) {
+				WP_CLI::error( sprintf( '%s: comment %d (%s) renders classes %s and %d source labels; expected %s and %d', $posts[ $group ][0], $cid, $key, wp_json_encode( $providers ), $labels, wp_json_encode( $want[0] ), $want[1] ) );
+			}
+		}
+	}
+	update_option( 'cr_baseline_swi_comments', $social_ids, false );
+} )();
+
 // Pages: no-title, sidebar, the Stream and Blog surfaces, and a static front page.
 w0_upsert( 'w0-no-title', array( 'post_type' => 'page', 'post_title' => 'No-title page', 'page_template' => 'page-no-title', 'post_content' => w0_p( 'This page uses the no-title template. ' . w0_words( 40 ) ) ) );
 w0_upsert( 'w0-sidebar', array( 'post_type' => 'page', 'post_title' => 'Sidebar page', 'page_template' => 'page-with-sidebar', 'post_content' => w0_p( 'This page uses the sidebar template. ' . w0_words( 60 ) ) ) );

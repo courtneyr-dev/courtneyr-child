@@ -4,7 +4,7 @@
  *
  * Link Extension for XFN and Social Webmention Importer style only their own
  * structure. The courtneyr.dev look for the relationship directory, the XFN
- * link tooltip and the LinkedIn comment badge lives here, and each sheet loads
+ * link tooltip, the imported-comment source label and the LinkedIn comment badge lives here, and each sheet loads
  * only on a request that renders its markup.
  *
  * @package CourtneyrChild
@@ -24,6 +24,8 @@ const XFN_PAIRS_HANDLE = 'courtneyr-xfn-pairs';
 const XFN_PAIRS_FILE   = 'cr-xfn-pairs.css';
 const SWI_HANDLE       = 'courtneyr-swi-linkedin';
 const SWI_FILE         = 'cr-swi-linkedin.css';
+const SWI_LABEL_HANDLE = 'courtneyr-swi-label';
+const SWI_LABEL_FILE   = 'cr-swi-label.css';
 
 /**
  * Enqueue one of this file's sheets.
@@ -83,18 +85,93 @@ function enqueue_tooltip_paint(): void {
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_tooltip_paint', 20 );
 
 /**
- * Load the LinkedIn badge when an imported LinkedIn comment renders.
+ * Comment IDs comment_class has seen, and IDs rendered with a SWI source label.
  *
- * @param mixed $classes Comment classes.
+ * @param string   $set 'classed' or 'labelled'.
+ * @param int|null $id  Comment ID to add.
+ * @return int[]
+ */
+function swi_seen( string $set, ?int $id = null ): array {
+	static $seen = array(
+		'classed'  => array(),
+		'labelled' => array(),
+	);
+	if ( null !== $id ) {
+		$seen[ $set ][ $id ] = $id;
+	}
+	return $seen[ $set ];
+}
+
+/**
+ * Whether SWI shows its source label for this comment: a curated social-linkback import with a
+ * valid source URL, the same test SWI's own label applies. Decided from the comment's import data,
+ * not its markup.
+ *
+ * @param int $id Comment ID.
+ */
+function shows_source_label( int $id ): bool {
+	if ( $id < 1 || 'social-linkback' !== get_comment_meta( $id, '_swi_import_mode', true ) ) {
+		return false;
+	}
+	$source = (string) get_comment_meta( $id, 'url', true );
+	return '' !== $source && false !== wp_http_validate_url( $source );
+}
+
+/**
+ * At a comment's classes: the LinkedIn badge sheet for a LinkedIn import, and the label sheet when
+ * SWI shows this comment's source label. Both enqueue here, where main enqueues the badge.
+ *
+ * @param mixed $classes    Comment classes.
+ * @param mixed $css_class  Extra classes (unused).
+ * @param mixed $comment_id Comment ID.
  * @return mixed
  */
-function linkedin_comment_class( $classes ) {
+function linkedin_comment_class( $classes, $css_class = '', $comment_id = 0 ) {
+	unset( $css_class );
+	if ( is_admin() ) {
+		return $classes;
+	}
+	$id = (int) $comment_id;
+	if ( $id > 0 ) {
+		swi_seen( 'classed', $id );
+	}
 	if ( is_array( $classes ) && in_array( 'swi-provider-linkedin', $classes, true ) ) {
 		enqueue_sheet( SWI_HANDLE, SWI_FILE );
 	}
+	if ( shows_source_label( $id ) ) {
+		enqueue_sheet( SWI_LABEL_HANDLE, SWI_LABEL_FILE );
+	}
 	return $classes;
 }
-add_filter( 'comment_class', __NAMESPACE__ . '\\linkedin_comment_class', 20 );
+add_filter( 'comment_class', __NAMESPACE__ . '\\linkedin_comment_class', 20, 3 );
+
+/**
+ * Note a rendered comment SWI labels, so a comment whose classes never run (a custom comment
+ * loop) still gets the label sheet from the footer. Its text is left alone.
+ *
+ * @param mixed $text    Comment text.
+ * @param mixed $comment Comment object.
+ * @return mixed
+ */
+function source_label_comment_text( $text, $comment = null ) {
+	$id = is_object( $comment ) && isset( $comment->comment_ID ) ? (int) $comment->comment_ID : 0;
+	if ( ! is_admin() && shows_source_label( $id ) ) {
+		swi_seen( 'labelled', $id );
+	}
+	return $text;
+}
+add_filter( 'comment_text', __NAMESPACE__ . '\\source_label_comment_text', 10, 2 );
+
+/**
+ * A labelled comment whose classes never ran still gets the label sheet, printed with the late
+ * styles in the footer.
+ */
+function source_label_footer_fallback(): void {
+	if ( ! is_admin() && array_diff_key( swi_seen( 'labelled' ), swi_seen( 'classed' ) ) ) {
+		enqueue_sheet( SWI_LABEL_HANDLE, SWI_LABEL_FILE );
+	}
+}
+add_action( 'wp_footer', __NAMESPACE__ . '\\source_label_footer_fallback', 1 );
 
 /**
  * Keep these conditional sheets out of shared used CSS.
@@ -107,6 +184,7 @@ function rucss_exclusions( $exclusions ): array {
 	$exclusions[] = XFN_LINKS_FILE;
 	$exclusions[] = XFN_PAIRS_FILE;
 	$exclusions[] = SWI_FILE;
+	$exclusions[] = SWI_LABEL_FILE;
 	return array_values( array_unique( $exclusions ) );
 }
 add_filter( 'perfmatters_rucss_excluded_stylesheets', __NAMESPACE__ . '\\rucss_exclusions', 20 );
