@@ -60,7 +60,23 @@ const PLANTS = {
 		st.textContent = `${ sel }::before{content:"";position:absolute;inset:0;background:#fbfaf5;z-index:5}`;
 		document.head.append( st );
 	},
+	// Council round 1 on #422: hiding inside the nav.
+	'link-visibility': ( sel ) => css( `${ sel } a{visibility:hidden}` ),
+	'ul-opacity': ( sel ) => css( `${ sel } ul{opacity:0}` ),
+	'ul-clip-path': ( sel ) => css( `${ sel } ul{clip-path:inset(50%)}` ),
+	'ul-after-cover': ( sel ) => css( `${ sel } ul{position:relative}${ sel } ul::after{content:"";position:absolute;inset:0;background:#fbfaf5;z-index:5}` ),
+	'children-opacity': ( sel ) => css( `${ sel } > *{opacity:0}` ),
+	'fixed-after-cover': ( sel ) => {
+		const r = document.querySelector( sel ).getBoundingClientRect();
+		css( `body::after{content:"";position:fixed;left:${ r.left }px;top:${ r.top }px;width:${ r.width }px;height:${ r.height }px;background:#fbfaf5;z-index:99999;pointer-events:none}` );
+	},
 };
+// Plants run inside the page, so css() is defined there too (see the page.evaluate call).
+function css( text ) {
+	const st = document.createElement( 'style' );
+	st.textContent = text;
+	document.head.append( st );
+}
 if ( PLANT && ! PLANTS[ PLANT ] ) {
 	console.error( `Unknown CR_PLANT ${ PLANT }` );
 	process.exit( 2 );
@@ -226,6 +242,7 @@ for ( const route of ROUTES ) {
 					renderCheck( counts.labels === 1 && m.wrapWidth > m.proseWidth + 100, `${ tag }: one evidence label, and it widens the wrapper past the prose`, `wrapper ${ r1( m.wrapWidth ) }px, prose ${ r1( m.proseWidth ) }px, ${ counts.labels } labels` );
 				}
 				if ( PLANT ) {
+					await page.addScriptTag( { content: css.toString() } );
 					await page.evaluate( PLANTS[ PLANT ], RAIL );
 				}
 				const detail = `rail ${ r1( m.left ) }-${ r1( m.right ) }, prose from ${ r1( m.proseLeft ) }, column from ${ r1( m.columnLeft ) }, root padding ${ m.pad }px, layout ${ m.layout }px`;
