@@ -216,6 +216,5 @@
 
 /* PLANT (reverted next commit): move the post header 1px on the evidence article. */
 body:has(.cr-evidence) .single-post__header {
-  position: relative;
-  inset-block-start: 1px;
+  margin-block-start: 1px !important;
 }
