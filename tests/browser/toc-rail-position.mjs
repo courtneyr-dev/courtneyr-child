@@ -97,8 +97,6 @@ const ROUTES = [
 	{ path: '/w0-evidence/', wide: true, from: 1660, entries: 6, widths: [ 1024, 1280, 1440, 1536, 1600, 1760 ] },
 	{ path: '/w0-long-form/', wide: false, from: 1280, entries: 6, widths: [ 1440, 1600 ] },
 	{ path: '/w0-long-toc/', wide: false, from: 1280, entries: 20, widths: [ 1536 ] },
-	// No kind term, so no Post Kinds wrapper: the contents sit straight in the post content.
-	{ path: '/w0-evidence-plain/', wide: true, from: 1660, entries: 6, widths: [ 1280, 1536 ], wrapper: false },
 ];
 
 const browser = await chromium.launch( { ignoreDefaultArgs: [ '--hide-scrollbars' ] } );
@@ -269,7 +267,7 @@ for ( const route of ROUTES ) {
 					};
 				}, RAIL );
 				renderCheck( r.navs === 1 && r.links === route.entries && r.distinct === route.entries && r.resolved === route.entries, `${ tag }: one contents nav with ${ route.entries } distinct fragments, each resolving to a heading in the article`, JSON.stringify( r ) );
-				const unwrapped = NO_PK || route.wrapper === false;
+				const unwrapped = NO_PK; // Post Kinds wraps every post, kind or not; the head-no-post-kinds leg is the unwrapped case.
 				renderCheck( unwrapped ? r.wrappers === 0 && ! m.wrapped : r.wrappers === 1 && m.wrapped, `${ tag }: ${ unwrapped ? 'no Post Kinds wrapper' : 'the contents sit inside one .h-entry.pkiw-singular-entry' }`, `${ r.wrappers } wrappers` );
 				if ( route.wide ) {
 					renderCheck( r.labels === 1, `${ tag }: one evidence label`, `${ r.labels } labels` );

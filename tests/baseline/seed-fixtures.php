@@ -127,9 +127,6 @@ for ( $s = 1; $s <= 6; $s++ ) {
 	$with_evidence .= w0_h( "Part $s" ) . w0_p( w0_words( 120 ) );
 }
 w0_upsert( 'w0-evidence', array( 'post_title' => 'Essay with an evidence label', 'post_date' => '2026-11-26 12:00:00', 'post_content' => $with_evidence ), 'article' );
-// The same article with no kind term, so Post Kinds doesn't wrap it: the contents sit straight in
-// the post content (tests/browser/toc-rail-position.mjs).
-w0_upsert( 'w0-evidence-plain', array( 'post_title' => 'Essay with an evidence label and no kind', 'post_date' => '2026-11-26 11:30:00', 'post_content' => $with_evidence ) );
 
 // An article with 20 sections, so the contents rail scrolls inside itself (tests/browser/toc-rail-position.mjs).
 $long_toc = w0_p( 'Leading paragraph. ' . w0_words( 40 ) );
