@@ -7,7 +7,7 @@
 //
 // --lock (or --lock=<file>) names the pins to boot with; without it, the lock.json beside this
 // file. A named lock that doesn't exist fails; so does any pin that isn't a full 40-character SHA,
-// and any checkout whose HEAD isn't its pin, reused or fresh. The workflow passes each build's own
+// and any fresh checkout whose HEAD isn't its pin (a deps folder is never reused). The workflow passes each build's own
 // lock.json, so a pin bump shows up as a difference between the builds. provenance.json records
 // each checkout's actual HEAD, not what the lock asked for.
 //
@@ -49,6 +49,11 @@ const opt = ( n ) => {
 	}
 	return v;
 };
+// A refused boot must not leave an earlier boot's provenance behind for capture to read, so it
+// goes before any check can refuse.
+const work = path.resolve( opt( 'work' ) );
+fs.rmSync( path.join( work, 'out', 'provenance.json' ), { force: true } );
+fs.rmSync( path.join( work, 'provenance.json' ), { force: true } );
 const lockPath = flag( 'lock' ) === undefined ? path.join( HERE, 'lock.json' ) : path.resolve( flag( 'lock' ) );
 if ( ! fs.existsSync( lockPath ) ) {
 	throw new Error( `lock file ${ lockPath } doesn't exist` );
@@ -69,7 +74,6 @@ if ( ! LOCK.repos || ! Object.keys( LOCK.repos ).length ) {
 	throw new Error( `lock file ${ lockPath } pins no repos` );
 }
 const theme = path.resolve( opt( 'theme' ) );
-const work = path.resolve( opt( 'work' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
@@ -86,18 +90,17 @@ const mounts = [];
 const heads = {};
 for ( const [ name, spec ] of Object.entries( LOCK.repos ) ) {
 	const dir = path.join( work, 'deps', name );
-	const reused = fs.existsSync( path.join( dir, spec.header ) );
-	if ( ! reused ) {
-		fs.rmSync( dir, { recursive: true, force: true } );
-		fs.mkdirSync( dir, { recursive: true } );
-		git( dir, [ 'init', '-q' ] );
-		git( dir, [ 'fetch', '-q', '--depth', '1', `https://github.com/${ spec.repo }`, spec.sha ] );
-		git( dir, [ 'checkout', '-q', 'FETCH_HEAD' ] );
-	}
-	// Boot only the pin, from a checkout that is its own clean repository. A reused folder can be
-	// at another commit, edited, carry extra files, or have no .git of its own (git then finds a
-	// parent repository, or follows a .git file to another one); a fetch can land elsewhere.
-	const kind = reused ? 'reused' : 'fetched';
+	// Every boot fetches the pin into an empty folder. A folder left from an earlier boot is never
+	// reused: its index flags (skip-worktree, assume-unchanged), replace refs or a .git link could
+	// hide an edit from the checks below. CI starts each job in a new $RUNNER_TEMP anyway.
+	fs.rmSync( dir, { recursive: true, force: true } );
+	fs.mkdirSync( dir, { recursive: true } );
+	git( dir, [ 'init', '-q' ] );
+	git( dir, [ 'fetch', '-q', '--depth', '1', `https://github.com/${ spec.repo }`, spec.sha ] );
+	git( dir, [ 'checkout', '-q', 'FETCH_HEAD' ] );
+	// Boot only the pin, from a checkout that is its own clean repository: a fetch can land on
+	// another commit, or leave files git reports as changes.
+	const kind = 'fetched';
 	const real = ( p ) => {
 		try {
 			return fs.realpathSync( p );
@@ -243,9 +246,6 @@ const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,
 	`--mount=${ wxr }:/wordpress/baseline-wxr.xml`,
 	...mounts ];
-// Provenance from an earlier boot in this work folder must not stand in for this one.
-fs.rmSync( path.join( work, 'out', 'provenance.json' ), { force: true } );
-fs.rmSync( path.join( work, 'provenance.json' ), { force: true } );
 const log = fs.openSync( path.join( work, 'boot.log' ), 'w' );
 const started = Date.now();
 const proc = spawn( bin, cli, { cwd: work, stdio: [ 'ignore', log, log ], detached: true } );
