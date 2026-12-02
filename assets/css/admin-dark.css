@@ -89,7 +89,8 @@
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > :is(h1, h2, h3),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > :is(h2, h3),
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .wp-heading-inline {
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap .wp-heading-inline,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark.nav-menus-php :is(#nav-menu-meta, #update-nav-menu) > h2 {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-ink);
 }
