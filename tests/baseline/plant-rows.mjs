@@ -69,6 +69,66 @@ const paint = ( route, view, [ x0, y0, w, h ], rgb ) => () => {
 	}
 	fs.writeFileSync( touch( f ), encodePng( img ) );
 };
+// Sol (#422): the changed-pixel count stays, the change moves. Four changed pixels go back to main's
+// colors, and four unchanged pixels near (500,55) take their candidate colors.
+const movePixels = ( route, view, n = 4, to = [ 500, 55 ] ) => () => {
+	const fa = at( 'main', route, `${ view }.png` );
+	const fb = at( 'candidate', route, `${ view }.png` );
+	const A = decodePng( fs.readFileSync( fa ) );
+	const B = decodePng( fs.readFileSync( fb ) );
+	const same = ( o ) => A.data[ o ] === B.data[ o ] && A.data[ o + 1 ] === B.data[ o + 1 ] && A.data[ o + 2 ] === B.data[ o + 2 ];
+	const moved = [];
+	for ( let o = ( Math.min( A.height, B.height ) - 1 ) * B.width * 4; o >= 0 && moved.length < n; o -= 4 ) {
+		if ( ( o / 4 ) % B.width < A.width && ! same( o ) ) {
+			moved.push( Buffer.from( B.data.subarray( o, o + 4 ) ) );
+			B.data.set( A.data.subarray( o, o + 4 ), o );
+		}
+	}
+	let k = 0;
+	for ( let x = to[ 0 ]; k < moved.length; x++ ) {
+		const o = ( to[ 1 ] * B.width + x ) * 4;
+		const c = moved[ k ];
+		if ( same( o ) && ( c[ 0 ] !== A.data[ o ] || c[ 1 ] !== A.data[ o + 1 ] || c[ 2 ] !== A.data[ o + 2 ] ) ) {
+			B.data.set( c, o );
+			k++;
+		}
+	}
+	fs.writeFileSync( touch( fb ), encodePng( B ) );
+};
+// Sol (#422): a 16x16 patch inside the reviewed change: its changed pixels (at least 64 of them)
+// take other colors that still differ from main. The same pixels change, to other colors.
+const recolorInside = ( route, view, size = 16, least = 64 ) => () => {
+	const A = decodePng( fs.readFileSync( at( 'main', route, `${ view }.png` ) ) );
+	const fb = at( 'candidate', route, `${ view }.png` );
+	const B = decodePng( fs.readFileSync( fb ) );
+	const diff = ( o ) => A.data[ o ] !== B.data[ o ] || A.data[ o + 1 ] !== B.data[ o + 1 ] || A.data[ o + 2 ] !== B.data[ o + 2 ];
+	for ( let y0 = 0; y0 + size <= Math.min( A.height, B.height ); y0 += size ) {
+		for ( let x0 = 0; x0 + size <= Math.min( A.width, B.width ); x0 += size ) {
+			const hit = [];
+			for ( let y = y0; y < y0 + size; y++ ) {
+				for ( let x = x0; x < x0 + size; x++ ) {
+					if ( diff( ( y * B.width + x ) * 4 ) ) {
+						hit.push( ( y * B.width + x ) * 4 );
+					}
+				}
+			}
+			if ( hit.length < least ) {
+				continue;
+			}
+			for ( const o of hit ) {
+				const c = [ 255 - B.data[ o ], 255 - B.data[ o + 1 ], 255 - B.data[ o + 2 ] ];
+				// Inverted, unless that lands on main's color: then a nudge off it.
+				if ( c[ 0 ] === A.data[ o ] && c[ 1 ] === A.data[ o + 1 ] && c[ 2 ] === A.data[ o + 2 ] ) {
+					c[ 0 ] = ( c[ 0 ] + 1 ) % 256;
+				}
+				B.data.set( c, o );
+			}
+			fs.writeFileSync( touch( fb ), encodePng( B ) );
+			return;
+		}
+	}
+	throw new Error( `no ${ size }x${ size } patch with ${ least } changed pixels on ${ route } ${ view }` );
+};
 const head = ( route, edit ) => () => {
 	const f = at( 'candidate', route, '_page.json' );
 	const j = JSON.parse( fs.readFileSync( f, 'utf8' ) );
@@ -135,6 +195,9 @@ const plants = [
 	// Round 2, Sol.
 	{ by: 'Sol', plant: 'footer y -> 0', apply: element( 'chatlog', L, FOOTER, ( b ) => ( b[ 1 ] = 0 ) ), fails: elementFails( 'chatlog', FOOTER ) },
 	{ by: 'Sol', plant: 'solid magenta 1280x800 block at 0,0 on chatlog 1280x800 light', apply: paint( 'chatlog', L, [ 0, 0, 1280, 800 ], [ 255, 0, 255, 255 ] ), fails: pixelsFail( 'chatlog', L ) },
+	// #422 review, Sol: pixel count and region boxes kept, the change itself different.
+	{ by: 'Sol #422', plant: '4 changed pixels moved to (500,55) on chatlog 1280x800 light (count unchanged)', apply: movePixels( 'chatlog', L ), fails: pixelsFail( 'chatlog', L ) },
+	{ by: 'Sol #422', plant: 'the changed pixels of a 16x16 patch recolored on chatlog 1280x800 light (count unchanged)', apply: recolorInside( 'chatlog', L ), fails: pixelsFail( 'chatlog', L ) },
 	// Round 2, Claude: "?" in a feed row is a literal character.
 	{ by: 'Claude', plant: 'feed "proposal?" becomes "proposal!"', apply: feed( 'proposal?', 'proposal!' ), fails: ( r ) => failing( r ).some( ( d ) => d.kind === 'feed' && d.after.includes( 'proposal!' ) ) },
 	// Round 2, Gemini.
@@ -148,8 +211,8 @@ const plants = [
 	{ by: 'round 1', plant: 'a footer link moved 5px sideways (x)', apply: element( 'chatlog', L, FOOTER_A, ( b ) => ( b[ 0 ] += 5 ) ), fails: elementFails( 'chatlog', FOOTER_A ) },
 	{ by: 'round 1', plant: 'a Chat Log timestamp 3px wider', apply: element( 'chatlog', L, 'body>2>2>1>0>0>1>0>0>0>0>1>1', ( b ) => ( b[ 2 ] += 3 ) ), fails: elementFails( 'chatlog', 'body>2>2>1>0>0>1>0>0>0>0>1>1' ) },
 	{ by: 'round 1', plant: 'one pixel at 0,0 on stream (no approved pixels)', apply: paint( 'stream', L, [ 0, 0, 1, 1 ], [ 255, 0, 255, 255 ] ), fails: pixelsFail( 'stream', L ) },
-	{ by: 'round 1', plant: 'one pixel at 0,0 on chatlog 1280x800 light, above its approved box', apply: paint( 'chatlog', L, [ 0, 0, 1, 1 ], [ 255, 0, 255, 255 ] ), fails: pixelsFail( 'chatlog', L ) },
-	{ by: 'round 1', plant: 'one pixel at 0,0 on chatlog 1280x800 dark (boxes cover the Chat Log only)', apply: paint( 'chatlog', D, [ 0, 0, 1, 1 ], [ 255, 0, 255, 255 ] ), fails: pixelsFail( 'chatlog', D ) },
+	{ by: 'round 1', plant: 'one pixel at 0,0 on chatlog 1280x800 light, outside the reviewed change', apply: paint( 'chatlog', L, [ 0, 0, 1, 1 ], [ 255, 0, 255, 255 ] ), fails: pixelsFail( 'chatlog', L ) },
+	{ by: 'round 1', plant: 'one pixel at 0,0 on chatlog 1280x800 dark (the reviewed change is the Chat Log only)', apply: paint( 'chatlog', D, [ 0, 0, 1, 1 ], [ 255, 0, 255, 255 ] ), fails: pixelsFail( 'chatlog', D ) },
 	{ by: 'round 1', plant: 'Courtney\'s avatar color #f43f5e becomes #f43f5f in the site feed', apply: feed( '#f43f5e', '#f43f5f' ), fails: ( r ) => failing( r ).some( ( d ) => d.kind === 'feed' ) },
 	{ by: 'round 1', plant: 'the new chatlog-block-style <link> duplicated on chatlog', apply: head( 'chatlog', ( h ) => {
 		const m = h.match( /<link rel='stylesheet' id='chatlog-block-style-css'[^>]*>/ );
@@ -172,7 +235,7 @@ const restore = () => {
 	}
 	touched.clear();
 };
-const manifestLine = ( r ) => ( r.ledger.manifests || [] ).map( ( m ) => `manifest ${ m.records - m.missing }/${ m.records } records used, ${ m.pixelCapturesSeen }/${ m.pixelCaptures } pixel captures` ).join( '; ' );
+const manifestLine = ( r ) => ( r.ledger.manifests || [] ).map( ( m ) => `manifest ${ m.records - m.missing }/${ m.records } records used, ${ m.pixelCapturesSeen }/${ m.pixelCaptures } pixel fingerprints checked` ).join( '; ' );
 
 if ( args.includes( '--apply-all' ) ) {
 	for ( const p of plants ) {
@@ -222,7 +285,13 @@ bad += control.code === 0 && ! controlFailing ? 0 : 1;
 
 for ( const p of plants ) {
 	try {
-		p.apply();
+		try {
+			p.apply();
+		} catch ( e ) {
+			console.log( `FAIL  ${ p.by }: ${ p.plant } -> not applied: ${ e.message }` );
+			bad++;
+			continue;
+		}
 		const r = run();
 		const caught = r.code !== 0 && p.fails( r.report );
 		console.log( `${ caught ? 'PASS' : 'FAIL' }  ${ p.by }: ${ p.plant } -> exit ${ r.code }, ${ caught ? 'caught' : 'not caught' } (${ failing( r.report ).length } failing)` );

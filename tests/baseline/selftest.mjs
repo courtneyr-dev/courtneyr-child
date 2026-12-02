@@ -983,9 +983,12 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	// lab metrics (they vary between captures of this fixture; labFree judges without them).
 	const reviewed = run( 'base', 'move-70' );
 	const recs = ( reviewed.report?.diffs || [] ).filter( ( d ) => d.approved === null && ! d.advisory && ! [ 'pixels', 'cls', 'lcp', 'status', 'ledger', 'privacy', 'theme-check', 'font-load', 'coverage', 'pairing', 'stale-cache' ].includes( d.kind ) );
+	// Each capture's pixel change: its fingerprint and count, from the reviewed run's records.
 	const boxes = {};
-	for ( const d of ( reviewed.report?.diffs || [] ).filter( ( x ) => x.kind === 'pixels' && x.region ) ) {
-		( boxes[ `${ d.view }/${ d.scheme }/${ d.auth }` ] ||= [] ).push( d.region );
+	for ( const d of ( reviewed.report?.diffs || [] ).filter( ( x ) => x.kind === 'pixels' && x.fingerprint ) ) {
+		const v = `${ d.view }/${ d.scheme }/${ d.auth }`;
+		const changed = reviewed.report.pixelStats.find( ( p ) => `${ p.view }/${ p.scheme }/${ p.auth }` === v )?.changed;
+		( boxes[ v ] ||= { fingerprint: d.fingerprint, changed, boxes: [] } ).boxes.push( d.region );
 	}
 	const asRecord = ( d ) => ( { route: d.route, view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: d.kind, ...( d.node !== undefined ? { node: d.node } : {} ), fields: d.fields || [ d.kind ], target: d.target, before: d.before, after: d.after } );
 	const APPROVER = 'selftest (approved 2026-12-01)';
@@ -1002,7 +1005,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	const leftover = ( r ) => failing( r, 'ledger', ( d ) => /^manifest post\.json record \d+ missing$/.test( d.target ) );
 	{
 		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact ) );
-		check( `control: the exact reviewed records (${ exact.length }) and pixel boxes approve the reviewed run`, 0, labFree( r ), exact.length > 0 && moved >= 0 && man( r )?.missing === 0 && man( r )?.used === exact.length, `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }` );
+		check( `control: the exact reviewed records (${ exact.length }) and pixel fingerprints approve the reviewed run`, 0, labFree( r ), exact.length > 0 && moved >= 0 && man( r )?.missing === 0 && man( r )?.used === exact.length, `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }` );
 	}
 	{
 		// The same records with one value changed: neither the edited record nor the real one passes.
@@ -1033,10 +1036,11 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		check( '#417 manifest: reviewed records missing from the candidate fail', 1, r.code, leftover( r ) && man( r )?.missing === exact.length && failing( r, 'ledger', ( d ) => /approved pixel change missing/.test( d.target ) ), `${ summary( r ) }; manifest ${ JSON.stringify( man( r ) ) }`, true );
 	}
 	{
-		// Light keeps its boxes; dark has none stored, so every changed dark pixel is outside.
-		const light = Object.fromEntries( Object.entries( boxes ).filter( ( [ k ] ) => k.includes( '/light/' ) ) );
-		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, light ) );
-		check( '#417 manifest: changed pixels outside a capture\'s stored boxes fail, beside approved records', 1, r.code, failing( r, 'pixels', ( d ) => d.scheme === 'dark' && /^outside approved boxes/.test( d.target ) ) && ! failing( r, 'pixels', ( d ) => d.scheme === 'light' ), summary( r ), true );
+		// Light keeps its fingerprint; dark's is another capture's (light's), so dark's pixels fail.
+		const light = Object.entries( boxes ).find( ( [ k ] ) => k.includes( '/light/' ) )?.[ 1 ];
+		const swapped = Object.fromEntries( Object.entries( boxes ).map( ( [ k, v ] ) => [ k, k.includes( '/dark/' ) ? { ...v, fingerprint: light.fingerprint } : v ] ) );
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, swapped ) );
+		check( '#417 manifest: a capture whose changed pixels don\'t hash to its stored fingerprint fails, beside approved records', 1, r.code, failing( r, 'pixels', ( d ) => d.scheme === 'dark' && /^pixel fingerprint/.test( d.target ) ) && ! failing( r, 'pixels', ( d ) => d.scheme === 'light' ), summary( r ), true );
 	}
 	{
 		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, boxes, { binding: { ...BINDING, pr: BINDING.pr + 1 } } ) );
@@ -1094,6 +1098,44 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		fs.writeFileSync( routesFile, saved );
 		check( 'routes: a required element missing from both builds fails', 1, r.code, failing( r, 'status', ( d ) => /div#no-such-element/.test( d.target ) ), summary( r ), true );
 		check( 'routes control: a required element both builds render passes', 0, labFree( r2 ), true, summary( r2 ) );
+	}
+}
+
+// Sol's #422 review: region boxes and changed-pixel counts don't bind a pixel approval. Four changed
+// pixels moved elsewhere, or a 16x16 patch recolored inside a changed region, keep both. A pixels row
+// with a fingerprint (every changed pixel's position and both colors) approves only its own change.
+// Unit cases on synthetic images.
+{
+	const { pixelFingerprint, matchRow } = await import( path.join( impl, 'diff.mjs' ) );
+	if ( typeof pixelFingerprint !== 'function' ) {
+		check( 'pixel fingerprint: diff.mjs exports pixelFingerprint', 'pixelFingerprint', 'missing', false, '' );
+	} else {
+		const img = ( w, h ) => ( { width: w, height: h, data: Buffer.alloc( w * h * 4, 255 ) } );
+		const paint = ( im, x0, y0, w, h, rgba ) => {
+			const out = { ...im, data: Buffer.from( im.data ) };
+			for ( let y = y0; y < y0 + h; y++ ) {
+				for ( let x = x0; x < x0 + w; x++ ) {
+					out.data.set( rgba, ( y * out.width + x ) * 4 );
+				}
+			}
+			return out;
+		};
+		const base = img( 1280, 4000 );
+		const RED = [ 200, 0, 0, 255 ];
+		// The reviewed change: four pixels near the bottom, and a 100x100 block in the footer.
+		const four = ( im, x, y ) => paint( paint( im, x, y, 2, 1, RED ), x, y + 1, 2, 1, RED );
+		const reviewed = paint( four( base, 10, 3802 ), 400, 3600, 100, 100, RED );
+		const fp = pixelFingerprint( base, reviewed );
+		const row = { route: 'post', view: '1280x800/light/out', kind: 'pixels', target: '*', fields: [ 'pixels' ], before: '*', after: '*', fingerprint: fp.fingerprint };
+		const rec = ( f ) => ( { route: 'post', path: '/post/', view: '1280x800', scheme: 'light', auth: 'out', kind: 'pixels', target: '0,0,1,1', before: '', after: '1 px', fields: [ 'pixels' ], fingerprint: f.fingerprint } );
+		check( 'control: a fingerprint row approves its own capture\'s pixel records', 'match', matchRow( row, rec( fp ) ) ? 'match' : 'no match', fp.changed === 10004 );
+		const moved = pixelFingerprint( base, paint( four( base, 500, 55 ), 400, 3600, 100, 100, RED ) );
+		check( 'pixel fingerprint: the four pixels moved from (10,3802) to (500,55), same count', 'no match', matchRow( row, rec( moved ) ) ? 'match' : 'no match', moved.changed === fp.changed, `${ moved.changed } px changed in both`, true );
+		const patch = pixelFingerprint( base, paint( reviewed, 420, 3620, 16, 16, [ 0, 0, 200, 255 ] ) );
+		check( 'pixel fingerprint: a 16x16 patch recolored inside the changed block, same count', 'no match', matchRow( row, rec( patch ) ) ? 'match' : 'no match', patch.changed === fp.changed, `${ patch.changed } px changed in both`, true );
+		const magenta = pixelFingerprint( base, paint( reviewed, 0, 0, 1280, 800, [ 255, 0, 255, 255 ] ) );
+		check( 'pixel fingerprint: a magenta 1280x800 block at 0,0 beside the reviewed change', 'no match', matchRow( row, rec( magenta ) ) ? 'match' : 'no match', true, `${ magenta.changed } px changed`, true );
+		check( 'pixel fingerprint: the same images hash the same', fp.fingerprint, pixelFingerprint( base, reviewed ).fingerprint, true );
 	}
 }
 

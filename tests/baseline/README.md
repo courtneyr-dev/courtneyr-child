@@ -32,6 +32,7 @@ Only Courtney fills in `approved_by`. An agent or contributor can propose rows i
 - `route`, `view`, `target`, `before`, `after`: globs over the record. `*` matches any run of characters. `?` matches one character, except in `head` and `feed` rows, where it's a literal `?`: those rows hold URLs and prose, so `?ver=` doesn't approve `&ver=` and `proposal?` doesn't approve `proposal!`. `view` is `<viewport>/<scheme>/<auth>`, for example `1280x800/dark/out`.
 - `count` (optional): how many records the row approves on each capture.
 - `views` (optional): the exact views the row may approve, each `<viewport>/<scheme>/<auth>`, no globs. A record in any other view, scheme or login state doesn't match, whatever `view` says.
+- `fingerprint` (optional, `pixels` rows only): the SHA-256 the report gives a capture's pixel records. It hashes every changed pixel's position and its RGBA in both builds, so the row approves that exact pixel change and nothing else: the same number of changed pixels moved elsewhere, or recolored inside a region, doesn't match. Region boxes and counts are for review, not approval.
 - `kind`: one record kind, or `*`.
 - `fields`: every field the row approves. No globs.
 
@@ -63,11 +64,11 @@ A row that names a selector and its changed fields approves only the reviewed ch
 - `route`, `binding` and `approved_by`, which must equal the row's.
 - `reviewed`: the run, base and head the records came from.
 - `records`: one entry per record the reviewed run approved: `route`, `view` (exact, such as `1280x800/light/out`; page-level head and feed records hold `*/*/out`, compared as text), `kind`, `node` (the element's DOM path, such as `body>2>2>1>0>0>0`), `fields`, `target`, `before`, `after`.
-- `pixels`: for each capture, the `[x, y, width, height]` boxes of every changed-pixel region in the reviewed run, in the diff's region format.
+- `pixels`: for each capture with a pixel change, `{ "fingerprint", "changed", "boxes" }`. `fingerprint` is the SHA-256 of every changed pixel's position and its RGBA in both builds (the same hash a `pixels` row's `fingerprint` takes); `changed` counts those pixels. `boxes` are the `[x, y, width, height]` regions, for review and crops only.
 
-The diff approves a record only when an identical record (route, exact view, node, kind, fields, target, before, after) sits in the manifest, and each manifest record approves one candidate record. A manifest record no candidate record takes fails as `ledger` ("manifest <file> record <n> missing"): the reviewed change is gone, or came back with another value, node or view. On a route with a manifest, every changed pixel outside its capture's boxes fails as `pixels` ("outside approved boxes"), whatever records the capture also holds, and a capture whose boxes find no changed pixel fails as `ledger`. The report's `ledger.manifests` gives each manifest's used and missing record counts.
+The diff approves a record only when an identical record (route, exact view, node, kind, fields, target, before, after) sits in the manifest, and each manifest record approves one candidate record. A manifest record no candidate record takes fails as `ledger` ("manifest <file> record <n> missing"): the reviewed change is gone, or came back with another value, node or view. On a route with a manifest, a capture's pixel records pass only when its changed pixels hash to the stored fingerprint. Any other pixel change fails as `pixels` ("pixel fingerprint … isn't the reviewed one"), whatever records the capture also holds: a pixel moved, recolored or added anywhere changes the hash. A capture with a stored fingerprint and no changed pixel fails as `ledger`. The report's `ledger.manifests` gives each manifest's used and missing record counts.
 
-The limit: inside a stored box, a pixel-only change with no record of its own (an SVG's paint, a background image, a filter) still passes. The diff records geometry and computed styles, not every painted pixel.
+The cost: any pixel difference from the reviewed run fails, including one the pull request didn't cause (a font hinting change, a main commit that moves the page). When main moves, regenerate the manifest from a run against the new main and have it approved again.
 
 `make-manifest.mjs` writes a manifest from a reviewed run's captures and ledger, and exits 1 unless its records match that run's `report.json` field for field. `plant-rows.mjs` plants changes the review didn't approve into a copy of the captures and checks each one fails.
 
