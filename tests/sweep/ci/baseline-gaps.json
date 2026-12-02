@@ -30340,7 +30340,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "core",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at core). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at core). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails. Follow-up: identify which component paints the Connectors strong text and fix it there.",
 			"seenIn": [
 				"46792478553",
 				"46798751469"
@@ -30354,7 +30354,8 @@
 						"options-connectors"
 					],
 					"cause": "#1e1e1e on #000000",
-					"ratio": 1.25
+					"ratio": 1.25,
+					"expires": "2027-01-15"
 				}
 			]
 		},
@@ -30362,7 +30363,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "inline:outpost-appearance-inline-inline-css",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at inline:outpost-appearance-inline-inline-css). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at inline:outpost-appearance-inline-inline-css). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails. Follow-up: fix the Appearance badge colors in Outpost.",
 			"seenIn": [
 				"46792478553",
 				"46798751469"
@@ -30376,7 +30377,8 @@
 						"outpost-appearance"
 					],
 					"cause": "#50575e on #000000",
-					"ratio": 2.86
+					"ratio": 2.86,
+					"expires": "2027-01-15"
 				}
 			]
 		},
@@ -30384,7 +30386,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_settings_onboarding_handle",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_onboarding_handle). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_onboarding_handle). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails. Podlove owns this third-party onboarding screen. Recheck the waiver at expiry.",
 			"seenIn": [
 				"46792478553",
 				"46798751469"
@@ -30398,7 +30400,8 @@
 						"podlove_settings_onboarding_handle"
 					],
 					"cause": "#6b7280 on #000000",
-					"ratio": 4.34
+					"ratio": 4.34,
+					"expires": "2027-01-15"
 				}
 			]
 		}
