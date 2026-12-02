@@ -30335,6 +30335,72 @@
 					"ratio": null
 				}
 			]
+		},
+		"rerun-84 unowned core (#421 pins)": {
+			"set": "rerun-84",
+			"class": "unowned",
+			"owner": "core",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at core). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"seenIn": [
+				"46792478553",
+				"46798751469"
+			],
+			"rows": [
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "strong",
+					"screens": [
+						"options-connectors"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25
+				}
+			]
+		},
+		"rerun-84 unowned inline:outpost-appearance-inline-inline-css (#421 pins)": {
+			"set": "rerun-84",
+			"class": "unowned",
+			"owner": "inline:outpost-appearance-inline-inline-css",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at inline:outpost-appearance-inline-inline-css). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"seenIn": [
+				"46792478553",
+				"46798751469"
+			],
+			"rows": [
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "table:nth-child(9) > tbody > .outpost-appearance-row--color.outpost-appearance-row:nth-child(6) > td > .outpost-appearance-source-badge.outpost-appearance-source-badge--default",
+					"screens": [
+						"outpost-appearance"
+					],
+					"cause": "#50575e on #000000",
+					"ratio": 2.86
+				}
+			]
+		},
+		"rerun-84 unowned plugin:podlove_settings_onboarding_handle (#421 pins)": {
+			"set": "rerun-84",
+			"class": "unowned",
+			"owner": "plugin:podlove_settings_onboarding_handle",
+			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_onboarding_handle). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails.",
+			"seenIn": [
+				"46792478553",
+				"46798751469"
+			],
+			"rows": [
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".onboarding-description",
+					"screens": [
+						"podlove_settings_onboarding_handle"
+					],
+					"cause": "#6b7280 on #000000",
+					"ratio": 4.34
+				}
+			]
 		}
 	}
 }
