@@ -119,7 +119,7 @@ w0_upsert( 'w0-long-form', array( 'post_title' => 'Long-form essay', 'post_date'
 // the contents rail sits in a 1100px wrapper while the prose stays 720px (the live bug of 2026-12-01).
 $evidence  = "<!-- wp:group {\"className\":\"cr-evidence\",\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide cr-evidence\">";
 $evidence .= "<!-- wp:group {\"className\":\"cr-evidence__row\"} -->\n<div class=\"wp-block-group cr-evidence__row\">";
-$evidence .= "<!-- wp:paragraph {\"className\":\"cr-evidence-label cr-evidence-label--verified\"} -->\n<p class=\"cr-evidence-label cr-evidence-label--verified\">verified</p>\n<!-- /wp:paragraph -->\n\n";
+$evidence .= "<!-- wp:paragraph {\"className\":\"cr-evidence-label cr-evidence-label--verified\"} -->\n<p class=\"cr-evidence-label cr-evidence-label--verified\"><a aria-label=\"verified: what this evidence label means\" href=\"/merge-conflicts-methods/#verified\">verified</a></p>\n<!-- /wp:paragraph -->\n\n";
 $evidence .= "<!-- wp:group {\"className\":\"cr-evidence__body\"} -->\n<div class=\"wp-block-group cr-evidence__body\">" . w0_p( 'The package registry lists the same project. ' . w0_words( 30 ) ) . "</div>\n<!-- /wp:group -->";
 $evidence .= "</div>\n<!-- /wp:group --></div>\n<!-- /wp:group -->\n\n";
 $with_evidence = w0_p( 'Leading paragraph. ' . w0_words( 60 ) ) . $evidence;
@@ -127,6 +127,9 @@ for ( $s = 1; $s <= 6; $s++ ) {
 	$with_evidence .= w0_h( "Part $s" ) . w0_p( w0_words( 120 ) );
 }
 w0_upsert( 'w0-evidence', array( 'post_title' => 'Essay with an evidence label', 'post_date' => '2026-11-26 12:00:00', 'post_content' => $with_evidence ), 'article' );
+// The same article with no kind term, so Post Kinds doesn't wrap it: the contents sit straight in
+// the post content (tests/browser/toc-rail-position.mjs).
+w0_upsert( 'w0-evidence-plain', array( 'post_title' => 'Essay with an evidence label and no kind', 'post_date' => '2026-11-26 11:30:00', 'post_content' => $with_evidence ) );
 
 // An article with 20 sections, so the contents rail scrolls inside itself (tests/browser/toc-rail-position.mjs).
 $long_toc = w0_p( 'Leading paragraph. ' . w0_words( 40 ) );

@@ -32,6 +32,9 @@ const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
 // --skip-repo <name> leaves one lock.json repo out (a planted fault in tests/browser checks).
 const skipAt = args.indexOf( '--skip-repo' );
 const skipRepo = skipAt > -1 ? args[ skipAt + 1 ] : null;
+if ( skipAt > -1 && ! Object.hasOwn( LOCK.repos, skipRepo ?? '' ) ) {
+	throw new Error( `--skip-repo ${ skipRepo }: not a repo in lock.json (${ Object.keys( LOCK.repos ).join( ', ' ) })` );
+}
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
 // Only the files the seed needs go into the site (not ci/node_modules).
 const tool = path.join( work, 'tool' );

@@ -56,6 +56,8 @@ const PLANTS = {
 	'ancestor-opacity': ( sel ) => ( document.querySelector( sel ).parentElement.style.opacity = '0' ),
 	'text-fill': ( sel ) => document.querySelectorAll( `${ sel } a, ${ sel } h2` ).forEach( ( e ) => e.style.setProperty( '-webkit-text-fill-color', 'transparent' ) ),
 	'clip-path': ( sel ) => ( document.querySelector( sel ).style.clipPath = 'inset(50%)' ),
+	// No change from the test: the branch itself carries the planted fault (a CSS file).
+	none: () => {},
 	'self-before': ( sel ) => {
 		const st = document.createElement( 'style' );
 		st.textContent = `${ sel }::before{content:"";position:absolute;inset:0;background:#fbfaf5;z-index:5}`;
@@ -95,6 +97,8 @@ const ROUTES = [
 	{ path: '/w0-evidence/', wide: true, from: 1660, entries: 6, widths: [ 1024, 1280, 1440, 1536, 1600, 1760 ] },
 	{ path: '/w0-long-form/', wide: false, from: 1280, entries: 6, widths: [ 1440, 1600 ] },
 	{ path: '/w0-long-toc/', wide: false, from: 1280, entries: 20, widths: [ 1536 ] },
+	// No kind term, so no Post Kinds wrapper: the contents sit straight in the post content.
+	{ path: '/w0-evidence-plain/', wide: true, from: 1660, entries: 6, widths: [ 1280, 1536 ], wrapper: false },
 ];
 
 const browser = await chromium.launch( { ignoreDefaultArgs: [ '--hide-scrollbars' ] } );
@@ -265,7 +269,8 @@ for ( const route of ROUTES ) {
 					};
 				}, RAIL );
 				renderCheck( r.navs === 1 && r.links === route.entries && r.distinct === route.entries && r.resolved === route.entries, `${ tag }: one contents nav with ${ route.entries } distinct fragments, each resolving to a heading in the article`, JSON.stringify( r ) );
-				renderCheck( NO_PK ? r.wrappers === 0 : r.wrappers === 1 && m.wrapped, `${ tag }: ${ NO_PK ? 'no Post Kinds wrapper (Post Kinds off)' : 'the contents sit inside one .h-entry.pkiw-singular-entry' }`, `${ r.wrappers } wrappers` );
+				const unwrapped = NO_PK || route.wrapper === false;
+				renderCheck( unwrapped ? r.wrappers === 0 && ! m.wrapped : r.wrappers === 1 && m.wrapped, `${ tag }: ${ unwrapped ? 'no Post Kinds wrapper' : 'the contents sit inside one .h-entry.pkiw-singular-entry' }`, `${ r.wrappers } wrappers` );
 				if ( route.wide ) {
 					renderCheck( r.labels === 1, `${ tag }: one evidence label`, `${ r.labels } labels` );
 				}
@@ -314,7 +319,7 @@ for ( const route of ROUTES ) {
 					const next = moved.shifts[ 0 ];
 					check( !! next && next.dy < -( moved.height * 0.9 ), `${ tag }: the contents take their room in the flow: hiding them moves the next block up by their height`, next ? `${ next.name } ${ Math.round( next.dy ) }px, contents ${ Math.round( moved.height ) }px` : 'no next block' );
 					if ( width >= 1280 && route.wide ) {
-						check( m.left >= m.proseLeft - 0.5 && m.right <= m.proseRight + 0.5, `${ tag }: in the flow the contents keep the prose column's width`, detail );
+						check( Math.abs( m.left - m.proseLeft ) <= 0.5 && Math.abs( m.right - m.proseRight ) <= 0.5, `${ tag }: in the flow the contents take the prose column's width exactly`, `${ detail }, width ${ r1( m.right - m.left ) } of ${ r1( m.proseWidth ) }px` );
 					}
 				}
 				if ( SHOTS && auth === 'out' && route.wide && [ 1280, 1536, 1660 ].includes( width ) ) {
