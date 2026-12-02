@@ -188,3 +188,12 @@ function rucss_exclusions( $exclusions ): array {
 	return array_values( array_unique( $exclusions ) );
 }
 add_filter( 'perfmatters_rucss_excluded_stylesheets', __NAMESPACE__ . '\\rucss_exclusions', 20 );
+
+// Plant: drop the anchor from SWI's source label, keeping its text (do not merge).
+add_filter(
+	'comment_text',
+	function ( $text ) {
+		return is_string( $text ) ? preg_replace( '#(<p class="swi-source-label">)<a [^>]*>(.*?)</a>#s', '$1$2', $text ) : $text;
+	},
+	PHP_INT_MAX
+);
