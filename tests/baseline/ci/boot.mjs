@@ -118,6 +118,9 @@ add_filter( 'pre_get_avatar_data', function ( $args ) {
 MU
 );
 require '/wordpress/baseline-tool/ci/seed.php';
+$swi_ids = get_option( 'cr_baseline_swi_comments' );
+if ( ! is_array( $swi_ids ) || array( 'mixed', 'xonly' ) !== array_keys( $swi_ids ) || array( 'linkedin', 'x', 'plain' ) !== array_keys( (array) $swi_ids['mixed'] ) || array( 'x' ) !== array_keys( (array) $swi_ids['xonly'] ) ) { throw new RuntimeException( 'seed left no SWI comment IDs' ); }
+file_put_contents( '/wordpress/baseline-out/swi-comments.json', wp_json_encode( $swi_ids ) );
 $wpdb->query( "UPDATE {$wpdb->posts} SET post_modified = post_date, post_modified_gmt = post_date_gmt" );
 wp_cache_flush();
 $plugins = array();
@@ -177,6 +180,7 @@ for ( ;; ) {
 	await new Promise( ( ok ) => setTimeout( ok, 1000 ) );
 }
 fs.copyFileSync( path.join( work, 'out', 'provenance.json' ), path.join( work, 'provenance.json' ) );
+fs.copyFileSync( path.join( work, 'out', 'swi-comments.json' ), path.join( work, 'swi-comments.json' ) );
 // Playground answers the first request with a one-time redirect; take it here, not in capture.
 for ( let i = 0; i < 2; i++ ) {
 	await fetch( `http://127.0.0.1:${ port }/` ).then( ( r ) => r.arrayBuffer() ).catch( () => {} );

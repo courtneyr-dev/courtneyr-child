@@ -174,6 +174,7 @@ const withAssets = ( v ) => {
 	const a = { ...ASSETS, ...v.assets };
 	return ( v.page ? v.page( PAGE ) : PAGE ).replace( '<!--ASSETS-->', `<link rel="stylesheet" id="cr-x-css" href="/wp-content/themes/courtneyr-child/assets/x.css?ver=${ a.x }" media="all">\n<link rel="stylesheet" id="cr-z-css" href="/wp-content/themes/courtneyr-child/assets/z.css?ver=${ a.z }" media="all">\n<link rel="stylesheet" id="demo-css" href="/wp-content/plugins/demo/demo.css?ver=${ a.plugin }" media="all">` );
 };
+const LABEL_LINK = ( q ) => `<link rel="stylesheet" id="cr-swi-label-css" href="/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css${ q }ver=1.0.1" media="all">`;
 // Two early links with the same tag, class and label, then a third whose focus ring a case changes.
 const DUP = ( ring ) => `<style>.third:focus-visible { outline: 3px solid ${ ring }; }</style><p><a class="more" href="/one/">Read more</a> <a class="more" href="/two/">Read more</a> <a class="third" href="/three/">Third link</a></p>\n`;
 // Two rows of 11 footer links, 26px apart, under a spacer. Shrinking the spacer by one row height
@@ -266,6 +267,11 @@ const VARIANTS = {
 	'ver-stale': { assets: { xCss: '.cr-x { color: #111111; }' } },
 	'ver-wrong': { assets: { x: '1.0.1', z: '9.9.9' } },
 	'ver-plugin': { assets: { x: '1.0.1', z: '1.0.1', plugin: '2.0.1' } },
+	// #418 round 3: a theme bump that adds the label sheet's link, the same link with "#ver=" in
+	// place of "?ver=", and the link twice.
+	'ver-label': { assets: { x: '1.0.1', z: '1.0.1' }, page: ( p ) => p.replace( '<!--ASSETS-->', `<!--ASSETS-->\n${ LABEL_LINK( '?' ) }` ) },
+	'ver-label-hash': { assets: { x: '1.0.1', z: '1.0.1' }, page: ( p ) => p.replace( '<!--ASSETS-->', `<!--ASSETS-->\n${ LABEL_LINK( '#' ) }` ) },
+	'ver-label-dup': { assets: { x: '1.0.1', z: '1.0.1' }, page: ( p ) => p.replace( '<!--ASSETS-->', `<!--ASSETS-->\n${ LABEL_LINK( '?' ) }\n${ LABEL_LINK( '?' ) }` ) },
 	'privacy-wrong': { privateStatus: 503, private: rep( `<h1>${ PRIVATE_TITLE }</h1>`, `<h1>Service unavailable</h1><aside>Recently: ${ PRIVATE_TITLE }</aside>` ) },
 };
 let current = VARIANTS.base;
@@ -663,6 +669,29 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	}
 }
 
+// #418 round 2: a row that names its exact views approves only those. A row with view "*/*/out"
+// approved the same byte pair at 640x900 and under an unapproved scheme. Unit cases on matchRow.
+{
+	const diffModule = path.join( impl, 'diff.mjs' );
+	const { matchRow } = fs.existsSync( diffModule ) ? await import( diffModule ) : {};
+	if ( typeof matchRow !== 'function' && ! legacy ) {
+		check( '#418 ledger: diff.mjs exports matchRow', 'matchRow', 'missing', false, diffModule );
+	}
+	if ( typeof matchRow === 'function' ) {
+		const VIEWS = [ '1280x800', '412x839', '320x800' ].flatMap( ( v ) => [ 'light', 'dark', 'system-dark' ].map( ( s ) => `${ v }/${ s }/out` ) );
+		const row = { route: 'social-replies', view: '*/*/out', views: VIEWS, kind: 'bytes', target: 'css', fields: [ 'bytes' ], before: '539058', after: '539436' };
+		const rec = ( view, scheme, auth ) => ( { route: 'social-replies', path: '/w0-social-replies/', view, scheme, auth, kind: 'bytes', target: 'css', before: '539058', after: '539436' } );
+		const named = VIEWS.every( ( v ) => matchRow( row, rec( ...v.split( '/' ) ) ) );
+		check( 'control: a row with exact views approves each of its 9 views', 'match', named ? 'match' : 'no match', named, VIEWS.join( ' ' ) );
+		const extraView = matchRow( row, rec( '640x900', 'light', 'out' ) );
+		check( '#418 ledger: a row with exact views at an extra view (640x900/light/out)', 'no match', extraView ? 'match' : 'no match', ! extraView, 'views lists 9 views' );
+		const extraScheme = matchRow( row, rec( '1280x800', 'sepia', 'out' ) );
+		check( '#418 ledger: a row with exact views under an extra scheme (1280x800/sepia/out)', 'no match', extraScheme ? 'match' : 'no match', ! extraScheme, 'views lists 9 views' );
+		const extraAuth = matchRow( row, rec( '1280x800', 'light', 'in' ) );
+		check( '#418 ledger: a row with exact views logged in (1280x800/light/in)', 'no match', extraAuth ? 'match' : 'no match', ! extraAuth, 'views lists 9 views' );
+	}
+}
+
 // #405 run 46559723061: hover lines with one repeated key pair by DOM path. Against 6351d2e every
 // repeated line was "presence"; each case fails there.
 {
@@ -748,6 +777,37 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		const row = bound( { route: 'post', view: '*', kind: 'head', target: '*/wp-content/plugins/demo/*', fields: [ 'head' ], before: '*', after: '*', reason: 'demo plugin update', approved_by: 'selftest' } );
 		const r2 = run( 'ver-base', 'ver-plugin', '--ledger', ledgerFile( [ row ] ) );
 		check( '#407 version: the same plugin ver change under a ledger row for it', 0, labFree( r2 ), true, summary( r2 ) );
+	}
+}
+
+// #418 round 3: a head row names a URL, so "?" in it is literal, and a row with "count": 1
+// approves one added link per capture. The "#ver=" variant and a duplicated link must fail.
+{
+	const themeDir = path.join( dir, 'theme-label-1.0.1' );
+	fs.mkdirSync( themeDir, { recursive: true } );
+	fs.writeFileSync( path.join( themeDir, 'style.css' ), '/*\nTheme Name: Selftest\nVersion: 1.0.1\n*/\n' );
+	for ( const name of [ 'ver-label', 'ver-label-hash', 'ver-label-dup' ] ) {
+		await build( name, name, { themeDir } );
+	}
+	const headFails = ( r ) => ( r.report?.diffs || [] ).filter( ( d ) => d.kind === 'head' && d.approved === null && ! d.advisory );
+	const target = '*/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=1.0.1*';
+	const row = bound( { route: 'post', view: '*', kind: 'head', target, fields: [ 'head' ], before: '', after: target, count: 1, reason: 'label sheet link', approved_by: 'selftest' } );
+	// The added stylesheet also changes the page's CSS byte and file counts; those aren't under test.
+	const bytesRow = bound( { route: 'post', view: '*', kind: 'bytes', target: '*', fields: [ 'bytes' ], before: '*', after: '*', reason: 'label sheet bytes', approved_by: 'selftest' } );
+	const ledger = ledgerFile( [ row, bytesRow ] );
+	{
+		const r = run( 'ver-base', 'ver-label', '--ledger', ledger );
+		check( 'control: one added cr-swi-label.css?ver=1.0.1 link under a count 1 head row', 0, labFree( r ), ! headFails( r ).length, summary( r ) );
+	}
+	{
+		const r = run( 'ver-base', 'ver-label-hash', '--ledger', ledger );
+		const h = headFails( r );
+		check( '#418 ledger: the same link with #ver=1.0.1 under a row naming ?ver=1.0.1', 1, r.code, h.some( ( d ) => d.target.includes( 'cr-swi-label.css#ver=' ) ), `${ summary( r ) }; failing head ${ h.length }`, true );
+	}
+	{
+		const r = run( 'ver-base', 'ver-label-dup', '--ledger', ledger );
+		const h = headFails( r );
+		check( '#418 ledger: the link added twice under a count 1 head row', 1, r.code, h.length === 1 && h[ 0 ].target.includes( 'cr-swi-label.css?ver=' ), `${ summary( r ) }; failing head ${ h.length }`, true );
 	}
 }
 
