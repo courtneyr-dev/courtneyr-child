@@ -1,725 +1,55 @@
 [
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*/*dark/*",
-		"kind": "text",
-		"target": "figcaption*",
-		"fields": [
-			"color",
-			"background",
-			"contrast",
-			"font-size",
-			"font-weight",
-			"font-family"
-		],
-		"before": "*|rgb(93, 114, 163)|*",
-		"after": "",
-		"reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: dark image captions move from glaucous #5d72a3 (3.23:1) to periwinkle #bcb5e3 (7.97:1), the canon caption ink in dark (DESIGN.md). (old line)",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*/*dark/*",
-		"kind": "text",
-		"target": "figcaption*",
-		"fields": [
-			"color",
-			"background",
-			"contrast",
-			"font-size",
-			"font-weight",
-			"font-family"
-		],
-		"before": "",
-		"after": "*|rgb(188, 181, 227)|*",
-		"reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: dark image captions move from glaucous #5d72a3 (3.23:1) to periwinkle #bcb5e3 (7.97:1), the canon caption ink in dark (DESIGN.md). (new line)",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*/*dark/*",
-		"kind": "element",
-		"target": "figcaption*",
-		"fields": [
-			"color",
-			"border",
-			"outline",
-			"x",
-			"y",
-			"width",
-			"height",
-			"font-size",
-			"line-height",
-			"font-family"
-		],
-		"before": "*color rgb(93, 114, 163)*",
-		"after": "",
-		"reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: the same captions' color, and the border and outline colors that follow it, plus their reflow under the type canon. (old line)",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*/*dark/*",
-		"kind": "element",
-		"target": "figcaption*",
-		"fields": [
-			"color",
-			"border",
-			"outline",
-			"x",
-			"y",
-			"width",
-			"height",
-			"font-size",
-			"line-height",
-			"font-family"
-		],
-		"before": "",
-		"after": "*color rgb(188, 181, 227)*",
-		"reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: the same captions' color, and the border and outline colors that follow it, plus their reflow under the type canon. (new line)",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "stream",
-		"view": "*",
-		"kind": "element",
-		"target": "article.pk-card.pk-card--stream.k-article|*",
-		"fields": [
-			"background",
-			"y",
-			"font-size",
-			"line-height"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "kind-listen",
-		"view": "*",
-		"kind": "element",
-		"target": "div.pk-caption|*",
-		"fields": [
-			"background",
-			"y",
-			"font-size",
-			"line-height"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "kind-listen",
-		"view": "*",
-		"kind": "element",
-		"target": "div.pk-stars|*",
-		"fields": [
-			"background",
-			"y",
-			"font-size",
-			"line-height"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "style",
-		"target": "*|font-size",
-		"fields": [
-			"font-size"
-		],
-		"before": "*px",
-		"after": "*px",
-		"reason": "Type canon (Courtney, 2026-11-29: ship it): body 17px to 16px, restored font-size slugs, navigation 20px to 24px, footer 17px to 14px, buttons 13px to 18px, archive titles 42px to 48px.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "style",
-		"target": "*|line-height",
-		"fields": [
-			"line-height"
-		],
-		"before": "*px",
-		"after": "*px",
-		"reason": "Type canon (Courtney, 2026-11-29): line heights are unitless multiples of the font sizes above, so each one follows its font size.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "style",
-		"target": "*|font-family",
-		"fields": [
-			"font-family"
-		],
-		"before": "*",
-		"after": "\"Roboto Slab\", \"Roboto Slab Fallback\", Georgia, serif",
-		"reason": "Type canon (Courtney, 2026-11-29): buttons move from Barlow to Roboto Slab, and the site title's family behind the SVG wordmark from serif to Roboto Slab.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "style",
-		"target": "*|border-top-left-radius",
-		"fields": [
-			"border-top-left-radius"
-		],
-		"before": "4px",
-		"after": "0px",
-		"reason": "Type canon (Courtney, 2026-11-29): the default button radius is 0, per canon.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "style",
-		"target": "button[*] button.wp-block-navigation-overlay-close|gap",
-		"fields": [
-			"gap"
-		],
-		"before": "*px",
-		"after": "*px",
-		"reason": "Type canon (Courtney, 2026-11-29): Ollie's close button gap is 0.5em, so it follows the navigation font size (20px to 24px at 1280px).",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "style",
-		"target": "h2[*] h2.related-post__title*|width",
-		"fields": [
-			"width"
-		],
-		"before": "*px",
-		"after": "*px",
-		"reason": "Type canon (Courtney, 2026-11-29): related-post titles size to their text, which is set larger.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "search*",
-		"view": "*",
-		"kind": "style",
-		"target": "button[*] button.wp-block-search__button*|width",
-		"fields": [
-			"width"
-		],
-		"before": "104px",
-		"after": "*px",
-		"reason": "Type canon (Courtney, 2026-11-29): the search button sizes to its label, now Roboto Slab 18px instead of Barlow 13px (104px to 127-131px).",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "element",
-		"target": "*",
-		"fields": [
-			"x",
-			"y",
-			"width",
-			"height",
-			"font-size",
-			"line-height",
-			"font-family",
-			"font-weight",
-			"font-style"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (Courtney, 2026-11-29): element boxes and fonts reflow under the new sizes. Run 46534202228 has no paint change in any element line except the F2 captions above, and no element appears or disappears.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "text",
-		"target": "*",
-		"fields": [
-			"font-size",
-			"font-weight",
-			"font-style",
-			"font-family"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (Courtney, 2026-11-29): text runs change size, weight or family. Every other text run keeps its color, painted background and contrast ratio.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "forced-colors",
-		"target": "*",
-		"fields": [
-			"font-size",
-			"font-weight",
-			"font-style",
-			"font-family"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (Courtney, 2026-11-29): the same text runs in forced colors; only their font fields change.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "hover",
-		"target": "*",
-		"fields": [
-			"width",
-			"height"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (Courtney, 2026-11-29): hovered elements change size and font; no hover paint changes.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "scroll",
-		"target": "*",
-		"fields": [
-			"scroll"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (Courtney, 2026-11-29): the same clipping containers change size with their text; none is added or removed.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "head",
-		"target": "*",
-		"fields": [
-			"head"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Palette with no repaint, restored Ollie slugs, spacing kept and type canon (Courtney, 2026-11-29): the global-styles CSS and the theme's inline CSS name the restored and migrated presets.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Restored Ollie slugs and spacing kept (Courtney, 2026-11-29): stylesheets grow 204 to 423 bytes a page.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "bytes",
-		"target": "inlineCss",
-		"fields": [
-			"bytes"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Restored Ollie slugs and spacing kept (Courtney, 2026-11-29): the global-styles CSS defines the restored presets and the 25 Ollie parity rules, 7.5 to 7.8 KB a page.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "7e79e33224775867243111f84e020aa3b3992a35",
-			"pr": 405
-		},
-		"route": "*",
-		"view": "*",
-		"kind": "pixels",
-		"target": "*",
-		"fields": [
-			"pixels"
-		],
-		"before": "*",
-		"after": "*",
-		"reason": "Type canon (Courtney, 2026-11-29): every page reflows. The structured records above show which changes paint; the pixel diff can't separate them, so this row covers every region.",
-		"approved_by": "Courtney (approved 2026-11-30)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-x-only",
-		"view": "*/*/out",
-		"views": [
-			"1280x800/light/out",
-			"1280x800/dark/out",
-			"1280x800/system-dark/out",
-			"412x839/light/out",
-			"412x839/dark/out",
-			"412x839/system-dark/out",
-			"320x800/light/out",
-			"320x800/dark/out",
-			"320x800/system-dark/out"
-		],
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "537416",
-		"after": "537822",
-		"reason": "X-only post (like live comment 27687): cr-swi-label.css loads (+406 bytes of page CSS, 537416 -> 537822), logged out, 9 views. 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-x-only",
-		"view": "*/*/in",
-		"views": [
-			"1280x800/light/in",
-			"1280x800/dark/in",
-			"1280x800/system-dark/in",
-			"412x839/light/in",
-			"412x839/dark/in",
-			"412x839/system-dark/in",
-			"320x800/light/in",
-			"320x800/dark/in",
-			"320x800/system-dark/in"
-		],
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "632174",
-		"after": "632580",
-		"reason": "X-only post (like live comment 27687): cr-swi-label.css loads (+406 bytes of page CSS, 632174 -> 632580), logged in, 9 views. 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-x-only",
-		"view": "*/*/out",
-		"views": [
-			"1280x800/light/out",
-			"1280x800/dark/out",
-			"1280x800/system-dark/out",
-			"412x839/light/out",
-			"412x839/dark/out",
-			"412x839/system-dark/out",
-			"320x800/light/out",
-			"320x800/dark/out",
-			"320x800/system-dark/out"
-		],
-		"kind": "bytes",
-		"target": "cssFiles",
-		"fields": [
-			"bytes"
-		],
-		"before": "13",
-		"after": "14",
-		"reason": "X-only post (like live comment 27687): one more stylesheet, cr-swi-label.css (13 -> 14 files), logged out, 9 views.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-x-only",
-		"view": "*/*/in",
-		"views": [
-			"1280x800/light/in",
-			"1280x800/dark/in",
-			"1280x800/system-dark/in",
-			"412x839/light/in",
-			"412x839/dark/in",
-			"412x839/system-dark/in",
-			"320x800/light/in",
-			"320x800/dark/in",
-			"320x800/system-dark/in"
-		],
-		"kind": "bytes",
-		"target": "cssFiles",
-		"fields": [
-			"bytes"
-		],
-		"before": "16",
-		"after": "17",
-		"reason": "X-only post (like live comment 27687): one more stylesheet, cr-swi-label.css (16 -> 17 files), logged in, 9 views.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-x-only",
-		"view": "*/*/out",
-		"kind": "head",
-		"target": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
-		"fields": [
-			"head"
-		],
-		"before": "",
-		"after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
-		"reason": "X-only post (like live comment 27687): the head gains the cr-swi-label.css link.",
-		"approved_by": "Courtney (approved 2026-12-01)",
-		"count": 1
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*/*/out",
-		"views": [
-			"1280x800/light/out",
-			"1280x800/dark/out",
-			"1280x800/system-dark/out",
-			"412x839/light/out",
-			"412x839/dark/out",
-			"412x839/system-dark/out",
-			"320x800/light/out",
-			"320x800/dark/out",
-			"320x800/system-dark/out"
-		],
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "539058",
-		"after": "539464",
-		"reason": "Mixed post: cr-swi-label.css loads (+406 bytes of page CSS, 539058 -> 539464), logged out, 9 views. 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*/*/in",
-		"views": [
-			"1280x800/light/in",
-			"1280x800/dark/in",
-			"1280x800/system-dark/in",
-			"412x839/light/in",
-			"412x839/dark/in",
-			"412x839/system-dark/in",
-			"320x800/light/in",
-			"320x800/dark/in",
-			"320x800/system-dark/in"
-		],
-		"kind": "bytes",
-		"target": "css",
-		"fields": [
-			"bytes"
-		],
-		"before": "633816",
-		"after": "634222",
-		"reason": "Mixed post: cr-swi-label.css loads (+406 bytes of page CSS, 633816 -> 634222), logged in, 9 views. 0 changed pixels.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*/*/out",
-		"views": [
-			"1280x800/light/out",
-			"1280x800/dark/out",
-			"1280x800/system-dark/out",
-			"412x839/light/out",
-			"412x839/dark/out",
-			"412x839/system-dark/out",
-			"320x800/light/out",
-			"320x800/dark/out",
-			"320x800/system-dark/out"
-		],
-		"kind": "bytes",
-		"target": "cssFiles",
-		"fields": [
-			"bytes"
-		],
-		"before": "14",
-		"after": "15",
-		"reason": "Mixed post: one more stylesheet, cr-swi-label.css (14 -> 15 files), logged out, 9 views.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*/*/in",
-		"views": [
-			"1280x800/light/in",
-			"1280x800/dark/in",
-			"1280x800/system-dark/in",
-			"412x839/light/in",
-			"412x839/dark/in",
-			"412x839/system-dark/in",
-			"320x800/light/in",
-			"320x800/dark/in",
-			"320x800/system-dark/in"
-		],
-		"kind": "bytes",
-		"target": "cssFiles",
-		"fields": [
-			"bytes"
-		],
-		"before": "17",
-		"after": "18",
-		"reason": "Mixed post: one more stylesheet, cr-swi-label.css (17 -> 18 files), logged in, 9 views.",
-		"approved_by": "Courtney (approved 2026-12-01)"
-	},
-	{
-		"binding": {
-			"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7",
-			"pr": 418
-		},
-		"route": "social-replies",
-		"view": "*/*/out",
-		"kind": "head",
-		"target": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
-		"fields": [
-			"head"
-		],
-		"before": "",
-		"after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
-		"reason": "Mixed post: the head gains the cr-swi-label.css link.",
-		"approved_by": "Courtney (approved 2026-12-01)",
-		"count": 1
-	},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/light/out", "views": ["412x839/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/dark/out", "views": ["412x839/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/system-dark/out", "views": ["412x839/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/light/out", "views": ["320x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/dark/out", "views": ["320x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/system-dark/out", "views": ["320x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/light/in", "views": ["412x839/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/dark/in", "views": ["412x839/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/system-dark/in", "views": ["412x839/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/light/in", "views": ["320x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/dark/in", "views": ["320x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/system-dark/in", "views": ["320x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*/*dark/*", "kind": "text", "target": "figcaption*", "fields": ["color", "background", "contrast", "font-size", "font-weight", "font-family"], "before": "*|rgb(93, 114, 163)|*", "after": "", "reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: dark image captions move from glaucous #5d72a3 (3.23:1) to periwinkle #bcb5e3 (7.97:1), the canon caption ink in dark (DESIGN.md). (old line)", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*/*dark/*", "kind": "text", "target": "figcaption*", "fields": ["color", "background", "contrast", "font-size", "font-weight", "font-family"], "before": "", "after": "*|rgb(188, 181, 227)|*", "reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: dark image captions move from glaucous #5d72a3 (3.23:1) to periwinkle #bcb5e3 (7.97:1), the canon caption ink in dark (DESIGN.md). (new line)", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*/*dark/*", "kind": "element", "target": "figcaption*", "fields": ["color", "border", "outline", "x", "y", "width", "height", "font-size", "line-height", "font-family"], "before": "*color rgb(93, 114, 163)*", "after": "", "reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: the same captions' color, and the border and outline colors that follow it, plus their reflow under the type canon. (old line)", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*/*dark/*", "kind": "element", "target": "figcaption*", "fields": ["color", "border", "outline", "x", "y", "width", "height", "font-size", "line-height", "font-family"], "before": "", "after": "*color rgb(188, 181, 227)*", "reason": "Wave 1 extras (accepted 2026-11-29), dark-mode fix F2: the same captions' color, and the border and outline colors that follow it, plus their reflow under the type canon. (new line)", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "stream", "view": "*", "kind": "element", "target": "article.pk-card.pk-card--stream.k-article|*", "fields": ["background", "y", "font-size", "line-height"], "before": "*", "after": "*", "reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "kind-listen", "view": "*", "kind": "element", "target": "div.pk-caption|*", "fields": ["background", "y", "font-size", "line-height"], "before": "*", "after": "*", "reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "kind-listen", "view": "*", "kind": "element", "target": "div.pk-stars|*", "fields": ["background", "y", "font-size", "line-height"], "before": "*", "after": "*", "reason": "Type canon (2026-11-29): ruled-paper line spacing follows line height, 26.35px to 24.8px; colors unchanged.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "style", "target": "*|font-size", "fields": ["font-size"], "before": "*px", "after": "*px", "reason": "Type canon (Courtney, 2026-11-29: ship it): body 17px to 16px, restored font-size slugs, navigation 20px to 24px, footer 17px to 14px, buttons 13px to 18px, archive titles 42px to 48px.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "style", "target": "*|line-height", "fields": ["line-height"], "before": "*px", "after": "*px", "reason": "Type canon (Courtney, 2026-11-29): line heights are unitless multiples of the font sizes above, so each one follows its font size.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "style", "target": "*|font-family", "fields": ["font-family"], "before": "*", "after": "\"Roboto Slab\", \"Roboto Slab Fallback\", Georgia, serif", "reason": "Type canon (Courtney, 2026-11-29): buttons move from Barlow to Roboto Slab, and the site title's family behind the SVG wordmark from serif to Roboto Slab.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "style", "target": "*|border-top-left-radius", "fields": ["border-top-left-radius"], "before": "4px", "after": "0px", "reason": "Type canon (Courtney, 2026-11-29): the default button radius is 0, per canon.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "style", "target": "button[*] button.wp-block-navigation-overlay-close|gap", "fields": ["gap"], "before": "*px", "after": "*px", "reason": "Type canon (Courtney, 2026-11-29): Ollie's close button gap is 0.5em, so it follows the navigation font size (20px to 24px at 1280px).", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "style", "target": "h2[*] h2.related-post__title*|width", "fields": ["width"], "before": "*px", "after": "*px", "reason": "Type canon (Courtney, 2026-11-29): related-post titles size to their text, which is set larger.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "search*", "view": "*", "kind": "style", "target": "button[*] button.wp-block-search__button*|width", "fields": ["width"], "before": "104px", "after": "*px", "reason": "Type canon (Courtney, 2026-11-29): the search button sizes to its label, now Roboto Slab 18px instead of Barlow 13px (104px to 127-131px).", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "element", "target": "*", "fields": ["x", "y", "width", "height", "font-size", "line-height", "font-family", "font-weight", "font-style"], "before": "*", "after": "*", "reason": "Type canon (Courtney, 2026-11-29): element boxes and fonts reflow under the new sizes. Run 46534202228 has no paint change in any element line except the F2 captions above, and no element appears or disappears.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "text", "target": "*", "fields": ["font-size", "font-weight", "font-style", "font-family"], "before": "*", "after": "*", "reason": "Type canon (Courtney, 2026-11-29): text runs change size, weight or family. Every other text run keeps its color, painted background and contrast ratio.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "forced-colors", "target": "*", "fields": ["font-size", "font-weight", "font-style", "font-family"], "before": "*", "after": "*", "reason": "Type canon (Courtney, 2026-11-29): the same text runs in forced colors; only their font fields change.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "hover", "target": "*", "fields": ["width", "height"], "before": "*", "after": "*", "reason": "Type canon (Courtney, 2026-11-29): hovered elements change size and font; no hover paint changes.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "scroll", "target": "*", "fields": ["scroll"], "before": "*", "after": "*", "reason": "Type canon (Courtney, 2026-11-29): the same clipping containers change size with their text; none is added or removed.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "head", "target": "*", "fields": ["head"], "before": "*", "after": "*", "reason": "Palette with no repaint, restored Ollie slugs, spacing kept and type canon (Courtney, 2026-11-29): the global-styles CSS and the theme's inline CSS name the restored and migrated presets.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "*", "after": "*", "reason": "Restored Ollie slugs and spacing kept (Courtney, 2026-11-29): stylesheets grow 204 to 423 bytes a page.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "bytes", "target": "inlineCss", "fields": ["bytes"], "before": "*", "after": "*", "reason": "Restored Ollie slugs and spacing kept (Courtney, 2026-11-29): the global-styles CSS defines the restored presets and the 25 Ollie parity rules, 7.5 to 7.8 KB a page.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "7e79e33224775867243111f84e020aa3b3992a35", "pr": 405}, "route": "*", "view": "*", "kind": "pixels", "target": "*", "fields": ["pixels"], "before": "*", "after": "*", "reason": "Type canon (Courtney, 2026-11-29): every page reflows. The structured records above show which changes paint; the pixel diff can't separate them, so this row covers every region.", "approved_by": "Courtney (approved 2026-11-30)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-x-only", "view": "*/*/out", "views": ["1280x800/light/out", "1280x800/dark/out", "1280x800/system-dark/out", "412x839/light/out", "412x839/dark/out", "412x839/system-dark/out", "320x800/light/out", "320x800/dark/out", "320x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "537416", "after": "537822", "reason": "X-only post (like live comment 27687): cr-swi-label.css loads (+406 bytes of page CSS, 537416 -> 537822), logged out, 9 views. 0 changed pixels.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-x-only", "view": "*/*/in", "views": ["1280x800/light/in", "1280x800/dark/in", "1280x800/system-dark/in", "412x839/light/in", "412x839/dark/in", "412x839/system-dark/in", "320x800/light/in", "320x800/dark/in", "320x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "632174", "after": "632580", "reason": "X-only post (like live comment 27687): cr-swi-label.css loads (+406 bytes of page CSS, 632174 -> 632580), logged in, 9 views. 0 changed pixels.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-x-only", "view": "*/*/out", "views": ["1280x800/light/out", "1280x800/dark/out", "1280x800/system-dark/out", "412x839/light/out", "412x839/dark/out", "412x839/system-dark/out", "320x800/light/out", "320x800/dark/out", "320x800/system-dark/out"], "kind": "bytes", "target": "cssFiles", "fields": ["bytes"], "before": "13", "after": "14", "reason": "X-only post (like live comment 27687): one more stylesheet, cr-swi-label.css (13 -> 14 files), logged out, 9 views.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-x-only", "view": "*/*/in", "views": ["1280x800/light/in", "1280x800/dark/in", "1280x800/system-dark/in", "412x839/light/in", "412x839/dark/in", "412x839/system-dark/in", "320x800/light/in", "320x800/dark/in", "320x800/system-dark/in"], "kind": "bytes", "target": "cssFiles", "fields": ["bytes"], "before": "16", "after": "17", "reason": "X-only post (like live comment 27687): one more stylesheet, cr-swi-label.css (16 -> 17 files), logged in, 9 views.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-x-only", "view": "*/*/out", "kind": "head", "target": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />", "fields": ["head"], "before": "", "after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />", "reason": "X-only post (like live comment 27687): the head gains the cr-swi-label.css link.", "approved_by": "Courtney (approved 2026-12-01)", "count": 1},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-replies", "view": "*/*/out", "views": ["1280x800/light/out", "1280x800/dark/out", "1280x800/system-dark/out", "412x839/light/out", "412x839/dark/out", "412x839/system-dark/out", "320x800/light/out", "320x800/dark/out", "320x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "539058", "after": "539464", "reason": "Mixed post: cr-swi-label.css loads (+406 bytes of page CSS, 539058 -> 539464), logged out, 9 views. 0 changed pixels.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-replies", "view": "*/*/in", "views": ["1280x800/light/in", "1280x800/dark/in", "1280x800/system-dark/in", "412x839/light/in", "412x839/dark/in", "412x839/system-dark/in", "320x800/light/in", "320x800/dark/in", "320x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "633816", "after": "634222", "reason": "Mixed post: cr-swi-label.css loads (+406 bytes of page CSS, 633816 -> 634222), logged in, 9 views. 0 changed pixels.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-replies", "view": "*/*/out", "views": ["1280x800/light/out", "1280x800/dark/out", "1280x800/system-dark/out", "412x839/light/out", "412x839/dark/out", "412x839/system-dark/out", "320x800/light/out", "320x800/dark/out", "320x800/system-dark/out"], "kind": "bytes", "target": "cssFiles", "fields": ["bytes"], "before": "14", "after": "15", "reason": "Mixed post: one more stylesheet, cr-swi-label.css (14 -> 15 files), logged out, 9 views.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-replies", "view": "*/*/in", "views": ["1280x800/light/in", "1280x800/dark/in", "1280x800/system-dark/in", "412x839/light/in", "412x839/dark/in", "412x839/system-dark/in", "320x800/light/in", "320x800/dark/in", "320x800/system-dark/in"], "kind": "bytes", "target": "cssFiles", "fields": ["bytes"], "before": "17", "after": "18", "reason": "Mixed post: one more stylesheet, cr-swi-label.css (17 -> 18 files), logged in, 9 views.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "f415cc04f8f65f3b9959b2f234d8b701eb000fb7", "pr": 418}, "route": "social-replies", "view": "*/*/out", "kind": "head", "target": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />", "fields": ["head"], "before": "", "after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />", "reason": "Mixed post: the head gains the cr-swi-label.css link.", "approved_by": "Courtney (approved 2026-12-01)", "count": 1},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/light/out", "views": ["412x839/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/dark/out", "views": ["412x839/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/system-dark/out", "views": ["412x839/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/light/out", "views": ["320x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/dark/out", "views": ["320x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/system-dark/out", "views": ["320x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/light/in", "views": ["412x839/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/dark/in", "views": ["412x839/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "412x839/system-dark/in", "views": ["412x839/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/light/in", "views": ["320x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/dark/in", "views": ["320x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form", "view": "320x800/system-dark/in", "views": ["320x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "element", "target": "body.wp-singular.post-template-default.single|0,0,1265,4388.39|bg rgb(251, 250, 245)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "body.wp-singular.post-template-default.single|0,0,1265,4388.39|bg rgb(251, 250, 245)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "element", "target": "div.wp-site-blocks|0,0,1265,4388.39|bg rgba(0, 0, 0, 0)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "div.wp-site-blocks|0,0,1265,4388.39|bg rgba(0, 0, 0, 0)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "element", "target": "main#wp--skip-link--target.wp-block-group.alignfull.single-post|-7.5,127.44,1280,4037.19|bg rgb(251, 250, 245) repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(36, 28, 74, 0.01) 2px, rgba(36, 28, 74, 0.01) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible|bgpos 0% 0% auto, 12px 12px repeat, repeat", "fields": ["height"], "before": "main#wp--skip-link--target.wp-block-group.alignfull.single-post|-7.5,127.44,1280,4037.19|bg rgb(251, 250, 245) repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(36, 28, 74, 0.01) 2px, rgba(36, 28, 74, 0.01) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible|bgpos 0% 0% auto, 12px 12px repeat, repeat", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -1305,7 +635,7 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "forced-colors", "target": "a|Part 4|rgb(0, 0, 159)|bg rgb(255, 255, 255)|contrast 13.99|16px 430 normal|Barlow|underline|1", "fields": ["font-size"], "before": "", "after": "a|Part 4|rgb(0, 0, 159)|bg rgb(255, 255, 255)|contrast 13.99|16px 430 normal|Barlow|underline|1", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "forced-colors", "target": "a|Part 5|rgb(0, 0, 159)|bg rgb(255, 255, 255)|contrast 13.99|16px 430 normal|Barlow|underline|1", "fields": ["font-size"], "before": "", "after": "a|Part 5|rgb(0, 0, 159)|bg rgb(255, 255, 255)|contrast 13.99|16px 430 normal|Barlow|underline|1", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "forced-colors", "target": "a|Part 6|rgb(0, 0, 159)|bg rgb(255, 255, 255)|contrast 13.99|16px 430 normal|Barlow|underline|1", "fields": ["font-size"], "before": "", "after": "a|Part 6|rgb(0, 0, 159)|bg rgb(255, 255, 255)|contrast 13.99|16px 430 normal|Barlow|underline|1", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/out", "views": ["1280x800/light/out"], "kind": "pixels", "target": "0,127,1280,4611", "fields": ["pixels"], "before": "", "after": "4752925 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "element", "target": "body.wp-singular.post-template-default.single|0,0,1265,4388.39|bg rgb(26, 23, 20)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "body.wp-singular.post-template-default.single|0,0,1265,4388.39|bg rgb(26, 23, 20)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "element", "target": "div.wp-site-blocks|0,0,1265,4388.39|bg rgba(0, 0, 0, 0)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "div.wp-site-blocks|0,0,1265,4388.39|bg rgba(0, 0, 0, 0)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -1889,7 +1219,7 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "hover", "target": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "hover", "target": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "hover", "target": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "pixels", "target": "0,4162,1280,576", "fields": ["pixels"], "before": "", "after": "730471 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "pixels", "target": "0,2545,1265,500", "fields": ["pixels"], "before": "", "after": "375684 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/out", "views": ["1280x800/dark/out"], "kind": "pixels", "target": "0,2193,1265,328", "fields": ["pixels"], "before": "", "after": "371660 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -2673,7 +2003,7 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "hover", "target": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "hover", "target": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "hover", "target": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "pixels", "target": "0,4162,1280,576", "fields": ["pixels"], "before": "", "after": "730471 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "pixels", "target": "0,2545,1265,500", "fields": ["pixels"], "before": "", "after": "375684 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "pixels", "target": "0,2193,1265,328", "fields": ["pixels"], "before": "", "after": "371660 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -2875,12 +2205,12 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "pixels", "target": "718,4150,2,4", "fields": ["pixels"], "before": "", "after": "8 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "pixels", "target": "730,4150,2,4", "fields": ["pixels"], "before": "", "after": "8 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/out", "views": ["1280x800/system-dark/out"], "kind": "pixels", "target": "434 more regions", "fields": ["pixels"], "before": "", "after": "2065391 px in all", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/light/out", "views": ["412x839/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/dark/out", "views": ["412x839/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/system-dark/out", "views": ["412x839/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/light/out", "views": ["320x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/dark/out", "views": ["320x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/system-dark/out", "views": ["320x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544548", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/light/out", "views": ["412x839/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/dark/out", "views": ["412x839/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/system-dark/out", "views": ["412x839/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/light/out", "views": ["320x800/light/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/dark/out", "views": ["320x800/dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/system-dark/out", "views": ["320x800/system-dark/out"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "541037", "after": "544858", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "element", "target": "body.wp-singular.post-template-default.single|0,32,1265,4074.81|bg rgb(251, 250, 245)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "body.wp-singular.post-template-default.single|0,32,1265,4074.81|bg rgb(251, 250, 245)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "element", "target": "div.wp-site-blocks|0,32,1265,4074.81|bg rgba(0, 0, 0, 0)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "div.wp-site-blocks|0,32,1265,4074.81|bg rgba(0, 0, 0, 0)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "element", "target": "main#wp--skip-link--target.wp-block-group.alignfull.single-post|-7.5,159.44,1280,3723.61|bg rgb(251, 250, 245) repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(36, 28, 74, 0.01) 2px, rgba(36, 28, 74, 0.01) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible|bgpos 0% 0% auto, 12px 12px repeat, repeat", "fields": ["height"], "before": "main#wp--skip-link--target.wp-block-group.alignfull.single-post|-7.5,159.44,1280,3723.61|bg rgb(251, 250, 245) repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(36, 28, 74, 0.01) 2px, rgba(36, 28, 74, 0.01) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible|bgpos 0% 0% auto, 12px 12px repeat, repeat", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -3428,7 +2758,7 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "hover", "target": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(18, 103, 130)|border 0px none rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130)|shadow none|decoration underline rgb(18, 103, 130) 2px|opacity 1 visible|transform none|filter none|bg rgb(255, 255, 255)|contrast 6.39", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(18, 103, 130)|border 0px none rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130)|shadow none|decoration underline rgb(18, 103, 130) 2px|opacity 1 visible|transform none|filter none|bg rgb(255, 255, 255)|contrast 6.39", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "hover", "target": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(18, 103, 130)|border 0px none rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130)|shadow none|decoration underline rgb(18, 103, 130) 2px|opacity 1 visible|transform none|filter none|bg rgb(255, 255, 255)|contrast 6.39", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(18, 103, 130)|border 0px none rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130)|shadow none|decoration underline rgb(18, 103, 130) 2px|opacity 1 visible|transform none|filter none|bg rgb(255, 255, 255)|contrast 6.39", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "hover", "target": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(18, 103, 130)|border 0px none rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130)|shadow none|decoration underline rgb(18, 103, 130) 2px|opacity 1 visible|transform none|filter none|bg rgb(255, 255, 255)|contrast 6.39", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(18, 103, 130)|border 0px none rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130) / rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130)|shadow none|decoration underline rgb(18, 103, 130) 2px|opacity 1 visible|transform none|filter none|bg rgb(255, 255, 255)|contrast 6.39", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/light/in", "views": ["1280x800/light/in"], "kind": "pixels", "target": "0,159,1280,4298", "fields": ["pixels"], "before": "", "after": "4474298 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "element", "target": "body.wp-singular.post-template-default.single|0,32,1265,4074.81|bg rgb(26, 23, 20)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "body.wp-singular.post-template-default.single|0,32,1265,4074.81|bg rgb(26, 23, 20)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "element", "target": "div.wp-site-blocks|0,32,1265,4074.81|bg rgba(0, 0, 0, 0)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "fields": ["height"], "before": "div.wp-site-blocks|0,32,1265,4074.81|bg rgba(0, 0, 0, 0)|border 0px none rgb(251, 250, 245)|outline none 3px rgb(251, 250, 245) 0px|shadow none|color rgb(251, 250, 245)|font Barlow 430 normal 16px/24.8px|opacity 1 visible", "after": "", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): the in-flow contents push this element down. (old line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -3986,7 +3316,7 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "hover", "target": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "hover", "target": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "hover", "target": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "pixels", "target": "0,3880,1280,577", "fields": ["pixels"], "before": "", "after": "731741 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "pixels", "target": "0,2577,1265,500", "fields": ["pixels"], "before": "", "after": "375684 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/dark/in", "views": ["1280x800/dark/in"], "kind": "pixels", "target": "0,2225,1265,328", "fields": ["pixels"], "before": "", "after": "371660 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -4744,7 +4074,7 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "hover", "target": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 4\" > (self)|size 41.5x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "hover", "target": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 5\" > (self)|size 40.91x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "hover", "target": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "fields": ["width", "height", "background", "contrast"], "before": "", "after": "a \"Part 6\" > (self)|size 40.92x19|bg rgba(0, 0, 0, 0)|color rgb(142, 202, 230)|border 0px none rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230) / rgb(142, 202, 230)|outline none 3px rgb(142, 202, 230)|shadow none|decoration underline rgb(142, 202, 230) 2px|opacity 1 visible|transform none|filter none|bg rgb(37, 31, 28)|contrast 9.09", "count": 1, "reason": "Rail fix fallback (Courtney approved, 2026-12-01): on an evidence article at 1280px the contents leave the off-screen rail for the in-flow card at the prose width. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "pixels", "target": "0,3880,1280,577", "fields": ["pixels"], "before": "", "after": "731741 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "pixels", "target": "0,2577,1265,500", "fields": ["pixels"], "before": "", "after": "375684 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "pixels", "target": "0,2225,1265,328", "fields": ["pixels"], "before": "", "after": "371660 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
@@ -4946,10 +4276,10 @@
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "pixels", "target": "1126,3520,2,2", "fields": ["pixels"], "before": "", "after": "4 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "pixels", "target": "1138,3520,2,2", "fields": ["pixels"], "before": "", "after": "4 px", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
 	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "1280x800/system-dark/in", "views": ["1280x800/system-dark/in"], "kind": "pixels", "target": "142 more regions", "fields": ["pixels"], "before": "", "after": "2045161 px in all", "count": 1, "reason": "Rail fix fallback (Courtney approved the in-flow fallback, 2026-12-01): at 1280px an evidence article keeps its contents in the article flow, clear of the evidence label, and the page below moves down; this region. (new line)", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/light/in", "views": ["412x839/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/dark/in", "views": ["412x839/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/system-dark/in", "views": ["412x839/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/light/in", "views": ["320x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/dark/in", "views": ["320x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
-	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/system-dark/in", "views": ["320x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639306", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"}
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/light/in", "views": ["412x839/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/dark/in", "views": ["412x839/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "412x839/system-dark/in", "views": ["412x839/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/light/in", "views": ["320x800/light/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/dark/in", "views": ["320x800/dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"},
+	{"binding": {"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8", "pr": 422}, "route": "long-form-evidence", "view": "320x800/system-dark/in", "views": ["320x800/system-dark/in"], "kind": "bytes", "target": "css", "fields": ["bytes"], "before": "635795", "after": "639616", "count": 1, "reason": "Rail fix (Courtney, 2026-12-01): cr-toc.css grows by the prose-column anchor and the evidence-article guard.", "approved_by": "Courtney (approved 2026-12-01)"}
 ]
