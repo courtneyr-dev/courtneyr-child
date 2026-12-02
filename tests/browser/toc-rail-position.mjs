@@ -295,14 +295,17 @@ for ( const route of ROUTES ) {
 					check( m.right <= m.columnLeft - GAP + 0.5, `${ tag }: the rail ends a gap before the prose and its gutter content`, detail );
 					const pushed = moved.shifts.filter( ( x ) => Math.abs( x.dx ) > 0.5 || Math.abs( x.dy ) > 0.5 );
 					check( pushed.length === 0, `${ tag }: the rail pushes nothing in the article`, pushed.map( ( x ) => `${ x.name } ${ Math.round( x.dy ) }px` ).join( ', ' ) );
-					// Scroll the page: the rail sticks at its offset (--cr-toc-offset, resolved by the browser as top).
+					// Scroll the page 200px past the point where the rail must start to stick: it holds at its
+					// offset (--cr-toc-offset, resolved by the browser as top). Fails closed if the page can't
+					// scroll that far.
 					const stuck = await page.evaluate( ( sel ) => {
 						const nav = document.querySelector( sel );
-						window.scrollTo( 0, nav.getBoundingClientRect().top + window.scrollY + 600 );
 						const top = parseFloat( getComputedStyle( nav ).top );
-						return { want: top, got: nav.getBoundingClientRect().top, overflow: nav.scrollHeight > nav.clientHeight + 1 };
+						const want = nav.getBoundingClientRect().top + window.scrollY - top + 200;
+						window.scrollTo( 0, want );
+						return { want: top, got: nav.getBoundingClientRect().top, asked: Math.round( want ), scrolled: Math.round( window.scrollY ), overflow: nav.scrollHeight > nav.clientHeight + 1 };
 					}, RAIL );
-					check( Math.abs( stuck.got - stuck.want ) <= 1, `${ tag }: scrolled 600px into the article, the rail sticks at its offset`, `top ${ r1( stuck.got ) }px, offset ${ r1( stuck.want ) }px` );
+					check( stuck.scrolled >= stuck.asked - 1 && Math.abs( stuck.got - stuck.want ) <= 1, `${ tag }: scrolled 200px past the stick point, the rail holds at its offset`, `top ${ r1( stuck.got ) }px, offset ${ r1( stuck.want ) }px, scrolled ${ stuck.scrolled } of ${ stuck.asked }px` );
 					if ( route.entries > 6 ) {
 						check( stuck.overflow, `${ tag }: ${ route.entries } entries overflow the rail, which scrolls inside itself` );
 					}
