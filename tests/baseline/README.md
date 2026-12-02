@@ -27,6 +27,7 @@ Only Courtney fills in `approved_by`. An agent or contributor can propose rows i
 - `binding.pr`: the pull request the row is for. The workflow passes it as `--pr`.
 - `route`, `view`, `target`, `before`, `after`: globs (`*`, `?`) over the record, as before. `view` is `<viewport>/<scheme>/<auth>`, for example `1280x800/dark/out`.
 - `views` (optional): the exact views the row may approve, each `<viewport>/<scheme>/<auth>`, no globs. A record in any other view, scheme or login state doesn't match, whatever `view` says.
+- `fingerprint` (optional, `pixels` rows only): the SHA-256 the report gives a capture's pixel records. It hashes every changed pixel's position and its RGBA in both builds, so the row approves that exact pixel change and nothing else: the same number of changed pixels moved elsewhere, or recolored inside a region, doesn't match. Region boxes and counts are for review, not approval.
 - `kind`: one record kind, or `*`.
 - `fields`: every field the row approves. No globs.
 
