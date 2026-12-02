@@ -85,7 +85,7 @@ function enqueue_tooltip_paint(): void {
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_tooltip_paint', 20 );
 
 /**
- * Comment IDs comment_class has seen, and IDs whose final text carries a visible source label.
+ * Comment IDs comment_class has seen, and IDs rendered with a SWI source label.
  *
  * @param string   $set 'classed' or 'labelled'.
  * @param int|null $id  Comment ID to add.
@@ -103,9 +103,23 @@ function swi_seen( string $set, ?int $id = null ): array {
 }
 
 /**
- * At a comment's classes: the LinkedIn badge sheet for a LinkedIn import, and the label sheet
- * when that comment's text already carried a visible source label. Block themes render a
- * comment's text before its classes, so both sheets enqueue here, where main enqueues the badge.
+ * Whether SWI shows its source label for this comment: a curated social-linkback import with a
+ * valid source URL, the same test SWI's own label applies. Decided from the comment's import data,
+ * not its markup.
+ *
+ * @param int $id Comment ID.
+ */
+function shows_source_label( int $id ): bool {
+	if ( $id < 1 || 'social-linkback' !== get_comment_meta( $id, '_swi_import_mode', true ) ) {
+		return false;
+	}
+	$source = (string) get_comment_meta( $id, 'url', true );
+	return '' !== $source && false !== wp_http_validate_url( $source );
+}
+
+/**
+ * At a comment's classes: the LinkedIn badge sheet for a LinkedIn import, and the label sheet when
+ * SWI shows this comment's source label. Both enqueue here, where main enqueues the badge.
  *
  * @param mixed $classes    Comment classes.
  * @param mixed $css_class  Extra classes (unused).
@@ -114,6 +128,9 @@ function swi_seen( string $set, ?int $id = null ): array {
  */
 function linkedin_comment_class( $classes, $css_class = '', $comment_id = 0 ) {
 	unset( $css_class );
+	if ( is_admin() ) {
+		return $classes;
+	}
 	$id = (int) $comment_id;
 	if ( $id > 0 ) {
 		swi_seen( 'classed', $id );
@@ -121,7 +138,7 @@ function linkedin_comment_class( $classes, $css_class = '', $comment_id = 0 ) {
 	if ( is_array( $classes ) && in_array( 'swi-provider-linkedin', $classes, true ) ) {
 		enqueue_sheet( SWI_HANDLE, SWI_FILE );
 	}
-	if ( isset( swi_seen( 'labelled' )[ $id ] ) ) {
+	if ( shows_source_label( $id ) ) {
 		enqueue_sheet( SWI_LABEL_HANDLE, SWI_LABEL_FILE );
 	}
 	return $classes;
@@ -129,53 +146,28 @@ function linkedin_comment_class( $classes, $css_class = '', $comment_id = 0 ) {
 add_filter( 'comment_class', __NAMESPACE__ . '\\linkedin_comment_class', 20, 3 );
 
 /**
- * Whether comment text carries SWI's visible source label, a p.swi-source-label. A verified
- * webmention gets screen-reader text instead, so an X-only webmention has none.
- *
- * @param string $text Comment text.
- */
-function has_source_label( string $text ): bool {
-	if ( ! str_contains( $text, 'swi-source-label' ) ) {
-		return false;
-	}
-	$tags = new \WP_HTML_Tag_Processor( $text );
-	while ( $tags->next_tag( array( 'class_name' => 'swi-source-label' ) ) ) {
-		if ( 'P' === $tags->get_tag() ) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/**
- * Read the final comment text, after every other filter, for a visible source label. When this
- * comment's classes already ran (classic walkers), enqueue the label sheet now; otherwise note
- * the ID for its comment_class, or for the footer if its classes never run.
+ * Note a rendered comment SWI labels, so a comment whose classes never run (a custom comment
+ * loop) still gets the label sheet from the footer. Its text is left alone.
  *
  * @param mixed $text    Comment text.
  * @param mixed $comment Comment object.
  * @return mixed
  */
 function source_label_comment_text( $text, $comment = null ) {
-	if ( ! is_string( $text ) || ! has_source_label( $text ) ) {
-		return $text;
-	}
 	$id = is_object( $comment ) && isset( $comment->comment_ID ) ? (int) $comment->comment_ID : 0;
-	if ( $id > 0 && ! isset( swi_seen( 'classed' )[ $id ] ) ) {
+	if ( ! is_admin() && shows_source_label( $id ) ) {
 		swi_seen( 'labelled', $id );
-	} else {
-		enqueue_sheet( SWI_LABEL_HANDLE, SWI_LABEL_FILE );
 	}
 	return $text;
 }
-add_filter( 'comment_text', __NAMESPACE__ . '\\source_label_comment_text', PHP_INT_MAX - 1, 2 );
+add_filter( 'comment_text', __NAMESPACE__ . '\\source_label_comment_text', 10, 2 );
 
 /**
- * A label whose comment never ran comment_class (a custom comment loop) still gets its sheet,
- * printed with the late styles in the footer.
+ * A labelled comment whose classes never ran still gets the label sheet, printed with the late
+ * styles in the footer.
  */
 function source_label_footer_fallback(): void {
-	if ( array_diff_key( swi_seen( 'labelled' ), swi_seen( 'classed' ) ) ) {
+	if ( ! is_admin() && array_diff_key( swi_seen( 'labelled' ), swi_seen( 'classed' ) ) ) {
 		enqueue_sheet( SWI_LABEL_HANDLE, SWI_LABEL_FILE );
 	}
 }

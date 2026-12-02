@@ -1,10 +1,10 @@
 <?php
 /**
- * `php tests/php/plugin-paint-swi-test.php`: the SWI sheets load only where their markup renders.
- * The LinkedIn badge sheet loads for an imported LinkedIn comment; the label sheet loads for a
- * visible source label in the final comment text, whichever order a theme renders text and
- * classes in, and from the footer when a comment's classes never run. An X-only verified
- * webmention loads neither. Needs CR_WP_CORE (a WordPress checkout) for the HTML API.
+ * `php tests/php/plugin-paint-swi-test.php`: the SWI sheets load only for comments that use them,
+ * decided from each comment's import data. The LinkedIn badge sheet loads for swi-provider-linkedin;
+ * the label sheet loads for a curated social-linkback import with a source URL, at the comment's
+ * classes or, when its classes never run, from the footer. Webmention imports, plain comments and
+ * wp-admin load neither.
  *
  * @package CourtneyrChild
  */
@@ -18,6 +18,8 @@ namespace {
 
 	$GLOBALS['cr_swi_enqueued'] = array();
 	$GLOBALS['cr_swi_filters']  = array();
+	$GLOBALS['cr_swi_meta']     = array();
+	$GLOBALS['cr_swi_admin']    = false;
 
 	/** Stub: record filters with their priority. */
 	function add_filter( $hook, $callback, $priority = 10, $args = 1 ) {
@@ -36,19 +38,19 @@ namespace {
 	function wp_style_is() {
 		return false;
 	}
+	/** Stub: comment meta from the fixture table. */
+	function get_comment_meta( $id, $key, $single = false ) {
+		return $GLOBALS['cr_swi_meta'][ (int) $id ][ $key ] ?? '';
+	}
+	/** Stub: http(s) URLs only. */
+	function wp_http_validate_url( $url ) {
+		return preg_match( '#^https?://[^\s/]+#', (string) $url ) ? $url : false;
+	}
+	/** Stub. */
+	function is_admin() {
+		return $GLOBALS['cr_swi_admin'];
+	}
 
-	$core = getenv( 'CR_WP_CORE' ) ?: (string) getenv( 'HOME' ) . '/.wp-tests/wordpress';
-	$api  = $core . '/wp-includes/html-api';
-	if ( ! is_dir( $api ) ) {
-		echo "FAIL: set CR_WP_CORE to a WordPress checkout\n";
-		exit( 1 );
-	}
-	require_once $core . '/wp-includes/compat.php';
-	require_once $core . '/wp-includes/utf8.php';
-	require_once $core . '/wp-includes/kses.php';
-	foreach ( array( 'class-wp-html-span.php', 'class-wp-html-text-replacement.php', 'class-wp-html-decoder.php', 'class-wp-html-attribute-token.php', 'class-wp-html-tag-processor.php' ) as $file ) {
-		require_once $api . '/' . $file;
-	}
 	require dirname( __DIR__, 2 ) . '/inc/plugin-paint.php';
 
 	$fails = 0;
@@ -57,59 +59,49 @@ namespace {
 		$fails += $ok ? 0 : 1;
 	};
 	$swi = fn( array $handles ) => array_values( array_filter( $handles, fn( $h ) => str_starts_with( $h, 'courtneyr-swi-' ) ) );
-	// Runs one hook's callbacks in priority order, with extra callbacks at given priorities;
-	// returns the SWI handles enqueued and the filtered value.
-	$run = function ( string $hook, $value, array $args = array(), array $extra = array() ) use ( $swi ): array {
+	$run = function ( string $hook, $value, array $args = array() ) use ( $swi ): array {
 		$GLOBALS['cr_swi_enqueued'] = array();
-		$callbacks                  = array_merge( $GLOBALS['cr_swi_filters'][ $hook ] ?? array(), $extra );
+		$callbacks                  = $GLOBALS['cr_swi_filters'][ $hook ] ?? array();
 		usort( $callbacks, fn( $a, $b ) => $a[1] <=> $b[1] );
 		foreach ( $callbacks as list( $callback, , $accepted ) ) {
 			$value = $callback( $value, ...array_slice( $args, 0, max( 0, $accepted - 1 ) ) );
 		}
 		return array( $swi( $GLOBALS['cr_swi_enqueued'] ), $value );
 	};
+	$import  = function ( int $id, string $mode, string $provider, string $url ): void {
+		$GLOBALS['cr_swi_meta'][ $id ] = array( '_swi_import_mode' => $mode, '_swi_provider' => $provider, 'url' => $url );
+	};
 	$comment = fn( int $id ) => (object) array( 'comment_ID' => (string) $id );
-	$text    = fn( int $id, $value, array $extra = array() ) => $run( 'comment_text', $value, array( $comment( $id ), array() ), $extra )[0];
-	$classes = fn( int $id, array $value ) => $run( 'comment_class', $value, array( '', (string) $id, $comment( $id ) ) )[0];
+	$text    = fn( int $id ) => $run( 'comment_text', '<p>Reply.</p>', array( $comment( $id ), array() ) )[0];
+	$classes = fn( int $id, string $provider = '' ) => $run( 'comment_class', array_filter( array( 'comment', $provider ? "swi-provider-$provider" : '' ) ), array( '', (string) $id, $comment( $id ) ) )[0];
 	$footer  = fn() => $run( 'wp_footer', null )[0];
-	$label   = '<p>Reply.</p><p class="swi-source-label"><a href="https://x.com/sam_example/status/1" rel="nofollow ugc noopener">Originally posted on X<span class="screen-reader-text"> (external)</span></a></p>';
-	$x       = array( 'comment', 'swi-provider-x', 'swi-no-avatar' );
-	$li      = array( 'comment', 'swi-provider-linkedin', 'swi-no-avatar' );
 	$badge   = array( 'courtneyr-swi-linkedin' );
 	$sheet   = array( 'courtneyr-swi-label' );
 
-	$hooked = array_column( $GLOBALS['cr_swi_filters']['comment_text'] ?? array(), 1 );
-	$check( array( PHP_INT_MAX - 1 ) === $hooked, 'the label check runs at comment_text priority PHP_INT_MAX - 1' );
+	$import( 11, 'social-linkback', 'x', 'https://x.com/a/status/1' );
+	$import( 12, 'webmention', 'x', 'https://x.com/a/status/2' );
+	$import( 14, 'social-linkback', 'x', 'not a url' );
+	$import( 21, 'social-linkback', 'linkedin', 'https://www.linkedin.com/feed/update/urn:li:activity:1/' );
+	$import( 22, 'webmention', 'linkedin', 'https://www.linkedin.com/feed/update/urn:li:activity:2/' );
+	$import( 31, 'social-linkback', 'x', 'https://x.com/a/status/3' );
+	$import( 41, 'social-linkback', 'x', 'https://x.com/a/status/4' );
 
-	// An X-only verified webmention, block order: nothing.
-	$check( array() === $text( 11, '<p>Reply.</p><span class="screen-reader-text">via X</span>' ), 'X-only webmention text loads nothing' );
-	$check( array() === $classes( 11, $x ), 'X-only webmention classes load nothing' );
-	// Look-alikes.
-	$check( array() === $text( 12, '<p>The class swi-source-label is mentioned in text.</p>' ) && array() === $classes( 12, $x ), 'the class name as text loads nothing' );
-	$check( array() === $text( 13, '<p>Reply <span class="swi-source-label">not a label</span></p>' ) && array() === $classes( 13, $x ), 'a non-paragraph with the class loads nothing' );
-	$check( array() === $run( 'comment_text', 42, array( $comment( 14 ), array() ) )[0], 'a non-string comment text loads nothing' );
-	// A curated X reply, block order: noted at the text, the label sheet only at the classes.
-	$check( array() === $text( 21, $label ), 'block order: the label is noted at the text' );
-	$check( $sheet === $classes( 21, $x ), 'block order: the label sheet loads at the classes, without the badge sheet' );
-	// Classic order: classes first, label sheet at the text.
-	$check( array() === $classes( 22, $x ), 'classic order: an X class alone loads nothing' );
-	$check( $sheet === $text( 22, $label ), 'classic order: the label sheet loads at the text' );
-	// A label another filter adds at priority 40 counts; one a later filter removes doesn't.
-	$add    = array( fn( $t ) => $t . '<p class="swi-source-label"><a href="https://x.com/a">Originally posted on X</a></p>', 40, 1 );
-	$remove = array( fn( $t ) => str_replace( 'class="swi-source-label"', 'class="gone"', $t ), 50, 1 );
-	$check( array() === $text( 23, '<p>Reply.</p>', array( $add ) ) && $sheet === $classes( 23, $x ), 'a label added at priority 40 loads the label sheet' );
-	$check( array() === $text( 24, $label, array( $remove ) ) && array() === $classes( 24, $x ), 'a label removed at priority 50 loads nothing' );
-	// A LinkedIn import: the badge sheet at its classes, plus the label sheet when it has a label.
-	$check( $badge === $classes( 31, $li ), 'a LinkedIn comment without a label loads the badge sheet only' );
-	$check( array() === $text( 32, $label ) && array( 'courtneyr-swi-linkedin', 'courtneyr-swi-label' ) === $classes( 32, $li ), 'a LinkedIn comment with a label loads the badge sheet, then the label sheet' );
-	// Nothing left over yet, so the footer loads nothing.
+	// Block order: text, then classes.
+	$check( array() === $text( 11 ) && $sheet === $classes( 11, 'x' ), 'social-linkback X import with a source: the label sheet, at its classes' );
+	$check( array() === $text( 12 ) && array() === $classes( 12, 'x' ), 'webmention X import: nothing' );
+	$check( array() === $text( 13 ) && array() === $classes( 13 ), 'plain comment: nothing' );
+	$check( array() === $text( 14 ) && array() === $classes( 14, 'x' ), 'social-linkback import with no valid source: nothing' );
+	$check( array() === $text( 21 ) && array( 'courtneyr-swi-linkedin', 'courtneyr-swi-label' ) === $classes( 21, 'linkedin' ), 'social-linkback LinkedIn import: the badge sheet, then the label sheet' );
+	$check( $badge === $classes( 22, 'linkedin' ), 'webmention LinkedIn import: the badge sheet only' );
+	$check( array( '<p>Reply.</p>' ) === array( $run( 'comment_text', '<p>Reply.</p>', array( $comment( 11 ), array() ) )[1] ), 'comment text passes through unchanged' );
 	$check( array() === $footer(), 'the footer loads nothing when every labelled comment ran its classes' );
-	// A custom loop: text with a label, classes never run; the footer loads the label sheet.
-	$check( array() === $text( 41, $label ), 'custom loop: the label is noted at the text' );
+	// wp-admin (edit-comments.php): neither sheet, from any path.
+	$GLOBALS['cr_swi_admin'] = true;
+	$check( array() === $text( 31 ) && array() === $classes( 31, 'linkedin' ) && array() === $footer(), 'wp-admin loads neither sheet' );
+	$GLOBALS['cr_swi_admin'] = false;
+	// A custom loop: text rendered, classes never run.
+	$check( array() === $text( 41 ), 'custom loop: the import is noted at its text' );
 	$check( $sheet === $footer(), 'custom loop: the footer loads the label sheet' );
-	// A label with no comment object loads at once.
-	$check( $sheet === $run( 'comment_text', $label )[0], 'a label with no comment loads the label sheet at once' );
-	$check( $label === $run( 'comment_text', $label, array( $comment( 51 ), array() ) )[1], 'comment text passes through unchanged' );
 
 	exit( $fails ? 1 : 0 );
 }
