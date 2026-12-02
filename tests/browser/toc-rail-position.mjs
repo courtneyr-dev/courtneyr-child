@@ -44,7 +44,8 @@ const renderCheck = ( ok, label, detail = '' ) => {
 
 // CR_PLANT (dispatch only): hide or cover the rail after load, one way per run, to show the
 // visibility check catches it. Every plant must fail the head leg.
-const PLANT = process.env.CR_PLANT || '';
+// A round tag before the name (r1a-ul-opacity) keeps each run's plant branch name new.
+const PLANT = ( process.env.CR_PLANT || '' ).replace( /^r\d+[a-z]*-/, '' );
 const PLANTS = {
 	cover: ( sel ) => {
 		const r = document.querySelector( sel ).getBoundingClientRect();
