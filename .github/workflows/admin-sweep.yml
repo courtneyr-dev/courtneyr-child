@@ -92,12 +92,15 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ matrix.shards }}
         run: |
-          read -r mode re seed < <(node -e '
+          read -r mode re seed probe < <(node -e '
             const s = require("./tests/sweep/ci/screens.json").sets[process.env.SET];
             const mine = s.screens.filter((_, k) => k % +process.env.SHARDS === +process.env.SHARD);
             const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            console.log(s.mode, "^(?:" + mine.map(esc).join("|") + ")$", s.seed || "");')
-          echo "mode $mode, screens $re, seed ${seed:-none}"
+            console.log(s.mode, "^(?:" + mine.map(esc).join("|") + ")$", s.seed || "-", s.probe || "-");')
+          [ "$seed" = - ] && seed=
+          [ "$probe" = - ] && probe=
+          echo "mode $mode, screens $re, seed ${seed:-none}, probe ${probe:-none}"
+          probe_fail=0
           for variant in branch no-admin-dark; do
             run=$([ "$variant" = branch ] && echo branch || echo control)
             port=$([ "$variant" = branch ] && echo 9400 || echo 9401)
@@ -114,12 +117,18 @@ jobs:
               CR_SWEEP_SURFACES=admin-screen CR_SWEEP_MODES="$mode" CR_SWEEP_SCREENS="$re" \
               node tests/sweep/sweep.mjs > "$OUT/$run/sweep.log" 2>&1
             code=$?
+            # A set's probe (screens.json "probe"): render checks for its seeded targets, on both runs.
+            if [ -n "$probe" ]; then
+              node "tests/sweep/ci/probe-$probe.mjs" --base "http://127.0.0.1:$port" --user cr-sweep-admin --pass-file "$work/pass" --out "$OUT/$run/probe.json" | tee "$OUT/$run/probe.log"
+              [ "${PIPESTATUS[0]}" = 0 ] || { echo "::error::$run: probe-$probe failed"; probe_fail=1; }
+            fi
             set -e
             kill "$(cat "$work/server.pid")" 2>/dev/null || true
             tail -3 "$OUT/$run/sweep.log"
             echo "$run: sweep exit $code in $(( $(date +%s) - started )) s"
             [ -f "$OUT/$run/results.json" ] || { echo "$run: no results.json"; exit 1; }
           done
+          [ "$probe_fail" = 0 ] || exit 1
       - name: Coverage
         if: always() && steps.sweep.outcome == 'success'
         env:
