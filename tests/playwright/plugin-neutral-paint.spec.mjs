@@ -6,7 +6,8 @@
 // Seed two published posts:
 // 1. slug plugin-paint-fixture: a paragraph with <a href="https://example.org/a" rel="friend met">A</a>,
 //    a plain <!-- wp:quote -->, <!-- wp:xfn/blogroll /--> and <!-- wp:xfn/relationship-directory /-->,
-//    plus an approved comment with comment meta _swi_provider = linkedin.
+//    plus an approved comment with comment meta _swi_provider = linkedin, _swi_import_mode =
+//    social-linkback and url = a LinkedIn post URL, so SWI prints its source label.
 // 2. slug plugin-paint-author-colors: XFN blocks with saved colors, told apart by className:
 //    cr-pair-dark / cr-pair-light   directory and blogroll, {"style":{"color":{"text":"#fbfaf5","background":"#251f1c"}}}
 //                                   and the reverse;
@@ -262,6 +263,21 @@ test.describe( 'default fixture', () => {
 		expect( same( badge.bg, badge.tokens[ '--cr-russian-violet' ] ), 'badge fill is --cr-russian-violet' ).toBe( true );
 		expect( same( badge.border, badge.tokens[ '--cr-printer-ivory' ] ), 'badge ring is --cr-printer-ivory' ).toBe( true );
 		expect( wcag( badge.bg, badge.border ), 'ivory ring and glyph on violet' ).toBeGreaterThanOrEqual( 4.5 );
+	} );
+
+	test( 'SWI source labels keep the theme sm size against a plugin size rule', async ( { page } ) => {
+		const labels = page.locator( '.comment .swi-source-label' );
+		expect( await labels.count(), 'renders a source label' ).toBeGreaterThan( 0 );
+		expect( await labels.first().evaluate( ( el ) => getComputedStyle( el ).fontSize ), 'label size' ).toBe( '14px' );
+		const pinned = await labels.first().evaluate( ( el ) => {
+			const style = document.createElement( 'style' );
+			style.textContent = '.swi-source-label{font-size:40px}';
+			document.body.append( style );
+			const size = getComputedStyle( el ).fontSize;
+			style.remove();
+			return size;
+		} );
+		expect( pinned, 'label size with a later single-class plugin rule at 40px' ).toBe( '14px' );
 	} );
 
 	test( 'plain quotes keep the theme rule', async ( { page } ) => {

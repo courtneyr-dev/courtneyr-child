@@ -30,6 +30,7 @@ Only Courtney fills in `approved_by`. An agent or contributor can propose rows i
 - `binding.base`: the main commit the run captured as the old build, 7 to 40 hex characters. The workflow passes it as `--base`.
 - `binding.pr`: the pull request the row is for. The workflow passes it as `--pr`.
 - `route`, `view`, `target`, `before`, `after`: globs (`*`, `?`) over the record, as before. `view` is `<viewport>/<scheme>/<auth>`, for example `1280x800/dark/out`.
+- `views` (optional): the exact views the row may approve, each `<viewport>/<scheme>/<auth>`, no globs. A record in any other view, scheme or login state doesn't match, whatever `view` says.
 - `kind`: one record kind, or `*`.
 - `fields`: every field the row approves. No globs.
 

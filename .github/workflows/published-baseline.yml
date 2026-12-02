@@ -157,6 +157,11 @@ jobs:
             mkdir -p "$work"
             openssl rand -hex 16 > "$work/pass"
             node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme-$build" --work "$work" --port $port --admin-pass-file "$work/pass" --lock "$RUNNER_TEMP/lock-$build.json"
+            # Each build must serve SWI's output on social-replies, found by comment ID; the candidate
+            # must also hold the source label at its own 14px against a plugin size rule.
+            pin=()
+            [ "$build" = candidate ] && pin=( --pin 14px )
+            node tests/baseline/ci/check-swi.mjs --base http://127.0.0.1:$port --ids "$work/swi-comments.json" "${pin[@]}" || { kill "$(cat "$work/server.pid")" 2>/dev/null; exit 1; }
             set +e
             CR_BASE_URL=http://127.0.0.1:$port CR_BASELINE_ADMIN_PASS_FILE="$work/pass" CR_BASELINE_PROVENANCE="$work/provenance.json" \
               node tests/baseline/baseline.mjs capture --build $build --theme-dir "$RUNNER_TEMP/theme-$build" --routes-file tests/baseline/ci/routes.json --routes "$routes"

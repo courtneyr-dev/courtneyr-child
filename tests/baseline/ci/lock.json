@@ -32,6 +32,18 @@
 			"sha": "9bfe44abdc4a80641f4420f56e19636f1fb5928c",
 			"mount": "/wordpress/wp-content/plugins/link-extension-for-xfn",
 			"header": "link-extension-for-xfn.php"
+		},
+		"webmention": {
+			"repo": "pfefferle/wordpress-webmention",
+			"sha": "ac2f94310d20218cf773e64240dae495254cff0c",
+			"mount": "/wordpress/wp-content/plugins/webmention",
+			"header": "webmention.php"
+		},
+		"social-webmention-importer": {
+			"repo": "courtneyr-dev/social-webmention-importer",
+			"sha": "b557e4deb6f2b5adfb693c6935813757131dbc37",
+			"mount": "/wordpress/wp-content/plugins/social-webmention-importer",
+			"header": "social-webmention-importer.php"
 		}
 	}
 }
