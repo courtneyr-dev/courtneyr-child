@@ -213,3 +213,8 @@
     transform: none;
   }
 }
+
+/* PLANT (reverted next commit): move the post header 1px on the evidence article. */
+body:has(.cr-evidence) .single-post__header {
+  margin-block-start: 1px !important;
+}
