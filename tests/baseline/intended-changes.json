@@ -569,7 +569,8 @@
 		"before": "",
 		"after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
 		"reason": "X-only post (like live comment 27687): the head gains the cr-swi-label.css link.",
-		"approved_by": "Courtney (approved 2026-12-01)"
+		"approved_by": "Courtney (approved 2026-12-01)",
+		"count": 1
 	},
 	{
 		"binding": {
@@ -698,6 +699,7 @@
 		"before": "",
 		"after": "<link rel='stylesheet' id='courtneyr-swi-label-css' href='http://127.0.0.1:9400/wp-content/themes/courtneyr-child/assets/css/cr-swi-label.css?ver=0.7.194' media='all' />",
 		"reason": "Mixed post: the head gains the cr-swi-label.css link.",
-		"approved_by": "Courtney (approved 2026-12-01)"
+		"approved_by": "Courtney (approved 2026-12-01)",
+		"count": 1
 	}
 ]
