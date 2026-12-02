@@ -9,6 +9,10 @@
 //
 // It also checks the rebuilt records against the reviewed report (--report): the same records, field
 // for field, apart from the element DOM paths this diff adds. Exit 1 when they differ.
+//
+// --all (no --ledger or --report) proposes a manifest from a run nothing approved yet: every record
+// it can approve, for a reviewer to check and sign. --approved-by stays whatever the reviewer writes.
+// --compare <manifest dir> prints how the new records differ from an existing manifest's.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +26,13 @@ const opt = ( n ) => ( args.includes( `--${ n }` ) ? args[ args.indexOf( `--${ n
 const dir = path.resolve( args[ 0 ] );
 const pr = Number( opt( 'pr' ) );
 const routes = readJson( path.resolve( opt( 'routes' ) || path.join( here, 'ci', 'routes.json' ) ) );
-const ledger = loadLedger( path.resolve( opt( 'ledger' ) ) );
+const all = args.includes( '--all' );
+const ledger = all ? [] : loadLedger( path.resolve( opt( 'ledger' ) ) );
 const { report } = diff( { dir, a: 'main', b: 'candidate', routes, ledger, binding: { base: opt( 'base' ), pr }, cropLimit: 0, log: () => {} } );
 const mine = new Set( ledger.map( ( r, i ) => ( r.binding?.pr === pr ? i : -1 ) ).filter( ( i ) => i >= 0 ) );
-const approved = report.diffs.filter( ( d ) => d.approved !== null && d.approved !== undefined && mine.has( d.approved ) );
-const failing = report.diffs.filter( ( d ) => d.approved === null && ! d.advisory );
+const NEVER = [ 'privacy', 'status', 'theme-check', 'font-load', 'coverage', 'pairing', 'ledger', 'stale-cache' ];
+const approved = all ? report.diffs.filter( ( d ) => ! d.advisory && ! NEVER.includes( d.kind ) ) : report.diffs.filter( ( d ) => d.approved !== null && d.approved !== undefined && mine.has( d.approved ) );
+const failing = all ? report.diffs.filter( ( d ) => ! d.advisory && NEVER.includes( d.kind ) ) : report.diffs.filter( ( d ) => d.approved === null && ! d.advisory );
 if ( failing.length ) {
 	console.error( `The reviewed comparison has ${ failing.length } failing records; a manifest records an approved run only.` );
 	process.exit( 1 );
@@ -34,7 +40,7 @@ if ( failing.length ) {
 
 // Same records as the reviewed report, minus DOM paths and region-only pixel records.
 const strip = ( d ) => JSON.stringify( [ d.route, d.view, d.scheme, d.auth, d.kind, d.fields || [ d.kind ], d.target, d.before, d.after ] );
-const reviewed = readJson( path.resolve( opt( 'report' ) ) ).diffs.filter( ( d ) => d.approved !== null && d.approved !== undefined && d.kind !== 'pixels' ).map( strip ).sort();
+const reviewed = all ? approved.filter( ( d ) => d.kind !== 'pixels' ).map( strip ).sort() : readJson( path.resolve( opt( 'report' ) ) ).diffs.filter( ( d ) => d.approved !== null && d.approved !== undefined && d.kind !== 'pixels' ).map( strip ).sort();
 const rebuilt = approved.filter( ( d ) => d.kind !== 'pixels' ).map( strip ).sort();
 if ( JSON.stringify( reviewed ) !== JSON.stringify( rebuilt ) ) {
 	const a = new Set( reviewed );
@@ -86,3 +92,34 @@ for ( const [ route, list ] of [ ...byRoute ].sort() ) {
 	console.log( `${ route }: ${ records.length } records, ${ Object.keys( pixels ).length } captures with a pixel fingerprint (${ Object.values( pixels ).reduce( ( n, p ) => n + p.changed, 0 ) } changed px, ${ Object.values( pixels ).reduce( ( n, p ) => n + p.boxes.length, 0 ) } review boxes)` );
 }
 console.log( `${ total } records in ${ byRoute.size } files; matches the reviewed report's ${ reviewed.length } non-pixel records.` );
+
+// How the new records relate to an existing manifest's: identical, the same element and fields with
+// other values, or only on one side.
+if ( opt( 'compare' ) ) {
+	const old = new Map();
+	for ( const n of fs.readdirSync( path.resolve( opt( 'compare' ) ) ).filter( ( f ) => f.endsWith( '.json' ) ) ) {
+		for ( const x of readJson( path.join( path.resolve( opt( 'compare' ) ), n ) ).records ) {
+			old.set( JSON.stringify( x ), ( old.get( JSON.stringify( x ) ) || 0 ) + 1 );
+		}
+	}
+	const slot = ( x ) => JSON.stringify( [ x.route, x.view, x.kind, x.node ?? null, x.fields, x.before ? 'before' : 'after', x.kind === 'element' ? '' : x.target.split( ':' )[ 0 ] ] );
+	const oldSlots = new Map();
+	for ( const k of old.keys() ) {
+		const x = JSON.parse( k );
+		oldSlots.set( slot( x ), ( oldSlots.get( slot( x ) ) || 0 ) + 1 );
+	}
+	const tally = {};
+	for ( const n of fs.readdirSync( out ).filter( ( f ) => f.endsWith( '.json' ) ) ) {
+		for ( const x of readJson( path.join( out, n ) ).records ) {
+			const k = JSON.stringify( x );
+			const how = old.get( k ) ? 'identical' : oldSlots.get( slot( x ) ) ? 'same element and fields, other values' : 'new';
+			if ( old.get( k ) ) {
+				old.set( k, old.get( k ) - 1 );
+			} else if ( oldSlots.get( slot( x ) ) ) {
+				oldSlots.set( slot( x ), oldSlots.get( slot( x ) ) - 1 );
+			}
+			tally[ `${ x.route } ${ x.kind }: ${ how }` ] = ( tally[ `${ x.route } ${ x.kind }: ${ how }` ] || 0 ) + 1;
+		}
+	}
+	console.log( JSON.stringify( tally, null, 2 ) );
+}

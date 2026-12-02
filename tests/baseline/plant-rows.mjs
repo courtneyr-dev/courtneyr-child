@@ -95,40 +95,39 @@ const movePixels = ( route, view, n = 4, to = [ 500, 55 ] ) => () => {
 	}
 	fs.writeFileSync( touch( fb ), encodePng( B ) );
 };
-// Sol (#422): a 16x16 patch inside the reviewed change, every pixel of it already changed, recolored
-// to colors that still differ from main: the same pixels change, to other colors.
-const recolorInside = ( route, view, size = 16 ) => () => {
+// Sol (#422): a 16x16 patch inside the reviewed change: its changed pixels (at least 64 of them)
+// take other colors that still differ from main. The same pixels change, to other colors.
+const recolorInside = ( route, view, size = 16, least = 64 ) => () => {
 	const A = decodePng( fs.readFileSync( at( 'main', route, `${ view }.png` ) ) );
 	const fb = at( 'candidate', route, `${ view }.png` );
 	const B = decodePng( fs.readFileSync( fb ) );
 	const diff = ( o ) => A.data[ o ] !== B.data[ o ] || A.data[ o + 1 ] !== B.data[ o + 1 ] || A.data[ o + 2 ] !== B.data[ o + 2 ];
-	for ( let y0 = 0; y0 + size <= Math.min( A.height, B.height ); y0 += 4 ) {
-		for ( let x0 = 0; x0 + size <= Math.min( A.width, B.width ); x0 += 4 ) {
-			let all = true;
-			for ( let y = y0; all && y < y0 + size; y++ ) {
-				for ( let x = x0; all && x < x0 + size; x++ ) {
-					all = diff( ( y * B.width + x ) * 4 );
-				}
-			}
-			if ( ! all ) {
-				continue;
-			}
+	for ( let y0 = 0; y0 + size <= Math.min( A.height, B.height ); y0 += size ) {
+		for ( let x0 = 0; x0 + size <= Math.min( A.width, B.width ); x0 += size ) {
+			const hit = [];
 			for ( let y = y0; y < y0 + size; y++ ) {
 				for ( let x = x0; x < x0 + size; x++ ) {
-					const o = ( y * B.width + x ) * 4;
-					const c = [ 255 - B.data[ o ], 255 - B.data[ o + 1 ], 255 - B.data[ o + 2 ] ];
-					// Inverted, unless that lands on main's color: then a nudge off it.
-					if ( c[ 0 ] === A.data[ o ] && c[ 1 ] === A.data[ o + 1 ] && c[ 2 ] === A.data[ o + 2 ] ) {
-						c[ 0 ] = ( c[ 0 ] + 1 ) % 256;
+					if ( diff( ( y * B.width + x ) * 4 ) ) {
+						hit.push( ( y * B.width + x ) * 4 );
 					}
-					B.data.set( c, o );
 				}
+			}
+			if ( hit.length < least ) {
+				continue;
+			}
+			for ( const o of hit ) {
+				const c = [ 255 - B.data[ o ], 255 - B.data[ o + 1 ], 255 - B.data[ o + 2 ] ];
+				// Inverted, unless that lands on main's color: then a nudge off it.
+				if ( c[ 0 ] === A.data[ o ] && c[ 1 ] === A.data[ o + 1 ] && c[ 2 ] === A.data[ o + 2 ] ) {
+					c[ 0 ] = ( c[ 0 ] + 1 ) % 256;
+				}
+				B.data.set( c, o );
 			}
 			fs.writeFileSync( touch( fb ), encodePng( B ) );
 			return;
 		}
 	}
-	throw new Error( `no ${ size }x${ size } patch of changed pixels on ${ route } ${ view }` );
+	throw new Error( `no ${ size }x${ size } patch with ${ least } changed pixels on ${ route } ${ view }` );
 };
 const head = ( route, edit ) => () => {
 	const f = at( 'candidate', route, '_page.json' );
@@ -198,7 +197,7 @@ const plants = [
 	{ by: 'Sol', plant: 'solid magenta 1280x800 block at 0,0 on chatlog 1280x800 light', apply: paint( 'chatlog', L, [ 0, 0, 1280, 800 ], [ 255, 0, 255, 255 ] ), fails: pixelsFail( 'chatlog', L ) },
 	// #422 review, Sol: pixel count and region boxes kept, the change itself different.
 	{ by: 'Sol #422', plant: '4 changed pixels moved to (500,55) on chatlog 1280x800 light (count unchanged)', apply: movePixels( 'chatlog', L ), fails: pixelsFail( 'chatlog', L ) },
-	{ by: 'Sol #422', plant: 'a 16x16 patch of changed pixels recolored on chatlog 1280x800 dark (count unchanged)', apply: recolorInside( 'chatlog', D ), fails: pixelsFail( 'chatlog', D ) },
+	{ by: 'Sol #422', plant: 'the changed pixels of a 16x16 patch recolored on chatlog 1280x800 light (count unchanged)', apply: recolorInside( 'chatlog', L ), fails: pixelsFail( 'chatlog', L ) },
 	// Round 2, Claude: "?" in a feed row is a literal character.
 	{ by: 'Claude', plant: 'feed "proposal?" becomes "proposal!"', apply: feed( 'proposal?', 'proposal!' ), fails: ( r ) => failing( r ).some( ( d ) => d.kind === 'feed' && d.after.includes( 'proposal!' ) ) },
 	// Round 2, Gemini.
@@ -286,7 +285,13 @@ bad += control.code === 0 && ! controlFailing ? 0 : 1;
 
 for ( const p of plants ) {
 	try {
-		p.apply();
+		try {
+			p.apply();
+		} catch ( e ) {
+			console.log( `FAIL  ${ p.by }: ${ p.plant } -> not applied: ${ e.message }` );
+			bad++;
+			continue;
+		}
 		const r = run();
 		const caught = r.code !== 0 && p.fails( r.report );
 		console.log( `${ caught ? 'PASS' : 'FAIL' }  ${ p.by }: ${ p.plant } -> exit ${ r.code }, ${ caught ? 'caught' : 'not caught' } (${ failing( r.report ).length } failing)` );
