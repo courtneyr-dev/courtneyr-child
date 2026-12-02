@@ -1,13 +1,17 @@
-// Capture-step check that the booted site really renders Social Webmention Importer output, so a
-// SWI capture can't pass as a page without it. Reads the comment IDs the seed wrote (boot.mjs
-// copies them to <work>/swi-comments.json) and checks each served page by comment ID:
-// - w0-social-replies: the LinkedIn and X imports carry swi-provider-<provider> and one visible
+// Capture-step render-presence check: the booted site renders Social Webmention Importer output, so a
+// SWI capture can't pass as a page without it. It is not a proof that no overlay covers a label.
+// Reads the comment IDs the seed wrote (boot.mjs copies them to <work>/swi-comments.json) and checks
+// each served page by comment ID:
+// - w0-social-replies: the LinkedIn and X imports carry swi-provider-<provider> and one shown
 //   .swi-source-label, the plain comment neither;
-// - w0-social-x-only: the X import carries swi-provider-x and one visible label.
-// Visible means checkVisibility (visibility and opacity) passes and the label's own opacity times
-// every ancestor's is 1. With --pin <px>, every label must be that size, and stay that size when
-// a later single-class `.swi-source-label` rule (what a plugin ships) asks for 40px. Any missing
-// page, comment or label is a failure, never a throw.
+// - w0-social-x-only: the X import carries swi-provider-x and one shown label.
+// Shown means: the label paragraph passes checkVisibility (visibility, opacity, content-visibility)
+// and its opacity times every ancestor's is 1; it holds exactly one anchor, linking to that
+// comment's source URL from seed-fixtures.php; the anchor passes the same checkVisibility, has no
+// clip-path on itself or any ancestor up to the comment, and has a client rect of non-zero area.
+// With --pin <px>, every label must be that size, and stay that size when a later single-class
+// `.swi-source-label` rule (what a plugin ships) asks for 40px. Any missing page, comment, label
+// or anchor is a failure, never a throw.
 //
 //   node tests/baseline/ci/check-swi.mjs --base http://127.0.0.1:9400 --ids <work>/swi-comments.json [--pin 14px]
 import fs from 'node:fs';
@@ -25,9 +29,10 @@ if ( ! base || ! idsFile ) {
 	throw new Error( '--base and --ids are required' );
 }
 const ids = JSON.parse( fs.readFileSync( idsFile, 'utf8' ) );
+// The source URLs seed-fixtures.php gives each import.
 const PAGES = [
-	{ path: '/w0-social-replies/', group: 'mixed', want: { linkedin: true, x: true, plain: false } },
-	{ path: '/w0-social-x-only/', group: 'xonly', want: { x: true } },
+	{ path: '/w0-social-replies/', group: 'mixed', want: { linkedin: 'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/', x: 'https://x.com/sam_example/status/1', plain: false } },
+	{ path: '/w0-social-x-only/', group: 'xonly', want: { x: 'https://x.com/jo_example/status/2' } },
 ];
 const fails = [];
 const all = [];
@@ -53,31 +58,59 @@ try {
 			fails.push( `${ path } answered ${ response?.status() } at ${ page.url() }` );
 			continue;
 		}
-		const found = await page.evaluate( ( wanted ) => Object.fromEntries( Object.entries( wanted ).map( ( [ key, id ] ) => {
+		const found = await page.evaluate( ( [ wanted, sources ] ) => Object.fromEntries( Object.entries( wanted ).map( ( [ key, id ] ) => {
 			const li = document.querySelectorAll( `li#comment-${ id }` );
 			if ( li.length !== 1 ) {
 				return [ key, { count: li.length } ];
 			}
+			const VIS = { visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true };
 			const labels = [ ...li[ 0 ].querySelectorAll( 'p.swi-source-label' ) ];
+			const problems = [];
 			const shown = ( l ) => {
-				if ( ! l.checkVisibility( { visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true } ) ) {
-					return false;
-				}
 				let opacity = 1;
 				for ( let n = l; n; n = n.parentElement ) {
 					opacity *= parseFloat( getComputedStyle( n ).opacity );
 				}
-				const r = l.getBoundingClientRect();
-				return opacity === 1 && r.width > 0 && r.height > 0;
+				if ( ! l.checkVisibility( VIS ) || opacity !== 1 ) {
+					problems.push( 'label fails checkVisibility or ancestor opacity' );
+					return false;
+				}
+				const anchors = [ ...l.querySelectorAll( 'a' ) ];
+				if ( anchors.length !== 1 ) {
+					problems.push( `label holds ${ anchors.length } anchors` );
+					return false;
+				}
+				const a = anchors[ 0 ];
+				if ( a.href !== sources[ key ] ) {
+					problems.push( `anchor links to ${ a.href }, not ${ sources[ key ] }` );
+					return false;
+				}
+				if ( ! a.checkVisibility( VIS ) ) {
+					problems.push( 'anchor fails checkVisibility' );
+					return false;
+				}
+				for ( let n = a; n && n !== li[ 0 ].parentElement; n = n.parentElement ) {
+					if ( getComputedStyle( n ).clipPath !== 'none' ) {
+						problems.push( `clip-path on ${ n.tagName.toLowerCase() }${ n.className ? `.${ String( n.className ).split( ' ' )[ 0 ] }` : '' }` );
+						return false;
+					}
+				}
+				const r = a.getBoundingClientRect();
+				if ( ! ( r.width > 0 && r.height > 0 ) ) {
+					problems.push( 'anchor has no area' );
+					return false;
+				}
+				return true;
 			};
 			return [ key, {
 				count: 1,
 				providers: [ ...li[ 0 ].classList ].filter( ( c ) => c.startsWith( 'swi-provider-' ) ),
 				labels: labels.length,
 				visible: labels.filter( shown ).length,
+				problems,
 				size: labels[ 0 ] ? getComputedStyle( labels[ 0 ] ).fontSize : null,
 			} ];
-		} ) ), ids[ group ] );
+		} ) ), [ ids[ group ], want ] );
 		for ( const [ key, got ] of Object.entries( found ) ) {
 			const name = `${ path } comment ${ ids[ group ][ key ] } (${ key })`;
 			const expect = want[ key ] ? { providers: [ `swi-provider-${ key }` ], labels: 1, visible: 1 } : { providers: [], labels: 0, visible: 0 };
@@ -87,7 +120,7 @@ try {
 			}
 			for ( const field of Object.keys( expect ) ) {
 				if ( JSON.stringify( got[ field ] ) !== JSON.stringify( expect[ field ] ) ) {
-					fails.push( `${ name } ${ field } ${ JSON.stringify( got[ field ] ) }, expected ${ JSON.stringify( expect[ field ] ) }` );
+					fails.push( `${ name } ${ field } ${ JSON.stringify( got[ field ] ) }, expected ${ JSON.stringify( expect[ field ] ) }${ got.problems?.length ? ` (${ got.problems.join( '; ' ) })` : '' }` );
 				}
 			}
 			if ( pin && want[ key ] && got.size !== pin ) {
@@ -116,4 +149,4 @@ if ( fails.length ) {
 	console.error( fails.map( ( f ) => `FAIL ${ f }` ).join( '\n' ) );
 	process.exit( 1 );
 }
-console.log( `SWI render check passed for comments ${ JSON.stringify( ids ) }${ pin ? `, labels pinned at ${ pin }` : '' }` );
+console.log( `SWI render-presence check passed for comments ${ JSON.stringify( ids ) }${ pin ? `, labels pinned at ${ pin }` : '' }` );
