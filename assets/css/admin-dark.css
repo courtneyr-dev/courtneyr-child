@@ -246,14 +246,20 @@
 	color: var(--cr-admin-ink);
 }
 
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p.description a,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p.description a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-actions > p.description a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-mismatches > p.description a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-issues > p.description a {
 	background-color: var(--cr-admin-canvas);
 	color: var(--cr-admin-link);
+}
+
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-actions > p.description a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-mismatches > p.description a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-issues > p.description a:is(:hover, :focus) {
+	background-color: var(--cr-admin-canvas);
+	color: var(--cr-admin-link-hover);
 }
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark.settings_page_rss-chat-routing .wrap > form > fieldset > p > label > span.description {

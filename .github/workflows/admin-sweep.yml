@@ -16,7 +16,7 @@ on:
       sets:
         description: Comma list of sets from tests/sweep/ci/screens.json
         required: true
-        default: rerun-84,dark-full
+        default: rerun-84,dark-full,w9-dark
   push:
     branches: [ feat/admin-dark-mode ]
     paths:
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: m
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,dark-full' }}
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,dark-full,w9-dark' }}
         run: |
           matrix=$(node -e '
             const c = require("./tests/sweep/ci/screens.json");
@@ -226,7 +226,7 @@ jobs:
       - name: Coverage, waivers gone, and candidate rows per set
         shell: bash
         env:
-          SETS: ${{ github.event.inputs.sets || 'rerun-84,dark-full' }}
+          SETS: ${{ github.event.inputs.sets || 'rerun-84,dark-full,w9-dark' }}
         run: |
           mkdir -p "$RUNNER_TEMP/summary"
           code=0

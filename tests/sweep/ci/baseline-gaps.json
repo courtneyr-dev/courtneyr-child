@@ -1,5 +1,5 @@
 {
-	"$comment": "Reviewed waivers for the runner gate (tests/sweep/ci/gate.mjs): each row on each screen seen in at least 2 of runs 46555667965, 46560829354, 46566202630, and failing in that run's control too. A waiver covers its screens, its cause and its ratio, nothing wider. rerun-84 third-party 1459, rerun-84 unowned 31, dark-full third-party 1212, dark-full unowned 35.",
+	"$comment": "Reviewed waivers for the runner gate (tests/sweep/ci/gate.mjs): each row on each screen seen in at least 2 of runs 46555667965, 46560829354, 46566202630, and failing in that run's control too. A waiver covers its screens, its cause and its ratio, nothing wider. rerun-84 third-party 1459, rerun-84 unowned 34, dark-full third-party 1212, dark-full unowned 35.",
 	"groups": {
 		"rerun-84 third-party core": {
 			"set": "rerun-84",
@@ -30340,7 +30340,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "core",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at core). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails. Follow-up: identify which component paints the Connectors strong text and fix it there.",
+			"reason": "Connectors reports the same core AI plugin callout text at 1.25:1 in 46798754701 under .ai-plugin-callout__content > p > strong, and in both builds of 46873258398 under strong. Follow-up: fix the core callout contrast and reconcile the alias in the waiver cleanup.",
 			"seenIn": [
 				"46792478553",
 				"46798751469"
@@ -30363,7 +30363,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "inline:outpost-appearance-inline-inline-css",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at inline:outpost-appearance-inline-inline-css). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails. Follow-up: fix the Appearance badge colors in Outpost.",
+			"reason": "The sixth Outpost Appearance badge is reported at the same 2.86:1 in both builds of 46873258398. Run 46798754701 already reports badges 2 through 5 at that ratio. Follow-up: fix the badge colors in Outpost.",
 			"seenIn": [
 				"46792478553",
 				"46798751469"
@@ -30386,7 +30386,7 @@
 			"set": "rerun-84",
 			"class": "unowned",
 			"owner": "plugin:podlove_settings_onboarding_handle",
-			"reason": "No stylesheet or markup names an owner (the sweep's trace stops at plugin:podlove_settings_onboarding_handle). First seen when #421 moved the plugin pins in lock.json to Post Formats 8b750bb, RSS Chat Routing adf71fa and Post Kinds 960f3a8; main's run 46798754701 (old pins) doesn't report it. In runs 46792478553 and 46798751469 it failed in the branch and in the paired control, with the theme's admin dark mode unhooked, at the same colors and ratio, so the theme doesn't cause it. Gated: a row outside its screens, cause or ratio fails. Podlove owns this third-party onboarding screen. Recheck the waiver at expiry.",
+			"reason": "The Podlove onboarding description is reported at 4.34:1 in both builds of 46873258398. Recheck this third-party waiver at expiry.",
 			"seenIn": [
 				"46792478553",
 				"46798751469"
