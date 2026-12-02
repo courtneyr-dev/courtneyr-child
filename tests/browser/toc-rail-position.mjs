@@ -225,7 +225,7 @@ const visibility = ( page, sel ) =>
 			if ( opacity < 0.99 ) {
 				add( `${ label } at opacity ${ opacity } through its ancestors` );
 			}
-			t.scrollIntoView( { block: 'nearest', inline: 'nearest' } );
+			t.scrollIntoView( { block: 'nearest', inline: 'nearest', behavior: 'instant' } );
 			const r = t.getBoundingClientRect();
 			if ( r.width < 1 || r.height < 1 ) {
 				add( `${ label } has no area` );
@@ -302,7 +302,7 @@ for ( const route of ROUTES ) {
 						const nav = document.querySelector( sel );
 						const top = parseFloat( getComputedStyle( nav ).top );
 						const want = nav.getBoundingClientRect().top + window.scrollY - top + 200;
-						window.scrollTo( 0, want );
+						window.scrollTo( { top: want, behavior: 'instant' } ); // the theme scrolls smoothly; read after a real jump
 						return { want: top, got: nav.getBoundingClientRect().top, asked: Math.round( want ), scrolled: Math.round( window.scrollY ), overflow: nav.scrollHeight > nav.clientHeight + 1 };
 					}, RAIL );
 					check( stuck.scrolled >= stuck.asked - 1 && Math.abs( stuck.got - stuck.want ) <= 1, `${ tag }: scrolled 200px past the stick point, the rail holds at its offset`, `top ${ r1( stuck.got ) }px, offset ${ r1( stuck.want ) }px, scrolled ${ stuck.scrolled } of ${ stuck.asked }px` );
