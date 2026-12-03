@@ -249,7 +249,7 @@ if ( args.includes( '--apply-all' ) ) {
 		console.log( `${ caught ? 'caught' : 'MISSED' }  ${ p.by }: ${ p.plant }` );
 	}
 	console.log( `all ${ plants.length } plants applied: diff exit ${ r.code }, ${ failing( r.report ).length } failing records, ${ missed } plants missed` );
-	process.exit( 0 );
+	process.exit( r.code === 1 && missed === 0 ? 0 : 1 );
 }
 
 let bad = 0;

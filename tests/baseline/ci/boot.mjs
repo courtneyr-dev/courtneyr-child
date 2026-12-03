@@ -257,9 +257,9 @@ for ( ;; ) {
 	if ( /Ready! WordPress is running on/.test( text ) ) {
 		break;
 	}
-	if ( proc.exitCode !== null || Date.now() > deadline ) {
+	if ( proc.exitCode !== null || proc.signalCode !== null || Date.now() > deadline ) {
 		console.error( text.slice( -4000 ) );
-		throw new Error( `Playground didn't print "Ready!" (exit ${ proc.exitCode })` );
+		throw new Error( `Playground didn't print "Ready!" (exit ${ proc.exitCode }, signal ${ proc.signalCode })` );
 	}
 	await new Promise( ( ok ) => setTimeout( ok, 1000 ) );
 }

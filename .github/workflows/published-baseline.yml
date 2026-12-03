@@ -147,6 +147,8 @@ jobs:
         env:
           CR_BASELINE_DIR: ${{ runner.temp }}/captures
           CR_BASELINE_ADMIN_LOGIN: cr-baseline-admin
+          MAIN: ${{ needs.plan.outputs.main }}
+          CANDIDATE: ${{ needs.plan.outputs.candidate }}
         run: |
           routes=$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const n=+process.env.SHARDS,i=+process.argv[1];console.log(r.filter((_,k)=>k%n===i).join(","))' ${{ matrix.shard }})
           echo "Routes: $routes"
@@ -162,8 +164,9 @@ jobs:
             pin=()
             [ "$build" = candidate ] && pin=( --pin 14px )
             node tests/baseline/ci/check-swi.mjs --base http://127.0.0.1:$port --ids "$work/swi-comments.json" "${pin[@]}" || { kill "$(cat "$work/server.pid")" 2>/dev/null; exit 1; }
+            if [ "$build" = main ]; then sha="$MAIN"; else sha="$CANDIDATE"; fi
             set +e
-            CR_BASE_URL=http://127.0.0.1:$port CR_BASELINE_ADMIN_PASS_FILE="$work/pass" CR_BASELINE_PROVENANCE="$work/provenance.json" \
+            CR_BASELINE_ARCHIVED_THEME_SHA="$sha" CR_BASE_URL=http://127.0.0.1:$port CR_BASELINE_ADMIN_PASS_FILE="$work/pass" CR_BASELINE_PROVENANCE="$work/provenance.json" \
               node tests/baseline/baseline.mjs capture --build $build --theme-dir "$RUNNER_TEMP/theme-$build" --routes-file tests/baseline/ci/routes.json --routes "$routes"
             code=$?
             set -e
@@ -200,11 +203,30 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/captures"
           for d in "$RUNNER_TEMP"/shards/shard-*; do rsync -a "$d"/ "$RUNNER_TEMP/captures"/; done
-          ls "$RUNNER_TEMP/captures"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const root = process.env.RUNNER_TEMP;
+          const shards = fs.readdirSync(path.join(root, 'shards')).sort();
+          for (const build of ['main', 'candidate']) {
+            const manifests = shards.map(shard => JSON.parse(fs.readFileSync(path.join(root, 'shards', shard, build, 'manifest.json'))));
+            const first = manifests[0];
+            if (!first || manifests.some(manifest => manifest.fingerprint !== first.fingerprint)) {
+              throw new Error(`${build} shard fingerprints disagree`);
+            }
+            const runs = manifests.flatMap(manifest => manifest.runs);
+            fs.writeFileSync(path.join(root, 'captures', build, 'manifest.json'), JSON.stringify({ ...first, runs }, null, 2));
+          }
+          JS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: published-capture-${{ needs.plan.outputs.candidate }}
           path: ${{ runner.temp }}/captures/candidate
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: published-control-${{ needs.plan.outputs.main }}
+          path: ${{ runner.temp }}/captures/main
           retention-days: 30
       - name: Diff the candidate against main
         env:

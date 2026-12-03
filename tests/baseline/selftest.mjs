@@ -990,7 +990,7 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 		const changed = reviewed.report.pixelStats.find( ( p ) => `${ p.view }/${ p.scheme }/${ p.auth }` === v )?.changed;
 		( boxes[ v ] ||= { fingerprint: d.fingerprint, changed, boxes: [] } ).boxes.push( d.region );
 	}
-	const asRecord = ( d ) => ( { route: d.route, view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: d.kind, ...( d.node !== undefined ? { node: d.node } : {} ), fields: d.fields || [ d.kind ], target: d.target, before: d.before, after: d.after } );
+	const asRecord = ( d ) => ( { route: d.route, view: `${ d.view }/${ d.scheme }/${ d.auth }`, kind: d.kind, ...( d.node !== undefined ? { node: d.node } : {} ), ...( [ 'head', 'feed' ].includes( d.kind ) ? { at: d.at } : {} ), ...( d.kind === 'feed' ? { path: d.path } : {} ), fields: d.fields || [ d.kind ], target: d.target, before: d.before, after: d.after } );
 	const APPROVER = 'selftest (approved 2026-12-01)';
 	let n = 0;
 	const manifestLedger = ( records, pixels = boxes, { binding = BINDING, approver = APPROVER } = {} ) => {
@@ -1001,6 +1001,36 @@ for ( const [ name, label ] of [ [ 'privacy-entity', 'Sol 6: the marker in an at
 	};
 	const exact = recs.map( asRecord );
 	const moved = exact.findIndex( ( x ) => x.kind === 'element' && x.fields.includes( 'y' ) && x.after );
+	{
+		const phantom = { ...boxes, '640x900/light/out': { fingerprint: '0'.repeat( 64 ), changed: 1, boxes: [] } };
+		const r = run( 'base', 'move-70', '--ledger', manifestLedger( exact, phantom ) );
+		check( '#417 manifest: an approved pixel capture outside the compared inventory fails', 1, r.code, failing( r, 'ledger', ( d ) => d.target === 'approved pixel capture was not compared' ), summary( r ), true );
+	}
+	const { recordKey } = singleModule ? {} : await import( path.join( impl, 'diff.mjs' ) );
+	if ( recordKey ) {
+		const line = { route: 'post', view: '*', scheme: '*', auth: 'out', kind: 'feed', target: 'content:encoded: revised', before: '', after: 'content:encoded: revised', path: '/?p=1', at: 3 };
+		const head = { ...line, kind: 'head' };
+		check( '#417 manifest: feed lines bind to their item and position', true, recordKey( line ) !== recordKey( { ...line, path: '/?p=2' } ) && recordKey( line ) !== recordKey( { ...line, at: 4 } ), true );
+		check( '#417 manifest: head lines bind to their position', true, recordKey( head ) !== recordKey( { ...head, at: 4 } ), true );
+	}
+	{
+		const first = JSON.parse( fs.readFileSync( manifestLedger( exact ) ) );
+		const second = JSON.parse( fs.readFileSync( manifestLedger( [] ) ) );
+		const r = run( 'base', 'move-70', '--ledger', ledgerFile( [ ...first, ...second ] ) );
+		check( '#417 manifest: two rows cannot approve the same pixel capture', 2, r.code, /Duplicate active pixel approval/.test( r.out ), summary( r ), true );
+	}
+	if ( ! legacy ) {
+		const file = path.join( dir, 'move-70', 'post', '1280x800-light-out.json' );
+		const original = fs.readFileSync( file );
+		const capture = JSON.parse( zlib.gunzipSync( original ) );
+		try {
+			fs.writeFileSync( file, zlib.gzipSync( JSON.stringify( { ...capture, route: 'other', path: '/other/' } ) ) );
+			const r = run( 'base', 'move-70' );
+			check( '#417 coverage: a file substituted from another route is refused', 2, r.code, /mismatched capture identity/.test( r.out ), summary( r ), true );
+		} finally {
+			fs.writeFileSync( file, original );
+		}
+	}
 	const man = ( r ) => r.report?.ledger?.manifests?.[ 0 ];
 	const leftover = ( r ) => failing( r, 'ledger', ( d ) => /^manifest post\.json record \d+ missing$/.test( d.target ) );
 	{

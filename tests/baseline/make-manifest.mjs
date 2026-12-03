@@ -39,7 +39,7 @@ if ( failing.length ) {
 }
 
 // Same records as the reviewed report, minus DOM paths and region-only pixel records.
-const strip = ( d ) => JSON.stringify( [ d.route, d.view, d.scheme, d.auth, d.kind, d.fields || [ d.kind ], d.target, d.before, d.after ] );
+const strip = ( d ) => JSON.stringify( [ d.route, d.view, d.scheme, d.auth, d.kind, d.fields || [ d.kind ], d.target, d.before, d.after, d.at, d.path ] );
 const reviewed = all ? approved.filter( ( d ) => d.kind !== 'pixels' ).map( strip ).sort() : readJson( path.resolve( opt( 'report' ) ) ).diffs.filter( ( d ) => d.approved !== null && d.approved !== undefined && d.kind !== 'pixels' ).map( strip ).sort();
 const rebuilt = approved.filter( ( d ) => d.kind !== 'pixels' ).map( strip ).sort();
 if ( JSON.stringify( reviewed ) !== JSON.stringify( rebuilt ) ) {
@@ -62,6 +62,8 @@ for ( const [ route, list ] of [ ...byRoute ].sort() ) {
 		view: `${ d.view }/${ d.scheme }/${ d.auth }`,
 		kind: d.kind,
 		...( d.node !== undefined ? { node: d.node } : {} ),
+		...( [ 'head', 'feed' ].includes( d.kind ) ? { at: d.at } : {} ),
+		...( d.kind === 'feed' ? { path: d.path } : {} ),
 		fields: d.fields || [ d.kind ],
 		target: d.target,
 		before: d.before,
@@ -103,23 +105,29 @@ if ( opt( 'compare' ) ) {
 		}
 	}
 	const slot = ( x ) => JSON.stringify( [ x.route, x.view, x.kind, x.node ?? null, x.fields, x.before ? 'before' : 'after', x.kind === 'element' ? '' : x.target.split( ':' )[ 0 ] ] );
+	const records = fs.readdirSync( out ).filter( ( f ) => f.endsWith( '.json' ) ).flatMap( ( f ) => readJson( path.join( out, f ) ).records );
+	const matches = records.map( ( x ) => {
+		const k = JSON.stringify( x );
+		const count = old.get( k ) || 0;
+		if ( count ) {
+			old.set( k, count - 1 );
+		}
+		return count > 0;
+	} );
 	const oldSlots = new Map();
-	for ( const k of old.keys() ) {
-		const x = JSON.parse( k );
-		oldSlots.set( slot( x ), ( oldSlots.get( slot( x ) ) || 0 ) + 1 );
+	for ( const [ k, count ] of old ) {
+		const key = slot( JSON.parse( k ) );
+		oldSlots.set( key, ( oldSlots.get( key ) || 0 ) + count );
 	}
 	const tally = {};
-	for ( const n of fs.readdirSync( out ).filter( ( f ) => f.endsWith( '.json' ) ) ) {
-		for ( const x of readJson( path.join( out, n ) ).records ) {
-			const k = JSON.stringify( x );
-			const how = old.get( k ) ? 'identical' : oldSlots.get( slot( x ) ) ? 'same element and fields, other values' : 'new';
-			if ( old.get( k ) ) {
-				old.set( k, old.get( k ) - 1 );
-			} else if ( oldSlots.get( slot( x ) ) ) {
-				oldSlots.set( slot( x ), oldSlots.get( slot( x ) ) - 1 );
-			}
-			tally[ `${ x.route } ${ x.kind }: ${ how }` ] = ( tally[ `${ x.route } ${ x.kind }: ${ how }` ] || 0 ) + 1;
+	records.forEach( ( x, i ) => {
+		const key = slot( x );
+		const remaining = oldSlots.get( key ) || 0;
+		const how = matches[ i ] ? 'identical' : remaining ? 'same element and fields, other values' : 'new';
+		if ( ! matches[ i ] && remaining ) {
+			oldSlots.set( key, remaining - 1 );
 		}
-	}
+		tally[ `${ x.route } ${ x.kind }: ${ how }` ] = ( tally[ `${ x.route } ${ x.kind }: ${ how }` ] || 0 ) + 1;
+	} );
 	console.log( JSON.stringify( tally, null, 2 ) );
 }

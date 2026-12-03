@@ -29,7 +29,7 @@
 		{"route":"search","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"inlineCss","before":"106553","after":"106714"},
 		{"route":"search","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"inlineCss","before":"106553","after":"106714"},
 		{"route":"search","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"inlineCss","before":"106553","after":"106714"},
-		{"route":"search","view":"*/*/out","kind":"head","fields":["head"],"target":".wp-block-quote.is-style-pfbt-quote{border-width:0;border-inline-start:4px solid currentcolor;padding-inline-start:var(--wp--preset--spacing--medium, 1.25rem);}","before":"","after":".wp-block-quote.is-style-pfbt-quote{border-width:0;border-inline-start:4px solid currentcolor;padding-inline-start:var(--wp--preset--spacing--medium, 1.25rem);}"}
+		{"route":"search","view":"*/*/out","kind":"head","fields":["head"],"target":".wp-block-quote.is-style-pfbt-quote{border-width:0;border-inline-start:4px solid currentcolor;padding-inline-start:var(--wp--preset--spacing--medium, 1.25rem);}","before":"","after":".wp-block-quote.is-style-pfbt-quote{border-width:0;border-inline-start:4px solid currentcolor;padding-inline-start:var(--wp--preset--spacing--medium, 1.25rem);}","at":238}
 	],
 	"pixels": {
 
