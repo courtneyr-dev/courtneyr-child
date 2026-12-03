@@ -1,0 +1,186 @@
+{
+	"route": "long-form-evidence",
+	"binding": {
+		"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8",
+		"pr": 422
+	},
+	"reviewed": {
+		"run": 46819789613,
+		"attempt": 2,
+		"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8",
+		"head": "19f46adf48d3f2bdff17d3bf12620e6d419febc6"
+	},
+	"records": [
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/light/out",
+			"kind": "element",
+			"node": "body>2>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,416.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "a|138.42,416.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"after": ""
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/light/out",
+			"kind": "element",
+			"node": "body>2>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,766.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "",
+			"after": "a|138.42,766.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible"
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/dark/out",
+			"kind": "element",
+			"node": "body>2>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,416.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "a|138.42,416.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"after": ""
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/dark/out",
+			"kind": "element",
+			"node": "body>2>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,766.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "",
+			"after": "a|138.42,766.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible"
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/system-dark/out",
+			"kind": "element",
+			"node": "body>2>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,416.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "a|138.42,416.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"after": ""
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/system-dark/out",
+			"kind": "element",
+			"node": "body>2>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,766.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "",
+			"after": "a|138.42,766.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible"
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/light/in",
+			"kind": "element",
+			"node": "body>3>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,448.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "a|138.42,448.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"after": ""
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/light/in",
+			"kind": "element",
+			"node": "body>3>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,798.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "",
+			"after": "a|138.42,798.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible"
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/dark/in",
+			"kind": "element",
+			"node": "body>3>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,448.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "a|138.42,448.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"after": ""
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/dark/in",
+			"kind": "element",
+			"node": "body>3>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,798.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "",
+			"after": "a|138.42,798.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible"
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/system-dark/in",
+			"kind": "element",
+			"node": "body>3>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,448.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "a|138.42,448.41,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"after": ""
+		},
+		{
+			"route": "long-form-evidence",
+			"view": "1280x800/system-dark/in",
+			"kind": "element",
+			"node": "body>3>2>1>0>1>1>0>0>0",
+			"fields": [
+				"y"
+			],
+			"target": "a|138.42,798.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible",
+			"before": "",
+			"after": "a|138.42,798.19,103.33,24.5|bg rgba(0, 0, 0, 0)|border 0px none rgb(18, 103, 130)|outline none 3px rgb(18, 103, 130) 0px|shadow none|color rgb(18, 103, 130)|font \"Roboto Slab\" 700 normal 14px/16.1px|opacity 1 visible"
+		}
+	],
+	"pixels": {
+		"1280x800/light/out": {
+			"fingerprint": "69bf76bd0fceb8ea3d72bfc094ebd5f1a2ae773de45c095557f16276fb2314f3",
+			"changed": 4752698
+		},
+		"1280x800/dark/out": {
+			"fingerprint": "b5cf08cde7edc60a7bb86fd37a002f024ae5ce35f07254552416b43e7baee8f6",
+			"changed": 2064663
+		},
+		"1280x800/system-dark/out": {
+			"fingerprint": "b5cf08cde7edc60a7bb86fd37a002f024ae5ce35f07254552416b43e7baee8f6",
+			"changed": 2064663
+		},
+		"1280x800/light/in": {
+			"fingerprint": "276c12ac8eaa8432cf02afb415b1f1794ad2cea0994cac7f80da6f563f00885f",
+			"changed": 4474071
+		},
+		"1280x800/dark/in": {
+			"fingerprint": "38e12b9d44273fd29b9512661c7b3a4be0a595755522c8c868aff40d2abca981",
+			"changed": 2044433
+		},
+		"1280x800/system-dark/in": {
+			"fingerprint": "38e12b9d44273fd29b9512661c7b3a4be0a595755522c8c868aff40d2abca981",
+			"changed": 2044433
+		}
+	},
+	"approved_by": "Courtney (approved 2026-12-03)"
+}
