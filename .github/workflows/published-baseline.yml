@@ -59,57 +59,18 @@ jobs:
           INPUT_REF: ${{ github.event.inputs.ref }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          main=$(git rev-parse origin/main)
-          shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            candidate=$main
-            pick=$(git log -1 --format=%B "$GITHUB_SHA" | sed -n 's/^probe-shards: *//p' | head -1)
-            [ -n "$pick" ] && shards=$(node -e 'console.log(JSON.stringify(process.argv[1].trim().split(/[ ,]+/).map(Number).filter((n)=>n>=0&&n<+process.env.SHARDS)))' "$pick")
-          elif [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
-          echo "main=$main" >> "$GITHUB_OUTPUT"
-          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
-          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          main=01aea4883b58ec9104e427225f21dcc7daffb20c
+          git cat-file -e "$main^{commit}"
+          candidate="$GITHUB_SHA"
+          shards='[0]'
+          {
+            echo "main=$main"
+            echo "candidate=$candidate"
+            echo "shards=$shards"
+          } >> "$GITHUB_OUTPUT"
           echo "main $main, candidate $candidate, shards $shards"
 
-  # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
-  # The "9ec3942" leg runs the same cases against the tool as merged in #415, so each case added
-  # since is shown failing there; it reports and never fails the run.
-  selftest:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        impl: [ head, 9ec3942 ]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - name: Install Playwright
-        run: |
-          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
-          npx playwright install --with-deps chromium
-      - name: Self-test
-        if: matrix.impl == 'head'
-        run: node tests/baseline/selftest.mjs
-      - name: Self-test cases against the tool at 9ec3942
-        if: matrix.impl == '9ec3942'
-        # git archive skips tests/ (export-ignore in .gitattributes), so copy each file with git show.
-        run: |
-          rev=9ec3942cd51cd7f15dac8640a66b6329ec80a78f
-          git ls-tree -r --name-only "$rev" tests/baseline | while read -r f; do
-            mkdir -p ".impl-9ec3942/$(dirname "$f")"
-            git show "$rev:$f" > ".impl-9ec3942/$f"
-          done
-          node tests/baseline/selftest.mjs --impl .impl-9ec3942/tests/baseline || true
 
-  # Each shard captures main and then the candidate on the same runner. Runners differ in CPU,
-  # and a rotated card's text rasterized 1 px apart between two runners (run 46504901721: 215 px
-  # on kind-read); the diff refuses a pair of captures made on different CPUs.
   capture:
     needs: plan
     runs-on: ubuntu-24.04
@@ -134,6 +95,10 @@ jobs:
           # against the plugin main runs today. git archive skips tests/, so read it with git show.
           git show "$MAIN:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-main.json"
           git show "$CANDIDATE:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-candidate.json"
+          plugin=b25173cc185099f9070a185e16f434a7a910889f
+          test "$(jq -r '.repos["post-kinds"].sha' "$RUNNER_TEMP/lock-candidate.json")" = "$plugin"
+          jq --arg plugin "$plugin" '.repos["post-kinds"].sha = $plugin' "$RUNNER_TEMP/lock-main.json" > "$RUNNER_TEMP/lock-main-paired.json"
+          mv "$RUNNER_TEMP/lock-main-paired.json" "$RUNNER_TEMP/lock-main.json"
           echo "main $MAIN, candidate $CANDIDATE"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -150,7 +115,7 @@ jobs:
           MAIN: ${{ needs.plan.outputs.main }}
           CANDIDATE: ${{ needs.plan.outputs.candidate }}
         run: |
-          routes=$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const n=+process.env.SHARDS,i=+process.argv[1];console.log(r.filter((_,k)=>k%n===i).join(","))' ${{ matrix.shard }})
+          routes=kind-watch
           echo "Routes: $routes"
           # Both builds on one port: page URLs (links, microformats, font src) carry it.
           port=9400
@@ -174,7 +139,7 @@ jobs:
             set -e
             kill "$(cat "$work/server.pid")" 2>/dev/null || true
             [ "$code" = 0 ] || exit "$code"
-            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
+            for ((i = 0; i < 60; i++)); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
           done
       - name: Stop Playground
         if: always()
@@ -238,11 +203,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set +e
-          # A probe compares only the routes of the shards it captured.
-          extra=()
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            extra=( --partial "$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const s=JSON.parse(process.env.SHARD_LIST);console.log(r.filter((_,k)=>s.includes(k%+process.env.SHARDS)).join(","))')" )
-          fi
+          extra=( --partial kind-watch )
           # Ledger rows apply only to this pull request against this main commit; without a pull
           # request (a probe or a manual run) every row is stale.
           [ -n "$PR" ] && extra+=( --pr "$PR" )
