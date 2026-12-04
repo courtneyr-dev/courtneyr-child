@@ -81,3 +81,12 @@ update_option( 'show_on_front', 'posts' );
 update_option( 'posts_per_page', 10 );
 update_option( 'permalink_structure', '/%postname%/' );
 flush_rewrite_rules( false );
+
+$mounted_capture = '/mnt/storybook-capture';
+if ( is_dir( $mounted_capture ) ) {
+	foreach ( array( 'cr-hosted-identity.php', 'cr-hosted-capture.php' ) as $file ) {
+		if ( ! copy( $mounted_capture . '/' . $file, WPMU_PLUGIN_DIR . '/' . $file ) ) {
+			throw new RuntimeException( 'Could not install the hosted capture harness.' );
+		}
+	}
+}

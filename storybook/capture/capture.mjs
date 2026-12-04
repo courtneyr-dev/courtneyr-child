@@ -44,14 +44,14 @@ function addRenderWorktree( sha ) {
 	return fs.realpathSync( RENDER_WORKTREE );
 }
 
-async function siteGet( { target, harness }, route, request ) {
+async function siteGet( { target, harness, verifyResponse }, route, request ) {
 	const { headers, requestHash } = request === null ? { headers: {}, requestHash: null } : harnessHeaders( harness.key, request );
 	const response = await fetch( target.baseUrl + route, { redirect: 'manual', headers } );
 	const body = await response.text();
 	if ( response.status !== 200 ) {
 		throw new Error( `GET ${ route } returned HTTP ${ response.status }${ response.headers.get( 'location' ) ? ` to ${ response.headers.get( 'location' ) }` : '' }: ${ body.slice( 0, 200 ) }` );
 	}
-	const served = servedBy( response.headers.get( 'x-verify-live' ), target );
+	const served = verifyResponse ? verifyResponse( response ) : servedBy( response.headers.get( 'x-verify-live' ), target );
 	if ( ! served.ok ) {
 		throw new Error( `GET ${ route }: ${ served.detail }` );
 	}
@@ -154,7 +154,7 @@ function sourcesAndNotesFromCensus( fixture, census, checkout, patterns ) {
 	return { sources: [ ...sources ].sort(), notes };
 }
 
-async function captureFixture( session, fixture, forbidden, rawDir ) {
+export async function captureFixture( session, fixture, forbidden, rawDir ) {
 	const { target } = session;
 	const first = await siteGet( session, fixture.route, fixture.request );
 	const secondAsBrowserSends = fixture.subject === null && ! fixture.request.caps;

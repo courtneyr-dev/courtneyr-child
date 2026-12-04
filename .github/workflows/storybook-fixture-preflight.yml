@@ -27,7 +27,8 @@ jobs:
           echo "::add-mask::$(cat "$RUNNER_TEMP/work/pass")"
           jq '.repos |= {ollie, "post-kinds": .["post-kinds"]}' tests/baseline/ci/lock.json > "$RUNNER_TEMP/storybook-lock.json"
           npm ci --prefix tests/baseline/ci
-          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass" --lock "$RUNNER_TEMP/storybook-lock.json" --seed-file storybook/capture/hosted-seed.php
+          node storybook/capture/hosted-probe.mjs prepare "$RUNNER_TEMP/fixture-capture"
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass" --lock "$RUNNER_TEMP/storybook-lock.json" --seed-file storybook/capture/hosted-seed.php --capture-dir "$RUNNER_TEMP/fixture-capture/mount"
       - name: Check that every recipe route renders
         run: |
           node --input-type=module <<'JS'
@@ -45,6 +46,8 @@ jobs:
           }
           console.log(`${routes.size} unique routes for ${environment.fixtures.length} recipes`);
           JS
+      - name: Verify two renders of each Storybook recipe
+        run: node storybook/capture/hosted-probe.mjs probe "$RUNNER_TEMP/fixture-capture"
       - name: Stop Playground
         if: always()
         run: |

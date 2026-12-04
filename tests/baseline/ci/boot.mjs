@@ -79,6 +79,10 @@ const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
 // --skip-repo <name> leaves one lock.json repo out (a planted fault in tests/browser checks).
 const seedFile = flag( 'seed-file' );
+const captureDir = flag( 'capture-dir' );
+if ( captureDir && ! seedFile ) {
+	throw new Error( '--capture-dir requires a synthetic --seed-file' );
+}
 const skipAt = args.indexOf( '--skip-repo' );
 const skipRepo = skipAt > -1 ? args[ skipAt + 1 ] : null;
 if ( skipAt > -1 && ! Object.hasOwn( LOCK.repos, skipRepo ?? '' ) ) {
@@ -261,6 +265,7 @@ const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK
 	`--mount=${ tool }:/wordpress/baseline-tool`,
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,
 	...( seedFile ? [] : [ `--mount=${ wxr }:/wordpress/baseline-wxr.xml` ] ),
+	...( captureDir ? [ `--mount=${ path.resolve( captureDir ) }:/mnt/storybook-capture` ] : [] ),
 	...mounts ];
 const log = fs.openSync( path.join( work, 'boot.log' ), 'w' );
 const started = Date.now();
