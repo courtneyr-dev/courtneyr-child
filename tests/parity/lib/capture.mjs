@@ -236,8 +236,29 @@ function addStill( css ) {
 	if ( document.activeElement && document.activeElement !== document.body ) document.activeElement.blur();
 }
 
+function cascadeRules( matches, sources ) {
+	return ( matches || [] ).flatMap( ( { rule, matchingSelectors } ) => {
+		const properties = rule.style.cssProperties.filter( ( property ) =>
+			! property.disabled && property.parsedOk !== false &&
+			/^(background(?:-color|-image)?|font|line-height|position)$/.test( property.name )
+		);
+		return properties.length ? [ {
+			source: sources.get( rule.styleSheetId ) || rule.origin,
+			line: rule.style.range ? rule.style.range.startLine + 1 : null,
+			selectors: matchingSelectors.map( ( index ) => rule.selectorList.selectors[ index ].text ),
+			properties: properties.map( ( { name, value, important } ) => ( { name, value, important: Boolean( important ) } ) ),
+		} ] : [];
+	} );
+}
+
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-async function paintedFonts( cdp, inFrame ) {
+async function paintedFonts( cdp, inFrame, quoteTrace = null ) {
+	const sources = new Map();
+	if ( quoteTrace ) {
+		cdp.on( 'CSS.styleSheetAdded', ( { header } ) => {
+			sources.set( header.styleSheetId, header.sourceURL );
+		} );
+	}
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
@@ -265,6 +286,17 @@ async function paintedFonts( cdp, inFrame ) {
 	for ( const c of docNode.children || [] ) walk( c );
 	const out = {};
 	for ( const [ key, nodeId ] of keyed ) {
+		if ( quoteTrace ) {
+			const styles = await cdp.send( 'CSS.getMatchedStylesForNode', { nodeId } );
+			const { computedStyle } = await cdp.send( 'CSS.getComputedStyleForNode', { nodeId } );
+			console.log( 'Quote cascade ' + JSON.stringify( {
+				...quoteTrace,
+				key,
+				computed: computedStyle.filter( ( { name } ) => /^(background-color|background-image|line-height|position)$/.test( name ) ),
+				matched: cascadeRules( styles.matchedCSSRules, sources ),
+				inherited: ( styles.inherited || [] ).map( ( entry ) => cascadeRules( entry.matchedCSSRules, sources ) ),
+			} ) );
+		}
 		try {
 			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
 			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
@@ -407,7 +439,8 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, false );
+		const quoteTrace = subject.id === 'style-core-quote--pfbt-quote' ? { side: 'front', dpr, scheme: ctx.scheme } : null;
+		shot.painted = await paintedFonts( cdp, false, quoteTrace );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
@@ -472,7 +505,8 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, true );
+		const quoteTrace = subject.id === 'style-core-quote--pfbt-quote' ? { side: 'editor', dpr, scheme: ctx.scheme } : null;
+		shot.painted = await paintedFonts( cdp, true, quoteTrace );
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
