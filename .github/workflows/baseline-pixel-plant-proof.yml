@@ -1,0 +1,52 @@
+name: Published pixel control replay
+
+on:
+  push:
+    branches: [test/published-baseline-pixel-controls]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - comparison: admin
+            artifact: '15863091703'
+            digest: 90025c36a2d5f6cf741d53f18633c5d829037323c484dceb8b38a0299f2ea928
+            base: eecea878d8ebabc4b149988b959354267ac04583
+            pr: '421'
+            expected: new visible change
+          - comparison: toc
+            artifact: '15836826549'
+            digest: 7b8cdc1cb5112657690718c51d62465651a6f04055ee6d6a0315a4c72b9cadfc
+            base: c6046e1e7ba5f19a1c821d425918cb6d3e07913b
+            pr: '422'
+            expected: approved fingerprint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install comparator dependency
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - name: Reuse the exact archived evidence route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ matrix.artifact }}
+          DIGEST: ${{ matrix.digest }}
+          BASE: ${{ matrix.base }}
+          PR: ${{ matrix.pr }}
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > "$RUNNER_TEMP/shard.zip"
+          echo "$DIGEST  $RUNNER_TEMP/shard.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/shard.zip" main/manifest.json candidate/manifest.json 'main/_site/*' 'candidate/_site/*' 'main/long-form-evidence/*' 'candidate/long-form-evidence/*' -d "$RUNNER_TEMP/captures"
+          node tests/baseline/plant-pixels.mjs "$RUNNER_TEMP/captures" --base "$BASE" --pr "$PR" --partial long-form-evidence | tee "$RUNNER_TEMP/proof.log"
+          grep -Fx "Pixel control: $EXPECTED" "$RUNNER_TEMP/proof.log"
