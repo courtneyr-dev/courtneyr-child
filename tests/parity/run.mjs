@@ -112,6 +112,7 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		r.fontRewrites = { front: frontCtx.fontRewrites.rewrites, editor: editorCtx.fontRewrites.rewrites };
 		r.painted = { editor: editor.painted, front: front.painted };
 		r.canvas = editor.canvas;
+		r.searchLayout = { editor: editor.probe.searchLayout, front: front.probe.searchLayout };
 		const diffs = [
 			// A webfont that failed to load fails the pair on its own, even when both sides fell back alike.
 			...( editor.fontFailures.length ? [ { scope: 'render', key: 'root', kind: 'font-failed', side: 'editor', editor: editor.fontFailures.join( '; ' ), front: '' } ] : [] ),
