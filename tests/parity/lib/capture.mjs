@@ -327,6 +327,43 @@ export const setWebfonts = ( families ) => {
 	WEBFONTS = families;
 };
 
+async function traceDirectoryPaint( subject, frame, side ) {
+	if ( subject.id !== 'plugin-xfn-relationship-directory' ) return;
+	const input = frame.locator( '[data-parity-key="root"] .xfn-directory__search-input' );
+	const state = await input.evaluate( ( node ) => {
+		const props = [ 'background-color', 'background-image', 'border-color', 'box-sizing', 'color', 'font-family', 'font-size', 'height', 'padding' ];
+		const read = ( style ) => Object.fromEntries( props.map( ( prop ) => [ prop, style.getPropertyValue( prop ) ] ) );
+		const matching = [];
+		for ( const sheet of document.styleSheets ) {
+			let rules;
+			try {
+				rules = sheet.cssRules;
+			} catch {
+				continue;
+			}
+			const collect = ( list, conditions = [] ) => {
+				for ( const rule of list ) {
+					if ( rule.selectorText && node.matches( rule.selectorText ) ) {
+						const values = read( rule.style );
+						if ( Object.values( values ).some( Boolean ) ) matching.push( { source: sheet.href || sheet.ownerNode?.id, selector: rule.selectorText, conditions, values } );
+					}
+					if ( rule.cssRules ) collect( rule.cssRules, rule.conditionText ? [ ...conditions, rule.conditionText ] : conditions );
+				}
+			};
+			collect( rules );
+		}
+		return {
+			scheme: document.documentElement.getAttribute( 'data-theme' ),
+			viewport: innerWidth,
+			input: read( getComputedStyle( node ) ),
+			placeholder: read( getComputedStyle( node, '::placeholder' ) ),
+			body: read( getComputedStyle( document.body ) ),
+			matching,
+		};
+	} );
+	console.log( 'xfn-directory-paint', JSON.stringify( { side, ...state } ) );
+}
+
 function probeArgs( subject, extraClasses = [] ) {
 	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
 }
@@ -406,6 +443,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		}
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
+		await traceDirectoryPaint( subject, page, 'front' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, false );
 		shot.ms = Date.now() - t0;
@@ -471,6 +509,7 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await frame.evaluate( addStill, STILL );
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
+		await traceDirectoryPaint( subject, frame, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, true );
 		shot.canvas = await frame.evaluate( () => ( {
