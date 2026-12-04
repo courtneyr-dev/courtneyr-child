@@ -211,6 +211,16 @@
 				"podlove_Support_settings_handle"
 			]
 		},
+		"dark-os-full": {
+			"$comment": "The full admin inventory with OS dark and no stored scheme preference.",
+			"mode": "dark-os",
+			"screensFrom": "dark-full"
+		},
+		"light-full": {
+			"$comment": "The full admin inventory with the explicit light scheme.",
+			"mode": "light",
+			"screensFrom": "dark-full"
+		},
 		"post-kinds-dark": {
 			"$comment": "The Post Kinds screens in ordinary dark. dark-full covers them in a full run; this set is for tests/sweep/ci/selftest.mjs and a quick manual dispatch.",
 			"mode": "dark",

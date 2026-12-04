@@ -52,8 +52,9 @@ jobs:
             const out = [];
             for (const s of process.env.SETS.split(",")) {
               const set = c.sets[s];
-              if (!set || !set.screens?.length) { console.error(`unknown or empty set ${s}`); process.exit(1); }
-              const n = Math.max(1, Math.ceil(set.screens.length / (set.perShard || 14)));
+              const screens = set?.screens || c.sets[set?.screensFrom]?.screens;
+              if (!screens?.length) { console.error(`unknown or empty set ${s}`); process.exit(1); }
+              const n = Math.max(1, Math.ceil(screens.length / (set.perShard || 14)));
               for (let i = 0; i < n; i++) out.push({ set: s, shard: i, shards: n });
             }
             if (!out.length) { console.error("empty matrix"); process.exit(1); }
@@ -93,8 +94,10 @@ jobs:
           SHARDS: ${{ matrix.shards }}
         run: |
           read -r mode re seed probe < <(node -e '
-            const s = require("./tests/sweep/ci/screens.json").sets[process.env.SET];
-            const mine = s.screens.filter((_, k) => k % +process.env.SHARDS === +process.env.SHARD);
+            const sets = require("./tests/sweep/ci/screens.json").sets;
+            const s = sets[process.env.SET];
+            const screens = s.screens || sets[s.screensFrom].screens;
+            const mine = screens.filter((_, k) => k % +process.env.SHARDS === +process.env.SHARD);
             const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             console.log(s.mode, "^(?:" + mine.map(esc).join("|") + ")$", s.seed || "-", s.probe || "-");')
           [ "$seed" = - ] && seed=
