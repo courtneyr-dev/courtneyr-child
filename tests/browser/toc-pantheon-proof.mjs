@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const article = 'https://courtneyr.dev/2026/12/03/wordpress-update-access-site-owner-recourse/';
+const article = 'https://live-courtneyrdev.pantheonsite.io/2026/12/03/wordpress-update-access-site-owner-recourse/';
 const css = readFileSync( new URL( './toc-pantheon-proof.css', import.meta.url ), 'utf8' ).trim();
 const replay = process.env.GITHUB_REF_NAME === 'test/toc-pantheon-replay';
 const browser = await chromium.launch();
