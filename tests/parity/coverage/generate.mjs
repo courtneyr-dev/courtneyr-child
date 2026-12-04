@@ -3,11 +3,12 @@
 // sources that register them, matched against the fixtures in subjects.mjs and the reasons in
 // exclusions.json.
 //
-//   node coverage/generate.mjs [--deps <dir>] [--runtime <parity-provenance.json>] [--out manifest.json] [--write] [--check]
+//   node coverage/generate.mjs [--deps <dir>] [--runtime <parity-provenance.json>] [--out manifest.json] [--storybook-out tokens-and-variations.json] [--write] [--check]
 //
 // --deps reads plugin blocks from the pinned clones. --runtime adds the block styles WordPress registered
 // at boot (styles registered in loops over constant tables can't be read statically). --write refreshes
 // coverage/styles.json and coverage/plugin-examples.json, the committed lists subjects.mjs builds from.
+// --storybook-out uses the recorded style list when no live runtime inventory is supplied.
 // --check exits 1 when a required row has no fixture, when an exclusion names no row, when a fixture
 // covers no row, when a register_block_style call could not be read and no --runtime list was given, or
 // when the committed lists are stale.
@@ -127,6 +128,14 @@ function childBlockRows() {
 	return rows;
 }
 
+function themeStylePartials( dir = path.join( REPO, 'styles' ) ) {
+	return fs.readdirSync( dir, { withFileTypes: true } ).flatMap( ( entry ) => {
+		const file = path.join( dir, entry.name );
+		if ( entry.isDirectory() ) return themeStylePartials( file );
+		return entry.name.endsWith( '.json' ) ? [ file ] : [];
+	} ).sort();
+}
+
 // theme.json styles.blocks.*.variations and section styles under styles/ that name blockTypes.
 function themeJsonRows() {
 	const rows = [];
@@ -134,8 +143,7 @@ function themeJsonRows() {
 	for ( const [ block, def ] of Object.entries( theme.styles?.blocks || {} ) ) {
 		for ( const v of Object.keys( def.variations || {} ) ) rows.push( { id: `style:${ block }/${ v }`, type: 'block-style', block, style: v, source: 'theme.json' } );
 	}
-	const walk = ( dir ) => fs.readdirSync( dir, { withFileTypes: true } ).flatMap( ( e ) => ( e.isDirectory() ? walk( path.join( dir, e.name ) ) : [ path.join( dir, e.name ) ] ) );
-	for ( const f of walk( path.join( REPO, 'styles' ) ).filter( ( x ) => x.endsWith( '.json' ) ) ) {
+	for ( const f of themeStylePartials() ) {
 		const json = JSON.parse( fs.readFileSync( f, 'utf8' ) );
 		const slug = json.slug || path.basename( f, '.json' );
 		for ( const b of json.blockTypes || [] ) rows.push( { id: `style:${ b }/${ slug }`, type: 'block-style', block: b, style: slug, source: rel( f ) } );
@@ -183,15 +191,12 @@ function pluginRows( depsDir, examples ) {
 	return rows;
 }
 
-// Every style WordPress registered at boot: the child's (cr- names), Ollie's and the plugins'. A
-// visitor can pick any of them in the editor, so each is a row.
-function runtimeRows( runtimeFile ) {
-	if ( ! runtimeFile ) return [];
-	const { blockStyles = [] } = JSON.parse( fs.readFileSync( runtimeFile, 'utf8' ) );
-	return blockStyles.map( ( id ) => {
+// A recorded ID proves inventory membership. Only boot data supplies registry provenance.
+function inventoryStyleRows( styles, source, observedAtBoot = false ) {
+	return styles.map( ( id ) => {
 		const [ ns, name, ...style ] = id.split( '/' );
 		const owner = /(^|-)cr-/.test( style.join( '/' ) ) ? 'child' : 'registry';
-		return { id: `style:${ id }`, type: 'block-style', block: `${ ns }/${ name }`, style: style.join( '/' ), owner, source: 'WP_Block_Styles_Registry at boot' };
+		return { id: `style:${ id }`, type: 'block-style', block: `${ ns }/${ name }`, style: style.join( '/' ), ...( observedAtBoot ? { owner } : {} ), source };
 	} );
 }
 
@@ -201,15 +206,19 @@ const STYLES_FILE = path.join( HERE, 'styles.json' );
 const EXAMPLES_FILE = path.join( HERE, 'plugin-examples.json' );
 const readJson = ( f, fallback ) => ( fs.existsSync( f ) ? JSON.parse( fs.readFileSync( f, 'utf8' ) ) : fallback );
 
-export async function generate( { depsDir, runtimeFile, write = false } = {} ) {
+export async function generate( { depsDir, runtimeFile, recordedStyles = false, write = false } = {} ) {
 	const exclusions = JSON.parse( fs.readFileSync( path.join( HERE, 'exclusions.json' ), 'utf8' ) ).exclusions;
 	const styles = blockStyleRows();
 	const examples = {};
-	const all = [ ...childBlockRows(), ...styles.rows, ...themeJsonRows(), ...( await recipeRows() ), ...pluginRows( depsDir, examples ), ...runtimeRows( runtimeFile ) ];
+	const committedStyles = readJson( STYLES_FILE, { styles: [] } ).styles;
+	const usesRecordedStyles = recordedStyles && ! runtimeFile;
+	const registry = runtimeFile
+		? inventoryStyleRows( JSON.parse( fs.readFileSync( runtimeFile, 'utf8' ) ).blockStyles ?? [], 'WP_Block_Styles_Registry at boot', true )
+		: usesRecordedStyles ? inventoryStyleRows( committedStyles, rel( STYLES_FILE ) ) : [];
+	const all = [ ...childBlockRows(), ...styles.rows, ...themeJsonRows(), ...( await recipeRows() ), ...pluginRows( depsDir, examples ), ...registry ];
 	// The lists subjects.mjs builds from; compare them with what is committed before importing subjects.
 	const styleList = [ ...new Set( all.filter( ( r ) => r.type === 'block-style' ).map( ( r ) => r.id.slice( 6 ) ) ) ].sort();
 	const stale = [];
-	const committedStyles = readJson( STYLES_FILE, { styles: [] } ).styles;
 	if ( ( runtimeFile || ! styles.unreadable.length ) && JSON.stringify( committedStyles ) !== JSON.stringify( styleList ) ) stale.push( 'coverage/styles.json' );
 	const sortedExamples = Object.fromEntries( Object.entries( examples ).sort( ( a, b ) => a[ 0 ].localeCompare( b[ 0 ] ) ) );
 	if ( depsDir && JSON.stringify( readJson( EXAMPLES_FILE, { blocks: {} } ).blocks ) !== JSON.stringify( sortedExamples ) ) stale.push( 'coverage/plugin-examples.json' );
@@ -243,14 +252,43 @@ export async function generate( { depsDir, runtimeFile, write = false } = {} ) {
 		missing: rows.filter( ( r ) => r.status === 'missing' ).length,
 		excludedByKind: Object.fromEntries( EXCLUSION_KINDS.map( ( k ) => [ k, rows.filter( ( r ) => r.status === 'excluded' && exclusions.find( ( e ) => e.id === r.exclusion )?.kind === k ).length ] ) ),
 	};
-	return { generatedFrom: { plugins: Boolean( depsDir ), runtime: Boolean( runtimeFile ) }, counts, unreadable: runtimeFile ? [] : styles.unreadable, stale, badExclusions, unusedExclusions, unknownCovers, rows };
+	return { generatedFrom: { plugins: Boolean( depsDir ), runtime: Boolean( runtimeFile ), ...( usesRecordedStyles ? { recordedStyles: rel( STYLES_FILE ) } : {} ) }, counts, unreadable: runtimeFile ? [] : styles.unreadable, stale, badExclusions, unusedExclusions, unknownCovers, rows };
+}
+
+// Preserve WordPress references and partials instead of resolving them as flat
+// values. Stories can distinguish the base settings from scheme and section overrides.
+export function storybookTokensAndVariations( manifest ) {
+	const theme = JSON.parse( fs.readFileSync( path.join( REPO, 'theme.json' ), 'utf8' ) );
+	return {
+		version: 1,
+		generatedFrom: manifest.generatedFrom,
+		unreadableRegistrations: manifest.unreadable,
+		tokens: {
+			settings: theme.settings,
+			styles: theme.styles,
+			partials: Object.fromEntries( themeStylePartials().map( ( file ) => [ rel( file ), JSON.parse( fs.readFileSync( file, 'utf8' ) ) ] ) ),
+		},
+		variations: manifest.rows.filter( ( row ) => row.type === 'block-style' ),
+	};
 }
 
 if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
 	const args = process.argv.slice( 2 );
 	const opt = ( n ) => ( args.includes( n ) ? args[ args.indexOf( n ) + 1 ] : undefined );
-	const manifest = await generate( { depsDir: opt( '--deps' ) && path.resolve( opt( '--deps' ) ), runtimeFile: opt( '--runtime' ) && path.resolve( opt( '--runtime' ) ), write: args.includes( '--write' ) } );
+	const options = {
+		depsDir: opt( '--deps' ) && path.resolve( opt( '--deps' ) ),
+		runtimeFile: opt( '--runtime' ) && path.resolve( opt( '--runtime' ) ),
+	};
+	const manifest = await generate( { ...options, write: args.includes( '--write' ) } );
 	if ( opt( '--out' ) ) fs.writeFileSync( opt( '--out' ), JSON.stringify( manifest, null, '\t' ) + '\n' );
+	const storybookOut = opt( '--storybook-out' );
+	if ( args.includes( '--storybook-out' ) && ( ! storybookOut || storybookOut.startsWith( '--' ) ) ) {
+		throw new Error( '--storybook-out needs a JSON output path' );
+	}
+	if ( storybookOut ) {
+		const inventory = options.runtimeFile ? manifest : await generate( { ...options, recordedStyles: true } );
+		fs.writeFileSync( storybookOut, JSON.stringify( storybookTokensAndVariations( inventory ), null, '\t' ) + '\n' );
+	}
 	const c = manifest.counts;
 	console.log( `coverage: ${ c.rows } rows, ${ c.required } required, ${ c.covered } covered, ${ c.excluded } excluded (${ Object.entries( c.excludedByKind ).filter( ( [ , n ] ) => n ).map( ( [ k, n ] ) => `${ n } ${ k }` ).join( ', ' ) }), ${ c.missing } missing${ manifest.generatedFrom.plugins ? '' : ' (plugin blocks not read: no --deps)' }` );
 	for ( const r of manifest.rows.filter( ( x ) => x.status === 'missing' ) ) console.log( `  MISSING ${ r.id }  (${ r.sources.join( ', ' ) })` );
