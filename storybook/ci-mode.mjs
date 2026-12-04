@@ -28,7 +28,7 @@ export function ciMode( base, changed ) {
 
 export function changedPaths( repo, base ) {
 	try {
-		return git( repo, [ 'diff', '--name-only', '-z', base, 'HEAD', '--' ] ).split( '\0' ).filter( Boolean );
+		return git( repo, [ 'diff', '--name-only', '--no-renames', '-z', base, 'HEAD', '--' ] ).split( '\0' ).filter( Boolean );
 	} catch {
 		return null;
 	}
