@@ -94,6 +94,35 @@ const stats = ( xs ) => {
 	return { n: v.length, min: v[ 0 ], median: v[ Math.floor( v.length / 2 ) ], max: v[ v.length - 1 ], total: v.reduce( ( a, b ) => a + b, 0 ) };
 };
 
+function publishedSearchSnapshot() {
+	const summarize = ( el ) => {
+		const { x, y, width, height } = el.getBoundingClientRect();
+		const style = getComputedStyle( el );
+		return {
+			tag: el.tagName,
+			id: el.id,
+			classes: [ ...el.classList ],
+			role: el.getAttribute( 'role' ),
+			ariaHidden: el.getAttribute( 'aria-hidden' ),
+			open: el.hasAttribute( 'open' ),
+			display: style.display,
+			visibility: style.visibility,
+			box: [ x, y, width, height ],
+		};
+	};
+	return {
+		viewport: [ innerWidth, innerHeight ],
+		overlays: [ ...document.querySelectorAll( '.wp-block-navigation__responsive-container, dialog' ) ].map( summarize ),
+		searches: [ ...document.querySelectorAll( 'input[type="search"]' ) ].map( ( field ) => {
+			const ancestors = [];
+			for ( let el = field.parentElement; el && el !== document.body; el = el.parentElement ) {
+				ancestors.push( summarize( el ) );
+			}
+			return { ...summarize( field ), ancestors };
+		} ),
+	};
+}
+
 async function probePublishedHeaderSearch( context, url, viewport ) {
 	const page = await context.newPage();
 	let step = 'load the source page';
@@ -114,12 +143,12 @@ async function probePublishedHeaderSearch( context, url, viewport ) {
 			step = 'open the mobile navigation with Enter';
 			await header.locator( '.wp-block-navigation__responsive-container-open' ).press( 'Enter' );
 		}
-		const form = narrow
-			? page.locator( '.wp-block-navigation__responsive-container.is-menu-open' ).locator( '.cr-mobile-search' )
-			: desktop;
+		// Core can replace or move overlay markup. The search form itself owns the stable selector.
+		const form = narrow ? page.locator( '.cr-mobile-search' ) : desktop;
 		step = 'wait for the active search form';
 		await form.waitFor( { state: 'visible' } );
 		const search = form.getByRole( 'searchbox', { name: 'Search the site', exact: true } );
+		if ( narrow ) console.log( 'mobile-search-dom', JSON.stringify( await page.evaluate( publishedSearchSnapshot ) ) );
 		step = 'fill the named searchbox';
 		await search.fill( 'parity search fixture' );
 		const origin = new URL( url ).origin;
@@ -132,6 +161,8 @@ async function probePublishedHeaderSearch( context, url, viewport ) {
 		if ( ! navigation.ok() ) throw new Error( `Header Search results returned HTTP ${ navigation.status() }` );
 		return { surface: narrow ? 'mobile menu' : 'desktop header', status: navigation.status() };
 	} catch ( cause ) {
+		const snapshot = await page.evaluate( publishedSearchSnapshot ).catch( () => null );
+		console.log( 'search-failure-dom', JSON.stringify( { viewport, step, snapshot } ) );
 		const error = new Error( `published Header Search: could not ${ step } (${ cause.message.split( '\n' )[ 0 ] })`, { cause } );
 		error.shot = await page.screenshot().catch( () => null );
 		throw error;
