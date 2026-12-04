@@ -273,25 +273,44 @@ export function normalizeSelector( selector ) {
 		.replace( /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '*' );
 }
 
-function menuFocusSnapshot() {
-	const active = document.activeElement;
-	if ( ! active?.closest( '#adminmenu' ) ) {
-		return null;
-	}
-	const wrap = document.getElementById( 'adminmenuwrap' );
-	const bounds = active.getBoundingClientRect();
-	const bar = document.getElementById( 'wpadminbar' );
-	return {
-		fid: active.__crFid,
-		top: bounds.top,
-		bottom: bounds.bottom,
-		scrollY: window.scrollY,
-		viewportHeight: window.innerHeight,
-		menuTop: wrap.getBoundingClientRect().top,
-		menuScrollTop: wrap.scrollTop,
-		menuPosition: getComputedStyle( wrap ).position,
-		barBottom: bar?.getBoundingClientRect().bottom,
-		focusVisible: active.matches( ':focus-visible' ),
+function observeMenuFocus() {
+	const menu = document.getElementById( 'adminmenuwrap' );
+	const events = [];
+	let dropped = 0;
+	const record = ( type, target ) => {
+		if ( events.length >= 3000 ) {
+			dropped++;
+			return;
+		}
+		events.push( {
+			type,
+			time: performance.now(),
+			fid: target?.__crFid ?? null,
+			menuItem: target?.id || target?.closest?.( 'li[id]' )?.id || null,
+			inMenu: menu.contains( target ),
+			scrollY: window.scrollY,
+			menuPosition: menu.style.position,
+			menuTop: menu.style.top,
+			menuBottom: menu.style.bottom,
+			sticky: document.body.classList.contains( 'sticky-menu' ),
+		} );
+	};
+	const focus = ( event ) => record( event.type, event.target );
+	const scroll = () => record( 'scroll', document.activeElement );
+	const observer = new MutationObserver( () => record( 'menu-style', document.activeElement ) );
+	observer.observe( menu, { attributes: true, attributeFilter: [ 'style' ] } );
+	observer.observe( document.body, { attributes: true, attributeFilter: [ 'class' ] } );
+	document.addEventListener( 'focusin', focus, true );
+	document.addEventListener( 'focusout', focus, true );
+	window.addEventListener( 'scroll', scroll, { capture: true, passive: true } );
+	record( 'start', document.activeElement );
+	window.__crSweepFinishMenuTrace = () => {
+		observer.disconnect();
+		document.removeEventListener( 'focusin', focus, true );
+		document.removeEventListener( 'focusout', focus, true );
+		window.removeEventListener( 'scroll', scroll, true );
+		delete window.__crSweepFinishMenuTrace;
+		return { events, dropped };
 	};
 }
 
@@ -454,6 +473,9 @@ export async function measurePage( page, job ) {
 			document.activeElement?.blur?.();
 			window.scrollTo( 0, 0 );
 		} );
+		if ( traceKindFocus ) {
+			await page.evaluate( observeMenuFocus );
+		}
 		const cap = CAP.tab;
 		const seen = new Set();
 		const focusHovered = new Set();
@@ -591,18 +613,9 @@ export async function measurePage( page, job ) {
 			}
 			// Screenshots of the element and 12px around it, focused and blurred: identical pixels mean
 			// the focus paints nothing, whatever the computed styles say.
-			const beforePaint = traceKindFocus ? await page.evaluate( menuFocusSnapshot ) : null;
 			const paints = s.clipped || s.offscreen ? null : await focusPaints( page, s.rect, s.at );
-			if ( beforePaint ) {
-				res.menuFocusTrace.push( {
-					tab: k,
-					selector: s.selector,
-					offscreen: s.offscreen,
-					coveredBy: s.coveredBy,
-					paints,
-					beforePaint,
-					afterPaint: await page.evaluate( menuFocusSnapshot ),
-				} );
+			if ( traceKindFocus ) {
+				res.menuFocusTrace.push( { tab: k, fid: s.fid, selector: s.selector, at: s.at, offscreen: s.offscreen, coveredBy: s.coveredBy, paints } );
 			}
 			if ( s.clipped || s.offscreen ) {
 				fails.push( { check: 'focus-visible', sc: '2.4.7', note: s.clipped ? 'focused element has no size' : 'focused element is outside the viewport', inAdminBar: s.inAdminBar } );
@@ -644,6 +657,9 @@ export async function measurePage( page, job ) {
 				}, mark );
 				fails.forEach( ( x ) => res.failures.push( { ...x, selector: s.selector, label: s.label, fmark: mark, state: 'focus' } ) );
 			}
+		}
+		if ( traceKindFocus ) {
+			res.menuFocusEvents = await page.evaluate( () => window.__crSweepFinishMenuTrace() );
 		}
 		res.stats.tabStops = stops;
 		res.stats.focusHovered = focusHovered.size;
