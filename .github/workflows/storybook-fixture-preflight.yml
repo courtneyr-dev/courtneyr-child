@@ -47,7 +47,13 @@ jobs:
           console.log(`${routes.size} unique routes for ${environment.fixtures.length} recipes`);
           JS
       - name: Verify two renders of each Storybook recipe
-        run: node storybook/capture/hosted-probe.mjs probe "$RUNNER_TEMP/fixture-capture"
+        run: node storybook/capture/hosted-probe.mjs probe "$RUNNER_TEMP/fixture-capture" "$RUNNER_TEMP/work/provenance.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storybook-synthetic-review
+          path: ${{ runner.temp }}/fixture-capture/review
+          retention-days: 14
+          if-no-files-found: error
       - name: Stop Playground
         if: always()
         run: |

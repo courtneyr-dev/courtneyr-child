@@ -182,7 +182,7 @@ export async function captureFixture( session, fixture, forbidden, rawDir ) {
 	return { fixture, census: first.census, ...normalized };
 }
 
-async function mirrorAssets( target, checkout, docs ) {
+export async function mirrorAssets( target, checkout, docs ) {
 	const assets = new Map();
 	const seen = new Set();
 	const queue = [ ...new Set( docs.flatMap( assetPaths ) ) ].sort();
