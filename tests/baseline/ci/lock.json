@@ -17,7 +17,7 @@
 		},
 		"post-kinds": {
 			"repo": "courtneyr-dev/post-kinds-for-indieweb",
-			"sha": "d4b95dcf54b08e45bc730647262463001d014288",
+			"sha": "b25173cc185099f9070a185e16f434a7a910889f",
 			"mount": "/wordpress/wp-content/plugins/post-kinds-for-indieweb-in-block-themes",
 			"header": "post-kinds-for-indieweb-in-block-themes.php"
 		},

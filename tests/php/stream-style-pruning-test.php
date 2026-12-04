@@ -119,6 +119,14 @@ namespace {
 	$GLOBALS['cr_ssp'] = array( 'front' => false, 'stream' => false, 'home' => false, 'tax' => 'kind', 'singular' => '' );
 	cr_ssp_check( ! cr_ssp_kept( \Courtneyr\Child\StreamStylePruning\rucss_keep_type_classes( array() ), 'table' ), 'tax used CSS does not keep the post-only table rules' );
 
+
+	foreach ( array( 'rucss_exclude_conditional_sheets', 'rucss_inline_conditional_sheets' ) as $matcher ) {
+		$fragments = call_user_func( 'Courtneyr\\Child\\StreamStylePruning\\' . $matcher, array() );
+		foreach ( array( 'chatlog-block-style-css', 'chatlog-block-style-rtl-css', 'chatlog-conversation-style-css' ) as $id ) {
+			cr_ssp_check( in_array( "id='{$id}'", $fragments, true ) && in_array( 'id="' . $id . '"', $fragments, true ), $matcher . ' matches both quote styles for ' . $id );
+		}
+	}
+
 	echo $failed ? "\n$failed failed\n" : "\nall passed\n";
 	exit( $failed ? 1 : 0 );
 }

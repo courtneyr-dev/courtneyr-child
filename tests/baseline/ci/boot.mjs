@@ -4,6 +4,7 @@
 // writes the site's versions for the capture fingerprint.
 //
 //   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--lock <lock.json>]
+//        [--skip-repo <lock.json repo name>]
 //
 // --lock (or --lock=<file>) names the pins to boot with; without it, the lock.json beside this
 // file. A named lock that doesn't exist fails; so does any pin that isn't a full 40-character SHA,
@@ -76,6 +77,12 @@ if ( ! LOCK.repos || ! Object.keys( LOCK.repos ).length ) {
 const theme = path.resolve( opt( 'theme' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
+// --skip-repo <name> leaves one lock.json repo out (a planted fault in tests/browser checks).
+const skipAt = args.indexOf( '--skip-repo' );
+const skipRepo = skipAt > -1 ? args[ skipAt + 1 ] : null;
+if ( skipAt > -1 && ! Object.hasOwn( LOCK.repos, skipRepo ?? '' ) ) {
+	throw new Error( `--skip-repo ${ skipRepo }: not a repo in lock.json (${ Object.keys( LOCK.repos ).join( ', ' ) })` );
+}
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
 // Only the files the seed needs go into the site (not ci/node_modules).
 const tool = path.join( work, 'tool' );
@@ -88,7 +95,7 @@ for ( const f of [ 'seed-fixtures.php', 'privacy.json', 'ci/seed.php' ] ) {
 const git = ( cwd, a ) => execFileSync( 'git', a, { cwd, stdio: [ 'ignore', 'pipe', 'pipe' ] } );
 const mounts = [];
 const heads = {};
-for ( const [ name, spec ] of Object.entries( LOCK.repos ) ) {
+for ( const [ name, spec ] of Object.entries( LOCK.repos ).filter( ( [ n ] ) => n !== skipRepo ) ) {
 	const dir = path.join( work, 'deps', name );
 	// Every boot fetches the pin into an empty folder. A folder left from an earlier boot is never
 	// reused: its index flags (skip-worktree, assume-unchanged), replace refs or a .git link could
@@ -230,7 +237,7 @@ const blueprint = {
 		// updater and no cron keep the site at the pinned build for the whole run.
 		{ step: 'defineWpConfigConsts', consts: { AUTOMATIC_UPDATER_DISABLED: true, WP_AUTO_UPDATE_CORE: false, DISABLE_WP_CRON: true } },
 		{ step: 'activateTheme', themeFolderName: 'courtneyr-child' },
-		...Object.values( LOCK.repos ).filter( ( r ) => r.mount.includes( '/plugins/' ) ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
+		...Object.entries( LOCK.repos ).filter( ( [ n, r ] ) => n !== skipRepo && r.mount.includes( '/plugins/' ) ).map( ( [ , r ] ) => r ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
 		{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child baseline' } },
 		{ step: 'importWxr', file: { resource: 'vfs', path: '/wordpress/baseline-wxr.xml' } },
 		{ step: 'runPHP', code: php },

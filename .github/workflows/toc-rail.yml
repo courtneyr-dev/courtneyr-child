@@ -1,0 +1,114 @@
+# Blog contents rail position, in headless Chromium on the published-page baseline's Playground
+# fixture (tests/baseline/ci/boot.mjs): tests/browser/toc-rail-position.mjs from 1280 to 1760px,
+# and one pixel under each rail threshold, on /w0-evidence/ (wide Post Kinds wrapper) and /w0-long-form/. Runs against this
+# commit, which must pass, and against main, which only reports. Uploads each leg's crops.
+# Not a required check.
+name: Contents rail position
+
+on:
+  workflow_dispatch:
+  # Planted faults, to show a check fails: a push to plant/toc-rail-<plant> runs <plant>.
+  # no-post-kinds boots without Post Kinds (the render checks fail both legs); cover,
+  # ancestor-opacity, text-fill, clip-path and self-before hide the rail (the visibility check).
+  push:
+    branches: [ 'plant/toc-rail-*' ]
+  pull_request:
+    paths:
+      - 'assets/css/cr-toc.css'
+      - 'assets/css/cr-evidence-labels.css'
+      - 'inc/toc.php'
+      - 'templates/single.html'
+      - 'templates/long-form-article.html'
+      - 'tests/browser/toc-rail-position.mjs'
+      - 'tests/baseline/**'
+      - '.github/workflows/toc-rail.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toc-rail-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # head-no-post-kinds: this commit with Post Kinds off, so no wrapper (the geometry checks still run).
+        build: [ head, main, head-no-post-kinds ]
+    name: check ${{ matrix.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Export the build
+        env:
+          BUILD: ${{ matrix.build }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          rev=$([ "$BUILD" = main ] && git rev-parse origin/main || echo "$HEAD_SHA")
+          mkdir -p "$RUNNER_TEMP/theme"
+          git archive "$rev" | tar -x -C "$RUNNER_TEMP/theme"
+          echo "$BUILD build: $rev, theme $(sed -n 's/^Version: *//p' "$RUNNER_TEMP/theme/style.css")"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Playground and Playwright
+        run: |
+          npm ci --prefix tests/baseline/ci
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+          npx playwright install --with-deps chromium
+      # The fixture (seed and routes) comes from this checkout for both legs.
+      - name: Boot the fixture
+        env:
+          BUILD: ${{ matrix.build }}
+          PLANT: ${{ startsWith( github.ref_name, 'plant/toc-rail-' ) && github.ref_name || '' }}
+        run: |
+          work="$RUNNER_TEMP/work"
+          mkdir -p "$work"
+          openssl rand -hex 16 > "$work/pass"
+          echo "::add-mask::$(cat "$work/pass")"
+          PLANT=${PLANT#plant/toc-rail-}
+          skip=()
+          { [ "$PLANT" = no-post-kinds ] || [ "$BUILD" = head-no-post-kinds ]; } && skip=( --skip-repo post-kinds )
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$work" --port 9400 --admin-pass-file "$work/pass" "${skip[@]}"
+      - name: Check
+        env:
+          BUILD: ${{ matrix.build }}
+          CR_BASE_URL: http://127.0.0.1:9400
+          CR_ADMIN_LOGIN: cr-baseline-admin
+          CR_SHOTS: ${{ runner.temp }}/shots
+          PLANT: ${{ startsWith( github.ref_name, 'plant/toc-rail-' ) && github.ref_name || '' }}
+        run: |
+          PLANT=${PLANT#plant/toc-rail-}
+          [ "$PLANT" = no-post-kinds ] || export CR_PLANT="$PLANT"
+          [ "$BUILD" = head-no-post-kinds ] && export CR_NO_POST_KINDS=1
+          export CR_ADMIN_PASS_FILE="$RUNNER_TEMP/work/pass"
+          set +e
+          node tests/browser/toc-rail-position.mjs | tee "$RUNNER_TEMP/checks.txt"
+          code=${PIPESTATUS[0]}
+          set -e
+          { echo "### $BUILD"; echo '```'; cat "$RUNNER_TEMP/checks.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Main reports its comparison failures only; a render failure (exit 3) or a usage
+          # error (2) means the fixture didn't render, which fails either leg.
+          if [ "$BUILD" = main ] && [ "$code" = 1 ]; then
+            echo "main reports only (exit $code)"
+            exit 0
+          fi
+          exit "$code"
+      - name: Stop Playground
+        if: always()
+        run: kill "$(cat "$RUNNER_TEMP/work/server.pid")" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: toc-rail-${{ matrix.build }}
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/checks.txt
+            ${{ runner.temp }}/work/boot.log
+          retention-days: 14
+          if-no-files-found: warn

@@ -164,7 +164,7 @@ jobs:
             pin=()
             [ "$build" = candidate ] && pin=( --pin 14px )
             node tests/baseline/ci/check-swi.mjs --base http://127.0.0.1:$port --ids "$work/swi-comments.json" "${pin[@]}" || { kill "$(cat "$work/server.pid")" 2>/dev/null; exit 1; }
-            # Each build must serve the watch card and the "Watch / find it" row it is meant to serve.
+            # Each build must serve its own Watch card and source links.
             node tests/baseline/ci/check-watch.mjs --base http://127.0.0.1:$port --build "$build" || { kill "$(cat "$work/server.pid")" 2>/dev/null; exit 1; }
             if [ "$build" = main ]; then sha="$MAIN"; else sha="$CANDIDATE"; fi
             set +e
@@ -250,6 +250,20 @@ jobs:
           code=$?
           [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
           echo "diff exit $code"
+          exit $code
+      # #422: Sol's two pixel plants (tests/baseline/plant-pixels.mjs) on a copy of these captures.
+      # Each must fail the gate; the unplanted captures must pass before and after.
+      - name: Pixel plants
+        if: success() && github.event_name == 'pull_request'
+        env:
+          MAIN: ${{ needs.plan.outputs.main }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          cp -R "$RUNNER_TEMP/captures" "$RUNNER_TEMP/plants"
+          rm -rf "$RUNNER_TEMP/plants/diffs"
+          node tests/baseline/plant-pixels.mjs "$RUNNER_TEMP/plants" --base "$MAIN" --pr "$PR" | tee "$RUNNER_TEMP/plants.txt"
+          code=${PIPESTATUS[0]}
+          { echo '### Pixel plants'; echo '```'; cat "$RUNNER_TEMP/plants.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $code
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

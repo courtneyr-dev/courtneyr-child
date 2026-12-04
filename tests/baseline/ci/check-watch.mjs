@@ -44,16 +44,38 @@ try {
 	if ( ! response || response.status() !== 200 || new URL( page.url() ).pathname !== PATH ) {
 		fails.push( `${ PATH } answered ${ response?.status() } at ${ page.url() }` );
 	} else {
-		const found = await page.evaluate( ( row ) => {
+		const found = await page.evaluate( ( { row, build } ) => {
 			const out = { cards: document.querySelectorAll( 'article.pk-card.k-watch' ).length };
 			out.rows = document.querySelectorAll( row.row ).length;
 			out.absent = document.querySelectorAll( row.absent ).length;
 			const el = document.querySelector( row.row );
 			out.links = [];
+			out.design = [];
+			if ( build === 'candidate' && el ) {
+				const content = el.closest( 'main.single-post' )?.querySelector( '.single-post__content' );
+				if ( ! content || content.contains( el ) || ! ( content.compareDocumentPosition( el ) & Node.DOCUMENT_POSITION_FOLLOWING ) ) {
+					out.design.push( 'source row must follow the post content inside the single-post main' );
+				}
+				if ( el.closest( 'nav, [role~="navigation"]' ) || el.querySelector( 'nav, [role~="navigation"]' ) ) {
+					out.design.push( 'source row introduces a navigation landmark' );
+				}
+				if ( el.querySelector( '.cr-watch-sources__label' )?.textContent.trim() !== 'Watch / find it' ) {
+					out.design.push( 'source row is missing the Watch / find it label' );
+				}
+			}
 			for ( const a of el ? el.querySelectorAll( row.link ) : [] ) {
 				// The theme sets scroll-behavior: smooth; an instant scroll puts the link in the viewport before it's measured.
 				a.scrollIntoView( { block: 'center', behavior: 'instant' } );
 				const why = [];
+				if ( build === 'candidate' ) {
+					const target = a.getAttribute( 'target' ) ?? document.querySelector( 'base[target]' )?.target ?? '';
+					if ( target && target.toLowerCase() !== '_self' ) {
+						out.design.push( `${ a.textContent.trim() } opens outside the current tab` );
+					}
+					if ( ! a.closest( '.wp-block-button.is-style-cr-button-outline' ) ) {
+						out.design.push( `${ a.textContent.trim() } is missing the outline button style` );
+					}
+				}
 				if ( ! a.checkVisibility( { visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true } ) ) {
 					why.push( 'checkVisibility' );
 				}
@@ -89,7 +111,8 @@ try {
 				out.links.push( { href: a.getAttribute( 'href' ), label: a.textContent.replace( /\(opens in a new tab\)|↗/g, '' ).trim(), why } );
 			}
 			return out;
-		}, ROW );
+		}, { row: ROW, build } );
+		fails.push( ...found.design );
 		if ( found.cards !== 1 ) {
 			fails.push( `${ build }: ${ found.cards } watch cards, want 1` );
 		}

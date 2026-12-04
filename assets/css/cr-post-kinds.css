@@ -3577,9 +3577,7 @@ body.single-post .cr-watch-sources__links {
 
 body.single-post .cr-listen-sources__rating:has(> .cr-listen-sources__value:empty),
 body.single-post .cr-listen-sources__link:has(> a:not([href])),
-body.single-post .cr-listen-sources:not(:has(a[href], .cr-listen-sources__value:not(:empty))),
-body.single-post .cr-watch-sources__link:has(> a:not([href])),
-body.single-post .cr-watch-sources:not(:has(a[href])) {
+body.single-post .cr-listen-sources:not(:has(a[href], .cr-listen-sources__value:not(:empty))) {
 	display: none;
 }
 
