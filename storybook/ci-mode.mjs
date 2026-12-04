@@ -7,7 +7,12 @@ import { git } from './capture/inputs.mjs';
 // A change to one of these can break the Storybook, so CI fails on any finding
 // and builds it. A change to anything else can only leave the fixtures stale,
 // and a recapture needs a local WordPress Studio site, so CI warns instead.
-export const STRICT_PATHS = [ /^storybook\//, /^\.github\/workflows\/storybook\.yml$/ ];
+export const STRICT_PATHS = [
+	/^storybook\//,
+	/^\.github\/workflows\/storybook\.yml$/,
+	/^tests\/parity\/subjects\.mjs$/,
+	/^tests\/parity\/coverage\/(?:generate\.mjs|(?:exclusions|plugin-examples|styles)\.json)$/,
+];
 
 // `changed` holds the paths that differ from `base`, or null when git could not
 // compare the two. A change CI cannot see counts as a strict one.

@@ -191,13 +191,12 @@ function pluginRows( depsDir, examples ) {
 	return rows;
 }
 
-// Every style WordPress registered at boot: the child's (cr- names), Ollie's and the plugins'. A
-// visitor can pick any of them in the editor, so each is a row.
-function registeredStyleRows( styles, source ) {
+// A recorded ID proves inventory membership. Only boot data supplies registry provenance.
+function inventoryStyleRows( styles, source, observedAtBoot = false ) {
 	return styles.map( ( id ) => {
 		const [ ns, name, ...style ] = id.split( '/' );
 		const owner = /(^|-)cr-/.test( style.join( '/' ) ) ? 'child' : 'registry';
-		return { id: `style:${ id }`, type: 'block-style', block: `${ ns }/${ name }`, style: style.join( '/' ), owner, source };
+		return { id: `style:${ id }`, type: 'block-style', block: `${ ns }/${ name }`, style: style.join( '/' ), ...( observedAtBoot ? { owner } : {} ), source };
 	} );
 }
 
@@ -214,8 +213,8 @@ export async function generate( { depsDir, runtimeFile, recordedStyles = false, 
 	const committedStyles = readJson( STYLES_FILE, { styles: [] } ).styles;
 	const usesRecordedStyles = recordedStyles && ! runtimeFile;
 	const registry = runtimeFile
-		? registeredStyleRows( JSON.parse( fs.readFileSync( runtimeFile, 'utf8' ) ).blockStyles ?? [], 'WP_Block_Styles_Registry at boot' )
-		: usesRecordedStyles ? registeredStyleRows( committedStyles, rel( STYLES_FILE ) ) : [];
+		? inventoryStyleRows( JSON.parse( fs.readFileSync( runtimeFile, 'utf8' ) ).blockStyles ?? [], 'WP_Block_Styles_Registry at boot', true )
+		: usesRecordedStyles ? inventoryStyleRows( committedStyles, rel( STYLES_FILE ) ) : [];
 	const all = [ ...childBlockRows(), ...styles.rows, ...themeJsonRows(), ...( await recipeRows() ), ...pluginRows( depsDir, examples ), ...registry ];
 	// The lists subjects.mjs builds from; compare them with what is committed before importing subjects.
 	const styleList = [ ...new Set( all.filter( ( r ) => r.type === 'block-style' ).map( ( r ) => r.id.slice( 6 ) ) ) ].sort();
