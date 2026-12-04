@@ -273,8 +273,35 @@ export function normalizeSelector( selector ) {
 		.replace( /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '*' );
 }
 
+function menuFocusSnapshot() {
+	const active = document.activeElement;
+	if ( ! active?.closest( '#adminmenu' ) ) {
+		return null;
+	}
+	const wrap = document.getElementById( 'adminmenuwrap' );
+	const bounds = active.getBoundingClientRect();
+	const bar = document.getElementById( 'wpadminbar' );
+	return {
+		fid: active.__crFid,
+		top: bounds.top,
+		bottom: bounds.bottom,
+		scrollY: window.scrollY,
+		viewportHeight: window.innerHeight,
+		menuTop: wrap.getBoundingClientRect().top,
+		menuScrollTop: wrap.scrollTop,
+		menuPosition: getComputedStyle( wrap ).position,
+		barBottom: bar?.getBoundingClientRect().bottom,
+		focusVisible: active.matches( ':focus-visible' ),
+	};
+}
+
 export async function measurePage( page, job ) {
 	const res = { ...job, failures: [], review: [], stats: {} };
+	const traceKindFocus = job.route === 'edit-tags-taxonomy=kind' && job.mode === 'dark'
+		&& process.env.CR_SWEEP_LABEL?.startsWith( 'post-kinds-dark-' );
+	if ( traceKindFocus ) {
+		res.menuFocusTrace = [];
+	}
 	const canvasSurface = /canvas$/.test( job.surface );
 	const forced = /^forced-colors/.test( job.mode );
 	let target = page;
@@ -564,7 +591,19 @@ export async function measurePage( page, job ) {
 			}
 			// Screenshots of the element and 12px around it, focused and blurred: identical pixels mean
 			// the focus paints nothing, whatever the computed styles say.
+			const beforePaint = traceKindFocus ? await page.evaluate( menuFocusSnapshot ) : null;
 			const paints = s.clipped || s.offscreen ? null : await focusPaints( page, s.rect, s.at );
+			if ( beforePaint ) {
+				res.menuFocusTrace.push( {
+					tab: k,
+					selector: s.selector,
+					offscreen: s.offscreen,
+					coveredBy: s.coveredBy,
+					paints,
+					beforePaint,
+					afterPaint: await page.evaluate( menuFocusSnapshot ),
+				} );
+			}
 			if ( s.clipped || s.offscreen ) {
 				fails.push( { check: 'focus-visible', sc: '2.4.7', note: s.clipped ? 'focused element has no size' : 'focused element is outside the viewport', inAdminBar: s.inAdminBar } );
 			} else if ( paints === false ) {
