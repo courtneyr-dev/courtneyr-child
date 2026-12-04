@@ -48,8 +48,61 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > "$RUNNER_TEMP/shard.zip"
           echo "$DIGEST  $RUNNER_TEMP/shard.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/shard.zip" main/manifest.json candidate/manifest.json 'main/_site/*' 'candidate/_site/*' 'main/long-form-evidence/*' 'candidate/long-form-evidence/*' -d "$RUNNER_TEMP/captures"
+          set -o pipefail
           node tests/baseline/plant-pixels.mjs "$RUNNER_TEMP/captures" --base "$BASE" --pr "$PR" --partial long-form-evidence | tee "$RUNNER_TEMP/proof.log"
           grep -Fx "Pixel control: $EXPECTED" "$RUNNER_TEMP/proof.log"
+  watch:
+    name: Replay the approved Watch comparison
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install comparator dependency
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - name: Verify capture archives and the approved Watch ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WATCH: 8cc237bbdcb33ce0d5a4e3c3ad33f26d09e1e8c1
+          BASE: 5b94d778fe06adbf9bf553f8e939feef2e0ba522
+          HARNESS: 2cd00c9c720de5152863ab28e92d5d024294ec7c
+        run: |
+          set -o pipefail
+          captures="$RUNNER_TEMP/watch-captures"
+          ledger="$RUNNER_TEMP/watch-ledger"
+          fetch_capture() {
+            local artifact="$1" digest="$2" side="$3" archive="$RUNNER_TEMP/$3.zip"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$archive"
+            echo "$digest  $archive" | sha256sum -c -
+            unzip -q "$archive" -d "$captures/$side"
+          }
+          fetch_capture 15894228451 0d37fc75fe8721f1bc6227cdd2b4b377c22d4e852f92ae2a3eadedd1b032816c main
+          fetch_capture 15895771274 f0102ec0abe0a62439c338d5bba148b332aff551cc23a3746129d6a4e546e814 candidate
+
+          git fetch --no-tags --depth=1 origin "$WATCH" "$HARNESS"
+          git diff --exit-code "$HARNESS" HEAD -- tests/baseline
+          git diff --exit-code "$WATCH" "$HARNESS" -- tests/baseline/{baseline,diff,png}.mjs tests/baseline/ci/routes.json
+          mkdir -p "$ledger/approvals/424-watch"
+          git show "$WATCH:tests/baseline/intended-changes.json" > "$ledger/intended-changes.json"
+          git show "$WATCH:tests/baseline/approvals/424-watch/kind-watch.json" > "$ledger/approvals/424-watch/kind-watch.json"
+          jq -e --arg sha "$BASE" '.parts.theme.sha == $sha' "$captures/main/manifest.json"
+          jq -e --arg sha "$WATCH" '.parts.theme.sha == $sha' "$captures/candidate/manifest.json"
+
+          target="$captures/candidate/long-form-evidence/1280x800-light-out.png"
+          sha256sum "$target" > "$RUNNER_TEMP/watch-original.sha"
+          node tests/baseline/plant-pixels.mjs "$captures" --base "$BASE" --pr 424 \
+            --ledger "$ledger/intended-changes.json" | tee "$RUNNER_TEMP/watch-proof.log"
+          grep -Fx 'Pixel control: new visible change' "$RUNNER_TEMP/watch-proof.log"
+          sha256sum -c "$RUNNER_TEMP/watch-original.sha"
+          jq -e '
+            .compared == 648 and
+            ([.diffs[] | select(.approved != null and .advisory != true)] | length) == 13494 and
+            ([.diffs[] | select(.approved == null and .advisory != true)] | length) == 0
+          ' "$captures/diffs/main--candidate/report.json"
+
   freshness:
     runs-on: ubuntu-latest
     steps:
