@@ -17,6 +17,10 @@
 		"single": true
 	},
 	{
+		"name": "venue-detail",
+		"path": "/w0-venue-detail/"
+	},
+	{
 		"name": "kind-quote",
 		"path": "/w0-quote/",
 		"single": true
