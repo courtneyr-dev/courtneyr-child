@@ -66,13 +66,18 @@ export async function newContext( browser, { url, device, scheme, storageState }
 }
 
 // Runs in the subject's document. Stamps data-parity-key on each keyed node and reads its styles.
-export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [] } ) {
-	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
+export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [], glyphOnly = false, requireStamp = false } ) {
 	const box = document.querySelector( container );
 	// Nested matches (a server-rendered block inside its editor wrapper): the innermost is the root.
 	const candidates = ! box ? [] : root === ':scope' ? [ box ] : [ ...box.querySelectorAll( root ) ];
 	const innermost = candidates.filter( ( c ) => ! candidates.some( ( o ) => o !== c && c.contains( o ) ) );
 	const rootEl = innermost.length === 1 ? innermost[ 0 ] : null;
+	if ( glyphOnly ) {
+		if ( ! rootEl || ( requireStamp && rootEl.getAttribute( 'data-parity-key' ) !== 'root' ) ) return false;
+		const glyph = rootEl.querySelector( 'svg > use' )?.getBBox();
+		return Boolean( glyph?.width && glyph?.height );
+	}
+	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
 	const out = { nodes: {}, rootFound: Boolean( rootEl ), rootCandidates: innermost.length };
 	if ( ! rootEl ) return out;
 	// Any CSS color (rgb, oklch(), color(), a system color under forced colors) as sRGB 0-255 + alpha 0-1,
@@ -275,6 +280,12 @@ async function paintedFonts( cdp, inFrame ) {
 
 const scaled = ( rects, dpr ) => rects.map( ( r ) => ( { x: r.x * dpr, y: r.y * dpr, width: r.width * dpr, height: r.height * dpr } ) );
 
+function unresolvedGlyph( side ) {
+	const error = new Error( `${ side }: the Post Glyph SVG symbol is missing or did not resolve` );
+	error.parity = { scope: 'render', key: 'icon', kind: 'symbol-unresolved', side };
+	return error;
+}
+
 // Repeat probe + screenshot until two consecutive results are identical.
 async function stable( frame, locate, args, dpr, side ) {
 	const deadline = Date.now() + 30000;
@@ -297,20 +308,9 @@ async function stable( frame, locate, args, dpr, side ) {
 		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
-	if ( args.requireGlyphSymbol ) {
-		try {
-			await frame.waitForFunction( () => {
-				const box = document.querySelector( '[data-parity-key="root"] svg > use' )?.getBBox();
-				return Boolean( box?.width && box?.height );
-			}, null, { timeout: 10000 } );
-		} catch ( error ) {
-			if ( error.name !== 'TimeoutError' ) throw error;
-			const err = new Error( `${ side }: the Post Glyph SVG symbol did not resolve` );
-			err.parity = { scope: 'render', key: 'icon', kind: 'symbol-unresolved', side };
-			throw err;
-		}
-	}
+	const glyphArgs = { ...args, glyphOnly: true };
 	let prev = null;
+	let glyphInvalidated = false;
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
 	const fontSynthesized = new Set();
@@ -319,16 +319,35 @@ async function stable( frame, locate, args, dpr, side ) {
 		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
 		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
 		( fonts.synthesized || [] ).forEach( ( f ) => fontSynthesized.add( f ) );
+		if ( args.requireGlyphSymbol ) {
+			try {
+				await frame.waitForFunction( stampAndProbe, glyphArgs, { timeout: 10000 } );
+			} catch ( error ) {
+				if ( error.name !== 'TimeoutError' ) throw error;
+				throw unresolvedGlyph( side );
+			}
+		}
 		const probe = await frame.evaluate( stampAndProbe, args );
-		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
+		if ( ! probe.rootFound ) {
+			if ( ! args.requireGlyphSymbol ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
+			glyphInvalidated = true;
+			prev = null;
+			continue;
+		}
 		const empty = ! probe.box.width || ! probe.box.height;
 		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
+		glyphInvalidated = args.requireGlyphSymbol && ! await frame.evaluate( stampAndProbe, { ...glyphArgs, requireStamp: true } );
+		if ( glyphInvalidated ) {
+			prev = null;
+			continue;
+		}
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
 			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
 		}
 		prev = { sig, png };
 	}
+	if ( glyphInvalidated ) throw unresolvedGlyph( side );
 	const err = new Error( `${ side }: no two consecutive captures matched in ${ MAX_ATTEMPTS } attempts` );
 	err.parity = { scope: 'render', key: 'root', kind: 'unstable', side, count: MAX_ATTEMPTS };
 	throw err;
