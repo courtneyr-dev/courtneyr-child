@@ -155,6 +155,13 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		root: `.${ blockClass( name ) }`,
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],
+		...( name === 'xfn/relationship-directory' ? {
+			markup: [
+				'<!-- wp:xfn/relationship-directory /-->',
+				'<!-- wp:html --><p><a href="https://people.example.test/parity-friend" rel="friend">Parity friend</a></p><!-- /wp:html -->',
+			].join( '\n' ),
+			keys: { search: '.xfn-directory__search-input', friend: '.xfn-directory__link[rel="friend"]', filter: '.xfn-directory__filter-btn.xfn-pill-friend' },
+		} : {} ),
 	} );
 }
 
