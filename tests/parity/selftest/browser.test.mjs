@@ -46,6 +46,28 @@ async function pair( editorHtml, frontHtml, opts = {} ) {
 	};
 }
 
+test( 'Post Glyph readiness follows the mounted root and rejects a replaced capture root', async () => {
+	const page = await browser.newPage();
+	try {
+		await page.setContent( `<svg width="0" height="0"><defs><symbol id="glyph"><rect width="10" height="10"/></symbol></defs></svg>
+			<div class="parity-subject"><div class="card" data-parity-key="root"><svg><use href="#missing"/></svg></div></div>` );
+		const args = { container: '.parity-subject', root: '.card', masks: [], props: [], glyphOnly: true };
+		assert.equal( await page.evaluate( stampAndProbe, args ), false );
+		await page.locator( '.card' ).evaluate( ( root ) => {
+			const next = root.cloneNode( true );
+			next.removeAttribute( 'data-parity-key' );
+			next.querySelector( 'use' ).setAttribute( 'href', '#glyph' );
+			root.replaceWith( next );
+		} );
+		await page.waitForFunction( stampAndProbe, args );
+		assert.equal( await page.evaluate( stampAndProbe, { ...args, requireStamp: true } ), false );
+		await page.evaluate( stampAndProbe, { container: args.container, root: args.root, masks: [], props: [] } );
+		assert.equal( await page.evaluate( stampAndProbe, { ...args, requireStamp: true } ), true );
+	} finally {
+		await page.close();
+	}
+} );
+
 test( 'identical captures pass both stages', async () => {
 	const r = await pair( CARD(), CARD() );
 	assert.deepEqual( r.styles, [] );
