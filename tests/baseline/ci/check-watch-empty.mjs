@@ -35,7 +35,21 @@ try {
 		assert.equal( await row.count(), 1 );
 		assert.equal( await row.locator( 'a[href]:not([href=""])' ).count(), 0 );
 		if ( fixed ) assert.equal( await row.isVisible(), false );
-		console.log( `${ variant } at ${ width }px: locked and partial row assertions pass` );
+		assert.equal( ( await page.goto( base + '/w0-watch-legacy-episode/' ) )?.status(), 200 );
+		assert.ok( await page.getByRole( 'heading', { name: 'Legacy Trakt episode fixture' } ).isVisible() );
+		assert.equal( await page.locator( 'article.pk-card.k-watch' ).count(), 0 );
+		assert.equal( await row.count(), 1 );
+		assert.ok( await row.getByRole( 'link', { name: 'IMDb' } ).isVisible() );
+		const tmdb = buttons.filter( { hasText: /^TMDb$/i } );
+		assert.equal( await tmdb.count(), 1 );
+		if ( fixed ) {
+			assert.ok( [ null, '' ].includes( await tmdb.getAttribute( 'href' ) ) );
+			assert.equal( await tmdb.isVisible(), false );
+		} else {
+			assert.equal( await tmdb.getAttribute( 'href' ), 'https://www.themoviedb.org/movie/222222' );
+			assert.ok( await tmdb.isVisible() );
+		}
+		console.log( `${ variant } at ${ width }px: locked, partial and legacy episode assertions pass` );
 		await page.close();
 	}
 } finally {

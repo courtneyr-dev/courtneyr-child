@@ -12,7 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
-      POST_KINDS: 7a1ba092d7f0625473dca7d0863e578b076b4ee5
+      REVIEWED_PLUGIN: 7a1ba092d7f0625473dca7d0863e578b076b4ee5
+      FIXED_PLUGIN: db6929ddbc7bf113c0b925e97a470d9a7acda3dc
       REVIEWED: 7db5365f76eb8421bfe7f6b45f40bc058befcbda
       FIXED: 217a27868d35a69455f591980a146e3e19228083
     steps:
@@ -30,16 +31,16 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify published Watch links in both builds
         run: |
-          jq --arg sha "$POST_KINDS" '.repos["post-kinds"].sha = $sha' tests/baseline/ci/lock.json > "$RUNNER_TEMP/lock.json"
-          for pair in "reviewed:$REVIEWED:9400" "fixed:$FIXED:9401"; do
-            IFS=: read -r label theme port <<< "$pair"
+          for pair in "reviewed:$REVIEWED:$REVIEWED_PLUGIN:9400" "fixed:$FIXED:$FIXED_PLUGIN:9401"; do
+            IFS=: read -r label theme plugin port <<< "$pair"
+            jq --arg sha "$plugin" '.repos["post-kinds"].sha = $sha' tests/baseline/ci/lock.json > "$RUNNER_TEMP/lock.json"
             target="$RUNNER_TEMP/theme-$label"
             work="$RUNNER_TEMP/watch-$label"
             mkdir -p "$target" "$work"
             git archive "$theme" | tar -x -C "$target"
             openssl rand -hex 16 > "$work/pass"
             node tests/baseline/ci/boot.mjs --theme "$target" --work "$work" --port "$port" --admin-pass-file "$work/pass" --lock "$RUNNER_TEMP/lock.json"
-            test "$(git -C "$work/deps/post-kinds" rev-parse HEAD)" = "$POST_KINDS"
+            test "$(git -C "$work/deps/post-kinds" rev-parse HEAD)" = "$plugin"
             node tests/baseline/ci/check-watch.mjs --base "http://127.0.0.1:$port" --build candidate
             node tests/baseline/ci/check-watch-empty.mjs "http://127.0.0.1:$port" "$label"
             kill "$(cat "$work/server.pid")"

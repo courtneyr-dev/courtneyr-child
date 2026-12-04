@@ -251,6 +251,23 @@ w0_upsert(
 );
 
 w0_upsert(
+	'w0-watch-legacy-episode',
+	array(
+		'post_title'   => 'Legacy Trakt episode fixture',
+		'post_date'    => '2026-11-26 01:02:00',
+		'post_content' => w0_p( 'An imported episode with a stored movie default.' ),
+	),
+	'watch',
+	array(
+		'_pkiw_watch_type'       => 'episode',
+		'_pkiw_watch_media_type' => 'movie',
+		'_pkiw_watch_tmdb'       => '222222',
+		'_pkiw_watch_tmdb_id'    => '222222',
+		'_pkiw_watch_imdb_id'    => 'tt2543164',
+	)
+);
+
+w0_upsert(
 	'w0-watch-cardless',
 	array(
 		'post_title'   => 'Cardless Watch fixture',
