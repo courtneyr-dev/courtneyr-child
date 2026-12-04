@@ -355,3 +355,21 @@
 	color: var(--cr-admin-marker);
 }
 }
+
+@media (forced-colors: none) {
+	:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description:first-of-type {
+		display: none;
+	}
+
+	:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #menu-to-edit .menu-item-settings p.description:first-of-type {
+		background-color: color(srgb 0.102 0.090 0.078);
+		color: #fff;
+	}
+
+	:root[data-cr-admin-scheme="dark"] body.cr-admin-dark #menu-to-edit .menu-item-settings input.edit-menu-item-url {
+		background: #fff !important;
+		border-color: #8c8f94 !important;
+		box-shadow: none !important;
+		outline: none !important;
+	}
+}
