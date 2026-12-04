@@ -136,6 +136,14 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 		out.searchLayout = {
 			root: geometry( rootEl ),
 			input: geometry( search ),
+			value: search.value,
+			placeholderText: search.placeholder,
+			children: [ ...rootEl.children ].map( ( child ) => ( {
+				tag: child.tagName,
+				className: child.className,
+				display: getComputedStyle( child ).display,
+				...geometry( child ),
+			} ) ),
 			placeholder: { color: placeholder.color, font: placeholder.font, opacity: placeholder.opacity },
 		};
 	}
