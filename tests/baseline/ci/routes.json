@@ -161,5 +161,26 @@
 		"name": "404",
 		"path": "/w0-no-such-page/",
 		"expect": 404
+	},
+	{
+		"name": "chatlog",
+		"path": "/w0-chat/",
+		"single": true,
+		"require": [
+			"div.chatlog.chatlog--bubbles",
+			"div.chatlog.chatlog--irc"
+		],
+		"transcript": {
+			"displays": [
+				"div.chatlog.chatlog--bubbles",
+				"div.chatlog.chatlog--irc"
+			],
+			"messages": [
+				"Who wrote the first certification proposal?",
+				"The 2010 chat room thread did, after a long argument about what a test should cover.",
+				"And the developer exam launched this year.",
+				"A longer reply that runs past the width of a phone, so the IRC display has to wrap it under the speaker name instead of overlapping."
+			]
+		}
 	}
 ]
