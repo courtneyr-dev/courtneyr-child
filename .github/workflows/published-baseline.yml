@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/theme" "$RUNNER_TEMP/chatlog-proof"
           git archive "$THEME" | tar -x -C "$RUNNER_TEMP/theme"
-          for pair in "base:$BASE_PLUGIN:9400" "fixed:$FIXED_PLUGIN:9401"; do
+          for pair in "base:$BASE_PLUGIN:9400" "base-repeat:$BASE_PLUGIN:9401" "fixed:$FIXED_PLUGIN:9402"; do
             IFS=: read -r label plugin port <<< "$pair"
             work="$RUNNER_TEMP/chatlog-$label"
             mkdir -p "$work"
@@ -45,14 +45,15 @@ jobs:
             node tests/baseline/ci/check-chatlog-style.mjs "http://127.0.0.1:$port" "$label" "$hash" "$RUNNER_TEMP/chatlog-proof"
             kill "$(cat "$work/server.pid")" 2>/dev/null || true
           done
-          for base in "$RUNNER_TEMP/chatlog-proof"/base-*.png; do
+          for base in "$RUNNER_TEMP/chatlog-proof"/base-[0-9]*; do
             name="${base##*/base-}"
+            cmp "$base" "$RUNNER_TEMP/chatlog-proof/base-repeat-$name"
             cmp "$base" "$RUNNER_TEMP/chatlog-proof/fixed-$name"
-            echo "Same pixels: $name"
+            echo "Same across both comparisons: $name"
           done
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: chatlog-style-comparison
           path: ${{ runner.temp }}/chatlog-proof/

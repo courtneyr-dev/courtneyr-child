@@ -7,8 +7,8 @@ import { LAUNCH_ARGS } from '../capture.mjs';
 const [ base, label, hash, output ] = process.argv.slice( 2 );
 const route = JSON.parse( fs.readFileSync( new URL( './routes.json', import.meta.url ), 'utf8' ) ).find( ( row ) => row.name === 'chatlog' );
 const isChatlogStylesheet = ( url ) => new URL( url ).pathname.endsWith( '/chatlog/build/style-index.css' );
-const expected = label === 'base' ? 2 : 1;
-const browser = await chromium.launch( { args: LAUNCH_ARGS } );
+const expected = label === 'fixed' ? 1 : 2;
+const browser = await chromium.launch( { args: [ ...LAUNCH_ARGS, '--disable-lcd-text' ] } );
 
 try {
 	for ( const width of [ 320, 1280 ] ) {
@@ -40,6 +40,21 @@ try {
 					assert.ok( await text.isVisible(), message );
 				}
 			}
+			const text = await page.locator( '.chatlog :is(.chatlog-body, .chatlog-meta, .chatlog-avatar)' ).evaluateAll(
+				( nodes ) => nodes.map( ( node ) => {
+					const rect = node.getBoundingClientRect();
+					const css = getComputedStyle( node );
+					return {
+						text: node.textContent,
+						box: [ rect.x, rect.y + scrollY, rect.width, rect.height ],
+						font: css.font,
+						color: css.color,
+						background: css.backgroundColor,
+					};
+				} )
+			);
+			assert.ok( text.length >= 16, 'Both transcripts must supply measurable message text' );
+			fs.writeFileSync( path.join( output, `${ label }-${ width }-${ scheme }.json` ), JSON.stringify( text ) );
 			await page.screenshot( {
 				path: path.join( output, `${ label }-${ width }-${ scheme }.png` ),
 				fullPage: true,
