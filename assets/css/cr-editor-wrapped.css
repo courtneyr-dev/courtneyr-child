@@ -12,6 +12,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
+
 	:root:not([data-theme]) .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.pkiw-wrapped),
 	:root[data-theme="system"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.pkiw-wrapped) {
 		background-color: var(--cr-night-elevated, #251f1c) !important;
