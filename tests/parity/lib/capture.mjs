@@ -66,7 +66,7 @@ export async function newContext( browser, { url, device, scheme, storageState }
 }
 
 // Runs in the subject's document. Stamps data-parity-key on each keyed node and reads its styles.
-export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [] } ) {
+export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [], subjectId } ) {
 	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
 	const box = document.querySelector( container );
 	// Nested matches (a server-rendered block inside its editor wrapper): the innermost is the root.
@@ -125,24 +125,28 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	}
 	const r = rootEl.getBoundingClientRect();
 	out.box = { x: r.x, y: r.y, width: r.width, height: r.height };
-	if ( rootEl.matches( '.cr-stream-item' ) ) {
+	if ( subjectId === 'pattern-cr-stream-item' ) {
+		const items = rootEl.matches( '.cr-stream-item' ) ? [ rootEl ] : [ ...rootEl.querySelectorAll( '.cr-stream-item' ) ];
+		const item = items.length === 1 ? items[ 0 ] : null;
 		const layout = ( node ) => {
 			const cs = getComputedStyle( node );
 			const rect = node.getBoundingClientRect();
 			return {
-				tag: node.localName, classes: [ ...node.classList ], y: rect.y - r.y, height: rect.height,
+				tag: node.localName, classes: [ ...node.classList ], y: rect.y - r.y, width: rect.width, height: rect.height,
 				display: cs.display, rowGap: cs.rowGap, marginBefore: cs.marginBlockStart, marginAfter: cs.marginBlockEnd,
+				fontSize: cs.fontSize, lineHeight: cs.lineHeight, gridTemplateColumns: cs.gridTemplateColumns,
 				paddingBefore: cs.paddingBlockStart, paddingAfter: cs.paddingBlockEnd,
 				background: cs.backgroundColor, backgroundImage: cs.backgroundImage,
 			};
 		};
 		const ancestors = [];
-		for ( let parent = rootEl.parentElement; parent; parent = parent.parentElement ) {
+		for ( let parent = item?.parentElement; parent; parent = parent.parentElement ) {
 			ancestors.push( layout( parent ) );
 		}
-		const body = rootEl.querySelector( '.cr-stream-item__body' );
+		const body = item?.querySelector( '.cr-stream-item__body' );
 		out.streamLayout = {
-			root: layout( rootEl ), ancestors, body: body ? layout( body ) : null,
+			captureRoot: layout( rootEl ), itemCount: items.length, article: item ? layout( item ) : null,
+			ancestors, body: body ? layout( body ) : null,
 			items: body ? [ ...body.children ].map( layout ) : [],
 		};
 	}
@@ -349,7 +353,7 @@ export const setWebfonts = ( families ) => {
 };
 
 function probeArgs( subject, extraClasses = [] ) {
-	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
+	return { subjectId: subject.id, container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
 }
 
 // Did the route land on the page it asked for? A login page or a redirect can answer 200, so the status
