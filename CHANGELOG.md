@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.198
 
 - Collapse the Blog contents below 80rem, hide the sticky rail scrollbar, and keep admin bar links reachable when their labels no longer fit.
 
