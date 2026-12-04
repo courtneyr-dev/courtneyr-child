@@ -48,6 +48,14 @@ jobs:
           JS
       - name: Verify two renders of each Storybook recipe
         run: node storybook/capture/hosted-probe.mjs probe "$RUNNER_TEMP/fixture-capture" "$RUNNER_TEMP/work/provenance.json" "$RUNNER_TEMP/theme"
+      - name: Check the hosted bundle against the committed recipes and stories
+        run: |
+          fixtures=storybook/fixtures/t269
+          original="$RUNNER_TEMP/fixture-capture/original"
+          mv "$fixtures" "$original"
+          trap 'rm -rf -- "$fixtures"; mv "$original" "$fixtures"' EXIT
+          cp -R "$RUNNER_TEMP/fixture-capture/review" "$fixtures"
+          node storybook/check.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: storybook-synthetic-review
