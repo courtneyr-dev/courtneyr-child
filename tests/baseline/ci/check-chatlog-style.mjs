@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
+import { LAUNCH_ARGS } from '../capture.mjs';
 
 const [ base, label, hash, output ] = process.argv.slice( 2 );
 const route = JSON.parse( fs.readFileSync( new URL( './routes.json', import.meta.url ), 'utf8' ) ).find( ( row ) => row.name === 'chatlog' );
 const isChatlogStylesheet = ( url ) => new URL( url ).pathname.endsWith( '/chatlog/build/style-index.css' );
 const expected = label === 'base' ? 2 : 1;
-const browser = await chromium.launch();
+const browser = await chromium.launch( { args: LAUNCH_ARGS } );
 
 try {
 	for ( const width of [ 320, 1280 ] ) {
@@ -38,9 +39,13 @@ try {
 					assert.equal( await text.count(), 1 );
 					assert.ok( await text.isVisible(), message );
 				}
-				const style = display.split( '--' ).at( -1 );
-				await root.screenshot( { path: path.join( output, `${ label }-${ width }-${ scheme }-${ style }.png` ), animations: 'disabled' } );
 			}
+			await page.screenshot( {
+				path: path.join( output, `${ label }-${ width }-${ scheme }.png` ),
+				fullPage: true,
+				animations: 'disabled',
+				caret: 'hide',
+			} );
 			console.log( `${ label } ${ width } ${ scheme }: ${ urls.length } links, ${ styles.length } responses, both transcripts present` );
 			await context.close();
 		}
