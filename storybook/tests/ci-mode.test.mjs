@@ -20,6 +20,19 @@ test( 'a change under storybook/ or to its workflow is strict', () => {
 	assert.equal( ciMode( BASE, [ '.github/workflows/storybook.yml' ] ), 'strict' );
 } );
 
+test( 'changes to the Storybook export inputs run the build', () => {
+	for ( const file of [
+		'tests/parity/coverage/generate.mjs',
+		'tests/parity/coverage/styles.json',
+		'tests/parity/coverage/exclusions.json',
+		'tests/parity/coverage/plugin-examples.json',
+		'tests/parity/subjects.mjs',
+	] ) {
+		assert.equal( ciMode( BASE, [ file ] ), 'strict', file );
+	}
+	assert.equal( ciMode( BASE, [ 'tests/parity/coverage/README.md' ] ), 'advisory' );
+} );
+
 test( 'a change CI cannot compare is strict', () => {
 	assert.equal( ciMode( '0000000000000000000000000000000000000000', [ 'templates/single.html' ] ), 'strict' );
 	assert.equal( ciMode( '', [ 'templates/single.html' ] ), 'strict' );

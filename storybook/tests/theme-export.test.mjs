@@ -21,6 +21,9 @@ test( 'Storybook exports recorded styles and preserves static token and source d
 	for ( const style of styles ) {
 		assert.ok( variations.get( 'style:' + style )?.sources.includes( source ), style );
 	}
+	for ( const row of recordedExport.variations.filter( ( item ) => item.sources.length === 1 && item.sources[ 0 ] === source ) ) {
+		assert.equal( row.owner, undefined, row.id );
+	}
 	for ( const row of staticExport.variations ) {
 		assert.ok( row.sources.every( ( file ) => variations.get( row.id )?.sources.includes( file ) ), row.id );
 	}
