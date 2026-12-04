@@ -39,7 +39,13 @@ export async function seed( browser, url, storageState, subjects ) {
 						blocks = wp.blocks.parse( s.markup );
 					} else {
 						if ( ! wp.blocks.getBlockType( s.block ) ) throw new Error( `block ${ s.block } is not registered` );
-						let b = build( [ s.block, s.attributes, s.inner ] );
+						let attributes = s.attributes;
+						if ( s.block === 'post-kinds-indieweb/venue-detail' && ! attributes?.venueId ) {
+							const venue = await wp.apiFetch( { path: '/wp/v2/pkiw_venue', method: 'POST', data: { name: 'Parity venue', slug: 'parity-venue' } } );
+							if ( ! Number.isInteger( venue.id ) || venue.id < 1 ) throw new Error( 'venue seed returned no term ID' );
+							attributes = { ...attributes, venueId: venue.id };
+						}
+						let b = build( [ s.block, attributes, s.inner ] );
 						if ( s.wrap ) b = wp.blocks.createBlock( s.wrap[ 0 ], s.wrap[ 1 ] || {}, [ b ] );
 						blocks = [ b ];
 					}

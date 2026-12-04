@@ -153,6 +153,7 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		postKind: PLUGIN_KIND( name ),
 		format: formatFor( PLUGIN_KIND( name ) ),
 		root: `.${ blockClass( name ) }`,
+		...( name === 'post-kinds-indieweb/venue-detail' ? { root: '.venue-detail', keys: { name: '.venue-detail__name' } } : {} ),
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],
 	} );
