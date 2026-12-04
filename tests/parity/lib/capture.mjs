@@ -334,7 +334,7 @@ async function stable( frame, locate, args, dpr, side ) {
 		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
-	if ( args.newsletterMasks ) await settleNewsletterMasks( frame, side );
+	if ( args.newsletterMasks && side === 'editor' ) await settleNewsletterMasks( frame, side );
 	let prev = null;
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
