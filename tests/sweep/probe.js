@@ -645,6 +645,13 @@
 		if ( el.closest( '[class*="post-kinds"], [class*="pkiw"], [id*="pkiw"]' ) ) {
 			return 'plugin:post-kinds-for-indieweb';
 		}
+		const adminPage = new URLSearchParams( location.search ).get( 'page' );
+		if (
+			( adminPage === 'newsletter_main_index' && el.closest( '#tnp-wrap #tnp-body.tnp-main-index .tnp-step' ) ) ||
+			( adminPage === 'newsletter_main_extensions' && el.closest( '#tnp-wrap #tnp-body #tnp-promo .tnp-promo-button' ) )
+		) {
+			return 'plugin:newsletter';
+		}
 		// The block editor's own interface: @wordpress/components and the editor packages.
 		if ( document.body.classList.contains( 'block-editor-page' ) && el.closest( '[class*="components-"], [class*="block-editor-"], [class*="editor-"], [class*="edit-post-"], [class*="edit-site-"], [class*="interface-"]' ) ) {
 			return 'core';
