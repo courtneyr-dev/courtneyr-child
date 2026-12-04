@@ -13,7 +13,7 @@ export const Overview = {
 		const heading = document.createElement( 'h2' );
 		heading.textContent = 'Theme section styles';
 		section.append( heading );
-		const { contentSize, wideSize } = theme.tokens.settings.layout ?? {};
+		const { contentSize, wideSize } = theme.tokens.settings?.layout ?? {};
 		if ( contentSize || wideSize ) {
 			const widths = document.createElement( 'p' );
 			const configured = [
