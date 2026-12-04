@@ -387,6 +387,54 @@ export async function otherSideIdentity( d, probe ) {
 	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
 }
 
+async function reportWrappedLayout( frame, subject, side, scheme ) {
+	if ( subject.id !== 'plugin-post-kinds-indieweb-wrapped' ) return;
+
+	const layout = await frame.evaluate( () => {
+		const root = document.querySelector( '[data-parity-key="root"]' );
+		if ( ! root ) return null;
+
+		const properties = [ 'margin', 'margin-block', 'margin-block-start', 'margin-block-end', 'margin-top', 'margin-bottom' ];
+		const marginRules = [];
+		const visit = ( rules ) => {
+			for ( const rule of rules ) {
+				if ( rule instanceof CSSMediaRule && ! matchMedia( rule.conditionText ).matches ) continue;
+				if ( rule instanceof CSSSupportsRule && ! CSS.supports( rule.conditionText ) ) continue;
+				if ( rule.cssRules ) visit( rule.cssRules );
+				if ( ! rule.selectorText || ! root.matches( rule.selectorText ) ) continue;
+
+				const margins = properties.filter( ( prop ) => rule.style.getPropertyValue( prop ) );
+				if ( margins.length ) {
+					const declarations = margins.map( ( prop ) => [ prop, rule.style.getPropertyValue( prop ), rule.style.getPropertyPriority( prop ) ] );
+					marginRules.push( { selector: rule.selectorText, declarations } );
+				}
+			}
+		};
+
+		for ( const sheet of document.styleSheets ) {
+			if ( sheet.disabled ) continue;
+			try {
+				visit( sheet.cssRules );
+			} catch ( error ) {
+				if ( error.name !== 'SecurityError' ) throw error;
+			}
+		}
+
+		const ancestors = [];
+		for ( let el = root; el; el = el.parentElement ) {
+			const style = getComputedStyle( el );
+			ancestors.push( {
+				tag: el.tagName,
+				classes: el.getAttribute( 'class' ) || '',
+				margin: [ style.marginBlockStart, style.marginBlockEnd ],
+				background: [ style.backgroundColor, style.backgroundImage ],
+			} );
+		}
+		return { viewport: innerWidth, ancestors, marginRules };
+	} );
+	process.stdout.write( `Wrapped layout ${ subject.id } ${ side } ${ scheme }: ${ JSON.stringify( layout ) }\n` );
+}
+
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();
 	const page = await ctx.newPage();
@@ -424,6 +472,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, false );
+		await reportWrappedLayout( page, subject, 'front', ctx.scheme );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
@@ -489,6 +538,7 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, true );
+		await reportWrappedLayout( frame, subject, 'editor', ctx.scheme );
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
