@@ -94,6 +94,38 @@ const stats = ( xs ) => {
 	return { n: v.length, min: v[ 0 ], median: v[ Math.floor( v.length / 2 ) ], max: v[ v.length - 1 ], total: v.reduce( ( a, b ) => a + b, 0 ) };
 };
 
+async function probePublishedHeaderSearch( context, url, viewport ) {
+	const page = await context.newPage();
+	try {
+		const response = await page.goto( url );
+		if ( ! response?.ok() ) throw new Error( 'Header Search source page failed to load' );
+		const header = page.locator( '.site-header' );
+		const desktop = header.locator( '.site-header__search' );
+		const mobile = header.locator( '.cr-mobile-search' );
+		await Promise.all( [ desktop.waitFor( { state: 'attached' } ), mobile.waitFor( { state: 'attached' } ) ] );
+		await mobile.waitFor( { state: 'hidden' } );
+		const narrow = viewport === 'pixel7';
+		if ( narrow ) {
+			await desktop.waitFor( { state: 'hidden' } );
+			await header.locator( '.wp-block-navigation__responsive-container-open' ).press( 'Enter' );
+		}
+		const form = narrow ? mobile : desktop;
+		await form.waitFor( { state: 'visible' } );
+		const search = form.getByRole( 'searchbox', { name: 'Search the site', exact: true } );
+		await search.fill( 'parity search fixture' );
+		const origin = new URL( url ).origin;
+		const results = ( target ) => target.origin === origin && target.searchParams.get( 's' ) === 'parity search fixture';
+		const [ navigation ] = await Promise.all( [
+			page.waitForResponse( ( result ) => result.request().isNavigationRequest() && results( new URL( result.url() ) ) ),
+			search.press( 'Enter' ),
+		] );
+		if ( ! navigation.ok() ) throw new Error( `Header Search results returned HTTP ${ navigation.status() }` );
+		return { surface: narrow ? 'mobile menu' : 'desktop header', status: navigation.status() };
+	} finally {
+		await page.close();
+	}
+}
+
 async function comparePair( browser, url, state, subject, viewport, scheme, allow ) {
 	const device = VIEWPORTS[ viewport ];
 	const dpr = device.deviceScaleFactor || 1;
@@ -104,6 +136,10 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 	const frontCtx = await newContext( browser, { url, device, scheme } );
 	const editorCtx = await newContext( browser, { url, device, scheme, storageState: state } );
 	try {
+		if ( subject.id === 'style-core-search--cr-header-search' ) {
+			r.headerSearch = await probePublishedHeaderSearch( frontCtx, subject.link, viewport );
+			console.log( 'published-header-search', JSON.stringify( { viewport, scheme, ...r.headerSearch } ) );
+		}
 		// Editor first, so the front's stylesheets can say which of the editor's body classes they name.
 		const editor = await captureEditor( editorCtx, url, subject, subject.postId, dpr, { expectWrapper: subject.expectWrapper } );
 		const front = await captureFront( frontCtx, url, subject, dpr, editor.probe.context.bodyClasses );
