@@ -3,7 +3,13 @@
 // test WXR at a pinned commit, seeds the baseline fixtures, creates the temporary admin, and
 // writes the site's versions for the capture fingerprint.
 //
-//   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file>
+//   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--lock <lock.json>]
+//
+// --lock (or --lock=<file>) names the pins to boot with; without it, the lock.json beside this
+// file. A named lock that doesn't exist fails; so does any pin that isn't a full 40-character SHA,
+// and any fresh checkout whose HEAD isn't its pin (a deps folder is never reused). The workflow passes each build's own
+// lock.json, so a pin bump shows up as a difference between the builds. provenance.json records
+// each checkout's actual HEAD, not what the lock asked for.
 //
 // Resolves when Playground prints "Ready!", writes <work>/server.pid and <work>/provenance.json,
 // and leaves the server running for capture. Kill the pid when done.
@@ -15,17 +21,59 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const TOOL = path.resolve( HERE, '..' );
-const LOCK = JSON.parse( fs.readFileSync( path.join( HERE, 'lock.json' ), 'utf8' ) );
 const args = process.argv.slice( 2 );
-const opt = ( n ) => {
+// `--name value` or `--name=value`; undefined when absent. A flag with no value fails.
+const flag = ( n ) => {
+	const eq = args.find( ( a ) => a.startsWith( `--${ n }=` ) );
+	if ( eq !== undefined ) {
+		const v = eq.slice( n.length + 3 );
+		if ( ! v ) {
+			throw new Error( `--${ n }= has no value` );
+		}
+		return v;
+	}
 	const i = args.indexOf( `--${ n }` );
 	if ( i < 0 ) {
+		return undefined;
+	}
+	const v = args[ i + 1 ];
+	if ( v === undefined || v.startsWith( '--' ) ) {
+		throw new Error( `--${ n } has no value` );
+	}
+	return v;
+};
+const opt = ( n ) => {
+	const v = flag( n );
+	if ( v === undefined ) {
 		throw new Error( `--${ n } is required` );
 	}
-	return args[ i + 1 ];
+	return v;
 };
-const theme = path.resolve( opt( 'theme' ) );
+// A refused boot must not leave an earlier boot's provenance behind for capture to read, so it
+// goes before any check can refuse.
 const work = path.resolve( opt( 'work' ) );
+fs.rmSync( path.join( work, 'out', 'provenance.json' ), { force: true } );
+fs.rmSync( path.join( work, 'provenance.json' ), { force: true } );
+const lockPath = flag( 'lock' ) === undefined ? path.join( HERE, 'lock.json' ) : path.resolve( flag( 'lock' ) );
+if ( ! fs.existsSync( lockPath ) ) {
+	throw new Error( `lock file ${ lockPath } doesn't exist` );
+}
+let LOCK;
+try {
+	LOCK = JSON.parse( fs.readFileSync( lockPath, 'utf8' ) );
+} catch ( e ) {
+	throw new Error( `lock file ${ lockPath } isn't valid JSON: ${ e.message }` );
+}
+const FULL_SHA = /^[0-9a-f]{40}$/;
+for ( const [ name, sha ] of [ [ 'wxr', LOCK.wxr?.sha ], ...Object.entries( LOCK.repos || {} ).map( ( [ k, r ] ) => [ k, r?.sha ] ) ] ) {
+	if ( ! FULL_SHA.test( String( sha ) ) ) {
+		throw new Error( `lock pin ${ name } is ${ JSON.stringify( sha ) }, not a 40-character SHA` );
+	}
+}
+if ( ! LOCK.repos || ! Object.keys( LOCK.repos ).length ) {
+	throw new Error( `lock file ${ lockPath } pins no repos` );
+}
+const theme = path.resolve( opt( 'theme' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
@@ -39,15 +87,51 @@ for ( const f of [ 'seed-fixtures.php', 'privacy.json', 'ci/seed.php' ] ) {
 // Pinned repos, shallow-fetched at their SHAs.
 const git = ( cwd, a ) => execFileSync( 'git', a, { cwd, stdio: [ 'ignore', 'pipe', 'pipe' ] } );
 const mounts = [];
+const heads = {};
 for ( const [ name, spec ] of Object.entries( LOCK.repos ) ) {
 	const dir = path.join( work, 'deps', name );
-	if ( ! fs.existsSync( path.join( dir, spec.header ) ) ) {
-		fs.rmSync( dir, { recursive: true, force: true } );
-		fs.mkdirSync( dir, { recursive: true } );
-		git( dir, [ 'init', '-q' ] );
-		git( dir, [ 'fetch', '-q', '--depth', '1', `https://github.com/${ spec.repo }`, spec.sha ] );
-		git( dir, [ 'checkout', '-q', 'FETCH_HEAD' ] );
+	// Every boot fetches the pin into an empty folder. A folder left from an earlier boot is never
+	// reused: its index flags (skip-worktree, assume-unchanged), replace refs or a .git link could
+	// hide an edit from the checks below. CI starts each job in a new $RUNNER_TEMP anyway.
+	fs.rmSync( dir, { recursive: true, force: true } );
+	fs.mkdirSync( dir, { recursive: true } );
+	git( dir, [ 'init', '-q' ] );
+	git( dir, [ 'fetch', '-q', '--depth', '1', `https://github.com/${ spec.repo }`, spec.sha ] );
+	git( dir, [ 'checkout', '-q', 'FETCH_HEAD' ] );
+	// Boot only the pin, from a checkout that is its own clean repository: a fetch can land on
+	// another commit, or leave files git reports as changes.
+	const kind = 'fetched';
+	const real = ( p ) => {
+		try {
+			return fs.realpathSync( p );
+		} catch ( e ) {
+			return '';
+		}
+	};
+	const ask = ( a ) => {
+		try {
+			return git( dir, a ).toString().trim();
+		} catch ( e ) {
+			return null;
+		}
+	};
+	const top = ask( [ 'rev-parse', '--show-toplevel' ] );
+	const gitDir = ask( [ 'rev-parse', '--absolute-git-dir' ] );
+	if ( ! top || real( top ) !== real( dir ) || ! gitDir || real( gitDir ) !== real( path.join( dir, '.git' ) ) ) {
+		throw new Error( `${ name }: ${ kind } checkout at ${ dir } isn't its own repository (git resolves ${ top || 'nothing' }, git dir ${ gitDir || 'none' })` );
 	}
+	const head = ask( [ 'rev-parse', 'HEAD' ] );
+	if ( ! head ) {
+		throw new Error( `${ name }: ${ kind } checkout at ${ dir } has no readable HEAD` );
+	}
+	const status = ask( [ 'status', '--porcelain', '--ignored', '-uall' ] );
+	if ( status === null || status !== '' ) {
+		throw new Error( `${ name }: ${ kind } checkout at ${ dir } has changes (git status): ${ ( status ?? 'unreadable' ).split( '\n' ).slice( 0, 3 ).join( '; ' ) }` );
+	}
+	if ( head !== spec.sha ) {
+		throw new Error( `${ name }: ${ kind } checkout is at ${ head }, not the pinned ${ spec.sha }` );
+	}
+	heads[ name ] = head;
 	// Plugins version their assets by file time (?ver=<mtime>); a fresh checkout's times would
 	// change every page's HTML between boots, so every file gets one fixed time.
 	const fixed = new Date( '2026-01-01T00:00:00Z' );
@@ -133,7 +217,7 @@ file_put_contents( '/wordpress/baseline-out/provenance.json', wp_json_encode( ar
 	'theme' => $theme->get( 'Version' ),
 	'parent' => $theme->parent() ? $theme->parent()->get( 'Version' ) : null,
 	'plugins' => $plugins,
-	'lock' => ${ JSON.stringify( JSON.stringify( LOCK ) ) },
+	'pins' => json_decode( ${ JSON.stringify( JSON.stringify( { repos: heads, wxr: LOCK.wxr.sha } ) ) }, true ),
 ) ) );
 `;
 const blueprint = {
@@ -173,9 +257,9 @@ for ( ;; ) {
 	if ( /Ready! WordPress is running on/.test( text ) ) {
 		break;
 	}
-	if ( proc.exitCode !== null || Date.now() > deadline ) {
+	if ( proc.exitCode !== null || proc.signalCode !== null || Date.now() > deadline ) {
 		console.error( text.slice( -4000 ) );
-		throw new Error( `Playground didn't print "Ready!" (exit ${ proc.exitCode })` );
+		throw new Error( `Playground didn't print "Ready!" (exit ${ proc.exitCode }, signal ${ proc.signalCode })` );
 	}
 	await new Promise( ( ok ) => setTimeout( ok, 1000 ) );
 }
