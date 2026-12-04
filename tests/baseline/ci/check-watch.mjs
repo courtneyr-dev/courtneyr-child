@@ -51,7 +51,8 @@ try {
 			const el = document.querySelector( row.row );
 			out.links = [];
 			for ( const a of el ? el.querySelectorAll( row.link ) : [] ) {
-				a.scrollIntoView( { block: 'center' } );
+				// The theme sets scroll-behavior: smooth; an instant scroll puts the link in the viewport before it's measured.
+				a.scrollIntoView( { block: 'center', behavior: 'instant' } );
 				const why = [];
 				if ( ! a.checkVisibility( { visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true } ) ) {
 					why.push( 'checkVisibility' );
