@@ -147,7 +147,7 @@ for ( const id of knownStyles ) {
 const wrappedYear = Number( SEED_DATE.slice( 0, 4 ) );
 const wrappedSubjects = {
 	'post-kinds-indieweb/wrapped': {
-		attributes: { kind: 'read', year: wrappedYear, metrics: [ 'books' ], topCount: 0 },
+		attributes: { kind: 'read', year: wrappedYear, metrics: [ 'finished' ], topCount: 0 },
 		postKind: '',
 		root: '.pkiw-wrapped',
 		keys: { metric: '.pkiw-wrapped__value' },
