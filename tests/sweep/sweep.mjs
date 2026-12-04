@@ -298,7 +298,7 @@ function menuFocusSnapshot() {
 export async function measurePage( page, job ) {
 	const res = { ...job, failures: [], review: [], stats: {} };
 	const traceKindFocus = job.route === 'edit-tags-taxonomy=kind' && job.mode === 'dark'
-		&& process.env.CR_SWEEP_LABEL?.startsWith( 'post-kinds-dark-' );
+		&& process.env.CR_SWEEP_LABEL?.startsWith( 'dark-full-6-' );
 	if ( traceKindFocus ) {
 		res.menuFocusTrace = [];
 	}
