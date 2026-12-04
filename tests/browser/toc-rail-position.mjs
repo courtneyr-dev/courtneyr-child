@@ -42,8 +42,7 @@ const renderCheck = ( ok, label, detail = '' ) => {
 	}
 };
 
-// CR_PLANT (dispatch only): hide or cover the rail after load, one way per run, to show the
-// visibility check catches it. Every plant must fail the head leg.
+// CR_PLANT (dispatch only): change one rail property after load. Every plant must fail the head leg.
 // A round tag before the name (r1a-ul-opacity) keeps each run's plant branch name new.
 const PLANT = ( process.env.CR_PLANT || '' ).replace( /^r\d+[a-z]*-/, '' );
 const PLANTS = {
@@ -64,6 +63,11 @@ const PLANTS = {
 		document.head.append( st );
 	},
 	// Council round 1 on #422: hiding inside the nav.
+	'fragment-alias': ( sel ) => {
+		const [ first, second ] = document.querySelectorAll( `${ sel } a[href^="#"]` );
+		const alias = first.getAttribute( 'href' ).replace( /^#([0-9a-z])/i, ( _, ch ) => `#%${ ch.charCodeAt( 0 ).toString( 16 ) }` );
+		second.setAttribute( 'href', alias );
+	},
 	'link-visibility': ( sel ) => css( `${ sel } a{visibility:hidden}` ),
 	'ul-opacity': ( sel ) => css( `${ sel } ul{opacity:0}` ),
 	'ul-clip-path': ( sel ) => css( `${ sel } ul{clip-path:inset(50%)}` ),
@@ -251,30 +255,29 @@ for ( const route of ROUTES ) {
 			const { page, context, tag, m } = await measure( route, width, auth );
 			renderCheck( m.nav && m.prose, `${ tag }: the article renders its contents and prose` );
 			if ( m.nav && m.prose ) {
+				if ( PLANT ) {
+					await page.addScriptTag( { content: css.toString() } );
+					await page.evaluate( PLANTS[ PLANT ], RAIL );
+				}
 				const r = await page.evaluate( ( sel ) => {
 					const links = [ ...document.querySelectorAll( `${ sel } a[href^="#"]` ) ].map( ( a ) => a.getAttribute( 'href' ) );
-					const resolved = links.filter( ( h ) => {
-						const el = document.getElementById( decodeURIComponent( h.slice( 1 ) ) );
-						return el && /^H[23]$/.test( el.tagName ) && el.closest( '.single-post__content' ) && ! el.closest( sel );
-					} );
+					const resolved = links.map( ( h ) => document.getElementById( decodeURIComponent( h.slice( 1 ) ) ) ).filter(
+						( el ) => el && /^H[23]$/.test( el.tagName ) && el.closest( '.single-post__content' ) && ! el.closest( sel )
+					);
 					return {
 						navs: document.querySelectorAll( sel ).length,
 						links: links.length,
-						distinct: new Set( links ).size,
+						distinct: new Set( resolved ).size,
 						resolved: resolved.length,
 						wrappers: document.querySelectorAll( '.single-post__content .h-entry.pkiw-singular-entry' ).length,
 						labels: document.querySelectorAll( '.single-post__content .cr-evidence-label' ).length,
 					};
 				}, RAIL );
-				renderCheck( r.navs === 1 && r.links === route.entries && r.distinct === route.entries && r.resolved === route.entries, `${ tag }: one contents nav with ${ route.entries } distinct fragments, each resolving to a heading in the article`, JSON.stringify( r ) );
+				renderCheck( r.navs === 1 && r.links === route.entries && r.distinct === route.entries && r.resolved === route.entries, `${ tag }: one contents nav with ${ route.entries } fragments resolving to distinct headings in the article`, JSON.stringify( r ) );
 				const unwrapped = NO_PK; // Post Kinds wraps every post, kind or not; the head-no-post-kinds leg is the unwrapped case.
 				renderCheck( unwrapped ? r.wrappers === 0 && ! m.wrapped : r.wrappers === 1 && m.wrapped, `${ tag }: ${ unwrapped ? 'no Post Kinds wrapper' : 'the contents sit inside one .h-entry.pkiw-singular-entry' }`, `${ r.wrappers } wrappers` );
 				if ( route.wide ) {
 					renderCheck( r.labels === 1, `${ tag }: one evidence label`, `${ r.labels } labels` );
-				}
-				if ( PLANT ) {
-					await page.addScriptTag( { content: css.toString() } );
-					await page.evaluate( PLANTS[ PLANT ], RAIL );
 				}
 				const detail = `contents ${ r1( m.left ) }-${ r1( m.right ) }, prose ${ r1( m.proseLeft ) }-${ r1( m.proseRight ) }, column from ${ r1( m.columnLeft ) }, root padding ${ m.pad }px, layout ${ m.layout }px`;
 				check( m.left >= 0 && m.left >= m.pad - 0.5, `${ tag }: the contents start on screen, at or past the root padding`, detail );
