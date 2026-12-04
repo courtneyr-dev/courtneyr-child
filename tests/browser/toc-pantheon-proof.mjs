@@ -15,7 +15,7 @@ async function inspect( width, substitute, dark ) {
 			await page.route( article, async ( route ) => {
 				const response = await route.fetch();
 				const html = await response.text();
-				const style = /(<style\b[^>]*\bid=["']courtneyr-toc-inline-css["'][^>]*>)[\s\S]*?(<\/style>)/i;
+				const style = /(<style\b[^>]*\bid=["']courtneyr-toc(?:-inline)?-css["'][^>]*>)[\s\S]*?(<\/style>)/i;
 				assert.match( html, style, 'the live HTML has an inline TOC stylesheet' );
 				await route.fulfill( { response, body: html.replace( style, ( _, opening, closing ) => opening + css + closing ) } );
 			} );
