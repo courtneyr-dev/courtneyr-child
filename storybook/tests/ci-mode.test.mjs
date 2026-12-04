@@ -65,7 +65,7 @@ function branchRepo( t, file ) {
 	const main = commit( 'style.css' );
 	run( 'update-ref', 'refs/remotes/origin/main', main );
 	commit( file );
-	return { repo, main };
+	return { repo, main, run };
 }
 
 const modeOf = ( repo, before, defaultBranch ) => {
@@ -98,4 +98,16 @@ test( 'a push with a before commit is compared with it, not the merge base', ( t
 	const { repo, main } = branchRepo( t, 'storybook/recipes.mjs' );
 	assert.deepEqual( comparison( repo, 'HEAD', 'main' ), { base: 'HEAD', changed: [] } );
 	assert.equal( comparison( repo, main, 'main' ).base, main );
+} );
+
+test( 'moving a style partial out of styles/ still runs the build', ( t ) => {
+	const source = 'styles/sections/long-form.json';
+	const destination = 'docs/archived-long-form.json';
+	const { repo, run } = branchRepo( t, source );
+	const before = run( 'rev-parse', 'HEAD' );
+	fs.mkdirSync( path.join( repo, 'docs' ) );
+	run( 'mv', source, destination );
+	run( 'commit', '-q', '-m', 'Move style partial' );
+	assert.match( run( 'diff', '--name-status', '--find-renames', before, 'HEAD' ), /^R100\t/ );
+	assert.equal( modeOf( repo, before, 'main' ), 'build' );
 } );
