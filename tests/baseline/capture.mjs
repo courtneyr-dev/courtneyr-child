@@ -1040,6 +1040,28 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			stable = !! png && png.equals( next );
 			png = next;
 		}
+		if ( route.name === 'venue-detail' ) {
+			const venue = await page.locator( '.venue-detail' ).evaluate( ( card ) => {
+				const name = card.querySelector( '.venue-detail__name' );
+				const date = card.querySelector( '.venue-detail__checkin-date' );
+				const row = date?.closest( '.venue-detail__checkin-item' );
+				return {
+					name: name?.textContent.trim(),
+					date: date?.textContent.trim(),
+					surface: getComputedStyle( card ).backgroundColor,
+					headingInk: name && getComputedStyle( name ).color,
+					dateInk: date && getComputedStyle( date ).color,
+					dateOpacity: date && getComputedStyle( date ).opacity,
+					rowSurface: row && getComputedStyle( row ).backgroundColor,
+					nameVisible: name?.checkVisibility( { opacityProperty: true, visibilityProperty: true } ),
+					dateVisible: date?.checkVisibility( { opacityProperty: true, visibilityProperty: true } ),
+				};
+			} );
+			if ( ! venue.nameVisible || ! venue.dateVisible || ! venue.name || ! venue.date || ! venue.rowSurface ) {
+				throw new InputError( `Venue candidate failed to render the name and date on ${ view } ${ scheme }` );
+			}
+			log( `Venue published paint ${ view } ${ scheme } ${ auth }: ${ JSON.stringify( venue ) }` );
+		}
 		const data = await page.evaluate( collect, { selectors: SELECTORS, props: PROPS, per: PER_SELECTOR } );
 		// Forced colors (Windows High Contrast): the text inventory again under forced-colors: active,
 		// once per route and view, on the light logged-out capture.
