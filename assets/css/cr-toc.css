@@ -18,7 +18,8 @@
   box-shadow: var(--cr-shadow-hard);
 }
 
-.cr-toc > h2 {
+.cr-toc > h2,
+.cr-toc--blog .cr-toc__summary h2 {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: var(--cr-space-lg);
@@ -72,7 +73,8 @@
   color: var(--cr-ink);
 }
 
-.cr-toc.cr-toc--blog > h2 {
+.cr-toc.cr-toc--blog > h2,
+.cr-toc.cr-toc--blog .cr-toc__summary h2 {
   color: var(--cr-tape-ink);
 }
 
@@ -161,6 +163,7 @@
     margin-inline: calc(var(--cr-toc-column-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-column-start)) !important;
     padding: var(--cr-space-sm);
     overflow-y: auto;
+    scrollbar-width: none;
     background: var(--cr-surface);
     border: 0;
     box-shadow: none;
@@ -168,9 +171,14 @@
     overflow-wrap: anywhere;
   }
 
-  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog > h2 {
+  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog::-webkit-scrollbar {
+    display: none;
+  }
+
+  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog > h2,
+  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog .cr-toc__summary h2 {
     position: static;
-    margin-block-end: var(--cr-space-xs);
+    margin: 0 0 var(--cr-space-xs);
     padding: 0;
     background: none;
     color: inherit;
@@ -201,6 +209,7 @@
     margin-inline: calc(var(--cr-toc-column-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-column-start)) !important;
     padding: var(--cr-space-sm);
     overflow-y: auto;
+    scrollbar-width: none;
     background: var(--cr-surface);
     border: 0;
     box-shadow: none;
@@ -208,13 +217,77 @@
     overflow-wrap: anywhere;
   }
 
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog > h2 {
+  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog::-webkit-scrollbar {
+    display: none;
+  }
+
+  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog > h2,
+  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog .cr-toc__summary h2 {
     position: static;
-    margin-block-end: var(--cr-space-xs);
+    margin: 0 0 var(--cr-space-xs);
     padding: 0;
     background: none;
     color: inherit;
     box-shadow: none;
     transform: none;
+  }
+}
+
+/* Open the disclosure at the reading breakpoint, independently of rail placement. */
+.cr-toc--blog > .cr-toc__details {
+  margin: 0;
+}
+
+.cr-toc--blog .cr-toc__summary:focus-visible {
+  outline: 3px solid var(--cr-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--cr-focus-halo);
+}
+
+@media screen and (width < 80rem) {
+
+  .cr-toc.cr-toc--blog:has(> .cr-toc__details) {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .cr-toc.cr-toc--blog .cr-toc__summary h2 {
+    display: inline;
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+@media screen and (min-width: 80rem) {
+
+  .single-post__content .cr-toc--blog > .cr-toc__details {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .single-post__content .cr-toc--blog > .cr-toc__details::details-content {
+    content-visibility: visible;
+  }
+
+  .single-post__content .cr-toc--blog .cr-toc__summary {
+    display: block;
+    margin: 0;
+    cursor: default;
+    pointer-events: none;
+    list-style: none;
+  }
+
+  .single-post__content .cr-toc--blog .cr-toc__summary::-webkit-details-marker {
+    display: none;
   }
 }
