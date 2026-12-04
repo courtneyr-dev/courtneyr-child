@@ -5,8 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { git } from './capture/inputs.mjs';
 
 // A change to one of these can break the Storybook, so CI fails on any finding
-// and builds it. A change to anything else can only leave the fixtures stale,
-// and a recapture needs a local WordPress Studio site, so CI warns instead.
+// and builds it. Theme data also needs a build, with stale fixture warnings
+// left advisory because recapturing requires WordPress Studio.
 export const STRICT_PATHS = [
 	/^storybook\//,
 	/^\.github\/workflows\/storybook\.yml$/,
@@ -20,7 +20,10 @@ export function ciMode( base, changed ) {
 	if ( ! base || /^0+$/.test( base ) || ! changed ) {
 		return 'strict';
 	}
-	return changed.some( ( file ) => STRICT_PATHS.some( ( pattern ) => pattern.test( file ) ) ) ? 'strict' : 'advisory';
+	if ( changed.some( ( file ) => STRICT_PATHS.some( ( pattern ) => pattern.test( file ) ) ) ) {
+		return 'strict';
+	}
+	return changed.some( ( file ) => file === 'theme.json' || /^styles\/.+\.json$/.test( file ) ) ? 'build' : 'advisory';
 }
 
 export function changedPaths( repo, base ) {

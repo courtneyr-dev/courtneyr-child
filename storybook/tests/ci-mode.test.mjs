@@ -33,6 +33,13 @@ test( 'changes to the Storybook export inputs run the build', () => {
 	assert.equal( ciMode( BASE, [ 'tests/parity/coverage/README.md' ] ), 'advisory' );
 } );
 
+test( 'theme data runs the build with fixture freshness advisory', () => {
+	for ( const file of [ 'theme.json', 'styles/dark.json', 'styles/sections/long-form.json' ] ) {
+		assert.equal( ciMode( BASE, [ file ] ), 'build', file );
+	}
+	assert.equal( ciMode( BASE, [ 'theme.json', 'storybook/recipes.mjs' ] ), 'strict' );
+} );
+
 test( 'a change CI cannot compare is strict', () => {
 	assert.equal( ciMode( '0000000000000000000000000000000000000000', [ 'templates/single.html' ] ), 'strict' );
 	assert.equal( ciMode( '', [ 'templates/single.html' ] ), 'strict' );

@@ -12,9 +12,17 @@ export const Overview = {
 		const section = document.createElement( 'section' );
 		const heading = document.createElement( 'h2' );
 		heading.textContent = 'Theme section styles';
-		const widths = document.createElement( 'p' );
-		const { contentSize, wideSize } = theme.tokens.settings.layout;
-		widths.textContent = `This Storybook checkout uses a ${ contentSize } content width and a ${ wideSize } wide width.`;
+		section.append( heading );
+		const { contentSize, wideSize } = theme.tokens.settings.layout ?? {};
+		if ( contentSize || wideSize ) {
+			const widths = document.createElement( 'p' );
+			const configured = [
+				contentSize && `${ contentSize } content width`,
+				wideSize && `${ wideSize } wide width`,
+			].filter( Boolean );
+			widths.textContent = `Configured layout widths include ${ configured.join( ' and ' ) }.`;
+			section.append( widths );
+		}
 		const styles = document.createElement( 'ul' );
 		const sections = Object.entries( theme.tokens.partials ).filter( ( [ file ] ) => file.startsWith( 'styles/sections/' ) );
 		for ( const [ file, partial ] of sections ) {
@@ -23,7 +31,7 @@ export const Overview = {
 			entry.textContent = `${ partial.title } (${ blocks.join( ', ' ) })`;
 			styles.append( entry );
 		}
-		section.append( heading, widths, styles );
+		section.append( styles );
 		overview.append( section );
 		return overview;
 	},

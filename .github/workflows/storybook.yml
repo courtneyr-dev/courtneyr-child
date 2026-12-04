@@ -8,7 +8,9 @@
 # - strict, for storybook/, this workflow, or parity inputs to the theme export.
 #   The first job fails on any finding of storybook/check.mjs, and the second job builds the
 #   Storybook and runs axe on every story.
-# - advisory, for every other change. A theme change can only leave the fixtures
+# - build, for theme.json or a JSON style partial. The fixture job warns about
+#   stale captures, and the second job builds Storybook and runs axe.
+# - advisory, for every other change. A theme change can leave the fixtures
 #   stale, so the first job prints the stale inputs and the recapture command as
 #   a warning and passes, and the second job is skipped. The build serves the
 #   theme's assets/ from the checkout, so axe sees a stylesheet change in the
@@ -47,7 +49,7 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Strict or advisory, from the paths this change touches
+      - name: Choose Storybook checks from changed paths
         id: mode
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
@@ -56,7 +58,7 @@ jobs:
         run: node storybook/ci-mode.mjs "$BASE" "$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: storybook/check.mjs (no install)
-        run: node storybook/check.mjs ${{ steps.mode.outputs.mode == 'advisory' && '--advisory' || '' }}
+        run: node storybook/check.mjs ${{ steps.mode.outputs.mode != 'strict' && '--advisory' || '' }}
 
       - name: Asset paths, writes and the CI rule
         if: ${{ !cancelled() }}
