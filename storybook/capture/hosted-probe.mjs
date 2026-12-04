@@ -78,6 +78,11 @@ add_action( 'send_headers', static function (): void {
 	const captured = [];
 	for ( const fixture of environment.fixtures ) {
 		const result = await captureFixture( session, fixture, forbidden, path.join( directory, 'raw' ) );
+		if ( fixture.id === 'pattern-cr-home-field-notes' ) {
+			for ( const block of [ 'post-glyph', 'term-chips' ] ) {
+				assert.deepEqual( result.census.rendered[ `block:courtneyr/${ block }` ], { calls: 4, empty: 0 }, `Field Notes must render one lead and three supporting entries (${ block }).` );
+			}
+		}
 		captured.push( { ...result, ...sourcesAndNotesFromCensus( fixture, result.census, checkout, patterns ) } );
 		console.log( `PASS ${ fixture.id } ${ fixture.route } ${ sha256( result.doc ) }` );
 	}
