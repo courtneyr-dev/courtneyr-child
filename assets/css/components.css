@@ -8506,9 +8506,3 @@ body.home #h-are-you-passionate-about em {
 body.single-post[class*="kind-"].single .single-post__kind a:focus-visible {
 	box-shadow: 0 0 0 7px var(--cr-focus-halo);
 }
-
-/* Watch sources also render on posts without a card stylesheet. */
-body.single-post .cr-watch-sources__link:has(> a:is(:not([href]), [href=""])),
-body.single-post .cr-watch-sources:not(:has(a[href]:not([href=""]))) {
-	display: none;
-}

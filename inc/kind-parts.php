@@ -147,6 +147,26 @@ function route( ?string $pre, array $parsed_block ): ?string {
 add_filter( 'pre_render_block', __NAMESPACE__ . '\\route', 10, 2 );
 
 /**
+ * Load the Watch source-row stylesheet only when the Group renders.
+ *
+ * @param string               $html  Rendered Group block.
+ * @param array<string, mixed> $block Parsed Group block.
+ */
+function enqueue_watch_sources( string $html, array $block ): string {
+	$classes = preg_split( '/\s+/', trim( (string) ( $block['attrs']['className'] ?? '' ) ) );
+	if ( ! is_admin() && '' !== trim( $html ) && in_array( 'cr-watch-sources', $classes, true ) ) {
+		wp_enqueue_style(
+			'courtneyr-watch-sources',
+			COURTNEYR_CHILD_URI . '/assets/css/cr-watch-sources.css',
+			array(),
+			COURTNEYR_CHILD_VERSION
+		);
+	}
+	return $html;
+}
+add_filter( 'render_block_core/group', __NAMESPACE__ . '\\enqueue_watch_sources', 100, 2 );
+
+/**
  * A title reduced to the words a reader sees: no tags or entities, one
  * space between words, lower case.
  *
