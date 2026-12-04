@@ -275,6 +275,27 @@ async function paintedFonts( cdp, inFrame ) {
 
 const scaled = ( rects, dpr ) => rects.map( ( r ) => ( { x: r.x * dpr, y: r.y * dpr, width: r.width * dpr, height: r.height * dpr } ) );
 
+function inspectGlyphSymbol() {
+	const use = document.querySelector( '[data-parity-key="root"] svg > use' );
+	const box = use?.getBBox();
+	const href = use?.href.baseVal || '';
+	const resource = href && new URL( href, document.baseURI );
+	if ( resource ) resource.hash = '';
+	const entries = resource ? performance.getEntriesByName( resource.href, 'resource' ) : [];
+	const style = use && getComputedStyle( use );
+	return {
+		scheme: document.documentElement.getAttribute( 'data-theme' ),
+		viewport: innerWidth,
+		href,
+		width: box?.width ?? 0,
+		height: box?.height ?? 0,
+		visibility: style?.visibility,
+		stroke: style?.stroke,
+		fill: style?.fill,
+		resources: entries.map( ( entry ) => ( { start: entry.startTime, end: entry.responseEnd, status: entry.responseStatus } ) ),
+	};
+}
+
 // Repeat probe + screenshot until two consecutive results are identical.
 async function stable( frame, locate, args, dpr, side ) {
 	const deadline = Date.now() + 30000;
@@ -310,8 +331,20 @@ async function stable( frame, locate, args, dpr, side ) {
 		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
 		const empty = ! probe.box.width || ! probe.box.height;
 		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
+		const glyph = await frame.evaluate( inspectGlyphSymbol );
+		console.log( 'post-glyph-symbol', JSON.stringify( { side, attempt, ...glyph } ) );
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
+			if ( ! glyph.width || ! glyph.height ) {
+				const resolved = await frame.waitForFunction( () => {
+					const box = document.querySelector( '[data-parity-key="root"] svg > use' )?.getBBox();
+					return Boolean( box?.width && box?.height );
+				}, null, { timeout: 5000 } ).then( () => true, ( error ) => {
+					if ( error.name !== 'TimeoutError' ) throw error;
+					return false;
+				} );
+				console.log( 'post-glyph-symbol after stability', JSON.stringify( { side, attempt, resolved, ...await frame.evaluate( inspectGlyphSymbol ) } ) );
+			}
 			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
 		}
 		prev = { sig, png };
