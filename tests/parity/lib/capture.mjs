@@ -297,6 +297,19 @@ async function stable( frame, locate, args, dpr, side ) {
 		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
+	if ( args.requireGlyphSymbol ) {
+		try {
+			await frame.waitForFunction( () => {
+				const box = document.querySelector( '[data-parity-key="root"] svg > use' )?.getBBox();
+				return Boolean( box?.width && box?.height );
+			}, null, { timeout: 10000 } );
+		} catch ( error ) {
+			if ( error.name !== 'TimeoutError' ) throw error;
+			const err = new Error( `${ side }: the Post Glyph SVG symbol did not resolve` );
+			err.parity = { scope: 'render', key: 'icon', kind: 'symbol-unresolved', side };
+			throw err;
+		}
+	}
 	let prev = null;
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
@@ -328,7 +341,7 @@ export const setWebfonts = ( families ) => {
 };
 
 function probeArgs( subject, extraClasses = [] ) {
-	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
+	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS, requireGlyphSymbol: subject.id === 'block-post-glyph--blog' };
 }
 
 // Did the route land on the page it asked for? A login page or a redirect can answer 200, so the status
