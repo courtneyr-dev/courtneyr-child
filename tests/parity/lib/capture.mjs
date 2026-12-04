@@ -66,7 +66,7 @@ export async function newContext( browser, { url, device, scheme, storageState }
 }
 
 // Runs in the subject's document. Stamps data-parity-key on each keyed node and reads its styles.
-export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [] } ) {
+export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [], measureRating = false } ) {
 	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
 	const box = document.querySelector( container );
 	// Nested matches (a server-rendered block inside its editor wrapper): the innermost is the root.
@@ -155,6 +155,22 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 		walk( rules );
 	}
 	out.context = { bodyClasses, referenced: [ ...referenced ].sort(), dataTheme: document.documentElement.getAttribute( 'data-theme' ) };
+	if ( measureRating ) {
+		out.starRating = [ ...rootEl.querySelectorAll( '.rating-icon' ) ].map( ( icon ) => {
+			const box = icon.getBoundingClientRect();
+			const style = getComputedStyle( icon );
+			return {
+				tag: icon.tagName,
+				role: icon.getAttribute( 'role' ),
+				x: box.x - r.x,
+				y: box.y - r.y,
+				width: box.width,
+				height: box.height,
+				minInlineSize: style.minInlineSize,
+				minBlockSize: style.minBlockSize,
+			};
+		} );
+	}
 	return out;
 }
 
@@ -328,7 +344,7 @@ export const setWebfonts = ( families ) => {
 };
 
 function probeArgs( subject, extraClasses = [] ) {
-	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
+	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS, measureRating: subject.id === 'plugin-post-kinds-indieweb-star-rating' };
 }
 
 // Did the route land on the page it asked for? A login page or a redirect can answer 200, so the status

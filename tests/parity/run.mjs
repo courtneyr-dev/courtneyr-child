@@ -111,6 +111,10 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		r.attempts = { front: front.attempts, editor: editor.attempts };
 		r.fontRewrites = { front: frontCtx.fontRewrites.rewrites, editor: editorCtx.fontRewrites.rewrites };
 		r.painted = { editor: editor.painted, front: front.painted };
+		if ( subject.id === 'plugin-post-kinds-indieweb-star-rating' ) {
+			r.starRating = { editor: editor.probe.starRating, front: front.probe.starRating };
+			console.log( 'star-rating-targets', JSON.stringify( { viewport, scheme, ...r.starRating } ) );
+		}
 		r.canvas = editor.canvas;
 		const diffs = [
 			// A webfont that failed to load fails the pair on its own, even when both sides fell back alike.
