@@ -2,7 +2,7 @@
 // runner with the theme's admin dark mode unhooked (boot.mjs --variant no-admin-dark).
 //
 //   node tests/sweep/ci/gate.mjs --set <name> --control <results.json> [--control ...]
-//        [--baseline <file>] [--gone] [--write <out.json>] <branch results.json...>
+//        [--baseline <file>] [--gone] [--fail-unused] [--write <out.json>] <branch results.json...>
 //
 // A failure is the theme's when the CSS trace names the theme, when the control run shows no
 // failure for the same screen, mode, check, state and element, or when the control fails it at a
@@ -16,11 +16,13 @@
 // A waiver (baseline-gaps.json) covers a failure only on the screens it lists, with the same cause
 // (colors, or the note) and a ratio no worse than the one recorded. Dated waivers cover findings
 // through their expiry date in UTC. Third-party failures no waiver
-// covers are reported, not gated. --gone lists waivers nothing matched; --write writes the rows
-// this run would need, for review.
+// covers are reported, not gated. --gone reports unmatched screens. --fail-unused requires a
+// complete comparison of each waiver’s screens and rejects rows that match none. --write writes
+// the rows this run would need, for review.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { identityProblem } from '../identity.mjs';
 import { runProblems } from '../report.mjs';
 import { normalizeSelector } from '../sweep.mjs';
 
@@ -38,6 +40,7 @@ const [ set ] = take( 'set' );
 const controlFiles = take( 'control' );
 const [ baselineFile = path.join( HERE, 'baseline-gaps.json' ) ] = take( 'baseline' );
 const gone = take( 'gone', true ).length > 0;
+const failUnused = take( 'fail-unused', true ).length > 0;
 const [ write ] = take( 'write' );
 const files = args;
 
@@ -71,6 +74,7 @@ problems.push( ...runProblems( { surfaces: [ 'admin-screen' ] }, control ).map( 
 // Each branch screen needs its control: same route and mode, loaded, not cut short.
 const controlRows = new Map( control.map( ( r ) => [ `${ r.route }|${ r.mode }`, r ] ) );
 const controlled = new Set();
+const compared = new Set();
 for ( const r of branch ) {
 	const c = controlRows.get( `${ r.route }|${ r.mode }` );
 	if ( ! c ) {
@@ -79,6 +83,9 @@ for ( const r of branch ) {
 		problems.push( `${ r.route } ${ r.mode }: control incomplete (${ c.error || ( c.cutoffs || [] ).join( '; ' ) || `HTTP ${ c.status }` })` );
 	} else {
 		controlled.add( `${ r.route }|${ r.mode }` );
+		if ( failUnused && ! r.error && r.status === 200 && ! ( r.cutoffs || [] ).length && ! identityProblem( r.path, r.identity ) && ! identityProblem( c.path, c.identity ) ) {
+			compared.add( `${ r.route }|${ r.mode }` );
+		}
 	}
 }
 const inControl = new Map();
@@ -168,6 +175,18 @@ for ( const r of branch ) {
 			n.ratio = Math.min( n.ratio ?? Infinity, Math.round( f.ratio * 100 ) / 100 );
 		}
 		need.set( nk, n );
+	}
+}
+
+if ( failUnused ) {
+	for ( const w of waivers ) {
+		const label = `waiver (${ w.group }) ${ w.mode } ${ w.check } ${ w.selector }`;
+		const missing = w.screens.filter( ( screen ) => ! compared.has( `${ screen }|${ w.mode }` ) );
+		if ( missing.length ) {
+			problems.push( `${ label }: screens not compared: ${ missing.join( ', ' ) }` );
+		} else if ( ! w.used.size ) {
+			problems.push( `unused ${ label }: matched no finding` );
+		}
 	}
 }
 

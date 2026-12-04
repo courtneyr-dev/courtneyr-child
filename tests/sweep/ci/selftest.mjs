@@ -95,6 +95,28 @@ for ( const [ expires, code, expected ] of [
 	check( `a dated waiver checked through ${ expires } gives exit ${ code }`, r.code === code && expected.test( r.out ), r.out.trim().slice( 0, 400 ) );
 }
 
+const proven = ( r, identity = {} ) => ( {
+	...r,
+	identity: { url: r.path, wpwrap: true, loggedIn: true, adminpage: `toplevel_page_${ r.route }`, ...identity },
+} );
+const quietFont = file( 'font-quiet.json', results( [ proven( row( 'font-library', [] ) ) ] ) );
+const strictWaivers = ( baseline, both ) => gate( [ '--set', 'rerun-84', '--baseline', baseline, '--fail-unused', '--control', both, both ] );
+r = strictWaivers( waivers, quietFont );
+check( 'strict waiver check rejects a row on a fully compared screen with no matching finding', r.code === 1 && /unused waiver .*matched no finding/.test( r.out ), r.out.trim().slice( 0, 400 ) );
+r = gate( [ '--set', 'rerun-84', '--baseline', waivers, '--gone', '--control', quietFont, quietFont ] );
+check( 'diagnostic mode reports a gone waiver without failing', r.code === 0 && /1 waivers with a screen nothing matched/.test( r.out ), r.out.trim().slice( 0, 400 ) );
+const login = file( 'font-login.json', results( [ proven( row( 'font-library', [] ), { url: '/wp-login.php' } ) ] ) );
+r = strictWaivers( waivers, login );
+check( 'strict waiver check refuses an unverified screen without declaring its waiver unused', r.code === 1 && /screens not compared: font-library/.test( r.out ) && ! /unused waiver/.test( r.out ), r.out.trim().slice( 0, 400 ) );
+const sharedWaiver = JSON.parse( fs.readFileSync( waivers, 'utf8' ) );
+sharedWaiver.groups['rerun-84 unowned core'].rows[0].screens.push( 'themes' );
+const shared = file( 'waivers-shared.json', sharedWaiver );
+r = strictWaivers( shared, quietFont );
+check( 'strict waiver check refuses a partial sweep of a shared waiver', r.code === 1 && /screens not compared: themes/.test( r.out ) && ! /unused waiver/.test( r.out ), r.out.trim().slice( 0, 400 ) );
+const sharedResults = file( 'font-shared.json', results( [ proven( fontRow( 'font-library', 1.25, '#1e1e1e' ) ), proven( row( 'themes', [] ) ) ] ) );
+r = strictWaivers( shared, sharedResults );
+check( 'strict waiver check keeps a row that matches one of two compared screens', r.code === 0, r.out.trim().slice( 0, 400 ) );
+
 // 3. Page identity. A followed login redirect answers 200: the final URL, the admin shell, the
 // logged-in toolbar and the screen id must match the screen asked for.
 const PK = [ 'post-kinds-for-indieweb-in-block-themes', 'post-kinds-indieweb-apis', 'post-kinds-indieweb-import', 'post-kinds-indieweb-webhooks', 'post-kinds-indieweb-quick-post', 'post-kinds-indieweb-syndication', 'post-kinds-indieweb-checkins', 'edit-tags-taxonomy=kind', 'edit-tags-taxonomy=pkiw_venue' ];
