@@ -96,31 +96,43 @@ const stats = ( xs ) => {
 
 async function probePublishedHeaderSearch( context, url, viewport ) {
 	const page = await context.newPage();
+	let step = 'load the source page';
 	try {
 		const response = await page.goto( url );
 		if ( ! response?.ok() ) throw new Error( 'Header Search source page failed to load' );
 		const header = page.locator( '.site-header' );
 		const desktop = header.locator( '.site-header__search' );
 		const mobile = header.locator( '.cr-mobile-search' );
+		step = 'find both search surfaces';
 		await Promise.all( [ desktop.waitFor( { state: 'attached' } ), mobile.waitFor( { state: 'attached' } ) ] );
+		step = 'confirm the mobile form starts hidden';
 		await mobile.waitFor( { state: 'hidden' } );
 		const narrow = viewport === 'pixel7';
 		if ( narrow ) {
+			step = 'confirm desktop search is hidden at mobile width';
 			await desktop.waitFor( { state: 'hidden' } );
+			step = 'open the mobile navigation with Enter';
 			await header.locator( '.wp-block-navigation__responsive-container-open' ).press( 'Enter' );
 		}
 		const form = narrow ? mobile : desktop;
+		step = 'wait for the active search form';
 		await form.waitFor( { state: 'visible' } );
 		const search = form.getByRole( 'searchbox', { name: 'Search the site', exact: true } );
+		step = 'fill the named searchbox';
 		await search.fill( 'parity search fixture' );
 		const origin = new URL( url ).origin;
 		const results = ( target ) => target.origin === origin && target.searchParams.get( 's' ) === 'parity search fixture';
+		step = 'submit the search and load the results';
 		const [ navigation ] = await Promise.all( [
 			page.waitForResponse( ( result ) => result.request().isNavigationRequest() && results( new URL( result.url() ) ) ),
 			search.press( 'Enter' ),
 		] );
 		if ( ! navigation.ok() ) throw new Error( `Header Search results returned HTTP ${ navigation.status() }` );
 		return { surface: narrow ? 'mobile menu' : 'desktop header', status: navigation.status() };
+	} catch ( cause ) {
+		const error = new Error( `published Header Search: could not ${ step } (${ cause.message.split( '\n' )[ 0 ] })`, { cause } );
+		error.shot = await page.screenshot().catch( () => null );
+		throw error;
 	} finally {
 		await page.close();
 	}
