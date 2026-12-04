@@ -301,7 +301,7 @@ function journal_page( string $html, array $block ): string {
 	}
 
 	// 2. Watch / find it moved to parts/kind-watch.html (the cr-watch-sources
-	//    pattern), built from Post Kinds bindings below the post content.
+	// pattern), built from Post Kinds bindings below the post content.
 
 	// The plugin's meta line (watched time) leaves the shell too; the row
 	// and the meta sit on the page under the cassette.

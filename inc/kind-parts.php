@@ -149,12 +149,15 @@ add_filter( 'pre_render_block', __NAMESPACE__ . '\\route', 10, 2 );
 /**
  * Load the Watch source-row stylesheet only when the Group renders.
  *
- * @param string               $html  Rendered Group block.
- * @param array<string, mixed> $block Parsed Group block.
+ * @param string $html Rendered Group block.
  */
-function enqueue_watch_sources( string $html, array $block ): string {
-	$classes = preg_split( '/\s+/', trim( (string) ( $block['attrs']['className'] ?? '' ) ) );
-	if ( ! is_admin() && '' !== trim( $html ) && in_array( 'cr-watch-sources', $classes, true ) ) {
+function enqueue_watch_sources( string $html ): string {
+	if ( is_admin() || ! str_contains( $html, 'cr-watch-sources' ) ) {
+		return $html;
+	}
+
+	$tags = new \WP_HTML_Tag_Processor( $html );
+	if ( $tags->next_tag() && $tags->has_class( 'cr-watch-sources' ) ) {
 		wp_enqueue_style(
 			'courtneyr-watch-sources',
 			COURTNEYR_CHILD_URI . '/assets/css/cr-watch-sources.css',
@@ -164,7 +167,7 @@ function enqueue_watch_sources( string $html, array $block ): string {
 	}
 	return $html;
 }
-add_filter( 'render_block_core/group', __NAMESPACE__ . '\\enqueue_watch_sources', 100, 2 );
+add_filter( 'render_block_core/group', __NAMESPACE__ . '\\enqueue_watch_sources', 100 );
 
 /**
  * A title reduced to the words a reader sees: no tags or entities, one
