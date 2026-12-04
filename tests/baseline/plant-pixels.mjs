@@ -1,9 +1,10 @@
-// Sol's two pixel plants (#422 round 1) against #422's approved evidence-route pixel change, on a copy
-// of real captures: each must fail the gate, and the unplanted captures must pass before and after.
+// Check the pixel gate on a copy of real captures. Preserve the two #422 fingerprint plants when
+// the comparison approves those pixels. Otherwise add a visible pixel change to the same view.
 // The plant functions are #417's (tests/baseline/plant-rows.mjs at a33026a), aimed at
 // long-form-evidence 1280x800 light, logged out.
 //
 //   node tests/baseline/plant-pixels.mjs <captures dir with main/ and candidate/> --base <main sha> --pr <n>
+// Use --partial long-form-evidence only to replay archived captures of the target route.
 //
 // Each plant edits one candidate PNG, runs `baseline.mjs diff`, and restores the file byte for byte.
 // Exits 1 when the control fails, a plant passes, or the restored captures don't pass again.
@@ -46,8 +47,9 @@ const movePixels = ( route, view, n = 4, to = [ 500, 55 ] ) => () => {
 			B.data.set( A.data.subarray( o, o + 4 ), o );
 		}
 	}
+	if ( moved.length !== n ) throw new Error( `found ${ moved.length } changed pixels to move, need ${ n }` );
 	let k = 0;
-	for ( let x = to[ 0 ]; k < moved.length; x++ ) {
+	for ( let x = to[ 0 ]; x < B.width && k < moved.length; x++ ) {
 		const o = ( to[ 1 ] * B.width + x ) * 4;
 		const c = moved[ k ];
 		if ( same( o ) && ( c[ 0 ] !== A.data[ o ] || c[ 1 ] !== A.data[ o + 1 ] || c[ 2 ] !== A.data[ o + 2 ] ) ) {
@@ -55,6 +57,7 @@ const movePixels = ( route, view, n = 4, to = [ 500, 55 ] ) => () => {
 			k++;
 		}
 	}
+	if ( k !== n ) throw new Error( `found ${ k } destination pixels for ${ n } moved pixels` );
 	fs.writeFileSync( touch( fb ), encodePng( B ) );
 };
 // Sol (#422): a 16x16 patch inside the reviewed change: its changed pixels (at least 64 of them)
@@ -93,10 +96,27 @@ const recolorInside = ( route, view, size = 16, least = 64 ) => () => {
 	throw new Error( `no ${ size }x${ size } patch with ${ least } changed pixels on ${ route } ${ view }` );
 };
 
+const addPixels = () => {
+	const file = at( 'candidate', ROUTE, `${ VIEW }.png` );
+	const png = decodePng( fs.readFileSync( file ) );
+	if ( png.width < 516 || png.height < 71 ) throw new Error( 'the screenshot does not contain the 16x16 test area' );
+	for ( let y = 55; y < 71; y++ ) {
+		for ( let x = 500; x < 516; x++ ) {
+			const offset = ( y * png.width + x ) * 4;
+			const value = png.data[ offset ] + png.data[ offset + 1 ] + png.data[ offset + 2 ] < 384 ? 255 : 0;
+			png.data.fill( value, offset, offset + 3 );
+		}
+	}
+	fs.writeFileSync( touch( file ), encodePng( png ) );
+};
+
+const onTarget = ( d ) => d.kind === 'pixels' && d.route === ROUTE && `${ d.view }-${ d.scheme }-${ d.auth }` === VIEW;
 const failing = ( report ) => ( report?.diffs || [] ).filter( ( d ) => d.approved === null && ! d.advisory );
-const pixelsFail = ( report ) => failing( report ).some( ( d ) => d.kind === 'pixels' && d.route === ROUTE && `${ d.view }-${ d.scheme }-${ d.auth }` === VIEW );
+const pixelsFail = ( report ) => failing( report ).some( onTarget );
 const run = () => {
-	const r = spawnSync( process.execPath, [ path.join( here, 'baseline.mjs' ), 'diff', 'main', 'candidate', '--routes-file', routesFile, '--ledger', ledgerFile, '--base', opt( 'base' ), '--pr', opt( 'pr' ) ], { encoding: 'utf8', env: { ...process.env, CR_BASELINE_DIR: dir } } );
+	const partial = opt( 'partial' );
+	const r = spawnSync( process.execPath, [ path.join( here, 'baseline.mjs' ), 'diff', 'main', 'candidate', '--routes-file', routesFile, '--ledger', ledgerFile, '--base', opt( 'base' ), '--pr', opt( 'pr' ), ...( partial ? [ '--partial', partial ] : [] ) ], { encoding: 'utf8', env: { ...process.env, CR_BASELINE_DIR: dir } } );
+	if ( ! [ 0, 1 ].includes( r.status ) ) throw new Error( r.error?.message || r.stderr?.trim() || `baseline diff exited ${ r.status }` );
 	const report = JSON.parse( fs.readFileSync( path.join( dir, 'diffs', 'main--candidate', 'report.json' ), 'utf8' ) );
 	return { code: r.status, report };
 };
@@ -107,7 +127,7 @@ const restore = () => {
 	touched.clear();
 };
 
-const plants = [
+const fingerprintPlants = [
 	{ plant: `4 changed pixels moved to (500,55) on ${ ROUTE } ${ VIEW } (count unchanged)`, apply: movePixels( ROUTE, VIEW ) },
 	{ plant: `the changed pixels of a 16x16 patch recolored inside the approved change on ${ ROUTE } ${ VIEW } (count unchanged)`, apply: recolorInside( ROUTE, VIEW ) },
 ];
@@ -116,19 +136,22 @@ let bad = 0;
 const control = run();
 const ok = control.code === 0 && ! failing( control.report ).length;
 console.log( `${ ok ? 'PASS' : 'FAIL' }  control: unplanted captures (exit ${ control.code }, ${ failing( control.report ).length } failing)` );
-bad += ok ? 0 : 1;
+if ( ! ok ) process.exit( 1 );
+const hasFingerprint = control.report.diffs.some( ( d ) => onTarget( d ) && d.fingerprint && Number.isInteger( d.manifestRow ) && d.approved !== null );
+const plants = hasFingerprint ? fingerprintPlants : [ { plant: `new 16x16 change on ${ ROUTE } ${ VIEW }`, apply: addPixels } ];
+console.log( `Pixel control: ${ hasFingerprint ? 'approved fingerprint' : 'new visible change' }` );
 for ( const p of plants ) {
 	try {
 		try {
 			p.apply();
 		} catch ( e ) {
-			console.log( `FAIL  Sol #422: ${ p.plant } -> not applied: ${ e.message }` );
+			console.log( `FAIL  ${ p.plant } -> not applied: ${ e.message }` );
 			bad++;
 			continue;
 		}
 		const r = run();
 		const caught = r.code !== 0 && pixelsFail( r.report );
-		console.log( `${ caught ? 'PASS' : 'FAIL' }  Sol #422: ${ p.plant } -> exit ${ r.code }, ${ caught ? 'caught' : 'not caught' } (${ failing( r.report ).length } failing)` );
+		console.log( `${ caught ? 'PASS' : 'FAIL' }  ${ p.plant } -> exit ${ r.code }, ${ caught ? 'caught' : 'not caught' } (${ failing( r.report ).length } failing)` );
 		bad += caught ? 0 : 1;
 	} finally {
 		restore();
