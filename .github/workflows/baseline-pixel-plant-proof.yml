@@ -1,0 +1,107 @@
+name: Published pixel control replay
+
+on:
+  push:
+    branches: [test/pixel-plant-fresh-report]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - comparison: admin
+            artifact: '15863091703'
+            digest: 90025c36a2d5f6cf741d53f18633c5d829037323c484dceb8b38a0299f2ea928
+            base: eecea878d8ebabc4b149988b959354267ac04583
+            pr: '421'
+            expected: new visible change
+          - comparison: toc
+            artifact: '15836826549'
+            digest: 7b8cdc1cb5112657690718c51d62465651a6f04055ee6d6a0315a4c72b9cadfc
+            base: c6046e1e7ba5f19a1c821d425918cb6d3e07913b
+            pr: '422'
+            expected: approved fingerprint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install comparator dependency
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - name: Reuse the exact archived evidence route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ matrix.artifact }}
+          DIGEST: ${{ matrix.digest }}
+          BASE: ${{ matrix.base }}
+          PR: ${{ matrix.pr }}
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > "$RUNNER_TEMP/shard.zip"
+          echo "$DIGEST  $RUNNER_TEMP/shard.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/shard.zip" main/manifest.json candidate/manifest.json 'main/_site/*' 'candidate/_site/*' 'main/long-form-evidence/*' 'candidate/long-form-evidence/*' -d "$RUNNER_TEMP/captures"
+          node tests/baseline/plant-pixels.mjs "$RUNNER_TEMP/captures" --base "$BASE" --pr "$PR" --partial long-form-evidence | tee "$RUNNER_TEMP/proof.log"
+          grep -Fx "Pixel control: $EXPECTED" "$RUNNER_TEMP/proof.log"
+  freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Reject a stale report after a comparator error
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import path from 'node:path';
+          import vm from 'node:vm';
+
+          const source = (commit) => execFileSync('git', [
+            'show', commit + ':tests/baseline/plant-pixels.mjs',
+          ], { encoding: 'utf8' });
+          const stale = { diffs: [{ kind: 'pixels', route: 'long-form-evidence', approved: null }] };
+          const fresh = { diffs: [] };
+
+          function comparatorRun(text, code, output) {
+            let report = stale;
+            const context = {
+              path, process, dir: '/fixture', here: '/fixture',
+              routesFile: 'routes', ledgerFile: 'ledger', opt: () => undefined,
+              fs: {
+                rmSync: () => { report = undefined; },
+                readFileSync: () => {
+                  if (!report) throw Error('report missing');
+                  return JSON.stringify(report);
+                },
+              },
+              spawnSync: () => {
+                if (output) report = output;
+                return { status: code };
+              },
+            };
+            const start = text.indexOf('const run =');
+            const end = text.indexOf('const restore =', start);
+            assert.ok(start >= 0 && end > start);
+            return JSON.parse(JSON.stringify(vm.runInNewContext(text.slice(start, end) + 'run()', context)));
+          }
+
+          const base = source('67e33e9536c87ae3b6644c23bcee7c8748cff4c6');
+          const candidate = source('2cd00c9c720de5152863ab28e92d5d024294ec7c');
+          assert.deepEqual(comparatorRun(base, 1), { code: 1, report: stale });
+          assert.throws(() => comparatorRun(candidate, 1), /report missing/);
+          assert.deepEqual(comparatorRun(candidate, 1, stale), { code: 1, report: stale });
+          assert.deepEqual(comparatorRun(candidate, 0, fresh), { code: 0, report: fresh });
+          console.log('Base accepts stale output. Candidate rejects missing output and accepts fresh reports for exits 0 and 1.');
+          JS
