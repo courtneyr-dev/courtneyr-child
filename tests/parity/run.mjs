@@ -131,11 +131,11 @@ async function probePublishedHeaderSearch( context, url, viewport ) {
 		if ( ! response?.ok() ) throw new Error( 'Header Search source page failed to load' );
 		const header = page.locator( '.site-header' );
 		const desktop = header.locator( '.site-header__search' );
-		const mobile = header.locator( '.cr-mobile-search' );
-		step = 'find both search surfaces';
-		await Promise.all( [ desktop.waitFor( { state: 'attached' } ), mobile.waitFor( { state: 'attached' } ) ] );
-		step = 'confirm the mobile form starts hidden';
-		await mobile.waitFor( { state: 'hidden' } );
+		const mobile = 'form.cr-nav-overlay__search:visible, form.cr-mobile-search:visible';
+		step = 'find desktop search';
+		await desktop.waitFor( { state: 'attached' } );
+		step = 'confirm mobile search starts hidden';
+		await page.locator( mobile ).waitFor( { state: 'hidden' } );
 		const narrow = viewport === 'pixel7';
 		if ( narrow ) {
 			step = 'confirm desktop search is hidden at mobile width';
@@ -143,12 +143,14 @@ async function probePublishedHeaderSearch( context, url, viewport ) {
 			step = 'open the mobile navigation with Enter';
 			await header.locator( '.wp-block-navigation__responsive-container-open' ).press( 'Enter' );
 		}
-		// Core can replace or move overlay markup. The search form itself owns the stable selector.
-		const form = narrow ? page.locator( '.cr-mobile-search' ) : desktop;
+		// The custom Navigation Overlay has its own Search block. The fallback form can remain in
+		// Core's hidden default menu, so require one visible form inside the opened container.
+		const form = narrow ? page.locator( '.wp-block-navigation__responsive-container.is-menu-open' ).locator( mobile ) : desktop;
 		step = 'wait for the active search form';
 		await form.waitFor( { state: 'visible' } );
 		const search = form.getByRole( 'searchbox', { name: 'Search the site', exact: true } );
 		if ( narrow ) console.log( 'mobile-search-dom', JSON.stringify( await page.evaluate( publishedSearchSnapshot ) ) );
+		const surface = narrow ? await form.evaluate( ( el ) => el.classList.contains( 'cr-nav-overlay__search' ) ? 'mobile overlay' : 'mobile fallback' ) : 'desktop header';
 		step = 'fill the named searchbox';
 		await search.fill( 'parity search fixture' );
 		const origin = new URL( url ).origin;
@@ -159,7 +161,7 @@ async function probePublishedHeaderSearch( context, url, viewport ) {
 			search.press( 'Enter' ),
 		] );
 		if ( ! navigation.ok() ) throw new Error( `Header Search results returned HTTP ${ navigation.status() }` );
-		return { surface: narrow ? 'mobile menu' : 'desktop header', status: navigation.status() };
+		return { surface, status: navigation.status() };
 	} catch ( cause ) {
 		const snapshot = await page.evaluate( publishedSearchSnapshot ).catch( () => null );
 		console.log( 'search-failure-dom', JSON.stringify( { viewport, step, snapshot } ) );
