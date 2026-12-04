@@ -125,6 +125,20 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	}
 	const r = rootEl.getBoundingClientRect();
 	out.box = { x: r.x, y: r.y, width: r.width, height: r.height };
+	const search = rootEl.matches( '.is-style-cr-header-search' ) && rootEl.querySelector( 'input' );
+	if ( search ) {
+		const geometry = ( el ) => {
+			const css = getComputedStyle( el );
+			const { width, height } = el.getBoundingClientRect();
+			return { width, height, boxSizing: css.boxSizing, padding: css.padding, borderWidth: css.borderWidth, maxWidth: css.maxWidth };
+		};
+		const placeholder = getComputedStyle( search, '::placeholder' );
+		out.searchLayout = {
+			root: geometry( rootEl ),
+			input: geometry( search ),
+			placeholder: { color: placeholder.color, font: placeholder.font, opacity: placeholder.opacity },
+		};
+	}
 	// The solid color just outside the root, for the pixel stage's edge rule.
 	out.backdrop = rootEl.parentElement ? ( /rgb\((\d+), (\d+), (\d+)\)$/.exec( painted( rootEl.parentElement ) ) || [] ).slice( 1 ).map( Number ) : [];
 	out.masks = masks.flatMap( ( sel ) => [ ...rootEl.querySelectorAll( sel ) ] ).map( ( el ) => {
@@ -444,7 +458,25 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 				throw new Error( `editor: waited 60 s for ${ what }` );
 			}
 		};
-		await step( 'the subject group in the canvas', canvas.locator( '.parity-subject' ).first() );
+		try {
+			await step( 'the subject group in the canvas', canvas.locator( '.parity-subject' ).first() );
+		} catch ( error ) {
+			const state = await page.evaluate( ( selector ) => {
+				const frame = document.querySelector( selector );
+				const doc = frame?.contentDocument;
+				const groups = '.parity-subject';
+				const root = '.is-style-cr-header-search';
+				return {
+					frame: Boolean( frame ),
+					frameReady: doc?.readyState,
+					frameGroups: doc?.querySelectorAll( groups ).length,
+					frameSearch: doc?.querySelectorAll( root ).length,
+					pageGroups: document.querySelectorAll( groups ).length,
+					pageSearch: document.querySelectorAll( root ).length,
+				};
+			}, CANVAS ).catch( () => null );
+			throw new Error( `${ error.message }: ${ JSON.stringify( state ) }` );
+		}
 		await step( `html[data-theme="${ ctx.scheme }"] in the canvas`, canvas.locator( `html[data-theme="${ ctx.scheme }"]` ) );
 		await step( 'body[data-cr-editor-parity] (editor-parity.js)', canvas.locator( 'body[data-cr-editor-parity]' ) );
 		// editor-parity.js sets the attribute before the kind terms load; wait for the classes themselves.
