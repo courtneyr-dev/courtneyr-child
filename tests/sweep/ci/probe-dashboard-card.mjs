@@ -33,7 +33,7 @@ try {
 	assert.equal( new URL( page.url() ).pathname, '/wp-admin/index.php' );
 	await expect( page.locator( '#wpadminbar' ) ).toBeVisible();
 	const card = page.locator( '#edac_dashboard_scan_summary' );
-	const label = card.locator( '.edac-widget' ).getByText( 'URLs Scanned', { exact: true } );
+	const label = card.locator( '.edac-widget-footer-link-list' ).getByRole( 'link', { name: /^Documentation \(opens in a new window\)$/ } );
 	await expect( label ).toBeVisible();
 	await label.scrollIntoViewIfNeeded();
 
