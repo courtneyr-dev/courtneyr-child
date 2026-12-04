@@ -114,7 +114,9 @@ async function probePublishedHeaderSearch( context, url, viewport ) {
 			step = 'open the mobile navigation with Enter';
 			await header.locator( '.wp-block-navigation__responsive-container-open' ).press( 'Enter' );
 		}
-		const form = narrow ? mobile : desktop;
+		const form = narrow
+			? page.locator( '.wp-block-navigation__responsive-container.is-menu-open' ).locator( '.cr-mobile-search' )
+			: desktop;
 		step = 'wait for the active search form';
 		await form.waitFor( { state: 'visible' } );
 		const search = form.getByRole( 'searchbox', { name: 'Search the site', exact: true } );
