@@ -4,11 +4,12 @@
 // feed, head and bytes. Pixels are compared exactly too: any changed pixel fails, reported as
 // regions with a crop each, unless a ledger row approves that region. Records are paired by DOM path,
 // and each names the fields that changed, so a ledger row approves only the fields it names.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodePng, encodePng } from './png.mjs';
 import { PROPS, captureFile, explainMismatch, readCapture } from './capture.mjs';
-import { AUTHS, FORMAT, InputError, SCHEMES, VIEWS, feedItems, inventory, orderedDiff, readJson, sha1, volatile, writeJson } from './common.mjs';
+import { AUTHS, FORMAT, InputError, SCHEMES, VIEWS, feedItems, inventory, keyOf, orderedDiff, readJson, sha1, volatile, writeJson } from './common.mjs';
 
 const REGION_GAP = 8;
 const REGIONS_PER_CAPTURE = 200;
@@ -44,7 +45,45 @@ const assetMap = ( m ) => new Map( ( m?.parts?.assets || [] ).map( ( s ) => {
 
 // ---------------------------------------------------------------- pixels
 
-function pixelRegions( A, B ) {
+// A capture's pixel change, exactly: SHA-256 over both image sizes and, for every pixel that differs
+// (the same test as pixelRegions, from the full diff, not the display-capped regions), its x and y
+// and its RGBA in each build (zeros where an image doesn't reach). Region boxes and pixel counts
+// stay the same when changed pixels move or are recolored inside a region; this doesn't.
+export function pixelFingerprint( A, B ) {
+	const W = Math.max( A.width, B.width );
+	const H = Math.max( A.height, B.height );
+	const hash = crypto.createHash( 'sha256' ).update( `${ A.width }x${ A.height } ${ B.width }x${ B.height }\n` );
+	const buf = Buffer.alloc( 16 * 8192 );
+	let at = 0;
+	let changed = 0;
+	for ( let y = 0; y < H; y++ ) {
+		for ( let x = 0; x < W; x++ ) {
+			const inA = x < A.width && y < A.height;
+			const inB = x < B.width && y < B.height;
+			const oa = ( y * A.width + x ) * 4;
+			const ob = ( y * B.width + x ) * 4;
+			if ( inA && inB && A.data[ oa ] === B.data[ ob ] && A.data[ oa + 1 ] === B.data[ ob + 1 ] && A.data[ oa + 2 ] === B.data[ ob + 2 ] ) {
+				continue;
+			}
+			changed++;
+			buf.writeUInt32BE( x, at );
+			buf.writeUInt32BE( y, at + 4 );
+			for ( let c = 0; c < 4; c++ ) {
+				buf[ at + 8 + c ] = inA ? A.data[ oa + c ] : 0;
+				buf[ at + 12 + c ] = inB ? B.data[ ob + c ] : 0;
+			}
+			at += 16;
+			if ( at === buf.length ) {
+				hash.update( buf );
+				at = 0;
+			}
+		}
+	}
+	hash.update( buf.subarray( 0, at ) );
+	return { fingerprint: hash.digest( 'hex' ), changed };
+}
+
+export function pixelRegions( A, B ) {
 	const W = Math.max( A.width, B.width );
 	const H = Math.max( A.height, B.height );
 	const mask = new Uint8Array( W * H );
@@ -149,7 +188,7 @@ const glob = ( pattern, value ) => {
 	return globs.get( p ).test( String( value ?? '' ) );
 };
 const hasGlob = ( p ) => /[*?]/.test( String( p ?? '' ) );
-// Head rows name URLs, where "?" starts the query string: there only "*" is a wildcard.
+// Head and feed rows hold URLs and prose, where "?" is a character: there only "*" is a wildcard.
 const literalGlobs = new Map();
 const globLiteralQ = ( pattern, value ) => {
 	const p = String( pattern ?? '*' );
@@ -163,7 +202,12 @@ const globLiteralQ = ( pattern, value ) => {
 // A row approves one difference record: one element line, one contrast change, one style
 // property, one focus stop, one byte counter, and only when it names every field the record changed.
 export function matchRow( row, d ) {
-	if ( UNAPPROVABLE.includes( d.kind ) || ( row.kind !== '*' && row.kind !== d.kind ) || ! Array.isArray( row.fields ) ) {
+	// A pixels row with a fingerprint approves a capture's pixel records only when that capture's
+	// changed pixels hash to it.
+	if ( row.fingerprint !== undefined && row.fingerprint !== d.fingerprint ) {
+		return false;
+	}
+	if ( row.manifest !== undefined || UNAPPROVABLE.includes( d.kind ) || ( row.kind !== '*' && row.kind !== d.kind ) || ! Array.isArray( row.fields ) ) {
 		return false;
 	}
 	if ( ! glob( row.route, d.route ) && ! glob( row.route, d.path ) ) {
@@ -176,7 +220,7 @@ export function matchRow( row, d ) {
 	if ( row.views !== undefined && ! row.views.includes( view ) ) {
 		return false;
 	}
-	const g = d.kind === 'head' ? globLiteralQ : glob;
+	const g = d.kind === 'head' || d.kind === 'feed' ? globLiteralQ : glob;
 	return glob( row.view, view ) && g( row.target, d.target ) && g( row.before, d.before ) && g( row.after, d.after );
 }
 
@@ -191,6 +235,10 @@ export function loadLedger( file ) {
 		throw new InputError( `${ file }: the ledger must be a JSON array.` );
 	}
 	rows.forEach( ( r, i ) => {
+		if ( r.manifest !== undefined ) {
+			loadManifest( file, r, i );
+			return;
+		}
 		for ( const f of [ 'route', 'view', 'kind', 'target', 'before', 'after', 'reason', 'approved_by' ] ) {
 			const must = [ 'reason', 'approved_by' ].includes( f );
 			if ( typeof r[ f ] !== 'string' || ( must && ! r[ f ].trim() ) ) {
@@ -202,6 +250,9 @@ export function loadLedger( file ) {
 		}
 		if ( typeof r.binding?.base !== 'string' || ! /^[0-9a-f]{7,40}$/i.test( r.binding.base ) || ! Number.isInteger( r.binding?.pr ) || r.binding.pr < 1 ) {
 			throw new InputError( `${ file } row ${ i }: "binding" must be { "base": "<main commit the diff compares against, 7 to 40 hex>", "pr": <pull request number> }.` );
+		}
+		if ( r.fingerprint !== undefined && ( r.kind !== 'pixels' || typeof r.fingerprint !== 'string' || ! /^[0-9a-f]{64}$/.test( r.fingerprint ) ) ) {
+			throw new InputError( `${ file } row ${ i }: "fingerprint" goes on a pixels row only, as the 64-hex SHA-256 the report gives the capture's pixel records.` );
 		}
 		if ( r.views !== undefined && ( ! Array.isArray( r.views ) || ! r.views.length || r.views.some( ( v ) => typeof v !== 'string' || ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( v ) ) ) ) {
 			throw new InputError( `${ file } row ${ i }: "views" must list exact views ("<viewport>/<scheme>/<auth>", no globs).` );
@@ -216,9 +267,73 @@ export function loadLedger( file ) {
 	return rows;
 }
 
+// One record's identity in an approval manifest: the capture (route and exact view), the DOM path
+// for element records, the kind, the changed fields, and the exact text before and after.
+export const recordKey = ( d ) => JSON.stringify( [ d.route, `${ d.view }/${ d.scheme }/${ d.auth }`, d.kind, d.node ?? null, d.fields || [ d.kind ], d.target, d.before, d.after, [ 'head', 'feed' ].includes( d.kind ) ? d.at : null, d.kind === 'feed' ? d.path : null ] );
+
+// A ledger row { "manifest": "<directory beside the ledger>", binding, reason, approved_by } approves
+// exactly the records listed in that directory's JSON files, one candidate record per manifest record,
+// and each capture's pixel change only when it hashes to the stored fingerprint.
+function loadManifest( file, r, i ) {
+	const at = `${ file } row ${ i }`;
+	if ( typeof r.manifest !== 'string' || ! r.manifest.trim() ) {
+		throw new InputError( `${ at }: "manifest" must name a directory beside the ledger.` );
+	}
+	for ( const f of [ 'reason', 'approved_by' ] ) {
+		if ( typeof r[ f ] !== 'string' || ! r[ f ].trim() ) {
+			throw new InputError( `${ at }: "${ f }" must be a non-empty string.` );
+		}
+	}
+	if ( typeof r.binding?.base !== 'string' || ! /^[0-9a-f]{7,40}$/i.test( r.binding.base ) || ! Number.isInteger( r.binding?.pr ) || r.binding.pr < 1 ) {
+		throw new InputError( `${ at }: "binding" must be { "base": "<main commit, 7 to 40 hex>", "pr": <pull request number> }.` );
+	}
+	const mdir = path.resolve( path.dirname( file ), r.manifest );
+	const names = fs.existsSync( mdir ) ? fs.readdirSync( mdir ).filter( ( n ) => n.endsWith( '.json' ) ).sort() : [];
+	if ( ! names.length ) {
+		throw new InputError( `${ at }: manifest ${ mdir } holds no JSON files.` );
+	}
+	const records = [];
+	const pixels = new Map();
+	for ( const n of names ) {
+		const m = readJson( path.join( mdir, n ), null );
+		const where = `${ at }: manifest ${ n }`;
+		if ( ! m || m.binding?.base !== r.binding.base || m.binding?.pr !== r.binding.pr ) {
+			throw new InputError( `${ where }: its binding must equal the row's ${ JSON.stringify( r.binding ) }.` );
+		}
+		if ( m.approved_by !== r.approved_by ) {
+			throw new InputError( `${ where }: "approved_by" must equal the row's "${ r.approved_by }".` );
+		}
+		if ( typeof m.route !== 'string' || ! Array.isArray( m.records ) || typeof m.pixels !== 'object' || ! m.pixels ) {
+			throw new InputError( `${ where }: needs "route", a "records" array and a "pixels" object.` );
+		}
+		for ( const [ j, d ] of m.records.entries() ) {
+			const ok = d && d.route === m.route && KINDS.includes( d.kind ) && ! UNAPPROVABLE.includes( d.kind ) && d.kind !== 'pixels' && /^[^/]+\/[^/]+\/[^/]+$/.test( d.view ) && Array.isArray( d.fields ) && [ 'target', 'before', 'after' ].every( ( f ) => typeof d[ f ] === 'string' );
+			if ( ! ok ) {
+				throw new InputError( `${ where } record ${ j }: needs this route, the record's own "view" (<viewport>/<scheme>/<auth>; page-level records hold "*" there, compared as text), an approvable kind, "fields", "target", "before" and "after".` );
+			}
+			if ( [ 'head', 'feed' ].includes( d.kind ) && ( ! Number.isInteger( d.at ) || d.at < 0 || ( d.kind === 'feed' && ( typeof d.path !== 'string' || ! d.path ) ) ) ) {
+				throw new InputError( `${ where } record ${ j }: head and feed records need their line position, and feed records need their path.` );
+			}
+			const [ view, scheme, auth ] = d.view.split( '/' );
+			records.push( { key: recordKey( { ...d, view, scheme, auth } ), file: n, index: j, d } );
+		}
+		for ( const [ view, px ] of Object.entries( m.pixels ) ) {
+			if ( ! /^[^/*?]+\/[^/*?]+\/[^/*?]+$/.test( view ) || ! /^[0-9a-f]{64}$/.test( px?.fingerprint ?? '' ) || ! Number.isInteger( px.changed ) || px.changed < 1 || ( px.boxes !== undefined && ! Array.isArray( px.boxes ) ) ) {
+				throw new InputError( `${ where }: pixels "${ view }" must map an exact view to { "fingerprint": <64 hex>, "changed": <pixels>, "boxes": [ review only ] }.` );
+			}
+			const key = `${ m.route }|${ view.split( '/' ).join( '|' ) }`;
+			if ( pixels.has( key ) ) {
+				throw new InputError( `${ where }: duplicate pixel approval for ${ key }.` );
+			}
+			pixels.set( key, px );
+		}
+	}
+	Object.defineProperty( r, '_manifest', { value: { dir: mdir, files: names, records, pixels }, enumerable: false } );
+}
+
 // ---------------------------------------------------------------- inputs
 
-function checkBuild( dir, build, expected, partial ) {
+function checkBuild( dir, build, expected, paths, partial ) {
 	const root = path.join( dir, build );
 	const m = readJson( path.join( root, 'manifest.json' ), null );
 	const problems = [];
@@ -243,6 +358,8 @@ function checkBuild( dir, build, expected, partial ) {
 			problems.push( `${ build }: ${ k } is a format ${ rec.format } record; this diff reads format ${ FORMAT }` );
 		} else if ( rec.fingerprint !== m.fingerprint ) {
 			problems.push( `${ build }: ${ k } is stale (captured from a different site state)` );
+		} else if ( rec.route !== route || rec.path !== paths.get( route ) || keyOf( rec.view, rec.scheme, rec.auth ) !== key ) {
+			problems.push( `${ build }: ${ k } has mismatched capture identity (${ rec.route } ${ rec.path } ${ keyOf( rec.view, rec.scheme, rec.auth ) })` );
 		}
 	}
 	for ( const r of new Set( expected.map( ( k ) => k.split( '/' )[ 0 ] ) ) ) {
@@ -427,8 +544,9 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	}
 	const useRoutes = partial ? routes.filter( ( r ) => partial.includes( r.name ) ) : routes;
 	const expected = inventory( useRoutes, views, schemes, auths );
-	const A = checkBuild( dir, a, expected, !! partial );
-	const B = checkBuild( dir, b, expected, !! partial );
+	const paths = new Map( useRoutes.map( ( r ) => [ r.name, r.path ] ) );
+	const A = checkBuild( dir, a, expected, paths, !! partial );
+	const B = checkBuild( dir, b, expected, paths, !! partial );
 	const problems = [ ...A.problems, ...B.problems ];
 	// Antialiasing of rotated text varies with the CPU, so each pair of captures must come from one.
 	const cpus = expected.filter( ( k ) => {
@@ -444,6 +562,27 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	if ( problems.length ) {
 		throw new InputError( `Refusing to compare:\n  ${ problems.slice( 0, 25 ).join( '\n  ' ) }${ problems.length > 25 ? `\n  and ${ problems.length - 25 } more` : '' }` );
 	}
+
+	// The comparison under test and the ledger rows bound to it. Manifest rows hold pixel boxes the
+	// capture loop needs, so they resolve here.
+	const bound = { base: binding?.base || A.m.parts.theme?.sha || null, pr: Number.isInteger( binding?.pr ) ? binding.pr : null };
+	const active = ledger.map( ( r, i ) => ( { r, i } ) ).filter( ( { r } ) => isActive( r, bound ) );
+	const manifests = active.filter( ( { r } ) => r._manifest );
+	const manifestRoutes = new Set();
+	const pixelApprovals = new Map();
+	for ( const { r, i } of manifests ) {
+		for ( const { d } of r._manifest.records ) {
+			manifestRoutes.add( d.route );
+		}
+		for ( const [ key, stored ] of r._manifest.pixels ) {
+			if ( pixelApprovals.has( key ) ) {
+				throw new InputError( `Duplicate active pixel approval for ${ key }.` );
+			}
+			pixelApprovals.set( key, { i, stored } );
+			manifestRoutes.add( key.split( '|' )[ 0 ] );
+		}
+	}
+	const boxesSeen = new Set();
 
 	const outDir = path.join( dir, 'diffs', `${ a }--${ b }` );
 	fs.mkdirSync( path.join( outDir, 'crops' ), { recursive: true } );
@@ -515,6 +654,34 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		if ( ja.status !== jb.status ) {
 			push( base, 'status', 'http', ja.status, jb.status );
 		}
+		// A route can list elements its page must render ("require": "tag.class" selectors as the
+		// capture writes them). Missing from either build, the route proves nothing: "status".
+		for ( const req of useRoutes.find( ( r ) => r.name === route )?.require || [] ) {
+			for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
+				const has = ( j.elements || [] ).some( ( l ) => {
+					const sel = l.split( '|' )[ 0 ];
+					return sel === req || sel.startsWith( `${ req }.` ) || sel.startsWith( `${ req }#` );
+				} );
+				if ( ! has ) {
+					push( base, 'status', `required element ${ req } missing in ${ label }`, 'present', 'missing' );
+				}
+			}
+		}
+		// A route can name text its displays must hold ("transcript": { displays, messages }): each
+		// message once inside each display container, in both builds. An empty container fails.
+		// capture.mjs keeps a text run's first 60 characters, so a message compares by those.
+		const tr = useRoutes.find( ( r ) => r.name === route )?.transcript;
+		for ( const disp of tr?.displays || [] ) {
+			for ( const [ label, j ] of [ [ a, ja ], [ b, jb ] ] ) {
+				const roots = ( j.elements || [] ).map( ( l, i ) => [ l.split( '|' )[ 0 ], j.elementPaths?.[ i ] ] ).filter( ( [ sel, p ] ) => p !== undefined && ( sel === disp || sel.startsWith( `${ disp }.` ) || sel.startsWith( `${ disp }#` ) ) ).map( ( [ , p ] ) => p );
+				for ( const msg of tr.messages || [] ) {
+					const n = ( j.textStyles || [] ).filter( ( l, i ) => textParts( l ).text === msg.slice( 0, 60 ) && roots.some( ( p ) => String( j.textPaths?.[ i ] ?? '' ).startsWith( `${ p }>` ) ) ).length;
+					if ( roots.length !== 1 || n !== 1 ) {
+						push( base, 'status', `transcript in ${ disp } in ${ label }: "${ msg.slice( 0, 40 ) }"`, '1 container, 1 message', `${ roots.length } containers, ${ n } messages` );
+					}
+				}
+			}
+		}
 		// Each build must serve the route's expected status (200 unless the route says otherwise),
 		// so an error page in both builds can't stand in for the published page.
 		const want = useRoutes.find( ( r ) => r.name === route )?.expect ?? 200;
@@ -533,7 +700,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 			const tag = ( l ) => l.split( '|' )[ 0 ].match( /^[^#.:]*/ )[ 0 ];
 			const e = pathFirst( ja.elements || [], jb.elements || [], ja.elementPaths, jb.elementPaths );
 			const pe = pairByPath( e.removed, e.added, ja.elementPaths, jb.elementPaths, ( x, y ) => tag( x ) === tag( y ) );
-			emit( base, 'element', e, pe, ( o, n ) => changedFields( elementFields( o ), elementFields( n ) ) );
+			emit( base, 'element', e, pe, ( o, n ) => changedFields( elementFields( o ), elementFields( n ) ), ja.elementPaths, jb.elementPaths );
 		}
 		// Text runs: every change fails as text. A run whose contrast fell also gets a contrast record
 		// naming both ratios and any WCAG threshold (4.5:1, 3:1) it crossed. Old and new runs pair by
@@ -543,7 +710,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		{
 			const t = diffLines( ja.textStyles || [], jb.textStyles || [] );
 			const pt = pairByPath( t.removed, t.added, ja.textPaths, jb.textPaths, ( x, y ) => textParts( x ).text === textParts( y ).text );
-			emit( base, 'text', t, pt, ( o, n ) => changedFields( textParts( o ).fields, textParts( n ).fields ) );
+			emit( base, 'text', t, pt, ( o, n ) => changedFields( textParts( o ).fields, textParts( n ).fields ), ja.textPaths, jb.textPaths );
 			for ( const [ o, n ] of pt.pairs ) {
 				contrastDrop( base, textKey( n.line ), contrastOf( o.line ), contrastOf( n.line ) );
 			}
@@ -598,7 +765,7 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		if ( ja.forced || jb.forced ) {
 			const f = diffLines( ja.forced || [ '(not captured)' ], jb.forced || [ '(not captured)' ] );
 			const pf = pairByPath( f.removed, f.added, ja.forcedPaths, jb.forcedPaths, ( x, y ) => textParts( x ).text === textParts( y ).text );
-			emit( base, 'forced-colors', f, pf, ( o, n ) => changedFields( textParts( o ).fields, textParts( n ).fields ) );
+			emit( base, 'forced-colors', f, pf, ( o, n ) => changedFields( textParts( o ).fields, textParts( n ).fields ), ja.forcedPaths, jb.forcedPaths );
 		}
 		lines( base, 'outline', ja.outline || [], jb.outline || [] );
 		lines( base, 'names', String( ja.names ).split( '\n' ), String( jb.names ).split( '\n' ) );
@@ -633,18 +800,35 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 		const imgA = decodePng( fs.readFileSync( path.join( A.root, `${ k }.png` ) ) );
 		const imgB = decodePng( fs.readFileSync( path.join( B.root, `${ k }.png` ) ) );
 		const pd = pixelRegions( imgA, imgB );
+		const fp = pd.changed ? pixelFingerprint( imgA, imgB ).fingerprint : null;
 		pixelStats.push( { ...base, changed: pd.changed, regions: pd.regions.length } );
-		for ( const r of pd.regions.sort( ( p, q ) => q.pixels - p.pixels ).slice( 0, REGIONS_PER_CAPTURE ) ) {
+		// A route under an approval manifest: a capture's pixel records pass only when its changed
+		// pixels hash to the stored fingerprint. Any other pixel change, or none where one was
+		// stored, fails. Region boxes are for crops and review.
+		const pixelKey = `${ route }|${ view }|${ scheme }|${ auth }`;
+		const mp = pixelApprovals.get( pixelKey ) ?? ( manifestRoutes.has( route ) ? { stored: null } : null );
+		const pixelOk = !! mp?.stored && pd.changed > 0 && fp === mp.stored.fingerprint;
+		const verdict = mp ? ( pixelOk ? { manifestRow: mp.i } : { manifestOutside: true } ) : {};
+		if ( mp?.stored ) {
+			boxesSeen.add( pixelKey );
+		}
+		if ( mp && pd.changed && ! pixelOk ) {
+			push( base, 'pixels', `pixel fingerprint ${ fp.slice( 0, 12 ) } isn't the reviewed one`, mp.stored ? `${ mp.stored.fingerprint.slice( 0, 12 ) } (${ mp.stored.changed } px)` : 'no reviewed pixel change', `${ pd.changed } px`, { fields: [ 'pixels' ], fingerprint: fp, manifestOutside: true } );
+		}
+		if ( mp?.stored && ! pd.changed ) {
+			push( base, 'ledger', `approved pixel change missing on ${ view }/${ scheme }/${ auth }`, `${ mp.stored.changed } px`, '0 px changed', { fields: [ 'ledger' ] } );
+		}
+		for ( const [ regionIndex, r ] of pd.regions.sort( ( p, q ) => q.pixels - p.pixels ).slice( 0, REGIONS_PER_CAPTURE ).entries() ) {
 			let crop = null;
-			if ( crops < cropLimit ) {
+			if ( regionIndex < 3 && crops < cropLimit ) {
 				crop = `crops/${ route }__${ key }__${ r.box.join( '-' ) }.png`;
 				writeCrop( path.join( outDir, crop ), imgB, pd.mask, pd.W, r.box );
 				crops++;
 			}
-			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop, fields: [ 'pixels' ] } );
+			push( base, 'pixels', r.box.join( ',' ), '', `${ r.pixels } px`, { region: r.box, pixels: r.pixels, crop, fields: [ 'pixels' ], fingerprint: fp, ...verdict } );
 		}
 		if ( pd.regions.length > REGIONS_PER_CAPTURE ) {
-			push( base, 'pixels', `${ pd.regions.length - REGIONS_PER_CAPTURE } more regions`, '', `${ pd.changed } px in all` );
+			push( base, 'pixels', `${ pd.regions.length - REGIONS_PER_CAPTURE } more regions`, '', `${ pd.changed } px in all`, { fields: [ 'pixels' ], fingerprint: fp, ...verdict } );
 		}
 	}
 
@@ -742,24 +926,45 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	// are matched first, then pixels: a row approves pixels only on a capture that also holds an
 	// approved structured change, unless its view names one view outright. An active row that
 	// matched nothing fails.
-	const bound = { base: binding?.base || A.m.parts.theme?.sha || null, pr: Number.isInteger( binding?.pr ) ? binding.pr : null };
-	const active = ledger.map( ( r, i ) => ( { r, i } ) ).filter( ( { r } ) => isActive( r, bound ) );
 	const stale = ledger.map( ( r, i ) => ( { row: i, binding: r.binding, reason: r.reason } ) ).filter( ( { row } ) => ! active.some( ( x ) => x.i === row ) );
 	const used = new Set();
 	const capKey = ( d ) => `${ d.route }|${ d.view }|${ d.scheme }|${ d.auth }`;
 	// A row with "count" approves at most that many records on each capture, so a duplicated line
 	// fails instead of riding on the row for the original one.
 	const taken = new Map();
+	// Manifest records, each usable once: an identical candidate record takes one.
+	const pending = new Map();
+	for ( const { r, i } of manifests ) {
+		for ( const x of r._manifest.records ) {
+			( pending.get( x.key ) || pending.set( x.key, [] ).get( x.key ) ).push( { i, x } );
+		}
+	}
 	const approve = ( d, ok ) => {
 		d.approved = null;
+		// Pixels on a manifest route were judged against its boxes in the capture loop.
+		if ( d.manifestRow !== undefined ) {
+			d.approved = d.manifestRow;
+			used.add( d.manifestRow );
+			return;
+		}
+		if ( d.manifestOutside ) {
+			return;
+		}
+		const take = pending.get( recordKey( d ) )?.shift();
+		if ( take ) {
+			d.approved = take.i;
+			used.add( take.i );
+			return;
+		}
 		for ( const { r, i } of active ) {
 			if ( matchRow( r, d ) && ok( r ) ) {
 				const key = `${ i }|${ capKey( d ) }`;
 				if ( r.count !== undefined && ( taken.get( key ) || 0 ) >= r.count ) {
 					continue;
 				}
-				used.add( i );
+				// A row is used only by a record it approves: a second matching row isn't.
 				if ( d.approved === null ) {
+					used.add( i );
 					d.approved = i;
 					taken.set( key, ( taken.get( key ) || 0 ) + 1 );
 				}
@@ -768,17 +973,42 @@ export function diff( { dir, a, b, routes, shape = {}, ledger = [], binding = nu
 	};
 	diffs.filter( ( d ) => d.kind !== 'pixels' ).forEach( ( d ) => approve( d, () => true ) );
 	const structured = new Set( diffs.filter( ( d ) => d.kind !== 'pixels' && d.approved !== null ).map( capKey ) );
-	diffs.filter( ( d ) => d.kind === 'pixels' ).forEach( ( d ) => approve( d, ( r ) => ! hasGlob( r.view ) || structured.has( capKey( d ) ) ) );
+	diffs.filter( ( d ) => d.kind === 'pixels' ).forEach( ( d ) => approve( d, ( r ) => r.fingerprint !== undefined || ! hasGlob( r.view ) || structured.has( capKey( d ) ) ) );
+	// A manifest record no candidate record took is a reviewed change that isn't there any more, or
+	// is there with another value, path or view: it fails.
+	const leftover = [ ...pending.values() ].flat();
+	for ( const { i, x } of leftover ) {
+		const d = x.d;
+		push( { route: d.route, path: '', view: d.view.split( '/' )[ 0 ], scheme: d.view.split( '/' ).slice( 1, -1 ).join( '/' ), auth: d.view.split( '/' ).pop() }, 'ledger', `manifest ${ x.file } record ${ x.index } missing`, `${ d.kind } ${ d.node ?? '' } ${ d.fields.join( ',' ) }: ${ d.target.slice( 0, 120 ) }`, 'no identical record', { fields: [ 'ledger' ], approved: null, row: i, ...( partial ? { advisory: true } : {} ) } );
+	}
+	for ( const [ key, { i, stored } ] of pixelApprovals ) {
+		const [ route, view, scheme, auth ] = key.split( '|' );
+		if ( ! boxesSeen.has( key ) ) {
+			push( { route, path: paths.get( route ) ?? '', view, scheme, auth }, 'ledger', 'approved pixel capture was not compared', stored.fingerprint, '', { fields: [ 'ledger' ], approved: null, row: i, ...( partial ? { advisory: true } : {} ) } );
+		}
+	}
+	const manifestReport = manifests.map( ( { r, i } ) => {
+		const total = r._manifest.records.length;
+		const missing = leftover.filter( ( x ) => x.i === i ).length;
+		return { row: i, dir: r.manifest, files: r._manifest.files, records: total, used: total - missing, missing, pixelCaptures: r._manifest.pixels.size, pixelCapturesSeen: [ ...r._manifest.pixels.keys() ].filter( ( k ) => boxesSeen.has( k ) ).length };
+	} );
 	const unused = active.filter( ( { i } ) => ! used.has( i ) );
 	for ( const { r, i } of unused ) {
 		// A partial run compares some routes only, so an unused row there is reported, not failed.
 		push( { route: '_ledger', path: '', view: '*', scheme: '*', auth: '*' }, 'ledger', `row ${ i }`, '', `matched no difference (${ r.kind } ${ r.route } ${ r.target }: ${ r.reason })`, { fields: [ 'ledger' ], approved: null, ...( partial ? { advisory: true } : {} ) } );
 	}
+	// A row written for this pull request but against another main commit was checked against a
+	// different diff: it fails, so a stale approval can't pass by being ignored.
+	for ( const { row, binding: rb, reason } of stale ) {
+		if ( Number.isInteger( bound.pr ) && rb?.pr === bound.pr ) {
+			push( { route: '_ledger', path: '', view: '*', scheme: '*', auth: '*' }, 'ledger', `row ${ row }`, '', `stale base: bound to ${ rb.base }, this run compares main ${ bound.base } (${ reason })`, { fields: [ 'ledger' ], approved: null, ...( partial ? { advisory: true } : {} ) } );
+		}
+	}
 	if ( stale.length ) {
 		log( `${ stale.length } ledger rows are stale (bound to another base or pull request than ${ bound.base ?? '(no base)' } #${ bound.pr ?? '(no pr)' }) and were ignored.` );
 	}
 	const unmatched = diffs.filter( ( d ) => d.approved === null && ! d.advisory );
-	const report = { a, b, partial, strictLab, at: new Date().toISOString(), compared: expected.length, manifests: { [ a ]: { theme: A.m.parts.theme, env: A.m.parts.env }, [ b ]: { theme: B.m.parts.theme, env: B.m.parts.env } }, ledger: { binding: bound, active: active.map( ( x ) => x.i ), stale, unused: unused.map( ( x ) => x.i ) }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, labMedians, perf };
+	const report = { a, b, partial, strictLab, at: new Date().toISOString(), compared: expected.length, manifests: { [ a ]: { theme: A.m.parts.theme, env: A.m.parts.env, pins: A.m.parts.wordpress?.pins ?? null }, [ b ]: { theme: B.m.parts.theme, env: B.m.parts.env, pins: B.m.parts.wordpress?.pins ?? null } }, ledger: { binding: bound, active: active.map( ( x ) => x.i ), stale, unused: unused.map( ( x ) => x.i ), manifests: manifestReport }, counts: countBy( diffs ), unmatchedCounts: countBy( unmatched ), diffs, pixelStats, labMedians, perf };
 	writeJson( path.join( outDir, 'report.json' ), report );
 	const md = renderMarkdown( report, unmatched );
 	fs.writeFileSync( path.join( outDir, 'report.md' ), md );
@@ -805,12 +1035,25 @@ function renderMarkdown( r, unmatched ) {
 		const m = r.manifests[ k ];
 		out.push( `| ${ k } | ${ m.theme?.sha ?? 'n/a' } | ${ m.theme?.version ?? 'n/a' } | ${ m.env?.chromium } | ${ m.env?.scrollbar } |` );
 	}
+	// The commits each build actually booted (boot.mjs provenance), so a pin change is visible.
+	const pinNames = [ ...new Set( [ r.a, r.b ].flatMap( ( k ) => Object.keys( r.manifests[ k ].pins?.repos || {} ) ) ) ].sort();
+	out.push( '', '## Pins', '', `| Pin | ${ r.a } | ${ r.b } |`, '| --- | --- | --- |' );
+	for ( const name of [ ...pinNames, 'wxr' ] ) {
+		const at = ( k ) => ( name === 'wxr' ? r.manifests[ k ].pins?.wxr : r.manifests[ k ].pins?.repos?.[ name ] ) ?? 'n/a';
+		out.push( `| ${ name } | ${ at( r.a ) } | ${ at( r.b ) }${ at( r.a ) !== at( r.b ) ? ' (changed)' : '' } |` );
+	}
+	if ( r.ledger.manifests?.length ) {
+		out.push( '', '## Approval manifests', '', '| Row | Manifest | Records used | Missing | Pixel captures checked |', '| --- | --- | --- | --- | --- |' );
+		for ( const m of r.ledger.manifests ) {
+			out.push( `| ${ m.row } | ${ m.dir } (${ m.files.length } files) | ${ m.used } of ${ m.records } | ${ m.missing } | ${ m.pixelCapturesSeen } of ${ m.pixelCaptures } |` );
+		}
+	}
 	out.push( '', '## Differences by kind', '', '| Kind | All | Failing |', '| --- | --- | --- |' );
 	for ( const k of KINDS.filter( ( x ) => r.counts[ x ] ) ) {
 		out.push( `| ${ k }${ ADVISORY.includes( k ) ? ' (advisory)' : '' } | ${ r.counts[ k ] } | ${ r.unmatchedCounts[ k ] || 0 } |` );
 	}
 	const px = r.pixelStats.filter( ( p ) => p.changed );
-	out.push( '', '## Pixels', '', `${ px.length } of ${ r.pixelStats.length } captures differ by at least one pixel (exact comparison). Each region's crop is under crops/ (changed pixels in magenta).`, '' );
+	out.push( '', '## Pixels', '', `${ px.length } of ${ r.pixelStats.length } captures differ by at least one pixel (exact comparison). Up to three crops per capture mark changed pixels in magenta, subject to the report-wide crop budget. Pixel fingerprints include every changed pixel.`, '' );
 	for ( const p of px.slice( 0, 40 ) ) {
 		const crops = r.diffs.filter( ( d ) => d.kind === 'pixels' && d.crop && d.route === p.route && d.view === p.view && d.scheme === p.scheme && d.auth === p.auth ).slice( 0, 3 ).map( ( d ) => `[${ d.target }](${ d.crop })` );
 		out.push( `- ${ p.route } ${ p.view }-${ p.scheme }-${ p.auth }: ${ p.changed } px in ${ p.regions } regions ${ crops.join( ' ' ) }` );
