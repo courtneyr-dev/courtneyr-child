@@ -1,14 +1,14 @@
 {
 	"route": "kind-watch",
 	"binding": {
-		"base": "5b94d778fe06adbf9bf553f8e939feef2e0ba522",
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
 		"pr": 424
 	},
 	"approved_by": "Courtney (approved 2026-12-04)",
 	"reviewed": {
-		"run": 47411316853,
-		"base": "5b94d778fe06adbf9bf553f8e939feef2e0ba522",
-		"head": "1794f7699dbdf806b856cad64dc94279cb51516c"
+		"run": 47439871803,
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"head": "2f26e09ab4efbfc2f1fe71eab92772c26248db63"
 	},
 	"records": [
 		{"route":"kind-watch","view":"1280x800/light/out","kind":"element","node":"body","fields":["height"],"target":"body.wp-singular.post-template-default.single|0,0,1265,3781.89|bg rgb(251, 250, 245)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible","before":"body.wp-singular.post-template-default.single|0,0,1265,3781.89|bg rgb(251, 250, 245)|border 0px none rgb(36, 28, 74)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible","after":""},
