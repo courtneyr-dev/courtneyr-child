@@ -132,6 +132,27 @@ for ( $s = 1; $s <= 6; $s++ ) {
 }
 w0_upsert( 'w0-long-form', array( 'post_title' => 'Long-form essay', 'post_date' => '2026-11-27 09:00:00', 'post_content' => $long, 'page_template' => 'long-form-article' ), 'article' );
 
+// An article in the default single template with a Merge Conflicts evidence label. The label
+// loads cr-evidence-labels.css, which widens Post Kinds' .pkiw-singular-entry to the wide size, so
+// the contents rail sits in a 1100px wrapper while the prose stays 720px (the live bug of 2026-12-01).
+$evidence  = "<!-- wp:group {\"className\":\"cr-evidence\",\"align\":\"wide\"} -->\n<div class=\"wp-block-group alignwide cr-evidence\">";
+$evidence .= "<!-- wp:group {\"className\":\"cr-evidence__row\"} -->\n<div class=\"wp-block-group cr-evidence__row\">";
+$evidence .= "<!-- wp:paragraph {\"className\":\"cr-evidence-label cr-evidence-label--verified\"} -->\n<p class=\"cr-evidence-label cr-evidence-label--verified\"><a aria-label=\"verified: what this evidence label means\" href=\"/merge-conflicts-methods/#verified\">verified</a></p>\n<!-- /wp:paragraph -->\n\n";
+$evidence .= "<!-- wp:group {\"className\":\"cr-evidence__body\"} -->\n<div class=\"wp-block-group cr-evidence__body\">" . w0_p( 'The package registry lists the same project. ' . w0_words( 30 ) ) . "</div>\n<!-- /wp:group -->";
+$evidence .= "</div>\n<!-- /wp:group --></div>\n<!-- /wp:group -->\n\n";
+$with_evidence = w0_p( 'Leading paragraph. ' . w0_words( 60 ) ) . $evidence;
+for ( $s = 1; $s <= 6; $s++ ) {
+	$with_evidence .= w0_h( "Part $s" ) . w0_p( w0_words( 120 ) );
+}
+w0_upsert( 'w0-evidence', array( 'post_title' => 'Essay with an evidence label', 'post_date' => '2026-11-26 12:00:00', 'post_content' => $with_evidence ), 'article' );
+
+// An article with 20 sections, so the contents rail scrolls inside itself (tests/browser/toc-rail-position.mjs).
+$long_toc = w0_p( 'Leading paragraph. ' . w0_words( 40 ) );
+for ( $s = 1; $s <= 20; $s++ ) {
+	$long_toc .= w0_h( "Step $s" ) . w0_p( w0_words( 60 ) );
+}
+w0_upsert( 'w0-long-toc', array( 'post_title' => 'Essay with twenty sections', 'post_date' => '2026-11-26 11:00:00', 'post_content' => $long_toc ), 'article' );
+
 // Social Webmention Importer: a curated LinkedIn reply (it gets the theme's LinkedIn badge), a
 // curated X reply (its x.com author URL gets the theme's href-keyed X badge) and a plain comment,
 // with the meta a real import writes. An old date keeps it off the dated and listing routes.

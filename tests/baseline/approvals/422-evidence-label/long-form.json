@@ -1,0 +1,214 @@
+{
+	"route": "long-form",
+	"binding": {
+		"base": "c6046e1e7ba5f19a1c821d425918cb6d3e07913b",
+		"pr": 422
+	},
+	"approved_by": "Courtney (approved 2026-12-04)",
+	"reviewed": {
+		"run": 47319653503,
+		"base": "c6046e1e7ba5f19a1c821d425918cb6d3e07913b",
+		"head": "f9142115928eb686da7de52cd6765ea033a25aa2"
+	},
+	"records": [
+		{
+			"route": "long-form",
+			"view": "1280x800/light/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "1280x800/dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "1280x800/system-dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "412x839/light/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "412x839/dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "412x839/system-dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "320x800/light/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "320x800/dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "320x800/system-dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "541037",
+			"after": "544858"
+		},
+		{
+			"route": "long-form",
+			"view": "1280x800/light/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "1280x800/dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "1280x800/system-dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "412x839/light/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "412x839/dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "412x839/system-dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "320x800/light/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "320x800/dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		},
+		{
+			"route": "long-form",
+			"view": "320x800/system-dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "635795",
+			"after": "639616"
+		}
+	],
+	"pixels": {}
+}
