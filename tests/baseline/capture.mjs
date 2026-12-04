@@ -40,6 +40,27 @@ const PER_SELECTOR = 12;
 export const PROPS = [ 'display', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-transform', 'text-decoration-line', 'text-align', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-color', 'border-top-left-radius', 'outline-color', 'box-shadow', 'gap', 'width', 'max-width' ];
 const FREEZE_CSS = '*,*::before,*::after{scroll-behavior:auto!important;caret-color:transparent!important}';
 
+const WATCH_ROW = 'nav.pk-sources--watch, .cr-watch-sources';
+
+function inspectWatchRow( selector ) {
+	return Array.from( document.querySelectorAll( selector ), ( row ) => {
+		const bounds = row.getBoundingClientRect();
+		const style = getComputedStyle( row );
+		return {
+			href: location.href,
+			className: row.className,
+			text: row.innerText,
+			links: Array.from( row.querySelectorAll( 'a' ), ( link ) => link.href ),
+			box: { x: bounds.x, y: bounds.y + scrollY, width: bounds.width, height: bounds.height },
+			display: style.display,
+			visibility: style.visibility,
+			contentVisibility: style.contentVisibility,
+			opacity: style.opacity,
+			visible: row.checkVisibility( { visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true } ),
+		};
+	} );
+}
+
 // Gzipped JSON under the plain .json name, so a recapture overwrites an older capture in place.
 export const captureFile = ( root, key ) => path.join( root, `${ key }.json` );
 export const readCapture = ( file ) => {
@@ -1033,6 +1054,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			await document.fonts.ready;
 		} );
 		// The PNG feeds the advisory pixel report: the last of up to 6 screenshots, once two match.
+		const watch = route.name === 'kind-watch' ? { before: await page.evaluate( inspectWatchRow, WATCH_ROW ) } : null;
 		let png = null;
 		let stable = false;
 		for ( let i = 0; i < 6 && ! stable; i++ ) {
@@ -1040,6 +1062,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			stable = !! png && png.equals( next );
 			png = next;
 		}
+		if ( watch ) watch.after = await page.evaluate( inspectWatchRow, WATCH_ROW );
 		const data = await page.evaluate( collect, { selectors: SELECTORS, props: PROPS, per: PER_SELECTOR } );
 		// Forced colors (Windows High Contrast): the text inventory again under forced-colors: active,
 		// once per route and view, on the light logged-out capture.
@@ -1061,7 +1084,20 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			const status = f ? f.status : 'failed';
 			return { url: u, status, ms: f?.ms ?? null, ok: !! f && f.status < 400 && f.ms <= FONT_SLOW_MS };
 		} );
+		let watchPng = null;
+		if ( watch ) {
+			const row = page.locator( WATCH_ROW );
+			if ( await row.count() === 1 && await row.isVisible() ) {
+				watchPng = await row.screenshot( { animations: 'disabled', caret: 'hide', timeout: 5000 } ).catch( ( error ) => {
+					watch.rowScreenshotError = error.message;
+					return null;
+				} );
+			}
+			watch.final = await page.evaluate( inspectWatchRow, WATCH_ROW );
+		}
 		return {
+			watch,
+			watchPng,
 			png,
 			meta: { route: route.name, path: route.path, view, scheme, auth, cpu: os.cpus()[ 0 ]?.model ?? null, status: response?.status() ?? null, stable, lab, bytes, errors, names, theme, painted, focus: focusRun.stops, focusCapped: focusRun.capped, hover: hoverRun.lines, hoverPaths: hoverRun.paths, hoverCapped: hoverRun.capped, declaredFaces: [ ...ctx.crFaces ].sort(), forced, forcedPaths, fonts, faceErrors, origins: [ ...ctx.crOrigins ].sort(), ...data },
 		};
@@ -1247,12 +1283,16 @@ export async function capture( opts ) {
 								await pause( 3000 * attempt );
 							}
 						}
-						const { png, meta } = shot1;
+						const { png, meta, watch, watchPng } = shot1;
 						if ( auth === 'in' && ! meta.adminBar ) {
 							throw new InputError( `${ route.name } ${ key }: logged in but no admin bar; the session ended, nothing saved.` );
 						}
 						fs.mkdirSync( rdir, { recursive: true } );
 						fs.writeFileSync( path.join( rdir, `${ key }.png` ), png );
+						if ( watch ) {
+							writeJson( path.join( rdir, `${ key }-row-trace.json` ), watch );
+							if ( watchPng ) fs.writeFileSync( path.join( rdir, `${ key }-row.png` ), watchPng );
+						}
 						writeCapture( file, { fingerprint: fp.fingerprint, format: FORMAT, capturedAt: new Date().toISOString(), ...meta, ms: Date.now() - t0 } );
 						shot++;
 						const flags = [ meta.theme.ok ? '' : 'THEME', meta.fonts.some( ( f ) => ! f.ok ) || meta.faceErrors.length ? 'FONT-LOAD' : '' ].filter( Boolean ).join( ' ' );

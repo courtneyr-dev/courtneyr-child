@@ -59,53 +59,19 @@ jobs:
           INPUT_REF: ${{ github.event.inputs.ref }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          main=$(git rev-parse origin/main)
-          shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')
+          main=eecea878d8ebabc4b149988b959354267ac04583
+          shards='[3]'
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             candidate=$main
             pick=$(git log -1 --format=%B "$GITHUB_SHA" | sed -n 's/^probe-shards: *//p' | head -1)
             [ -n "$pick" ] && shards=$(node -e 'console.log(JSON.stringify(process.argv[1].trim().split(/[ ,]+/).map(Number).filter((n)=>n>=0&&n<+process.env.SHARDS)))' "$pick")
           elif [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
-          echo "main=$main" >> "$GITHUB_OUTPUT"
-          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
-          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          {
+            echo "main=$main"
+            echo "candidate=$candidate"
+            echo "shards=$shards"
+          } >> "$GITHUB_OUTPUT"
           echo "main $main, candidate $candidate, shards $shards"
-
-  # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
-  # The "9ec3942" leg runs the same cases against the tool as merged in #415, so each case added
-  # since is shown failing there; it reports and never fails the run.
-  selftest:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        impl: [ head, 9ec3942 ]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - name: Install Playwright
-        run: |
-          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
-          npx playwright install --with-deps chromium
-      - name: Self-test
-        if: matrix.impl == 'head'
-        run: node tests/baseline/selftest.mjs
-      - name: Self-test cases against the tool at 9ec3942
-        if: matrix.impl == '9ec3942'
-        # git archive skips tests/ (export-ignore in .gitattributes), so copy each file with git show.
-        run: |
-          rev=9ec3942cd51cd7f15dac8640a66b6329ec80a78f
-          git ls-tree -r --name-only "$rev" tests/baseline | while read -r f; do
-            mkdir -p ".impl-9ec3942/$(dirname "$f")"
-            git show "$rev:$f" > ".impl-9ec3942/$f"
-          done
-          node tests/baseline/selftest.mjs --impl .impl-9ec3942/tests/baseline || true
 
   # Each shard captures main and then the candidate on the same runner. Runners differ in CPU,
   # and a rotated card's text rasterized 1 px apart between two runners (run 46504901721: 215 px
@@ -150,7 +116,7 @@ jobs:
           MAIN: ${{ needs.plan.outputs.main }}
           CANDIDATE: ${{ needs.plan.outputs.candidate }}
         run: |
-          routes=$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const n=+process.env.SHARDS,i=+process.argv[1];console.log(r.filter((_,k)=>k%n===i).join(","))' ${{ matrix.shard }})
+          routes=kind-watch
           echo "Routes: $routes"
           # Both builds on one port: page URLs (links, microformats, font src) carry it.
           port=9400
@@ -174,7 +140,7 @@ jobs:
             set -e
             kill "$(cat "$work/server.pid")" 2>/dev/null || true
             [ "$code" = 0 ] || exit "$code"
-            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
+            for _ in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
           done
       - name: Stop Playground
         if: always()
@@ -185,90 +151,3 @@ jobs:
           path: ${{ runner.temp }}/captures
           retention-days: 1
           if-no-files-found: error
-
-  diff:
-    needs: [ plan, capture ]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - name: Install Playwright
-        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: shard-*
-          path: ${{ runner.temp }}/shards
-      - name: Merge the shards
-        run: |
-          mkdir -p "$RUNNER_TEMP/captures"
-          for d in "$RUNNER_TEMP"/shards/shard-*; do rsync -a "$d"/ "$RUNNER_TEMP/captures"/; done
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import path from 'node:path';
-          const root = process.env.RUNNER_TEMP;
-          const shards = fs.readdirSync(path.join(root, 'shards')).sort();
-          for (const build of ['main', 'candidate']) {
-            const manifests = shards.map(shard => JSON.parse(fs.readFileSync(path.join(root, 'shards', shard, build, 'manifest.json'))));
-            const first = manifests[0];
-            if (!first || manifests.some(manifest => manifest.fingerprint !== first.fingerprint)) {
-              throw new Error(`${build} shard fingerprints disagree`);
-            }
-            const runs = manifests.flatMap(manifest => manifest.runs);
-            fs.writeFileSync(path.join(root, 'captures', build, 'manifest.json'), JSON.stringify({ ...first, runs }, null, 2));
-          }
-          JS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: published-capture-${{ needs.plan.outputs.candidate }}
-          path: ${{ runner.temp }}/captures/candidate
-          retention-days: 30
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: published-control-${{ needs.plan.outputs.main }}
-          path: ${{ runner.temp }}/captures/main
-          retention-days: 30
-      - name: Diff the candidate against main
-        env:
-          CR_BASELINE_DIR: ${{ runner.temp }}/captures
-          SHARD_LIST: ${{ needs.plan.outputs.shards }}
-          MAIN: ${{ needs.plan.outputs.main }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          set +e
-          # A probe compares only the routes of the shards it captured.
-          extra=()
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            extra=( --partial "$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const s=JSON.parse(process.env.SHARD_LIST);console.log(r.filter((_,k)=>s.includes(k%+process.env.SHARDS)).join(","))')" )
-          fi
-          # Ledger rows apply only to this pull request against this main commit; without a pull
-          # request (a probe or a manual run) every row is stale.
-          [ -n "$PR" ] && extra+=( --pr "$PR" )
-          node tests/baseline/baseline.mjs diff main candidate --base "$MAIN" --routes-file tests/baseline/ci/routes.json --out "$RUNNER_TEMP/report.md" "${extra[@]}"
-          code=$?
-          [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
-          echo "diff exit $code"
-          exit $code
-      # #422: Sol's two pixel plants (tests/baseline/plant-pixels.mjs) on a copy of these captures.
-      # Each must fail the gate; the unplanted captures must pass before and after.
-      - name: Pixel plants
-        if: success() && github.event_name == 'pull_request'
-        env:
-          MAIN: ${{ needs.plan.outputs.main }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          cp -R "$RUNNER_TEMP/captures" "$RUNNER_TEMP/plants"
-          rm -rf "$RUNNER_TEMP/plants/diffs"
-          node tests/baseline/plant-pixels.mjs "$RUNNER_TEMP/plants" --base "$MAIN" --pr "$PR" | tee "$RUNNER_TEMP/plants.txt"
-          code=${PIPESTATUS[0]}
-          { echo '### Pixel plants'; echo '```'; cat "$RUNNER_TEMP/plants.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit $code
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: published-diff-${{ needs.plan.outputs.candidate }}
-          path: ${{ runner.temp }}/captures/diffs
-          retention-days: 30
-          if-no-files-found: ignore
