@@ -2,7 +2,7 @@
 // inside a white panel paints its own box. Runs against the branch and the control, after the sweep,
 // while the Playground server is still up.
 //
-//   node tests/sweep/ci/probe-w9.mjs --base <url> --user <login> --pass-file <file> --out <json>
+//   node tests/sweep/ci/probe-w9.mjs --base <url> --user <login> --pass-file <file> --out <json> --variant branch|no-admin-dark
 //
 // Fails (exit 1) when:
 // - Post Format Repair doesn't show exactly its 5 description notes: 2 in the bulk form, 1 in
@@ -29,6 +29,10 @@ const base = opt( 'base' ).replace( /\/$/, '' );
 const user = opt( 'user' );
 const pass = fs.readFileSync( opt( 'pass-file' ), 'utf8' ).trim();
 const out = opt( 'out' );
+const variant = opt( 'variant' );
+if ( ! [ 'branch', 'no-admin-dark' ].includes( variant ) ) {
+	throw new Error( '--variant must be branch or no-admin-dark' );
+}
 
 const failures = [];
 const checks = [];
@@ -127,6 +131,12 @@ try {
 
 	// nav-menus.php: open the saved item and compare each description's fill with its panel's.
 	record( 'nav-menus loads', ( await open( 'nav-menus.php' ) ) === 200, 'HTTP status' );
+	const dark = await page.evaluate( () => (
+		document.documentElement.dataset.crAdminScheme === 'dark' &&
+		document.body.classList.contains( 'cr-admin-dark' ) &&
+		[ ...document.styleSheets ].some( ( sheet ) => /\/admin-dark\.css(?:\?|$)/.test( sheet.href ?? '' ) )
+	) );
+	record( 'nav-menus admin scheme', dark === ( variant === 'branch' ), `dark stylesheet and scheme ${ dark ? 'present' : 'absent' }` );
 	const toggle = page.locator( '#menu-to-edit .menu-item .item-edit' ).first();
 	const hasItem = ( await toggle.count() ) === 1;
 	record( 'nav-menus saved item', hasItem, hasItem ? 'found' : 'no saved menu item on the screen' );
@@ -151,8 +161,29 @@ try {
 			}
 			const exposed = await visibleCount( focused, false );
 			const rect = await focused.evaluate( ( el ) => el.getBoundingClientRect().toJSON() );
+			const outline = dark ? await focused.evaluate( ( el ) => {
+				const style = getComputedStyle( el );
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = canvas.height = 1;
+				const ctx = canvas.getContext( '2d', { willReadFrequently: true } );
+				ctx.fillStyle = '#fff';
+				ctx.fillRect( 0, 0, 1, 1 );
+				ctx.fillStyle = style.outlineColor;
+				ctx.fillRect( 0, 0, 1, 1 );
+				const pixel = ctx.getImageData( 0, 0, 1, 1 ).data;
+				const linear = ( value ) => value <= 0.04045 ? value / 12.92 : ( ( value + 0.055 ) / 1.055 ) ** 2.4;
+				const inset = parseFloat( style.outlineOffset ) < 0;
+				const luminance = 0.2126 * linear( pixel[ 0 ] / 255 ) + 0.7152 * linear( pixel[ 1 ] / 255 ) + 0.0722 * linear( pixel[ 2 ] / 255 );
+				const contrast = 1.05 / ( luminance + 0.05 );
+				const width = parseFloat( style.outlineWidth );
+				return {
+					ok: width >= 2 && style.outlineStyle === 'solid' && ! inset && contrast >= 3,
+					detail: `${ width }px ${ style.outlineStyle } outline, ${ contrast.toFixed( 2 ) }:1 on white, offset ${ style.outlineOffset }`,
+				};
+			} ) : null;
 			const paints = exposed === 1 && await focusPaints( page, rect, rect );
-			record( `nav-menus ${ field } keyboard focus`, paints === true, exposed ? 'focused and checked for a paint change' : 'focused field is obscured' );
+			record( `nav-menus ${ field } keyboard focus`, paints === true && ( outline?.ok ?? true ),
+				`${ exposed ? 'focused and checked for a paint change' : 'focused field is obscured' }${ outline ? `; ${ outline.detail }` : '' }` );
 			fields.shift();
 		}
 		record( 'nav-menus Tab order reaches all four fields', fields.length === 0, fields.join( ', ' ) || 'URL, label, parent and order reached' );

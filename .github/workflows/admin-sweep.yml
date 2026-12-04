@@ -119,7 +119,7 @@ jobs:
             code=$?
             # A set's probe (screens.json "probe"): render checks for its seeded targets, on both runs.
             if [ -n "$probe" ]; then
-              node "tests/sweep/ci/probe-$probe.mjs" --base "http://127.0.0.1:$port" --user cr-sweep-admin --pass-file "$work/pass" --out "$OUT/$run/probe.json" | tee "$OUT/$run/probe.log"
+              node "tests/sweep/ci/probe-$probe.mjs" --base "http://127.0.0.1:$port" --user cr-sweep-admin --pass-file "$work/pass" --out "$OUT/$run/probe.json" --variant "$variant" | tee "$OUT/$run/probe.log"
               [ "${PIPESTATUS[0]}" = 0 ] || { echo "::error::$run: probe-$probe failed"; probe_fail=1; }
             fi
             set -e
