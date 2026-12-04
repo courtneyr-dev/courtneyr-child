@@ -233,3 +233,29 @@ update_option( 'date_format', 'F j, Y' );
 update_option( 'time_format', 'g:i a' );
 flush_rewrite_rules();
 WP_CLI::success( 'Seeded the baseline fixtures.' );
+
+// Targeted browser diagnostic only. The published baseline fixture stays untouched.
+w0_upsert(
+	'w0-watch-locked',
+	array(
+		'post_title'    => 'Locked Watch fixture',
+		'post_password' => 'fixture-lock',
+		'post_date'     => '2026-11-26 01:00:00',
+		'post_content'  => w0_card( 'watch-card', array( 'mediaTitle' => 'Locked fixture' ) ),
+	),
+	'watch',
+	array(
+		'_pkiw_watch_imdb_id' => 'tt2543164',
+		'_pkiw_watch_tmdb_id' => '329865',
+	)
+);
+
+w0_upsert(
+	'w0-watch-cardless',
+	array(
+		'post_title'   => 'Cardless Watch fixture',
+		'post_date'    => '2026-11-26 01:01:00',
+		'post_content' => w0_p( 'A Watch post with no links or card.' ),
+	),
+	'watch'
+);
