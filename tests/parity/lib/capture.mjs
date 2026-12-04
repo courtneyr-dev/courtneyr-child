@@ -125,6 +125,27 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	}
 	const r = rootEl.getBoundingClientRect();
 	out.box = { x: r.x, y: r.y, width: r.width, height: r.height };
+	if ( rootEl.matches( '.cr-stream-item' ) ) {
+		const layout = ( node ) => {
+			const cs = getComputedStyle( node );
+			const rect = node.getBoundingClientRect();
+			return {
+				tag: node.localName, classes: [ ...node.classList ], y: rect.y - r.y, height: rect.height,
+				display: cs.display, rowGap: cs.rowGap, marginBefore: cs.marginBlockStart, marginAfter: cs.marginBlockEnd,
+				paddingBefore: cs.paddingBlockStart, paddingAfter: cs.paddingBlockEnd,
+				background: cs.backgroundColor, backgroundImage: cs.backgroundImage,
+			};
+		};
+		const ancestors = [];
+		for ( let parent = rootEl.parentElement; parent; parent = parent.parentElement ) {
+			ancestors.push( layout( parent ) );
+		}
+		const body = rootEl.querySelector( '.cr-stream-item__body' );
+		out.streamLayout = {
+			root: layout( rootEl ), ancestors, body: body ? layout( body ) : null,
+			items: body ? [ ...body.children ].map( layout ) : [],
+		};
+	}
 	// The solid color just outside the root, for the pixel stage's edge rule.
 	out.backdrop = rootEl.parentElement ? ( /rgb\((\d+), (\d+), (\d+)\)$/.exec( painted( rootEl.parentElement ) ) || [] ).slice( 1 ).map( Number ) : [];
 	out.masks = masks.flatMap( ( sel ) => [ ...rootEl.querySelectorAll( sel ) ] ).map( ( el ) => {
