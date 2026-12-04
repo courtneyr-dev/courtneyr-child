@@ -468,6 +468,21 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 			err.parity = { scope: 'render', key: 'root', kind: 'subject-missing', side: 'front', count: 0 };
 			throw err;
 		}
+		if ( subject.id === 'plugin-post-kinds-indieweb-wrapped' ) {
+			const selector = 'body.single .single-post__content:has(.parity-subject)';
+			const article = page.locator( selector );
+			const star = await article.evaluate( ( element ) => {
+				const style = getComputedStyle( element, '::before' );
+				return { wide: matchMedia( '(min-width: 1100px)' ).matches, content: style.content, color: style.color, right: style.right };
+			} );
+			console.log( 'wrapped article star', JSON.stringify( star ) );
+			if ( star.wide ) {
+				if ( star.content !== '"✺"' ) throw new Error( `front: expected the article corner star, got ${ star.content }` );
+				await page.addStyleTag( { content: `${ selector }::before { visibility: hidden !important; }` } );
+				const visibility = await article.evaluate( ( element ) => getComputedStyle( element, '::before' ).visibility );
+				if ( visibility !== 'hidden' ) throw new Error( 'front: article corner star remained visible' );
+			}
+		}
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
