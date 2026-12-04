@@ -796,6 +796,10 @@ hr.is-style-cr-marker-bar-short { width: 8rem; height: 6px; transform: rotate(va
 	--pkiw-venue-detail-item-hover-bg: var(--cr-surface);
 }
 
+.venue-detail .venue-detail__checkin-date {
+	opacity: 1;
+}
+
 /* ============ Stream / feed layout ============
    v1.x structure preserved (.cr-stream-item with __avatar/__body/__meta/
    __title/__tags). The Query Loop config in IMPLEMENTATION.md still works.
