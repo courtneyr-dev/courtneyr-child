@@ -238,12 +238,15 @@ The site Storybook lives in `storybook/` and shows HTML that WordPress rendered 
 | --- | --- | --- |
 | `node storybook/capture/capture.mjs` | Renders every entry of `storybook/recipes.mjs` on the verify site and replaces `storybook/fixtures/<environment>/` | WordPress Studio. No install and no browser |
 | `node storybook/check.mjs` | Fails when a fixture is stale or was changed by hand | git and Node. CI runs it |
-| `npm --prefix storybook test` | Feeds hostile asset paths to the capture's path check and its file writer | Node. CI runs it |
+| `npm --prefix storybook test` | Tests capture asset paths, file writes, CI path rules, and the theme export | Node. CI runs it |
 | `node storybook/prove-harness.mjs` | Runs 20 checks on a live verify site: 17 requests the capture's must-use plugin has to refuse or serve, where its key hash sits, and what teardown leaves | WordPress Studio |
 | `npm --prefix storybook ci` | Installs Storybook 10.6.6 and Vitest into `storybook/node_modules` (90 MB) | |
+| `npm --prefix storybook run export-theme` | Generates the gitignored `storybook/theme-tokens-and-variations.json` from the current theme and recorded style inventory | Node |
 | `npm --prefix storybook run storybook` | Storybook on port 6006 | the install |
 | `npm --prefix storybook run build-storybook` | Static build in `storybook/storybook-static/` (13 MB) | the install |
 | `npm --prefix storybook run test-storybook` | Opens every story in headless Chrome and fails on an axe violation | the install, Google Chrome |
+
+The dev, build, and browser test commands run `export-theme` first. Restart the dev server to pick up theme settings changes.
 
 `capture.mjs` takes `--commit <rev>` (default `HEAD`), `--site <studio-site>` (default `courtneyr-verify`) and `--env <name>`. When another session holds `courtneyr-verify`, pass `--site courtneyr-verify-<suffix>` and the skill provisions that site.
 
@@ -277,7 +280,7 @@ A fixture is the whole response body after seven rules in `storybook/capture/for
 
 `storybook/check.mjs` reads theme files from `HEAD`, never from the working tree. Its lines start with one of five words:
 
-- `STALE` means a file in the deploy archive, the recipe, or `storybook/capture/` changed since the capture. Run the capture and commit the result. On a pull request that changes nothing under `storybook/`, CI reports this as a warning and passes, so a theme change merges first and the recapture follows in its own pull request. The theme input is the file set `git archive HEAD` exports, minus `*.md`, `LICENSE`, `package.json` and `tools/`, so a change to tests, docs, CI or a root dependency doesn't count.
+- `STALE` means a file in the deploy archive, the recipe, or `storybook/capture/` changed since the capture. Run the capture and commit the result. In advisory fixture mode, CI reports this as a warning so a theme change can merge before a separate recapture. The theme input is the file set `git archive HEAD` exports, minus `*.md`, `LICENSE`, `package.json` and `tools/`, so a change to tests, docs, CI or a root dependency doesn't count.
 - `TAMPERED` means a file under `storybook/fixtures/` isn't the one the manifest records. Never edit a fixture by hand.
 - `UNRESOLVED` means a document loads a file that neither the theme nor the mirror holds, or names a source file the theme dropped.
 - `UNLINKED` means a fixture has no story, or a story names a fixture that doesn't exist.
