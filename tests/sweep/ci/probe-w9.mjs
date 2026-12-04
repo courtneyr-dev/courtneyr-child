@@ -150,6 +150,18 @@ try {
 			await settings.elementHandle(),
 			{ timeout: 15000 }
 		);
+		if ( dark ) {
+			await settings.locator( 'input.edit-menu-item-url' ).evaluate( ( el ) => {
+				const style = getComputedStyle( el );
+				for ( const property of [ 'border-color', 'background-color', 'color' ] ) {
+					el.style.setProperty( property, style.getPropertyValue( property ), 'important' );
+				}
+				for ( const property of [ 'box-shadow', 'outline', 'transition' ] ) {
+					el.style.setProperty( property, 'none', 'important' );
+				}
+				el.style.setProperty( 'caret-color', 'transparent', 'important' );
+			} );
+		}
 		const fields = [ 'url', 'title', 'parent', 'order' ];
 		await toggle.focus();
 		for ( let step = 0; fields.length && step < 24; step++ ) {
