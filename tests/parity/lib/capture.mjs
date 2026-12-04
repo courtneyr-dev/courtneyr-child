@@ -237,7 +237,8 @@ function addStill( css ) {
 }
 
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-async function paintedFonts( cdp, inFrame ) {
+export async function paintedFonts( cdp, inFrame, subjectId ) {
+	const measureWrappedSubtree = subjectId === 'plugin-post-kinds-indieweb-wrapped-strip';
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
@@ -259,16 +260,37 @@ async function paintedFonts( cdp, inFrame ) {
 		if ( n.nodeName === 'IFRAME' ) return;
 		const a = n.attributes || [];
 		const i = a.indexOf( 'data-parity-key' );
-		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n.nodeId ] );
+		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n ] );
 		for ( const c of n.children || [] ) walk( c );
 	};
 	for ( const c of docNode.children || [] ) walk( c );
+	const fontFamilies = async ( nodeId ) => {
+		const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
+		return fonts.map( ( font ) => `${ font.familyName }${ font.isCustomFont ? ' (webfont)' : '' }` );
+	};
+	const subtreeNodeIds = ( node ) => {
+		if ( node.nodeName === 'IFRAME' ) return [];
+		const ids = node.nodeType === 1 || ( node.nodeType === 3 && node.nodeValue.trim() ) ? [ node.nodeId ] : [];
+		for ( const child of [ ...( node.children || [] ), ...( node.pseudoElements || [] ), ...( node.shadowRoots || [] ) ] ) {
+			ids.push( ...subtreeNodeIds( child ) );
+		}
+		return ids;
+	};
 	const out = {};
-	for ( const [ key, nodeId ] of keyed ) {
+	for ( const [ key, node ] of keyed ) {
+		if ( measureWrappedSubtree && key === 'root' ) {
+			// Chromium limits a single font probe to two layout levels, which misses text behind editor wrappers.
+			const ids = subtreeNodeIds( node );
+			const families = new Set( ( await Promise.all( ids.map( fontFamilies ) ) ).flat() );
+			out[ key ] = [ ...families ].sort();
+			continue;
+		}
 		try {
-			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
-			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
-		} catch {}
+			const families = await fontFamilies( node.nodeId );
+			if ( families.length ) out[ key ] = families.sort();
+		} catch ( error ) {
+			if ( measureWrappedSubtree ) throw error;
+		}
 	}
 	return out;
 }
@@ -422,7 +444,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		if ( subject.isolateArticleCornerStar ) await isolateArticleCornerStar( page );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, false );
+		shot.painted = await paintedFonts( cdp, false, subject.id );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
@@ -487,7 +509,7 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, true );
+		shot.painted = await paintedFonts( cdp, true, subject.id );
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
