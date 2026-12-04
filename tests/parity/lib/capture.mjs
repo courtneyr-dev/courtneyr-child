@@ -132,7 +132,7 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 			const cs = getComputedStyle( node );
 			const rect = node.getBoundingClientRect();
 			return {
-				tag: node.localName, classes: [ ...node.classList ], y: rect.y - r.y, width: rect.width, height: rect.height,
+				tag: node.localName, classes: [ ...node.classList ], x: rect.x - r.x, y: rect.y - r.y, width: rect.width, height: rect.height,
 				display: cs.display, rowGap: cs.rowGap, marginBefore: cs.marginBlockStart, marginAfter: cs.marginBlockEnd,
 				fontSize: cs.fontSize, lineHeight: cs.lineHeight, gridTemplateColumns: cs.gridTemplateColumns,
 				paddingBefore: cs.paddingBlockStart, paddingAfter: cs.paddingBlockEnd,
@@ -144,10 +144,11 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 			ancestors.push( layout( parent ) );
 		}
 		const body = item?.querySelector( '.cr-stream-item__body' );
+		const chip = body?.querySelector( '.cr-stream-item__meta .cr-chip' );
 		out.streamLayout = {
 			captureRoot: layout( rootEl ), itemCount: items.length, article: item ? layout( item ) : null,
 			ancestors, body: body ? layout( body ) : null,
-			items: body ? [ ...body.children ].map( layout ) : [],
+			items: body ? [ ...body.children ].map( layout ) : [], chip: chip ? layout( chip ) : null,
 		};
 	}
 	// The solid color just outside the root, for the pixel stage's edge rule.

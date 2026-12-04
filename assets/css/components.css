@@ -4310,17 +4310,23 @@ body.home .wp-block-latest-posts li::before {
    Same fiber+halftone overlay as the archive. */
 body.single .single-post,
 body.single .related-posts,
-body.single .single-post__comments-wrapper {
+body.single .single-post__comments-wrapper,
+.editor-styles-wrapper.single-format-standard.kind-article > .wp-block-post-content:has(.cr-stream-item) {
 	background-image: var(--cr-fiber), var(--cr-halftone);
 	background-size: auto, var(--cr-halftone-size);
 	background-blend-mode: multiply, multiply;
 	background-repeat: repeat, repeat;
 }
 
+.editor-styles-wrapper.single-format-standard.kind-article > .wp-block-post-content:has(.cr-stream-item) {
+	background-color: var(--wp--preset--color--main-accent, var(--cr-surface));
+}
+
 /* Dark-mode override for single post surfaces — match home + archive. */
 :root[data-theme="dark"] body.single .single-post,
 :root[data-theme="dark"] body.single .related-posts,
-:root[data-theme="dark"] body.single .single-post__comments-wrapper {
+:root[data-theme="dark"] body.single .single-post__comments-wrapper,
+:root[data-theme="dark"] .editor-styles-wrapper.single-format-standard.kind-article > .wp-block-post-content:has(.cr-stream-item) {
 	background-color: var(--cr-night-elevated, #251f1c) !important;
 }
 @media (prefers-color-scheme: dark) {
@@ -4329,7 +4335,8 @@ body.single .single-post__comments-wrapper {
 	:root:not([data-theme]) body.single .single-post__comments-wrapper,
 	:root[data-theme="system"] body.single .single-post,
 	:root[data-theme="system"] body.single .related-posts,
-	:root[data-theme="system"] body.single .single-post__comments-wrapper {
+	:root[data-theme="system"] body.single .single-post__comments-wrapper,
+	:root:is(:not([data-theme]), [data-theme="system"]) .editor-styles-wrapper.single-format-standard.kind-article > .wp-block-post-content:has(.cr-stream-item) {
 		background-color: var(--cr-night-elevated, #251f1c) !important;
 	}
 }
