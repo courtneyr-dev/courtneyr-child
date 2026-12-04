@@ -1816,6 +1816,19 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 	line-height: 1.6;
 }
 
+.editor-styles-wrapper .cr-stream-item__body > .cr-stream-item__meta {
+	margin-block-end: var(--cr-space-2xs);
+	line-height: var(--cr-leading-normal);
+}
+
+.editor-styles-wrapper .cr-stream-item__body > .cr-stream-item__title {
+	margin-block: 0 var(--cr-space-xs);
+}
+
+.editor-styles-wrapper .cr-stream-item__body > p:not(.cr-stream-item__meta) {
+	line-height: var(--cr-leading-normal);
+}
+
 /* Editor: list blocks show the canonical ✦ marker (UT orange), matching the
    front end and the design system's long-form spec. The front-end ✦ rule is
    scoped to .wp-block-post-content / .entry-content, which don't exist in the
