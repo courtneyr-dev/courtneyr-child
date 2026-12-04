@@ -115,9 +115,11 @@ const failing = ( report ) => ( report?.diffs || [] ).filter( ( d ) => d.approve
 const pixelsFail = ( report ) => failing( report ).some( onTarget );
 const run = () => {
 	const partial = opt( 'partial' );
+	const reportFile = path.join( dir, 'diffs', 'main--candidate', 'report.json' );
+	fs.rmSync( reportFile, { force: true } );
 	const r = spawnSync( process.execPath, [ path.join( here, 'baseline.mjs' ), 'diff', 'main', 'candidate', '--routes-file', routesFile, '--ledger', ledgerFile, '--base', opt( 'base' ), '--pr', opt( 'pr' ), ...( partial ? [ '--partial', partial ] : [] ) ], { encoding: 'utf8', env: { ...process.env, CR_BASELINE_DIR: dir } } );
 	if ( ! [ 0, 1 ].includes( r.status ) ) throw new Error( r.error?.message || r.stderr?.trim() || `baseline diff exited ${ r.status }` );
-	const report = JSON.parse( fs.readFileSync( path.join( dir, 'diffs', 'main--candidate', 'report.json' ), 'utf8' ) );
+	const report = JSON.parse( fs.readFileSync( reportFile, 'utf8' ) );
 	return { code: r.status, report };
 };
 const restore = () => {
