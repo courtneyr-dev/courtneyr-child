@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SEED_DATE } from './lib/seed.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const REPO = path.resolve( HERE, '..', '..' );
@@ -143,6 +144,21 @@ for ( const id of knownStyles ) {
 	}
 }
 
+const wrappedYear = Number( SEED_DATE.slice( 0, 4 ) );
+const wrappedSubjects = {
+	'post-kinds-indieweb/wrapped': {
+		attributes: { kind: 'read', year: wrappedYear, metrics: [ 'books' ], topCount: 0 },
+		postKind: '',
+		root: '.pkiw-wrapped',
+		keys: { metric: '.pkiw-wrapped__value' },
+	},
+	'post-kinds-indieweb/wrapped-strip': {
+		attributes: { kind: 'read', year: wrappedYear },
+		inner: [ P( 'Read the year in books.' ) ],
+		keys: { text: 'p' },
+	},
+};
+
 // 5. Plugin blocks, built from each block.json's example attributes, in a post of the block's kind.
 for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 	add( {
@@ -155,6 +171,7 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		root: `.${ blockClass( name ) }`,
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],
+		...wrappedSubjects[ name ],
 	} );
 }
 
