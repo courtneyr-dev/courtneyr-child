@@ -28,7 +28,7 @@ jobs:
           jq '.repos |= {ollie, "post-kinds": .["post-kinds"]}' tests/baseline/ci/lock.json > "$RUNNER_TEMP/storybook-lock.json"
           npm ci --prefix tests/baseline/ci
           node storybook/capture/hosted-probe.mjs prepare "$RUNNER_TEMP/fixture-capture"
-          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass" --lock "$RUNNER_TEMP/storybook-lock.json" --seed-file storybook/capture/hosted-seed.php --capture-dir "$RUNNER_TEMP/fixture-capture/mount"
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass" --lock "$RUNNER_TEMP/storybook-lock.json" --seed-file tests/baseline/ci/storybook-seed.php --capture-dir "$RUNNER_TEMP/fixture-capture/mount"
       - name: Check that every recipe route renders
         run: |
           node --input-type=module <<'JS'
