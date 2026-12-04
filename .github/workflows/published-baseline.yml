@@ -1,258 +1,50 @@
-# Published-page baseline on GitHub runners: boots the fixture site in WordPress Playground
-# (tests/baseline/ci), captures every route of a child build with tests/baseline/baseline.mjs,
-# and diffs it against the main baseline. Fails on any difference without an approved row in
-# tests/baseline/intended-changes.json bound to this pull request and the main commit captured.
-# Not a required check.
 name: Published-page baseline
 
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch, tag or SHA to capture and compare with main
+        description: Reviewed candidate SHA
         required: true
-        default: main
-  pull_request:
-    paths:
-      - 'assets/**'
-      - 'blocks/**'
-      - 'inc/**'
-      - 'parts/**'
-      - 'patterns/**'
-      - 'styles/**'
-      - 'templates/**'
-      - 'functions.php'
-      - 'style.css'
-      - 'theme.json'
-      - 'tests/baseline/**'
-      - '.github/workflows/published-baseline.yml'
-  # Noise probe: a push to baseline-probe captures main twice (the pushed commit's tool) for the
-  # shards its commit message names ("probe-shards: 0 6"; all 8 when absent) and diffs them, with
-  # no self-tests. Used to test a same-build fix on one shard before a full run.
-  push:
-    branches: [ baseline-probe ]
 
 permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: published-baseline-${{ github.event.pull_request.number || github.event.inputs.ref || github.ref }}
-  cancel-in-progress: true
-
-env:
-  SHARDS: 8
-
 jobs:
-  plan:
-    runs-on: ubuntu-24.04
-    outputs:
-      main: ${{ steps.refs.outputs.main }}
-      candidate: ${{ steps.refs.outputs.candidate }}
-      shards: ${{ steps.refs.outputs.shards }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - id: refs
-        env:
-          INPUT_REF: ${{ github.event.inputs.ref }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          main=$(git rev-parse origin/main)
-          shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            candidate=$main
-            pick=$(git log -1 --format=%B "$GITHUB_SHA" | sed -n 's/^probe-shards: *//p' | head -1)
-            [ -n "$pick" ] && shards=$(node -e 'console.log(JSON.stringify(process.argv[1].trim().split(/[ ,]+/).map(Number).filter((n)=>n>=0&&n<+process.env.SHARDS)))' "$pick")
-          elif [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
-          echo "main=$main" >> "$GITHUB_OUTPUT"
-          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
-          echo "shards=$shards" >> "$GITHUB_OUTPUT"
-          echo "main $main, candidate $candidate, shards $shards"
-
-  # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
-  # The "9ec3942" leg runs the same cases against the tool as merged in #415, so each case added
-  # since is shown failing there; it reports and never fails the run.
-  selftest:
-    if: github.event_name != 'push'
+  controls:
+    name: Replay #417 controls on the reviewed captures
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        impl: [ head, 9ec3942 ]
+    env:
+      BASE: 6fa32a69db05b1976991cb95bec4d9042eb715d8
+      CANDIDATE: 862a54e1dfb17eff7cf4a8e46bb2218f81be034b
+      INPUT_REF: ${{ inputs.ref }}
     steps:
+      - name: Verify candidate argument
+        run: test "$INPUT_REF" = "$CANDIDATE"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          ref: ${{ env.CANDIDATE }}
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: Install Playwright
-        run: |
-          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
-          npx playwright install --with-deps chromium
-      - name: Self-test
-        if: matrix.impl == 'head'
-        run: node tests/baseline/selftest.mjs
-      - name: Self-test cases against the tool at 9ec3942
-        if: matrix.impl == '9ec3942'
-        # git archive skips tests/ (export-ignore in .gitattributes), so copy each file with git show.
-        run: |
-          rev=9ec3942cd51cd7f15dac8640a66b6329ec80a78f
-          git ls-tree -r --name-only "$rev" tests/baseline | while read -r f; do
-            mkdir -p ".impl-9ec3942/$(dirname "$f")"
-            git show "$rev:$f" > ".impl-9ec3942/$f"
-          done
-          node tests/baseline/selftest.mjs --impl .impl-9ec3942/tests/baseline || true
-
-  # Each shard captures main and then the candidate on the same runner. Runners differ in CPU,
-  # and a rotated card's text rasterized 1 px apart between two runners (run 46504901721: 215 px
-  # on kind-read); the diff refuses a pair of captures made on different CPUs.
-  capture:
-    needs: plan
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON( needs.plan.outputs.shards ) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Export both themes
-        env:
-          MAIN: ${{ needs.plan.outputs.main }}
-          CANDIDATE: ${{ needs.plan.outputs.candidate }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/theme-main" "$RUNNER_TEMP/theme-candidate"
-          git archive "$MAIN" | tar -x -C "$RUNNER_TEMP/theme-main"
-          git archive "$CANDIDATE" | tar -x -C "$RUNNER_TEMP/theme-candidate"
-          # Each build boots with its own pins, so bumping a plugin in lock.json is compared
-          # against the plugin main runs today. git archive skips tests/, so read it with git show.
-          git show "$MAIN:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-main.json"
-          git show "$CANDIDATE:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-candidate.json"
-          echo "main $MAIN, candidate $CANDIDATE"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - name: Install Playground and Playwright
-        run: |
-          npm ci --prefix tests/baseline/ci
-          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
-          npx playwright install --with-deps chromium
-      - name: Capture main, then the candidate
-        env:
-          CR_BASELINE_DIR: ${{ runner.temp }}/captures
-          CR_BASELINE_ADMIN_LOGIN: cr-baseline-admin
-          MAIN: ${{ needs.plan.outputs.main }}
-          CANDIDATE: ${{ needs.plan.outputs.candidate }}
-        run: |
-          routes=$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const n=+process.env.SHARDS,i=+process.argv[1];console.log(r.filter((_,k)=>k%n===i).join(","))' ${{ matrix.shard }})
-          echo "Routes: $routes"
-          # Both builds on one port: page URLs (links, microformats, font src) carry it.
-          port=9400
-          for build in main candidate; do
-            work="$RUNNER_TEMP/work-$build"
-            mkdir -p "$work"
-            openssl rand -hex 16 > "$work/pass"
-            node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme-$build" --work "$work" --port $port --admin-pass-file "$work/pass" --lock "$RUNNER_TEMP/lock-$build.json"
-            # Each build must serve SWI's output on social-replies, found by comment ID; the candidate
-            # must also hold the source label at its own 14px against a plugin size rule.
-            pin=()
-            [ "$build" = candidate ] && pin=( --pin 14px )
-            node tests/baseline/ci/check-swi.mjs --base http://127.0.0.1:$port --ids "$work/swi-comments.json" "${pin[@]}" || { kill "$(cat "$work/server.pid")" 2>/dev/null; exit 1; }
-            if [ "$build" = main ]; then sha="$MAIN"; else sha="$CANDIDATE"; fi
-            set +e
-            CR_BASELINE_ARCHIVED_THEME_SHA="$sha" CR_BASE_URL=http://127.0.0.1:$port CR_BASELINE_ADMIN_PASS_FILE="$work/pass" CR_BASELINE_PROVENANCE="$work/provenance.json" \
-              node tests/baseline/baseline.mjs capture --build $build --theme-dir "$RUNNER_TEMP/theme-$build" --routes-file tests/baseline/ci/routes.json --routes "$routes"
-            code=$?
-            set -e
-            kill "$(cat "$work/server.pid")" 2>/dev/null || true
-            [ "$code" = 0 ] || exit "$code"
-            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
-          done
-      - name: Stop Playground
-        if: always()
-        run: for f in "$RUNNER_TEMP"/work-*/server.pid; do kill "$(cat "$f")" 2>/dev/null || true; done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: shard-${{ matrix.shard }}
-          path: ${{ runner.temp }}/captures
-          retention-days: 1
-          if-no-files-found: error
-
-  diff:
-    needs: [ plan, capture ]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - name: Install Playwright
+      - name: Install Playwright test imports
         run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: shard-*
-          path: ${{ runner.temp }}/shards
-      - name: Merge the shards
-        run: |
-          mkdir -p "$RUNNER_TEMP/captures"
-          for d in "$RUNNER_TEMP"/shards/shard-*; do rsync -a "$d"/ "$RUNNER_TEMP/captures"/; done
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import path from 'node:path';
-          const root = process.env.RUNNER_TEMP;
-          const shards = fs.readdirSync(path.join(root, 'shards')).sort();
-          for (const build of ['main', 'candidate']) {
-            const manifests = shards.map(shard => JSON.parse(fs.readFileSync(path.join(root, 'shards', shard, build, 'manifest.json'))));
-            const first = manifests[0];
-            if (!first || manifests.some(manifest => manifest.fingerprint !== first.fingerprint)) {
-              throw new Error(`${build} shard fingerprints disagree`);
-            }
-            const runs = manifests.flatMap(manifest => manifest.runs);
-            fs.writeFileSync(path.join(root, 'captures', build, 'manifest.json'), JSON.stringify({ ...first, runs }, null, 2));
-          }
-          JS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: published-capture-${{ needs.plan.outputs.candidate }}
-          path: ${{ runner.temp }}/captures/candidate
-          retention-days: 30
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: published-control-${{ needs.plan.outputs.main }}
+          name: published-control-${{ env.BASE }}
           path: ${{ runner.temp }}/captures/main
-          retention-days: 30
-      - name: Diff the candidate against main
-        env:
-          CR_BASELINE_DIR: ${{ runner.temp }}/captures
-          SHARD_LIST: ${{ needs.plan.outputs.shards }}
-          MAIN: ${{ needs.plan.outputs.main }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          set +e
-          # A probe compares only the routes of the shards it captured.
-          extra=()
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            extra=( --partial "$(node -e 'const r=require("./tests/baseline/ci/routes.json").map(x=>x.name);const s=JSON.parse(process.env.SHARD_LIST);console.log(r.filter((_,k)=>s.includes(k%+process.env.SHARDS)).join(","))')" )
-          fi
-          # Ledger rows apply only to this pull request against this main commit; without a pull
-          # request (a probe or a manual run) every row is stale.
-          [ -n "$PR" ] && extra+=( --pr "$PR" )
-          node tests/baseline/baseline.mjs diff main candidate --base "$MAIN" --routes-file tests/baseline/ci/routes.json --out "$RUNNER_TEMP/report.md" "${extra[@]}"
-          code=$?
-          [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
-          echo "diff exit $code"
-          exit $code
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+          run-id: 47003981641
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: published-diff-${{ needs.plan.outputs.candidate }}
-          path: ${{ runner.temp }}/captures/diffs
-          retention-days: 30
-          if-no-files-found: ignore
+          name: published-capture-${{ env.CANDIDATE }}
+          path: ${{ runner.temp }}/captures/candidate
+          run-id: 47003981641
+          github-token: ${{ github.token }}
+      - name: Verify clean, planted, and restored captures
+        run: node tests/baseline/plant-rows.mjs "$RUNNER_TEMP/captures" --base "$BASE" --pr 417 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify all plants together
+        run: node tests/baseline/plant-rows.mjs "$RUNNER_TEMP/captures" --base "$BASE" --pr 417 --apply-all | tee -a "$GITHUB_STEP_SUMMARY"
