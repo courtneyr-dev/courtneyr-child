@@ -134,6 +134,12 @@ try {
 		await toggle.press( 'Enter' );
 		const settings = page.locator( '#menu-to-edit .menu-item-settings' ).first();
 		await settings.waitFor( { state: 'visible', timeout: 15000 } );
+		// Core's jQuery slideDown exposes the panel before its first field clears the clip.
+		await page.waitForFunction(
+			( panel ) => window.jQuery && ! window.jQuery( panel ).is( ':animated' ),
+			await settings.elementHandle(),
+			{ timeout: 15000 }
+		);
 		const fields = [ 'url', 'title', 'parent', 'order' ];
 		await toggle.focus();
 		for ( let step = 0; fields.length && step < 24; step++ ) {
