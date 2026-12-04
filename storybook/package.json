@@ -14,7 +14,11 @@
 		"test": "node --test tests/*.test.mjs",
 		"storybook": "storybook dev --port 6006 --no-open --no-version-updates --disable-telemetry",
 		"build-storybook": "storybook build --disable-telemetry",
-		"test-storybook": "vitest run"
+		"test-storybook": "vitest run",
+		"prestorybook": "npm run export-theme",
+		"prebuild-storybook": "npm run export-theme",
+		"pretest-storybook": "npm run export-theme",
+		"export-theme": "node ../tests/parity/coverage/generate.mjs --storybook-out theme-tokens-and-variations.json"
 	},
 	"devDependencies": {
 		"@storybook/addon-a11y": "10.6.6",

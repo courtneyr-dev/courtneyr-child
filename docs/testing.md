@@ -238,12 +238,15 @@ The site Storybook lives in `storybook/` and shows HTML that WordPress rendered 
 | --- | --- | --- |
 | `node storybook/capture/capture.mjs` | Renders every entry of `storybook/recipes.mjs` on the verify site and replaces `storybook/fixtures/<environment>/` | WordPress Studio. No install and no browser |
 | `node storybook/check.mjs` | Fails when a fixture is stale or was changed by hand | git and Node. CI runs it |
-| `npm --prefix storybook test` | Feeds hostile asset paths to the capture's path check and its file writer | Node. CI runs it |
+| `npm --prefix storybook test` | Tests capture asset paths, file writes, CI path rules, and the theme export | Node. CI runs it |
 | `node storybook/prove-harness.mjs` | Runs 20 checks on a live verify site: 17 requests the capture's must-use plugin has to refuse or serve, where its key hash sits, and what teardown leaves | WordPress Studio |
 | `npm --prefix storybook ci` | Installs Storybook 10.6.6 and Vitest into `storybook/node_modules` (90 MB) | |
+| `npm --prefix storybook run export-theme` | Generates the gitignored `storybook/theme-tokens-and-variations.json` from the current theme and recorded style inventory | Node |
 | `npm --prefix storybook run storybook` | Storybook on port 6006 | the install |
 | `npm --prefix storybook run build-storybook` | Static build in `storybook/storybook-static/` (13 MB) | the install |
 | `npm --prefix storybook run test-storybook` | Opens every story in headless Chrome and fails on an axe violation | the install, Google Chrome |
+
+The dev, build, and browser test commands run `export-theme` first. Restart the dev server to pick up theme settings changes.
 
 `capture.mjs` takes `--commit <rev>` (default `HEAD`), `--site <studio-site>` (default `courtneyr-verify`) and `--env <name>`. When another session holds `courtneyr-verify`, pass `--site courtneyr-verify-<suffix>` and the skill provisions that site.
 
@@ -277,7 +280,7 @@ A fixture is the whole response body after seven rules in `storybook/capture/for
 
 `storybook/check.mjs` reads theme files from `HEAD`, never from the working tree. Its lines start with one of five words:
 
-- `STALE` means a file in the deploy archive, the recipe, or `storybook/capture/` changed since the capture. Run the capture and commit the result. On a pull request that changes nothing under `storybook/`, CI reports this as a warning and passes, so a theme change merges first and the recapture follows in its own pull request. The theme input is the file set `git archive HEAD` exports, minus `*.md`, `LICENSE`, `package.json` and `tools/`, so a change to tests, docs, CI or a root dependency doesn't count.
+- `STALE` means a file in the deploy archive, the recipe, or `storybook/capture/` changed since the capture. Run the capture and commit the result. In advisory fixture mode, CI reports this as a warning so a theme change can merge before a separate recapture. The theme input is the file set `git archive HEAD` exports, minus `*.md`, `LICENSE`, `package.json` and `tools/`, so a change to tests, docs, CI or a root dependency doesn't count.
 - `TAMPERED` means a file under `storybook/fixtures/` isn't the one the manifest records. Never edit a fixture by hand.
 - `UNRESOLVED` means a document loads a file that neither the theme nor the mirror holds, or names a source file the theme dropped.
 - `UNLINKED` means a fixture has no story, or a story names a fixture that doesn't exist.
@@ -314,6 +317,6 @@ The sources in `assets/css/` are never minified in this repo. `private/bin/sync-
 
 `.github/workflows/storybook.yml` has two more jobs. One runs `node storybook/check.mjs` with no install. The other runs `npm ci` in `storybook/`, builds the Storybook, and runs axe on every story in the runner's Chrome. Neither publishes anything.
 
-`storybook/ci-mode.mjs` picks the mode from the paths a push or pull request changes. A change under `storybook/` or to `storybook.yml` is strict: the first job fails on any finding and the second job runs. A new branch's first push and a force push are compared with the merge base of `HEAD` and the default branch, and are strict only when git can't find one. Every other change is advisory: `node storybook/check.mjs --advisory` prints `STALE` and `UNRESOLVED` findings as one GitHub warning with the recapture command and exits 0, and the build and axe job is skipped. The other three finding words fail in both modes.
+`storybook/ci-mode.mjs` picks the checks from the changed paths. Changes to Storybook, its workflow, the parity subject list, or the four export paths listed in `STRICT_PATHS` run strict fixture checks, the build, and axe. Changes to `theme.json` or JSON files under `styles/` also run the build and axe, with advisory fixture checks. All other changes run advisory fixture checks and skip the build and axe. Advisory checks report stale or unresolved capture inputs with the recapture command and still fail on other findings. For a new branch or a force push whose previous commit is unavailable, CI uses the merge base of `HEAD` and the default branch. If Git can't compare the commits, CI runs in strict mode.
 
 The workflow installs with `composer install` and `npm install` against the exact pins. There's no `package-lock.json` because the machine that set this up had too little disk on 2026-09-13 to resolve one. Adding it and switching the step to `npm ci` is a follow-up.
