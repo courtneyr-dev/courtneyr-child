@@ -599,6 +599,7 @@ function add_editor_assets(): void {
 			'assets/css/tokens.css',
 			'assets/css/components.css',
 			'assets/css/cr-post-kinds.css',
+			'assets/css/cr-watch-sources.css',
 			'assets/css/cr-evidence-labels.css',
 		)
 	);

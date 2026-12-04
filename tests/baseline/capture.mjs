@@ -11,6 +11,7 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import { AUTHS, FORMAT, InputError, SCHEMES, VIEWS, assertDisk, decodeEntities, feedItems, inventory, keyOf, readJson, sha1, treeHash, volatile, writeJson } from './common.mjs';
+import { checkWatch } from './ci/check-watch.mjs';
 
 const FOCUS_MAX = 400;
 const HOVER_MAX = 600;
@@ -1032,6 +1033,9 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			await Promise.all( [ ...document.fonts ].map( ( f ) => f.load().catch( () => {} ) ) );
 			await document.fonts.ready;
 		} );
+		const watchLayout = route.name === 'kind-watch' ? process.env.CR_BASELINE_WATCH_LAYOUT : undefined;
+		const verifyWatch = ( hitTest ) => checkWatch( page, response?.status(), watchLayout, { hitTest } );
+		if ( watchLayout ) await verifyWatch( false );
 		// The PNG feeds the advisory pixel report: the last of up to 6 screenshots, once two match.
 		let png = null;
 		let stable = false;
@@ -1040,6 +1044,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 			stable = !! png && png.equals( next );
 			png = next;
 		}
+		if ( watchLayout ) await verifyWatch( false );
 		const data = await page.evaluate( collect, { selectors: SELECTORS, props: PROPS, per: PER_SELECTOR } );
 		// Forced colors (Windows High Contrast): the text inventory again under forced-colors: active,
 		// once per route and view, on the light logged-out capture.
@@ -1055,6 +1060,7 @@ async function shoot( browser, base, route, view, scheme, auth, state, inject, f
 		const focusRun = await focusPass( page );
 		const hoverRun = await hoverPass( page );
 		await page.mouse.move( -1, -1 );
+		if ( watchLayout ) await verifyWatch( true );
 		const faceErrors = data.fontFaces.filter( ( f ) => f.endsWith( '|error' ) );
 		const fonts = [ ...fontsFetched ].sort().map( ( u ) => {
 			const f = fontCache.get( u );

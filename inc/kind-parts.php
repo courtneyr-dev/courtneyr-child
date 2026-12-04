@@ -132,7 +132,7 @@ function route( ?string $pre, array $parsed_block ): ?string {
 	}
 	$post_id = (int) get_queried_object_id();
 	$slug    = is_singular( 'post' ) ? part_slug_for( $post_id ) : '';
-	if ( 'kind-listen' === $slug && post_password_required( $post_id ) ) {
+	if ( in_array( $slug, array( 'kind-listen', 'kind-watch' ), true ) && post_password_required( $post_id ) ) {
 		return '';
 	}
 	if ( '' !== $slug && is_podcast_post( $post_id ) ) {
@@ -145,6 +145,29 @@ function route( ?string $pre, array $parsed_block ): ?string {
 	return render_block( $parsed_block );
 }
 add_filter( 'pre_render_block', __NAMESPACE__ . '\\route', 10, 2 );
+
+/**
+ * Load the Watch source-row stylesheet only when the Group renders.
+ *
+ * @param string $html Rendered Group block.
+ */
+function enqueue_watch_sources( string $html ): string {
+	if ( is_admin() || ! str_contains( $html, 'cr-watch-sources' ) ) {
+		return $html;
+	}
+
+	$tags = new \WP_HTML_Tag_Processor( $html );
+	if ( $tags->next_tag() && $tags->has_class( 'cr-watch-sources' ) ) {
+		wp_enqueue_style(
+			'courtneyr-watch-sources',
+			COURTNEYR_CHILD_URI . '/assets/css/cr-watch-sources.css',
+			array(),
+			COURTNEYR_CHILD_VERSION
+		);
+	}
+	return $html;
+}
+add_filter( 'render_block_core/group', __NAMESPACE__ . '\\enqueue_watch_sources', 100 );
 
 /**
  * A title reduced to the words a reader sees: no tags or entities, one
