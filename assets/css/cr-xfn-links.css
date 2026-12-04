@@ -17,13 +17,18 @@
 	margin-bottom: var(--cr-space-md);
 }
 
-.wp-block-xfn-relationship-directory .xfn-directory__search-input {
+.wp-block-xfn-relationship-directory .xfn-directory__search .xfn-directory__search-input {
 	max-width: 400px;
+	padding: var(--cr-space-xs) var(--cr-space-md);
+	border: 1px solid var(--cr-ink-muted);
+	border-radius: var(--cr-radius-xs);
+	background-color: var(--cr-surface-elevated);
+	color: var(--cr-ink);
 }
 
-/* The theme's placeholder color, upright, at full opacity so it keeps 4.77:1 (Ollie's 0.75 gave 2.99:1). */
+/* Both the field and its placeholder use the theme's current light or dark roles. */
 .wp-block-xfn-relationship-directory .xfn-directory__search-input::placeholder {
-	color: var(--wp--preset--color--secondary);
+	color: var(--cr-ink-muted);
 	font-style: normal;
 	opacity: 1;
 }
