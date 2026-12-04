@@ -16585,7 +16585,6 @@
 					"screens": [
 						"dashboard",
 						"edit-post_type=page",
-						"edit-tags-taxonomy=category",
 						"edit-tags-taxonomy=kind",
 						"edit-tags-taxonomy=pkiw_venue",
 						"options-discussion",
@@ -16607,7 +16606,6 @@
 					"screens": [
 						"dashboard",
 						"edit-post_type=page",
-						"edit-tags-taxonomy=category",
 						"edit-tags-taxonomy=kind",
 						"edit-tags-taxonomy=pkiw_venue",
 						"options-discussion",
@@ -16620,16 +16618,6 @@
 						"update-core"
 					],
 					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "div.webhook-card.disabled > div.webhook-header > label.webhook-toggle > input.webhook-enable-toggle",
-					"screens": [
-						"post-kinds-indieweb-webhooks"
-					],
-					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
 				},
 				{
@@ -16655,26 +16643,6 @@
 						"ws-form-settings"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#footer-thankyou > a",
-					"screens": [
-						"ws-form-settings"
-					],
-					"cause": "covered by #wsf_settings_learn_more",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#footer-upgrade > a",
-					"screens": [
-						"ws-form-settings"
-					],
-					"cause": "covered by #wsf-settings > p.wsf-settings-actions",
 					"ratio": null
 				},
 				{
@@ -16748,10 +16716,8 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing",
-						"podlove_settings_settings_handle",
-						"rss-chat-routing"
+						"podlove_settings_settings_handle"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
@@ -16763,12 +16729,9 @@
 					"screens": [
 						"newsletter_main_automated",
 						"newsletter_main_autoresponder",
-						"options-media",
 						"options-writing",
 						"pfbt-repair-tool",
-						"podlove_settings_settings_handle",
-						"rss-chat-routing",
-						"social-webmention-importer"
+						"podlove_settings_settings_handle"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
@@ -16778,12 +16741,9 @@
 					"check": "focus-obscured",
 					"selector": "#toplevel_page_ws-form > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing",
 						"pfbt-repair-tool",
-						"podlove_settings_settings_handle",
-						"rss-chat-routing",
-						"social-webmention-importer"
+						"podlove_settings_settings_handle"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
@@ -16793,11 +16753,8 @@
 					"check": "focus-obscured",
 					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing",
-						"pfbt-repair-tool",
-						"rss-chat-routing",
-						"social-webmention-importer"
+						"pfbt-repair-tool"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
@@ -16807,9 +16764,7 @@
 					"check": "focus-obscured",
 					"selector": "#toplevel_page_complianz > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
-						"options-writing",
-						"rss-chat-routing"
+						"options-writing"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
@@ -16940,11 +16895,8 @@
 					"check": "focus-visible",
 					"selector": "#menu-dashboard > a.wp-first-item.wp-has-submenu",
 					"screens": [
-						"edit-tags-taxonomy=post_tag",
 						"edit-tags-taxonomy=post_tag-post_type=podcast",
-						"options-media",
 						"options-writing",
-						"plugin-install",
 						"user-new"
 					],
 					"cause": "focused element is outside the viewport",
@@ -16955,54 +16907,11 @@
 					"check": "focus-visible",
 					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"edit-tags-taxonomy=post_tag",
 						"edit-tags-taxonomy=post_tag-post_type=podcast",
-						"options-media",
 						"options-writing",
-						"plugin-install",
 						"user-new"
 					],
 					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"plugin-install"
-					],
-					"cause": "nothing changes on focus (screenshots match)",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"plugin-install"
-					],
-					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#toplevel_page_googlesitekit-dashboard > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"plugin-install"
-					],
-					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#toplevel_page_googlesitekit-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"plugin-install"
-					],
-					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
 				},
 				{
@@ -17074,7 +16983,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_accessibility_checker > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"edit-tags-taxonomy=category",
 						"edit-tags-taxonomy=kind",
 						"edit-tags-taxonomy=pkiw_venue",
 						"options-discussion",
@@ -17090,7 +16998,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_my-calendar > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"edit-tags-taxonomy=category",
 						"edit-tags-taxonomy=kind",
 						"edit-tags-taxonomy=pkiw_venue",
 						"options-discussion",
@@ -17108,7 +17015,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_progress-planner > a.wp-not-current-submenu.menu-top",
 					"screens": [
-						"edit-tags-taxonomy=category",
 						"edit-tags-taxonomy=kind",
 						"edit-tags-taxonomy=pkiw_venue",
 						"options-discussion",
@@ -17146,9 +17052,7 @@
 					"check": "focus-visible",
 					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"edit-tags-taxonomy=post_tag",
 						"edit-tags-taxonomy=post_tag-post_type=podcast",
-						"options-media",
 						"options-writing",
 						"user-new"
 					],
@@ -17160,9 +17064,7 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_googlesitekit-dashboard > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"edit-tags-taxonomy=post_tag",
 						"edit-tags-taxonomy=post_tag-post_type=podcast",
-						"options-media",
 						"options-writing",
 						"user-new"
 					],
@@ -17174,9 +17076,7 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_googlesitekit-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"edit-tags-taxonomy=post_tag",
 						"edit-tags-taxonomy=post_tag-post_type=podcast",
-						"options-media",
 						"options-writing",
 						"user-new"
 					],
@@ -17223,7 +17123,6 @@
 					"screens": [
 						"edit-tags-taxonomy=post_tag-post_type=podcast",
 						"indieauth_user_token",
-						"iw_general_options",
 						"user-new"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
@@ -17247,16 +17146,6 @@
 						"theme-editor"
 					],
 					"cause": "covered by #file-editor-warning > div.notification-dialog-background",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "div > div.CodeMirror-lines > div > div.CodeMirror-code",
-					"screens": [
-						"theme-editor"
-					],
-					"cause": "focused element is outside the viewport",
 					"ratio": null
 				},
 				{
@@ -17309,26 +17198,6 @@
 					"mode": "dark",
 					"check": "field-boundary",
 					"selector": "#landing_page",
-					"screens": [
-						"podlove_settings_settings_handle"
-					],
-					"cause": "#949494 on #f0f0f0",
-					"ratio": 2.66
-				},
-				{
-					"mode": "dark",
-					"check": "field-boundary",
-					"selector": "#episode_number_padding",
-					"screens": [
-						"podlove_settings_settings_handle"
-					],
-					"cause": "#949494 on #f0f0f0",
-					"ratio": 2.66
-				},
-				{
-					"mode": "dark",
-					"check": "field-boundary",
-					"selector": "#url_template",
 					"screens": [
 						"podlove_settings_settings_handle"
 					],
@@ -17440,7 +17309,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-posts > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17451,8 +17319,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"edit-tags-taxonomy=post_tag",
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17463,7 +17329,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17474,7 +17339,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-posts-podcast > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17485,7 +17349,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-posts-podcast > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17496,7 +17359,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-posts-podcast > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17507,7 +17369,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-media > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17518,7 +17379,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-media > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17529,7 +17389,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-media > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17540,7 +17399,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-pages > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17551,7 +17409,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-pages > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17562,7 +17419,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-pages > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17573,7 +17429,6 @@
 					"check": "focus-visible",
 					"selector": "#menu-comments > a.wp-not-current-submenu.menu-top",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17584,7 +17439,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17595,7 +17449,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17606,7 +17459,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17617,7 +17469,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_ws-form > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17628,7 +17479,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_ws-form > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17639,7 +17489,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_ws-form > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17650,7 +17499,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_newsletter_main_index > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17661,7 +17509,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17672,7 +17519,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17683,7 +17529,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_complianz > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17694,7 +17539,6 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_complianz > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"options-media",
 						"options-writing"
 					],
 					"cause": "focused element is outside the viewport",
@@ -17779,8 +17623,7 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"pfbt-repair-tool",
-						"social-webmention-importer"
+						"pfbt-repair-tool"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
@@ -17790,8 +17633,7 @@
 					"check": "focus-visible",
 					"selector": "#toplevel_page_complianz > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"pfbt-repair-tool",
-						"social-webmention-importer"
+						"pfbt-repair-tool"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
@@ -17801,8 +17643,7 @@
 					"check": "focus-obscured",
 					"selector": "#toplevel_page_complianz > ul.wp-submenu.wp-submenu-wrap > li > a",
 					"screens": [
-						"pfbt-repair-tool",
-						"social-webmention-importer"
+						"pfbt-repair-tool"
 					],
 					"cause": "covered by #wp-admin-bar-site-name",
 					"ratio": null
@@ -17812,8 +17653,7 @@
 					"check": "focus-obscured",
 					"selector": "#menu-appearance > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"pfbt-repair-tool",
-						"social-webmention-importer"
+						"pfbt-repair-tool"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
@@ -17823,8 +17663,7 @@
 					"check": "focus-obscured",
 					"selector": "#menu-appearance > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
 					"screens": [
-						"pfbt-repair-tool",
-						"social-webmention-importer"
+						"pfbt-repair-tool"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
@@ -17838,47 +17677,6 @@
 					],
 					"cause": "#3858e9 on #1e1e1e",
 					"ratio": 2.97
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "div.yst-grid.yst-grid-cols-1 > div.yst-paper.yst-p-6 > p > a",
-					"screens": [
-						"wpseo_page_settings",
-						"wpseo_page_support"
-					],
-					"cause": "covered by #wpfooter",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > a.wp-has-submenu.wp-has-current-submenu",
-					"screens": [
-						"edit-tags-taxonomy=post_tag"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"edit-tags-taxonomy=post_tag"
-					],
-					"cause": "nothing changes on focus (screenshots match)",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"edit-tags-taxonomy=post_tag"
-					],
-					"cause": "covered by #wp-admin-bar-wp-logo > a.ab-item > span.ab-icon.svg-icon > svg",
-					"ratio": null
 				},
 				{
 					"mode": "dark",
@@ -17975,8 +17773,7 @@
 					"check": "focus-visible",
 					"selector": "#footer-upgrade > a",
 					"screens": [
-						"complianz#banner",
-						"ws-form-add"
+						"complianz#banner"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
 					"ratio": null
@@ -18110,16 +17907,6 @@
 					],
 					"cause": "#949494 on #f0f0f0",
 					"ratio": 2.66
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "div.post-kinds-api-card.disabled > div.api-card-header > label.api-toggle > input.api-enable-toggle",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "nothing changes on focus (screenshots match)",
-					"ratio": null
 				},
 				{
 					"mode": "dark",
@@ -18316,8 +18103,7 @@
 					"check": "focus-obscured",
 					"selector": "#menu-posts > a.wp-has-submenu.wp-not-current-submenu",
 					"screens": [
-						"edit-tags-taxonomy=post_tag-post_type=podcast",
-						"iw_general_options"
+						"edit-tags-taxonomy=post_tag-post_type=podcast"
 					],
 					"cause": "covered by #wp-admin-bar-site-name > a.ab-item",
 					"ratio": null
@@ -18584,26 +18370,6 @@
 				},
 				{
 					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#footer-thankyou > a",
-					"screens": [
-						"ws-form-add"
-					],
-					"cause": "covered by #wsf_template_category_popular > ul.wsf-templates > li",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#footer-upgrade > a",
-					"screens": [
-						"ws-form-add"
-					],
-					"cause": "covered by li > div.wsf-template > svg.wsf-responsive > rect",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
 					"check": "field-boundary",
 					"selector": "#search-search-input",
 					"screens": [
@@ -18631,26 +18397,6 @@
 					],
 					"cause": "#949494 on #f1f1f1",
 					"ratio": 2.69
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#footer-thankyou > a",
-					"screens": [
-						"ws-form-style"
-					],
-					"cause": "covered by #wsf-style-list-table > div.tablenav.bottom > div.alignleft.actions",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "#footer-upgrade > a",
-					"screens": [
-						"ws-form-style"
-					],
-					"cause": "covered by #wsf-style-list-table > div.tablenav.bottom",
-					"ratio": null
 				},
 				{
 					"mode": "dark",
@@ -18717,56 +18463,6 @@
 						"post-kinds-indieweb-webhooks"
 					],
 					"cause": "Images must have alternative text",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-webhook=\"plex\"] > .webhook-header > .webhook-toggle > .webhook-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-webhooks"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-webhook=\"jellyfin\"] > .webhook-header > .webhook-toggle > .webhook-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-webhooks"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": ".webhook-card.disabled[data-webhook=\"trakt\"] > .webhook-header > .webhook-toggle > .webhook-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-webhooks"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": ".webhook-card.disabled[data-webhook=\"listenbrainz\"] > .webhook-header > .webhook-toggle > .webhook-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-webhooks"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": ".webhook-card.disabled[data-webhook=\"generic\"] > .webhook-header > .webhook-toggle > .webhook-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-webhooks"
-					],
-					"cause": "Form elements must have labels",
 					"ratio": null
 				},
 				{
@@ -18862,166 +18558,6 @@
 						"post-kinds-indieweb-webhooks"
 					],
 					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:select-name",
-					"selector": "#checkin-year-filter",
-					"screens": [
-						"post-kinds-indieweb-checkins"
-					],
-					"cause": "Select element must have an accessible name",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:select-name",
-					"selector": "#checkin-type-filter",
-					"screens": [
-						"post-kinds-indieweb-checkins"
-					],
-					"cause": "Select element must have an accessible name",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"lastfm\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"tmdb\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": ".post-kinds-api-card.disabled[data-api=\"trakt\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": ".post-kinds-api-card.disabled[data-api=\"simkl\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"tvmaze\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"openlibrary\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"hardcover\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"metron\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"google_books\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"bgg\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"rawg\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": ".post-kinds-api-card.disabled[data-api=\"foursquare\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"nominatim\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:label",
-					"selector": "div[data-api=\"readwise\"] > .api-card-header > .api-toggle > .api-enable-toggle[type=\"checkbox\"][value=\"1\"]",
-					"screens": [
-						"post-kinds-indieweb-apis"
-					],
-					"cause": "Form elements must have labels",
 					"ratio": null
 				}
 			]
@@ -21387,296 +20923,6 @@
 					],
 					"cause": "Links must have discernible text",
 					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > a.wp-first-item.wp-has-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_googlesitekit-dashboard > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_googlesitekit-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts-podcast > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts-podcast > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts-podcast > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-media > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-media > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-media > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-pages > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-pages > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-pages > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-comments > a.wp-not-current-submenu.menu-top",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_ws-form > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_ws-form > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_ws-form > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_newsletter_main_index > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_complianz > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_complianz > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"rss-chat-routing"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
 				}
 			]
 		},
@@ -21842,26 +21088,6 @@
 				},
 				{
 					"mode": "dark",
-					"check": "axe:role-img-alt",
-					"selector": ".\\@3xl\\:yst-col-span-2.yst-col-span-4.yst-shadow-md:nth-child(2) > .yst-mt-6 > .\\@md\\:yst-flex-row.yst-gap-12.yst-flex-col > .yst-w-\\[calc\\(11\\.5rem\\+3px\\)\\].yst-aspect-square > canvas",
-					"screens": [
-						"wpseo_dashboard"
-					],
-					"cause": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "axe:role-img-alt",
-					"selector": ".\\@3xl\\:yst-col-span-2.yst-col-span-4.yst-shadow-md:nth-child(3) > .yst-mt-6 > .\\@md\\:yst-flex-row.yst-gap-12.yst-flex-col > .yst-w-\\[calc\\(11\\.5rem\\+3px\\)\\].yst-aspect-square > canvas",
-					"screens": [
-						"wpseo_dashboard"
-					],
-					"cause": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
 					"check": "contrast:hover",
 					"selector": "div > div.notice-yoast-content > p > a",
 					"screens": [
@@ -21963,52 +21189,12 @@
 				},
 				{
 					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "div.yst-flex.yst-flex-col > ul.yst-grow > li.yst-flex.yst-items-center > a.yst-button.yst-button--secondary",
-					"screens": [
-						"wpseo_dashboard"
-					],
-					"cause": "covered by #headlessui-dialog-panel-\\:rg\\: > div.yst-px-N.yst-pb-N > div.yst-mt-N.yst-mx-N\\.N > hN.yst-text-slate-N.yst-text-lg",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "div.yst-flex.yst-flex-col > ul.yst-grow > li.yst-flex.yst-items-center > a.yst-button.yst-button--secondary",
-					"screens": [
-						"wpseo_dashboard"
-					],
-					"cause": "covered by div.yst-px-N.yst-pb-N > div.yst-mt-N.yst-mx-N\\.N > div.yst-mt-N.yst-text-slate-N > p",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
 					"check": "focus-visible",
 					"selector": "ul.yst-grow > li.yst-flex.yst-items-center > span.yst-tooltip-container > button.yst-tooltip-trigger.yst-flex",
 					"screens": [
 						"wpseo_dashboard"
 					],
 					"cause": "nothing changes on focus (screenshots match)",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "ul.yst-grow > li.yst-flex.yst-items-center > span.yst-tooltip-container > button.yst-tooltip-trigger.yst-flex",
-					"screens": [
-						"wpseo_dashboard"
-					],
-					"cause": "covered by #headlessui-dialog-panel-\\:rg\\: > div.yst-px-N.yst-pb-N > div.yst-w-full.yst-flex > a.yst-button.yst-button--upsell",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-obscured",
-					"selector": "div.yst-flex.yst-flex-col > ul.yst-grow > li.yst-flex.yst-items-center > a.yst-button.yst-button--secondary",
-					"screens": [
-						"wpseo_dashboard"
-					],
-					"cause": "covered by #headlessui-dialog-panel-\\:rg\\: > div.yst-px-N.yst-pb-N > div.yst-w-full.yst-flex > a.yst-button.yst-button--upsell",
 					"ratio": null
 				},
 				{
@@ -22142,23 +21328,6 @@
 					],
 					"cause": "covered by #headlessui-dialog-\\:rf\\: > div.yst-modal.yst-modal--center > div.yst-modal__overlay",
 					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-indicator-contrast",
-					"selector": "#headlessui-dialog-panel-\\:r*\\: > div.yst-px-10.yst-pb-4 > div.yst-w-full.yst-flex > a.yst-button.yst-button--upsell",
-					"screens": [
-						"wpseo_dashboard",
-						"wpseo_integrations",
-						"wpseo_licenses",
-						"wpseo_page_academy",
-						"wpseo_page_settings",
-						"wpseo_page_support",
-						"wpseo_tools",
-						"wpseo_workouts"
-					],
-					"cause": "#fbbf24 on #ffffff",
-					"ratio": 1.67
 				},
 				{
 					"mode": "dark",
@@ -25419,46 +24588,6 @@
 					],
 					"cause": "Links must have discernible text",
 					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_my-calendar > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"my-calendar-manage"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_progress-planner > a.wp-not-current-submenu.menu-top",
-					"screens": [
-						"my-calendar-manage"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_podlove_settings_handle > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"my-calendar-manage"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#collapse-button",
-					"screens": [
-						"my-calendar-manage"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
 				}
 			]
 		},
@@ -25936,56 +25065,6 @@
 						"my-calendar-location-manager"
 					],
 					"cause": "Links must have discernible text",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_my-calendar > ul.wp-submenu.wp-submenu-wrap > li.current > a.current",
-					"screens": [
-						"my-calendar-location-manager"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_my-calendar > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"my-calendar-location-manager"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_progress-planner > a.wp-not-current-submenu.menu-top",
-					"screens": [
-						"my-calendar-location-manager"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_podlove_settings_handle > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"my-calendar-location-manager"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#collapse-button",
-					"screens": [
-						"my-calendar-location-manager"
-					],
-					"cause": "focused element is outside the viewport",
 					"ratio": null
 				}
 			]
@@ -27635,56 +26714,6 @@
 					],
 					"cause": "Links must have discernible text",
 					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_my-calendar > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"my-calendar-categories"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_my-calendar > ul.wp-submenu.wp-submenu-wrap > li.current > a.current",
-					"screens": [
-						"my-calendar-categories"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_progress-planner > a.wp-not-current-submenu.menu-top",
-					"screens": [
-						"my-calendar-categories"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_podlove_settings_handle > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"my-calendar-categories"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#collapse-button",
-					"screens": [
-						"my-calendar-categories"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
 				}
 			]
 		},
@@ -27727,36 +26756,6 @@
 						"podlove_episode_assets_settings_handle"
 					],
 					"cause": "Links must have discernible text",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_podlove_settings_handle > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"podlove_episode_assets_settings_handle"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_podlove_settings_handle > ul.wp-submenu.wp-submenu-wrap > li.current > a.current",
-					"screens": [
-						"podlove_episode_assets_settings_handle"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#collapse-button",
-					"screens": [
-						"podlove_episode_assets_settings_handle"
-					],
-					"cause": "focused element is outside the viewport",
 					"ratio": null
 				}
 			]
@@ -27836,16 +26835,6 @@
 					"mode": "dark",
 					"check": "focus-visible",
 					"selector": "#collapse-button",
-					"screens": [
-						"podlove_Support_settings_handle"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#wpbody-content > div.wrap > p > textarea.podlove_system_report",
 					"screens": [
 						"podlove_Support_settings_handle"
 					],
@@ -28162,86 +27151,6 @@
 						"indieauth"
 					],
 					"cause": "Links must have discernible text",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-settings > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_wpseo_dashboard > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_indieweb > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_accessibility_checker > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_my-calendar > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_progress-planner > a.wp-not-current-submenu.menu-top",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_podlove_settings_handle > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#collapse-button",
-					"screens": [
-						"indieauth"
-					],
-					"cause": "focused element is outside the viewport",
 					"ratio": null
 				}
 			]
@@ -28660,306 +27569,6 @@
 						"social-webmention-importer"
 					],
 					"cause": "Links must have discernible text",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > a.wp-first-item.wp-has-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_googlesitekit-dashboard > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_googlesitekit-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts-podcast > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts-podcast > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-posts-podcast > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-media > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-media > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-media > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-pages > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-pages > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-pages > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-comments > a.wp-not-current-submenu.menu-top",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_post-kinds-for-indieweb-in-block-themes > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_ws-form > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_ws-form > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_ws-form > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_newsletter_main_index > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_newsletter_main_index > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_complianz > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_complianz > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#swi-urls",
-					"screens": [
-						"social-webmention-importer"
-					],
-					"cause": "focused element is outside the viewport",
 					"ratio": null
 				}
 			]
@@ -29764,56 +28373,6 @@
 						"iw_general_options"
 					],
 					"cause": "Select element must have an accessible name",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > a.wp-first-item.wp-has-submenu",
-					"screens": [
-						"iw_general_options"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"iw_general_options"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#menu-dashboard > ul.wp-submenu.wp-submenu-wrap > li > a",
-					"screens": [
-						"iw_general_options"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_googlesitekit-dashboard > a.wp-has-submenu.wp-not-current-submenu",
-					"screens": [
-						"iw_general_options"
-					],
-					"cause": "focused element is outside the viewport",
-					"ratio": null
-				},
-				{
-					"mode": "dark",
-					"check": "focus-visible",
-					"selector": "#toplevel_page_googlesitekit-dashboard > ul.wp-submenu.wp-submenu-wrap > li.wp-first-item > a.wp-first-item",
-					"screens": [
-						"iw_general_options"
-					],
-					"cause": "focused element is outside the viewport",
 					"ratio": null
 				}
 			]

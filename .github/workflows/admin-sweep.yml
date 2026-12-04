@@ -237,7 +237,9 @@ jobs:
             ctl=(); for f in "${control[@]}"; do ctl+=( --control "$f" ); done
             node tests/sweep/ci/coverage.mjs --set "$s" --summary "$RUNNER_TEMP/summary/$s.json" "${branch[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || code=1
             node tests/sweep/ci/coverage.mjs --set "$s" --summary "$RUNNER_TEMP/summary/$s.control.json" "${control[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || code=1
-            node tests/sweep/ci/gate.mjs --set "$s" --gone --write "$RUNNER_TEMP/summary/$s.rows.json" "${ctl[@]}" "${branch[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || code=1
+            waiver_flags=()
+            if [[ "$s" == dark-full ]]; then waiver_flags+=( --fail-unused ); fi
+            node tests/sweep/ci/gate.mjs --set "$s" --gone "${waiver_flags[@]}" --write "$RUNNER_TEMP/summary/$s.rows.json" "${ctl[@]}" "${branch[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || code=1
           done
           exit $code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
