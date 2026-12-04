@@ -20,6 +20,26 @@ test( 'a change under storybook/ or to its workflow is strict', () => {
 	assert.equal( ciMode( BASE, [ '.github/workflows/storybook.yml' ] ), 'strict' );
 } );
 
+test( 'changes to the Storybook export inputs run the build', () => {
+	for ( const file of [
+		'tests/parity/coverage/generate.mjs',
+		'tests/parity/coverage/styles.json',
+		'tests/parity/coverage/exclusions.json',
+		'tests/parity/coverage/plugin-examples.json',
+		'tests/parity/subjects.mjs',
+	] ) {
+		assert.equal( ciMode( BASE, [ file ] ), 'strict', file );
+	}
+	assert.equal( ciMode( BASE, [ 'tests/parity/coverage/README.md' ] ), 'advisory' );
+} );
+
+test( 'theme data runs the build with fixture freshness advisory', () => {
+	for ( const file of [ 'theme.json', 'styles/dark.json', 'styles/sections/long-form.json' ] ) {
+		assert.equal( ciMode( BASE, [ file ] ), 'build', file );
+	}
+	assert.equal( ciMode( BASE, [ 'theme.json', 'storybook/recipes.mjs' ] ), 'strict' );
+} );
+
 test( 'a change CI cannot compare is strict', () => {
 	assert.equal( ciMode( '0000000000000000000000000000000000000000', [ 'templates/single.html' ] ), 'strict' );
 	assert.equal( ciMode( '', [ 'templates/single.html' ] ), 'strict' );
@@ -45,7 +65,7 @@ function branchRepo( t, file ) {
 	const main = commit( 'style.css' );
 	run( 'update-ref', 'refs/remotes/origin/main', main );
 	commit( file );
-	return { repo, main };
+	return { repo, main, run };
 }
 
 const modeOf = ( repo, before, defaultBranch ) => {
@@ -78,4 +98,16 @@ test( 'a push with a before commit is compared with it, not the merge base', ( t
 	const { repo, main } = branchRepo( t, 'storybook/recipes.mjs' );
 	assert.deepEqual( comparison( repo, 'HEAD', 'main' ), { base: 'HEAD', changed: [] } );
 	assert.equal( comparison( repo, main, 'main' ).base, main );
+} );
+
+test( 'moving a style partial out of styles/ still runs the build', ( t ) => {
+	const source = 'styles/sections/long-form.json';
+	const destination = 'docs/archived-long-form.json';
+	const { repo, run } = branchRepo( t, source );
+	const before = run( 'rev-parse', 'HEAD' );
+	fs.mkdirSync( path.join( repo, 'docs' ) );
+	run( 'mv', source, destination );
+	run( 'commit', '-q', '-m', 'Move style partial' );
+	assert.match( run( 'diff', '--name-status', '--find-renames', before, 'HEAD' ), /^R100\t/ );
+	assert.equal( modeOf( repo, before, 'main' ), 'build' );
 } );
