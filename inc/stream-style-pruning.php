@@ -401,6 +401,7 @@ const RUCSS_INLINE_HANDLES = array(
 	'leaflet',
 	'leaflet-markercluster',
 	'chatlog-block-style',
+	'chatlog-block-style-rtl',
 	'chatlog-conversation-style',
 	'blablablocks-formats-styles',
 );
