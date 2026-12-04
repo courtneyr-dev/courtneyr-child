@@ -163,6 +163,11 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 			keys: { metric: '.pkiw-wrapped__value' },
 			isolateArticleCornerStar: true,
 		} : {} ),
+		...( name === 'post-kinds-indieweb/wrapped-strip' ? {
+			attributes: { kind: 'read', year: Number( SEED_DATE.slice( 0, 4 ) ) },
+			inner: [ P( 'Read the year in books.' ) ],
+			keys: { text: 'p' },
+		} : {} ),
 	} );
 }
 

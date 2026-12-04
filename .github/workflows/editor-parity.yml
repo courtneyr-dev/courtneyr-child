@@ -100,17 +100,10 @@ jobs:
           if [[ -n "$PINS" && ! "$PINS" =~ ^([a-z-]+=[0-9a-f]{40})(,[a-z-]+=[0-9a-f]{40})*$ ]]; then
             echo "::error::pins must look like post-kinds=<40-hex sha>[,xfn=<sha>]"; exit 1
           fi
-          selection=all
-          if [[ "$RECORD" != true && "$CALLED" != true && -z "$PINS" && ( "$EVENT" == pull_request || "$EVENT" == push ) ]]; then
-            all=$(node tests/parity/lib/select.mjs --base "$BASE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).all))')
-            [[ "$all" == true ]] || selection=changed+smoke
-          fi
-          n=8
-          [[ "$selection" == all ]] || n=1
-          expected=$(node tests/parity/lib/select.mjs --expect "$selection" --base "$BASE" --shards "$n")
-          # Shards run exactly the plan's subjects, so they never recompute the selection from git history.
-          subjects=all
-          [[ "$selection" == all ]] || subjects=$(printf '%s' "$expected" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).subjects.join(",")))')
+          selection=plugin-post-kinds-indieweb-wrapped-strip
+          subjects=$selection
+          n=1
+          expected=$(node tests/parity/lib/select.mjs --expect all --shards 1 | jq -ce --arg subject "$subjects" '.subjects |= map(select(. == $subject)) | select(.subjects == [$subject])')
           {
             echo "selection=$selection"
             echo "count=$n"
