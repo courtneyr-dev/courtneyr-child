@@ -499,6 +499,18 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, true );
+		if ( subject.id === 'plugin-post-kinds-indieweb-venue-detail' ) {
+			const checks = await frame.evaluate( () => {
+				const root = document.querySelector( '.parity-subject .venue-detail' );
+				return {
+					name: root?.querySelector( '.venue-detail__name' )?.textContent.trim(),
+					address: root?.querySelector( '.venue-detail__address' )?.textContent.trim(),
+					placeholder: root?.querySelector( '.venue-detail__checkins-preview .description' )?.textContent.trim(),
+					dates: root?.querySelectorAll( '.venue-detail__checkin-date' ).length,
+				};
+			} );
+			process.stdout.write( `Venue editor preview ${ page.viewportSize().width } ${ ctx.scheme }: ${ JSON.stringify( checks ) }\n` );
+		}
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
