@@ -9,12 +9,13 @@
 //   template actions, 1 under Detected mismatches and 1 under Template issues;
 // - RSS Chat Routing's settings page doesn't show its Webmention switch preview list (2+ items);
 // - RSS Chat Routing's preview doesn't show the seeded pagination;
-// - nav-menus.php doesn't open a saved item's settings panel with the URL, label, parent and order;
+// - the expanded menu item lacks four visible descriptions or visible keyboard focus on its fields;
 // - any visible description inside that panel paints an opaque background that differs from the
 //   panel's painted background (a dark box inside a white panel), which axe passes on contrast.
 // An empty or missing seed fails the first three.
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
+import { focusPaints } from '../sweep.mjs';
 
 const args = process.argv.slice( 2 );
 const opt = ( n ) => {
@@ -61,12 +62,45 @@ try {
 		const res = await page.goto( `${ base }/wp-admin/${ path }`, { waitUntil: 'load', timeout: 90000 } );
 		return res ? res.status() : 0;
 	};
-	const visibleCount = ( locator, requireText = true ) => locator.evaluateAll( ( els, text ) => els.filter( ( el ) => {
-		const { width, height } = el.getBoundingClientRect();
-		return width > 1 && height > 1 && el.checkVisibility( {
-			opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true,
-		} ) && ( ! text || el.textContent.trim() !== '' );
-	} ).length, requireText );
+	const visible = async ( locator, requireText = true ) => {
+		const exposed = [];
+		for ( const target of await locator.elementHandles() ) {
+			const hasBox = await target.evaluate( ( el, text ) => {
+				const { width, height } = el.getBoundingClientRect();
+				return width > 1 && height > 1 && el.checkVisibility( {
+					opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true,
+				} ) && ( ! text || el.textContent.trim() !== '' );
+			}, requireText );
+			if ( ! hasBox ) {
+				continue;
+			}
+			await target.scrollIntoViewIfNeeded();
+			const hit = await target.evaluate( ( el ) => {
+				for ( const rect of el.getClientRects() ) {
+					const left = Math.max( 0, rect.left );
+					const right = Math.min( innerWidth, rect.right );
+					const top = Math.max( 0, rect.top );
+					const bottom = Math.min( innerHeight, rect.bottom );
+					if ( left >= right || top >= bottom ) {
+						continue;
+					}
+					for ( const x of [ 0.15, 0.5, 0.85 ] ) {
+						for ( const y of [ 0.15, 0.5, 0.85 ] ) {
+							if ( el.contains( document.elementFromPoint( left + ( right - left ) * x, top + ( bottom - top ) * y ) ) ) {
+								return true;
+							}
+						}
+					}
+				}
+				return false;
+			} );
+			if ( hit ) {
+				exposed.push( target );
+			}
+		}
+		return exposed;
+	};
+	const visibleCount = async ( locator, requireText ) => ( await visible( locator, requireText ) ).length;
 
 	// Post Format Repair notes.
 	record( 'pfbt-repair-tool loads', ( await open( 'tools.php?page=pfbt-repair-tool' ) ) === 200, 'HTTP status' );
@@ -97,28 +131,44 @@ try {
 	const hasItem = ( await toggle.count() ) === 1;
 	record( 'nav-menus saved item', hasItem, hasItem ? 'found' : 'no saved menu item on the screen' );
 	if ( hasItem ) {
-		await toggle.click();
+		await toggle.press( 'Enter' );
 		const settings = page.locator( '#menu-to-edit .menu-item-settings' ).first();
 		await settings.waitFor( { state: 'visible', timeout: 15000 } );
-		for ( const field of [ 'url', 'title', 'parent', 'order' ] ) {
-			const count = await visibleCount( settings.locator( `.edit-menu-item-${ field }` ), false );
-			record( `nav-menus ${ field } field`, count === 1, `${ count } visible, expected 1` );
+		const fields = [ 'url', 'title', 'parent', 'order' ];
+		await toggle.focus();
+		for ( let step = 0; fields.length && step < 24; step++ ) {
+			await page.keyboard.press( 'Tab' );
+			const field = fields[ 0 ];
+			const focused = settings.locator( `.edit-menu-item-${ field }:focus-visible` );
+			if ( ! await focused.count() ) {
+				continue;
+			}
+			const exposed = await visibleCount( focused, false );
+			const rect = await focused.evaluate( ( el ) => el.getBoundingClientRect().toJSON() );
+			const paints = exposed === 1 && await focusPaints( page, rect, rect );
+			record( `nav-menus ${ field } keyboard focus`, paints === true, exposed ? 'focused and checked for a paint change' : 'focused field is obscured' );
+			fields.shift();
 		}
-		const { rows, panelFill } = await settings.evaluate( ( panel ) => {
+		record( 'nav-menus Tab order reaches all four fields', fields.length === 0, fields.join( ', ' ) || 'URL, label, parent and order reached' );
+		const descriptions = settings.locator( 'p.description' );
+		const visibleDescriptions = await visible( descriptions );
+		record( 'nav-menus visible descriptions in the item panel', visibleDescriptions.length === 4, `${ visibleDescriptions.length } visible, expected 4` );
+
+		const { rows, panelFill } = await settings.evaluate( ( panel, descriptions ) => {
 			const canvas = document.createElement( 'canvas' );
 			canvas.width = canvas.height = 1;
 			const ctx = canvas.getContext( '2d', { willReadFrequently: true } );
-			const pixel = ( el ) => {
+			const pixel = ( color ) => {
 				ctx.clearRect( 0, 0, 1, 1 );
-				ctx.fillStyle = getComputedStyle( el ).backgroundColor;
+				ctx.fillStyle = color;
 				ctx.fillRect( 0, 0, 1, 1 );
 				const [ r, g, b, alpha ] = ctx.getImageData( 0, 0, 1, 1 ).data;
-				return { rgb: [ r, g, b ].join( ',' ), alpha };
+				return { rgb: [ r, g, b ], alpha };
 			};
 			// The panel's painted fill: the nearest ancestor-or-self with an opaque background.
 			const painted = ( el ) => {
 				for ( let n = el; n; n = n.parentElement ) {
-					const c = pixel( n );
+					const c = pixel( getComputedStyle( n ).backgroundColor );
 					if ( c.alpha === 255 ) {
 						return c.rgb;
 					}
@@ -126,22 +176,43 @@ try {
 				return null;
 			};
 			const panelFill = painted( panel );
-			const rows = [ ...panel.querySelectorAll( 'p.description' ) ]
-				.filter( ( d ) => d.checkVisibility( { opacityProperty: true, visibilityProperty: true } ) )
-				.map( ( d ) => {
-					const own = pixel( d );
-					return {
-						cls: d.className,
-						own: own.rgb,
-						differs: own.alpha > 0 && own.rgb !== panelFill,
-					};
-				} );
-			return { rows, panelFill };
-		} );
+			const rows = descriptions.map( ( d ) => {
+				const style = getComputedStyle( d );
+				const own = pixel( style.backgroundColor );
+				const ink = pixel( style.color );
+				const luminance = ink.rgb.reduce( ( sum, value, i ) => {
+					// Composite partially transparent ink over the white panel.
+					const channel = 1 - ( 1 - value / 255 ) * ink.alpha / 255;
+					const linear = channel <= 0.04045 ? channel / 12.92 : ( ( channel + 0.055 ) / 1.055 ) ** 2.4;
+					return sum + linear * [ 0.2126, 0.7152, 0.0722 ][ i ];
+				}, 0 );
+				return {
+					cls: d.className,
+					own: own.rgb.join( ',' ),
+					differs: own.alpha > 0 && own.rgb.join( ',' ) !== panelFill?.join( ',' ),
+					contrast: 1.05 / ( luminance + 0.05 ),
+				};
+			} );
+			return { rows, panelFill: panelFill?.join( ',' ) };
+		}, visibleDescriptions );
 		record( 'nav-menus item panel fill', panelFill === '255,255,255', `rgb(${ panelFill }), expected white` );
-		record( 'nav-menus visible descriptions in the item panel', rows.length > 0, `${ rows.length } visible` );
 		for ( const r of rows ) {
 			record( `nav-menus description fill (${ r.cls })`, ! r.differs, r.differs ? `paints rgb(${ r.own }) inside a panel painted rgb(${ panelFill })` : 'no contrasting fill' );
+			record( `nav-menus description ink (${ r.cls })`, r.contrast >= 4.5, `${ r.contrast.toFixed( 2 ) }:1 on white, expected 4.5:1 or higher` );
+		}
+		const tested = visibleDescriptions[ 0 ];
+		if ( tested ) {
+			await tested.scrollIntoViewIfNeeded();
+			await tested.evaluate( ( el ) => {
+				const { left, top, width, height } = el.getBoundingClientRect();
+				const cover = document.createElement( 'div' );
+				cover.id = 'w9-visibility-control';
+				cover.style.cssText = `position: fixed; z-index: 2147483647; background: #000; left: ${ left }px; top: ${ top }px; width: ${ width }px; height: ${ height }px;`;
+				document.body.append( cover );
+			} );
+			const covered = await visibleCount( descriptions );
+			record( 'nav-menus full-occlusion control', covered === 3, `${ covered } visible with one description covered, expected 3` );
+			await page.locator( '#w9-visibility-control' ).evaluate( ( el ) => el.remove() );
 		}
 	}
 	await context.close();

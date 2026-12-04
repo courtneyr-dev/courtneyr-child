@@ -96,7 +96,7 @@
 }
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form:where(:not(#export-filters, #your-profile, .wp-privacy-request-form)) > p,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p.description,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .tablenav .displaying-num,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li,
@@ -106,7 +106,7 @@
 }
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p a,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p a,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form:where(:not(#export-filters, #your-profile, .wp-privacy-request-form)) > p a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p a {
 	background-color: var(--cr-admin-canvas);
@@ -115,7 +115,7 @@
 }
 
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p a:is(:hover, :focus),
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p a:is(:hover, :focus),
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form:where(:not(#export-filters, #your-profile, .wp-privacy-request-form)) > p a:is(:hover, :focus),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > .subsubsub > li > a:is(:hover, :focus),
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #wpfooter p a:is(:hover, :focus) {
 	background-color: var(--cr-admin-canvas);
@@ -225,7 +225,7 @@
    selectors name only containers that sit on the canvas, so the canvas fill rule 1 above asks for
    matches what's already behind them. A description anywhere else keeps core's ink and fill, and a
    miss on the canvas shows up in the sweep as low contrast instead of hiding. */
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p.description,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form:where(:not(#export-filters, #your-profile, .wp-privacy-request-form)) > p.description,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-actions > p.description,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-mismatches > p.description,
@@ -237,7 +237,7 @@
 /* Code and links inside those descriptions: core's code ink is 2.47:1 and its link 3.66:1 on the
    canvas. */
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > p.description code,
-:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form > p.description code,
+:root[data-cr-admin-scheme="dark"] body.cr-admin-dark .wrap > form:where(:not(#export-filters, #your-profile, .wp-privacy-request-form)) > p.description code,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark #pfbt-bulk-repair-form > p.description code,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-template-actions > p.description code,
 :root[data-cr-admin-scheme="dark"] body.cr-admin-dark .pfbt-mismatches > p.description code,
