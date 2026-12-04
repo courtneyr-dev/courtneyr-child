@@ -102,8 +102,17 @@ try {
 	};
 	const visibleCount = async ( locator, requireText ) => ( await visible( locator, requireText ) ).length;
 
+	const adminDark = () => page.locator( 'html[data-cr-admin-scheme="dark"] body.cr-admin-dark' ).count();
+
 	// Post Format Repair notes.
 	record( 'pfbt-repair-tool loads', ( await open( 'tools.php?page=pfbt-repair-tool' ) ) === 200, 'HTTP status' );
+	if ( await adminDark() ) {
+		const notes = page.locator( '#pfbt-bulk-repair-form > p.description' );
+		const before = await visibleCount( notes );
+		await notes.first().evaluate( ( el ) => el.style.setProperty( 'display', 'none', 'important' ) );
+		const after = await visibleCount( notes );
+		record( 'PLANT first bulk repair note hidden', before === 2 && after === 1, `${ before } before, ${ after } after` );
+	}
 	for ( const [ sel, want ] of [
 		[ '#pfbt-bulk-repair-form > p.description', 2 ],
 		[ '.pfbt-template-actions > p.description', 1 ],
@@ -140,6 +149,20 @@ try {
 			await settings.elementHandle(),
 			{ timeout: 15000 }
 		);
+		const plantFocus = await adminDark();
+		const focusField = settings.locator( 'input.edit-menu-item-url' );
+		if ( plantFocus ) {
+			await focusField.evaluate( ( el ) => {
+				const computed = getComputedStyle( el );
+				for ( const property of [ 'border-color', 'background-color', 'color' ] ) {
+					el.style.setProperty( property, computed.getPropertyValue( property ), 'important' );
+				}
+				el.style.setProperty( 'box-shadow', 'none', 'important' );
+				el.style.setProperty( 'outline', 'none', 'important' );
+				el.style.setProperty( 'transition', 'none', 'important' );
+				el.style.setProperty( 'caret-color', 'transparent', 'important' );
+			} );
+		}
 		const fields = [ 'url', 'title', 'parent', 'order' ];
 		await toggle.focus();
 		for ( let step = 0; fields.length && step < 24; step++ ) {
@@ -151,6 +174,13 @@ try {
 			}
 			const exposed = await visibleCount( focused, false );
 			const rect = await focused.evaluate( ( el ) => el.getBoundingClientRect().toJSON() );
+			if ( plantFocus && field === 'url' ) {
+				const { outlineStyle, boxShadow } = await focused.evaluate( ( el ) => {
+					const style = getComputedStyle( el );
+					return { outlineStyle: style.outlineStyle, boxShadow: style.boxShadow };
+				} );
+				record( 'PLANT URL focus outline and shadow suppressed', outlineStyle === 'none' && boxShadow === 'none', `outline ${ outlineStyle }, box-shadow ${ boxShadow }` );
+			}
 			const paints = exposed === 1 && await focusPaints( page, rect, rect );
 			record( `nav-menus ${ field } keyboard focus`, paints === true, exposed ? 'focused and checked for a paint change' : 'focused field is obscured' );
 			fields.shift();
