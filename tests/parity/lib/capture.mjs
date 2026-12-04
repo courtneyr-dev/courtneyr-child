@@ -400,6 +400,22 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		try {
 			await page.locator( '.parity-subject' ).first().waitFor();
 		} catch {
+			const dom = await page.evaluate( () => {
+				const box = ( selector ) => {
+					const node = document.querySelector( selector );
+					if ( ! node ) return null;
+					const { width, height } = node.getBoundingClientRect();
+					const { display, visibility } = getComputedStyle( node );
+					return { width, height, display, visibility, children: node.childElementCount };
+				};
+				return {
+					content: box( '.wp-block-post-content' ),
+					group: box( '.parity-subject' ),
+					block: box( '.wp-block-post-kinds-indieweb-wrapped' ),
+					metrics: document.querySelectorAll( '.pkiw-wrapped__value' ).length,
+				};
+			} );
+			process.stdout.write( `Wrapped front capture ${ subject.id }: ${ JSON.stringify( dom ) }\n` );
 			const err = new Error( 'front: the post printed no .parity-subject group' );
 			err.parity = { scope: 'render', key: 'root', kind: 'subject-missing', side: 'front', count: 0 };
 			throw err;
