@@ -3,12 +3,13 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { captureFixture, environmentNamed, mirrorAssets, writeInside } from './capture.mjs';
+import { treeHash } from '../../.claude/skills/verify-courtneyr-child/verify.mjs';
+import { buildManifest, captureFixture, environmentNamed, mirrorAssets, patternFiles, siteGet, sourcesAndNotesFromCensus, writeInside } from './capture.mjs';
 import { harnessSource } from './harness.mjs';
-import { sha256 } from './inputs.mjs';
+import { engineId, sha256, themeInputs } from './inputs.mjs';
 
-const [action, directory, provenanceFile] = process.argv.slice( 2 );
-assert.ok( directory && ( action === 'prepare' || action === 'probe' ), 'Usage: hosted-probe.mjs <prepare|probe> <runner directory> [provenance.json]' );
+const [action, directory, provenanceFile, themeArchive] = process.argv.slice( 2 );
+assert.ok( directory && ( action === 'prepare' || action === 'probe' ), 'Usage: hosted-probe.mjs <prepare|probe> <runner directory> [provenance.json] [exported theme directory]' );
 const baseUrl = 'http://127.0.0.1:9400';
 const commit = execFileSync( 'git', [ 'rev-parse', 'HEAD' ], { encoding: 'utf8' } ).trim();
 assert.match( commit, /^[0-9a-f]{40}$/ );
@@ -47,44 +48,67 @@ add_action( 'send_headers', static function (): void {
 		{ label: 'PHP key hash path', value: phpKeyHash },
 		{ label: 'workspace path', value: process.cwd() },
 	];
-	assert.ok( provenanceFile, 'The hosted probe needs WordPress provenance.' );
+	assert.ok( provenanceFile && themeArchive, 'The hosted probe needs WordPress provenance and the exported theme.' );
 	const runtime = JSON.parse( fs.readFileSync( provenanceFile, 'utf8' ) );
 	const environment = environmentNamed( 't269' );
+	const checkout = process.cwd();
+	const before = ( await siteGet( session, '/', 'site' ) ).body;
+	const facts = JSON.parse( before );
+	const packageState = ( version, head ) => {
+		assert.match( head, /^[0-9a-f]{40}$/ );
+		return { version, git: { head, dirty: false } };
+	};
+	assert.equal( facts.wordpress, runtime.wordpress );
+	assert.equal( facts.php, runtime.php );
+	assert.equal( facts.parent.version, runtime.parent );
+	const [ postKinds ] = facts.plugins;
+	assert.equal( facts.plugins.length, 1 );
+	assert.equal( postKinds.slug, 'post-kinds-for-indieweb-in-block-themes' );
+	assert.equal( postKinds.version, runtime.plugins[ `${ postKinds.slug }/${ postKinds.slug }.php` ] );
+	const siteFacts = {
+		name: 'Hosted WordPress Playground',
+		seed: 'hosted synthetic Storybook seed',
+		wordpress: facts.wordpress,
+		php: facts.php,
+		parentTheme: { slug: facts.parent.slug, ...packageState( facts.parent.version, runtime.pins.repos.ollie ) },
+		plugins: { [ postKinds.slug ]: packageState( postKinds.version, runtime.pins.repos[ 'post-kinds' ] ) },
+		content: facts.content,
+	};
+	const patterns = patternFiles( checkout );
 	const captured = [];
 	for ( const fixture of environment.fixtures ) {
 		const result = await captureFixture( session, fixture, forbidden, path.join( directory, 'raw' ) );
-		captured.push( result );
+		captured.push( { ...result, ...sourcesAndNotesFromCensus( fixture, result.census, checkout, patterns ) } );
 		console.log( `PASS ${ fixture.id } ${ fixture.route } ${ sha256( result.doc ) }` );
 	}
 	const assets = await mirrorAssets( session.target, process.cwd(), captured.map( ( result ) => result.doc ) );
-	const report = {
-		source: commit,
-		recipe: environment.id,
-		runtime,
-		fixtures: Object.fromEntries( captured.map( ( { fixture, doc, component, census } ) => [ fixture.id, {
-			route: fixture.route,
-			doc: sha256( doc ),
-			component: component === null ? null : sha256( component ),
-			template: census.template,
-			rendered: census.rendered,
-		} ] ) ),
-		assets: Object.fromEntries( [ ...assets ].map( ( [ file, bytes ] ) => [ file, { bytes: bytes.length, sha256: sha256( bytes ) } ] ) ),
-	};
-	const metadata = JSON.stringify( report, null, '\t' ) + '\n';
+	assert.equal( ( await siteGet( session, '/', 'site' ) ).body, before, 'WordPress changed during fixture capture.' );
+	const manifest = buildManifest( {
+		env: environment.name,
+		source: { commit, treeHash: treeHash( themeArchive ), themeVersion: runtime.theme },
+		inputs: { theme: themeInputs( checkout, commit ), recipe: environment.id, engine: engineId( checkout, commit ) },
+		siteFacts,
+		captured,
+		assets,
+	} );
+	const metadata = JSON.stringify( manifest, null, '\t' ) + '\n';
 	const total = Buffer.byteLength( metadata ) + captured.reduce( ( size, { doc } ) => size + Buffer.byteLength( doc ), 0 )
 		+ [ ...assets.values() ].reduce( ( size, bytes ) => size + bytes.length, 0 );
 	assert.ok( total <= environment.maxBytes, `Hosted review bundle exceeds ${ environment.maxBytes } bytes: ${ total }` );
+	for ( const { label, value } of forbidden ) {
+		assert.ok( ! metadata.includes( value ), `Manifest contains ${ label }` );
+		for ( const [ file, bytes ] of assets ) {
+			assert.ok( ! bytes.includes( Buffer.from( value ) ), `Mirrored asset ${ file } contains ${ label }` );
+		}
+	}
 	const bundle = path.join( directory, 'review' );
 	fs.mkdirSync( bundle );
 	for ( const { fixture, doc } of captured ) {
 		writeInside( bundle, `docs/${ fixture.id }.html`, doc );
 	}
 	for ( const [ file, bytes ] of assets ) {
-		for ( const { label, value } of forbidden ) {
-			assert.ok( ! bytes.includes( Buffer.from( value ) ), `Mirrored asset ${ file } contains ${ label }` );
-		}
 		writeInside( bundle, `site/${ file }`, bytes );
 	}
-	writeInside( bundle, 'capture-report.json', metadata );
+	writeInside( bundle, 'manifest.json', metadata );
 	console.log( `${ captured.length } recipes rendered twice with matching normalized HTML, ${ assets.size } assets, ${ total } bytes` );
 }
