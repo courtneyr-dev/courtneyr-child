@@ -3542,16 +3542,18 @@ body.single-post.kind-listen .single-post__content .pk-card.k-listen .pk-meta ti
 	body.single-post.kind-listen .single-post__content .pk-card.k-listen .pk-title { font-size: 1.1rem; }
 }
 
-/* Listen sources (R-15): parts/kind-listen.html renders the cr-listen-sources
-   pattern below the post content. Its rating and link come from Post Kinds
-   bindings (post-kinds/kind-meta); an empty value hides its row, and the whole
-   group hides when neither value is stored. */
-body.single-post .cr-listen-sources {
+/* Listen and watch sources (R-15, slice watch): parts/kind-listen.html and
+   parts/kind-watch.html render the cr-listen-sources and cr-watch-sources rows
+   below the post content. Their values come from Post Kinds bindings; an empty
+   value hides its link or rating, and a row with nothing stored hides whole. */
+body.single-post .cr-listen-sources,
+body.single-post .cr-watch-sources {
 	gap: 0.5rem 0.9rem;
 	margin-block: var(--wp--preset--spacing--md);
 }
 
-body.single-post .cr-listen-sources__label {
+body.single-post .cr-listen-sources__label,
+body.single-post .cr-watch-sources__label {
 	margin: 0;
 	font-family: var(--cr-font-mono, monospace);
 	font-size: max(0.6rem, var(--cr-text-floor, 0.7rem));
@@ -3568,7 +3570,8 @@ body.single-post .cr-listen-sources__rating {
 	letter-spacing: 0.1em;
 }
 
-body.single-post .cr-listen-sources__links {
+body.single-post .cr-listen-sources__links,
+body.single-post .cr-watch-sources__links {
 	margin: 0;
 }
 

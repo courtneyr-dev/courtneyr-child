@@ -164,6 +164,8 @@ jobs:
             pin=()
             [ "$build" = candidate ] && pin=( --pin 14px )
             node tests/baseline/ci/check-swi.mjs --base http://127.0.0.1:$port --ids "$work/swi-comments.json" "${pin[@]}" || { kill "$(cat "$work/server.pid")" 2>/dev/null; exit 1; }
+            # Each build must serve its own Watch card and source links.
+            node tests/baseline/ci/check-watch.mjs --base http://127.0.0.1:$port --build "$build" || { kill "$(cat "$work/server.pid")" 2>/dev/null; exit 1; }
             if [ "$build" = main ]; then sha="$MAIN"; else sha="$CANDIDATE"; fi
             set +e
             CR_BASELINE_ARCHIVED_THEME_SHA="$sha" CR_BASE_URL=http://127.0.0.1:$port CR_BASELINE_ADMIN_PASS_FILE="$work/pass" CR_BASELINE_PROVENANCE="$work/provenance.json" \
