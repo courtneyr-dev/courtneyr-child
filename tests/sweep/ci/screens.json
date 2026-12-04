@@ -221,6 +221,12 @@
 			"mode": "light",
 			"screensFrom": "dark-full"
 		},
+		"dashboard-card-dark": {
+			"$comment": "Accessibility Checker widget within the core Dashboard, covered in dark and with the theme’s dark hooks removed.",
+			"mode": "dark",
+			"screens": [ "dashboard" ],
+			"probe": "dashboard-card"
+		},
 		"post-kinds-dark": {
 			"$comment": "The Post Kinds screens in ordinary dark. dark-full covers them in a full run; this set is for tests/sweep/ci/selftest.mjs and a quick manual dispatch.",
 			"mode": "dark",

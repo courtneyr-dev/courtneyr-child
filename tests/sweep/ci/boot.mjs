@@ -141,6 +141,7 @@ if ( ${ JSON.stringify( variant ) } === 'no-admin-dark' ) {
 add_action( 'after_setup_theme', static function () {
 	remove_action( 'admin_head', 'Courtneyr\\Child\\Enqueue\\print_admin_scheme_script', 2 );
 	remove_action( 'admin_enqueue_scripts', 'Courtneyr\\Child\\Enqueue\\enqueue_admin_dark_mode', 100 );
+	remove_filter( 'admin_body_class', 'Courtneyr\\Child\\Enqueue\\admin_dark_body_class' );
 }, 20 );
 MU
 	);
