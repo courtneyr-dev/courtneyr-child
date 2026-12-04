@@ -77,6 +77,7 @@ jobs:
             local artifact="$1" digest="$2" side="$3" archive="$RUNNER_TEMP/$3.zip"
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$archive"
             echo "$digest  $archive" | sha256sum -c -
+            mkdir -p "$captures/$side"
             unzip -q "$archive" -d "$captures/$side"
           }
           fetch_capture 15894228451 0d37fc75fe8721f1bc6227cdd2b4b377c22d4e852f92ae2a3eadedd1b032816c main
@@ -85,16 +86,14 @@ jobs:
           git fetch --no-tags --depth=1 origin "$WATCH" "$HARNESS"
           git diff --exit-code "$HARNESS" HEAD -- tests/baseline
           git diff --exit-code "$WATCH" "$HARNESS" -- tests/baseline/{baseline,diff,png}.mjs tests/baseline/ci/routes.json
-          mkdir -p "$ledger/approvals/424-watch"
-          git show "$WATCH:tests/baseline/intended-changes.json" > "$ledger/intended-changes.json"
-          git show "$WATCH:tests/baseline/approvals/424-watch/kind-watch.json" > "$ledger/approvals/424-watch/kind-watch.json"
+          git worktree add --detach "$ledger" "$WATCH"
           jq -e --arg sha "$BASE" '.parts.theme.sha == $sha' "$captures/main/manifest.json"
           jq -e --arg sha "$WATCH" '.parts.theme.sha == $sha' "$captures/candidate/manifest.json"
 
           target="$captures/candidate/long-form-evidence/1280x800-light-out.png"
           sha256sum "$target" > "$RUNNER_TEMP/watch-original.sha"
           node tests/baseline/plant-pixels.mjs "$captures" --base "$BASE" --pr 424 \
-            --ledger "$ledger/intended-changes.json" | tee "$RUNNER_TEMP/watch-proof.log"
+            --ledger "$ledger/tests/baseline/intended-changes.json" | tee "$RUNNER_TEMP/watch-proof.log"
           grep -Fx 'Pixel control: new visible change' "$RUNNER_TEMP/watch-proof.log"
           sha256sum -c "$RUNNER_TEMP/watch-original.sha"
           jq -e '
@@ -108,13 +107,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
       - name: Reject a stale report after a comparator error
         run: |
+          git fetch --no-tags --depth=1 origin \
+            67e33e9536c87ae3b6644c23bcee7c8748cff4c6 \
+            2cd00c9c720de5152863ab28e92d5d024294ec7c
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import { execFileSync } from 'node:child_process';
