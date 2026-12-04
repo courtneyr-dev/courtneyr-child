@@ -249,8 +249,8 @@ jobs:
           [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
           echo "diff exit $code"
           exit $code
-      # #422: Sol's two pixel plants (tests/baseline/plant-pixels.mjs) on a copy of these captures.
-      # Each must fail the gate; the unplanted captures must pass before and after.
+      # Test approved pixel fingerprints or a newly planted change on a copy of these captures.
+      # Each plant must fail, and the unplanted captures must pass before and after.
       - name: Pixel plants
         if: success() && github.event_name == 'pull_request'
         env:
