@@ -1402,6 +1402,11 @@
 			"name": "kind-listen",
 			"title": "Kind: Listen",
 			"area": "uncategorized"
+		},
+		{
+			"name": "kind-watch",
+			"title": "Kind: Watch",
+			"area": "uncategorized"
 		}
 	]
 }
