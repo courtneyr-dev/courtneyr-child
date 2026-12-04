@@ -1,0 +1,72 @@
+name: Parity pin storage proof
+
+on:
+  push:
+    branches: [test/parity-pin-storage-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Check storage and decoded image identity on both revisions
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { decodePng, encodePng } from './tests/baseline/png.mjs';
+
+          const base = 'eecea878d8ebabc4b149988b959354267ac04583';
+          const head = 'eb352c4756ec5d02c80863a57fa86a938c8fc737';
+          const git = (...args) => execFileSync('git', args);
+          const files = (ref) => git('ls-tree', '-r', '--name-only', ref, '--', 'tests/parity/gaps').toString().trim().split('\n');
+          const changed = git('diff', '--name-only', base, head).toString().trim().split('\n');
+          assert.equal(changed.length, 864);
+          assert.ok(changed.every((name) => name.startsWith('tests/parity/gaps/') && name.endsWith('.png')));
+
+          const paths = files(base);
+          assert.equal(paths.length, 926);
+          assert.deepEqual(files(head), paths);
+          const compare = (before, after) => {
+            assert.equal(after.width, before.width);
+            assert.equal(after.height, before.height);
+            assert.ok(after.data.equals(before.data), 'decoded RGBA differs');
+          };
+          let beforeBytes = 0;
+          let afterBytes = 0;
+          let checkedMutation = false;
+          for (const path of paths) {
+            const before = git('show', `${base}:${path}`);
+            const after = git('show', `${head}:${path}`);
+            beforeBytes += before.length;
+            afterBytes += after.length;
+            const expected = decodePng(before);
+            const actual = decodePng(after);
+            compare(expected, actual);
+            if (!checkedMutation) {
+              const alpha = actual.data.findIndex((byte, offset) => offset % 4 === 3 && byte === 235);
+              if (alpha < 0) continue;
+              actual.data[alpha] -= 1;
+              const planted = decodePng(encodePng(actual));
+              assert.throws(() => compare(expected, planted), /decoded RGBA differs/);
+              checkedMutation = true;
+              console.log(`Red control rejected a one-byte alpha change in ${path}`);
+            }
+          }
+          assert.ok(checkedMutation, 'no pinned alpha was tested');
+          const budget = 16_000_000;
+          const checkStorage = (bytes) => assert.ok(bytes <= budget, `${bytes} exceeds ${budget} bytes`);
+          assert.throws(() => checkStorage(beforeBytes), /exceeds 16000000 bytes/);
+          checkStorage(afterBytes);
+          console.log(`Storage red on base ${beforeBytes}, green on head ${afterBytes}; all 926 RGBA comparisons passed`);
+          JS
