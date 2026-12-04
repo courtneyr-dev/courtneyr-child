@@ -719,14 +719,5 @@
 		},
 		"reason": "#417: Courtney approved the 9,098 Chat Log records and 18 capture pixel fingerprints from run 46819103903 (base 6fa32a69, head 56bff5b7) after #418 added the Webmention form to both builds.",
 		"approved_by": "Courtney (approved 2026-12-02)"
-	},
-	{
-		"manifest": "approvals/424",
-		"binding": {
-			"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8",
-			"pr": 424
-		},
-		"reason": "#424 (proposed): the exact kind-watch records and 18 pixel fingerprints of run 47260318655 (head df08e18), where the Watch / find it row moves below the post as core Buttons, plus the 274-byte cr-post-kinds.css growth on 8 routes. #417's Chat Log and quote-rule records are left out.",
-		"approved_by": ""
 	}
 ]
