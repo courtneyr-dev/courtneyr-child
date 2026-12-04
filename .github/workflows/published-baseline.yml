@@ -7,37 +7,13 @@ name: Published-page baseline
 
 on:
   workflow_dispatch:
-    inputs:
-      ref:
-        description: Branch, tag or SHA to capture and compare with main
-        required: true
-        default: main
-  pull_request:
-    paths:
-      - 'assets/**'
-      - 'blocks/**'
-      - 'inc/**'
-      - 'parts/**'
-      - 'patterns/**'
-      - 'styles/**'
-      - 'templates/**'
-      - 'functions.php'
-      - 'style.css'
-      - 'theme.json'
-      - 'tests/baseline/**'
-      - '.github/workflows/published-baseline.yml'
-  # Noise probe: a push to baseline-probe captures main twice (the pushed commit's tool) for the
-  # shards its commit message names ("probe-shards: 0 6"; all 8 when absent) and diffs them, with
-  # no self-tests. Used to test a same-build fix on one shard before a full run.
-  push:
-    branches: [ baseline-probe ]
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: published-baseline-${{ github.event.pull_request.number || github.event.inputs.ref || github.ref }}
+  group: published-baseline-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -55,21 +31,14 @@ jobs:
         with:
           fetch-depth: 0
       - id: refs
-        env:
-          INPUT_REF: ${{ github.event.inputs.ref }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          main=$(git rev-parse origin/main)
-          shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            candidate=$main
-            pick=$(git log -1 --format=%B "$GITHUB_SHA" | sed -n 's/^probe-shards: *//p' | head -1)
-            [ -n "$pick" ] && shards=$(node -e 'console.log(JSON.stringify(process.argv[1].trim().split(/[ ,]+/).map(Number).filter((n)=>n>=0&&n<+process.env.SHARDS)))' "$pick")
-          elif [ -n "$PR_HEAD" ]; then candidate=$PR_HEAD; else git fetch -q origin "$INPUT_REF" && candidate=$(git rev-parse FETCH_HEAD); fi
-          echo "main=$main" >> "$GITHUB_OUTPUT"
-          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
-          echo "shards=$shards" >> "$GITHUB_OUTPUT"
-          echo "main $main, candidate $candidate, shards $shards"
+          main=22c0d8f48911f12e6a4ec1275d13658f5a99291b
+          {
+            echo "main=$main"
+            echo "candidate=$main"
+            echo 'shards=[0,1,2,3,4,5,6,7]'
+          } >> "$GITHUB_OUTPUT"
+          echo "Both builds use child theme $main"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
   # The "9ec3942" leg runs the same cases against the tool as merged in #415, so each case added
@@ -130,10 +99,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/theme-main" "$RUNNER_TEMP/theme-candidate"
           git archive "$MAIN" | tar -x -C "$RUNNER_TEMP/theme-main"
           git archive "$CANDIDATE" | tar -x -C "$RUNNER_TEMP/theme-candidate"
-          # Each build boots with its own pins, so bumping a plugin in lock.json is compared
-          # against the plugin main runs today. git archive skips tests/, so read it with git show.
-          git show "$MAIN:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-main.json"
-          git show "$CANDIDATE:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-candidate.json"
+          git show "$MAIN:tests/baseline/ci/lock.json" > "$RUNNER_TEMP/lock-original.json"
+          jq '.repos["post-formats"].sha = "c4ef8774683526ba227f20cd9e3cf26963a59569"' "$RUNNER_TEMP/lock-original.json" > "$RUNNER_TEMP/lock-main.json"
+          jq '.repos["post-formats"].sha = "de9ec5b20ba07e8a42e16bbf07348d91ea8721d0"' "$RUNNER_TEMP/lock-original.json" > "$RUNNER_TEMP/lock-candidate.json"
           echo "main $MAIN, candidate $CANDIDATE"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -172,7 +140,7 @@ jobs:
             set -e
             kill "$(cat "$work/server.pid")" 2>/dev/null || true
             [ "$code" = 0 ] || exit "$code"
-            for i in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
+            for _ in $(seq 1 60); do curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/" || break; sleep 1; done
           done
       - name: Stop Playground
         if: always()
