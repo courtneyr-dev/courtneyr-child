@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 35
     env:
       REVIEWED_PLUGIN: 7a1ba092d7f0625473dca7d0863e578b076b4ee5
-      FIXED_PLUGIN: db6929ddbc7bf113c0b925e97a470d9a7acda3dc
+      FIXED_PLUGIN: 2c9904e83fd45c2ca7da8d6af786b6c0a29032e2
       REVIEWED: 7db5365f76eb8421bfe7f6b45f40bc058befcbda
       FIXED: 217a27868d35a69455f591980a146e3e19228083
     steps:
