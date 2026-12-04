@@ -66,7 +66,7 @@ export async function newContext( browser, { url, device, scheme, storageState }
 }
 
 // Runs in the subject's document. Stamps data-parity-key on each keyed node and reads its styles.
-export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [], glyphOnly = false, requireStamp = false } ) {
+export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [], glyphOnly = false, requireStamp = false, trackGlyph = false } ) {
 	const box = document.querySelector( container );
 	// Nested matches (a server-rendered block inside its editor wrapper): the innermost is the root.
 	const candidates = ! box ? [] : root === ':scope' ? [ box ] : [ ...box.querySelectorAll( root ) ];
@@ -79,7 +79,7 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	}
 	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
 	const out = { nodes: {}, rootFound: Boolean( rootEl ), rootCandidates: innermost.length };
-	if ( ! rootEl ) return out;
+	if ( ! rootEl ) return trackGlyph ? { root: null } : out;
 	// Any CSS color (rgb, oklch(), color(), a system color under forced colors) as sRGB 0-255 + alpha 0-1,
 	// resolved by painting it on a canvas.
 	const cv = document.createElement( 'canvas' );
@@ -160,7 +160,33 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 		walk( rules );
 	}
 	out.context = { bodyClasses, referenced: [ ...referenced ].sort(), dataTheme: document.documentElement.getAttribute( 'data-theme' ) };
-	return out;
+	if ( ! trackGlyph ) return out;
+
+	const glyph = rootEl.querySelector( 'svg > use' );
+	const hasGeometry = () => {
+		const box = glyph?.getBBox();
+		return Boolean( box?.width && box?.height );
+	};
+	if ( ! r.width || ! r.height || ! hasGeometry() ) return { root: null };
+
+	// Bind the screenshot and its probe to the same nodes, even if a remount copies the stamp.
+	let changed = false;
+	const recordChanges = ( records ) => {
+		changed ||= records.some( ( record ) => rootEl.contains( record.target ) ||
+			[ ...record.removedNodes ].some( ( node ) => node.contains( rootEl ) ) );
+	};
+	const observer = new MutationObserver( recordChanges );
+	observer.observe( document, { childList: true, subtree: true } );
+	observer.observe( rootEl, { attributes: true, characterData: true, childList: true, subtree: true } );
+	return {
+		root: rootEl,
+		probe: out,
+		check() {
+			recordChanges( observer.takeRecords() );
+			return ! changed && rootEl.isConnected && rootEl.querySelector( 'svg > use' ) === glyph && hasGeometry();
+		},
+		stop() { observer.disconnect(); },
+	};
 }
 
 // Load every image in the subject (lazy ones made eager) and every face the keyed nodes use, then let
@@ -286,6 +312,35 @@ function unresolvedGlyph( side ) {
 	return error;
 }
 
+const screenshotOptions = { animations: 'disabled', caret: 'hide', scale: 'device' };
+
+async function captureGlyphFrame( frame, args ) {
+	const capture = await frame.evaluateHandle( stampAndProbe, { ...args, trackGlyph: true } );
+	let rootHandle;
+	try {
+		rootHandle = await capture.getProperty( 'root' );
+		const root = rootHandle.asElement();
+		if ( ! root ) return null;
+		let png;
+		try {
+			png = await root.screenshot( { ...screenshotOptions, timeout: 5000 } );
+		} catch ( error ) {
+			if ( ! await capture.evaluate( ( tracked ) => tracked.check() ) ) return null;
+			throw error;
+		}
+		return await capture.evaluate( ( tracked ) => tracked.check() )
+			? { probe: await capture.evaluate( ( tracked ) => tracked.probe ), png }
+			: null;
+	} finally {
+		try {
+			await capture.evaluate( ( tracked ) => tracked.stop?.() );
+		} finally {
+			await rootHandle?.dispose();
+			await capture.dispose();
+		}
+	}
+}
+
 // Repeat probe + screenshot until two consecutive results are identical.
 export async function stable( frame, locate, args, dpr, side ) {
 	const deadline = Date.now() + 30000;
@@ -319,28 +374,29 @@ export async function stable( frame, locate, args, dpr, side ) {
 		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
 		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
 		( fonts.synthesized || [] ).forEach( ( f ) => fontSynthesized.add( f ) );
+		let probe;
+		let png;
 		if ( args.requireGlyphSymbol ) {
 			try {
-				await frame.waitForFunction( stampAndProbe, glyphArgs, { timeout: 10000 } );
+				const ready = await frame.waitForFunction( stampAndProbe, glyphArgs, { timeout: 10000 } );
+				await ready.dispose();
 			} catch ( error ) {
 				if ( error.name !== 'TimeoutError' ) throw error;
 				throw unresolvedGlyph( side );
 			}
-		}
-		const probe = await frame.evaluate( stampAndProbe, args );
-		if ( ! probe.rootFound ) {
-			if ( ! args.requireGlyphSymbol ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
-			glyphInvalidated = true;
-			prev = null;
-			continue;
+			const capture = await captureGlyphFrame( frame, args );
+			glyphInvalidated = ! capture;
+			if ( glyphInvalidated ) {
+				prev = null;
+				continue;
+			}
+			( { probe, png } = capture );
+		} else {
+			probe = await frame.evaluate( stampAndProbe, args );
+			if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
+			png = probe.box.width && probe.box.height ? await locate().screenshot( screenshotOptions ) : Buffer.alloc( 0 );
 		}
 		const empty = ! probe.box.width || ! probe.box.height;
-		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
-		glyphInvalidated = args.requireGlyphSymbol && ! await frame.evaluate( stampAndProbe, { ...glyphArgs, requireStamp: true } );
-		if ( glyphInvalidated ) {
-			prev = null;
-			continue;
-		}
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
 			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
