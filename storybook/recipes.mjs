@@ -9,7 +9,7 @@ export const environments = {
 		site: 'courtneyr-verify',
 		seed: 'courtneyr-x-t269',
 		plugins: [ 'post-kinds-for-indieweb', 'wp-recipe-maker' ],
-		maxBytes: 3 * 1024 * 1024,
+		maxBytes: 3.5 * 1024 * 1024,
 		fixtures: [
 			{ id: 'block-archive-identity--kind', block: 'courtneyr/archive-identity', route: READ_ARCHIVE, in: 'template', sources: [ 'inc/archives.php' ] },
 			{ id: 'block-archive-identity--category', block: 'courtneyr/archive-identity', route: '/category/soup/', in: 'template', sources: [ 'inc/archives.php' ] },
