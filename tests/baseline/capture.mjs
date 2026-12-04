@@ -326,7 +326,7 @@ async function newContext( browser, { base, view, scheme, auth, state, fontCache
 // those pages load. Any change refuses a resume. The pass also fills the run's font cache.
 async function fingerprint( { browser, base, routes, views, schemes, auths, themeDir, env, fontCache } ) {
 	const parts = { format: FORMAT, base, env, inventory: { routes: routes.map( ( r ) => `${ r.name } ${ r.path }` ), views, schemes, auths } };
-	parts.theme = themeDir ? { sha: gitSha( themeDir ), tree: treeHash( themeDir ), version: ( fs.readFileSync( path.join( themeDir, 'style.css' ), 'utf8' ).match( /^Version:\s*(.+)$/m ) || [] )[ 1 ]?.trim() || null } : null;
+	parts.theme = themeDir ? { sha: process.env.CR_BASELINE_ARCHIVED_THEME_SHA || gitSha( themeDir ), tree: treeHash( themeDir ), version: ( fs.readFileSync( path.join( themeDir, 'style.css' ), 'utf8' ).match( /^Version:\s*(.+)$/m ) || [] )[ 1 ]?.trim() || null } : null;
 	if ( process.env.CR_BASELINE_PROVENANCE ) {
 		// Versions of WordPress, PHP, theme and plugins as the site reports them (CI's Blueprint
 		// writes this file); stands in for wp-cli.
