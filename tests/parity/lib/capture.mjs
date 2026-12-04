@@ -237,7 +237,7 @@ function addStill( css ) {
 }
 
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-async function paintedFonts( cdp, inFrame, subjectId ) {
+export async function paintedFonts( cdp, inFrame, subjectId ) {
 	const trace = subjectId === 'plugin-post-kinds-indieweb-wrapped-strip';
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
