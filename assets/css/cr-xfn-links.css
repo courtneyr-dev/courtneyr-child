@@ -23,7 +23,8 @@
 	border: 1px solid var(--cr-ink-muted);
 	border-radius: var(--cr-radius-xs);
 	background-color: var(--cr-surface-elevated);
-	color: var(--cr-ink);
+	/* Use this field’s surface, even inside a light callout in dark mode. */
+	color: var(--cr-ink) !important;
 }
 
 /* Both the field and its placeholder use the theme's current light or dark roles. */
