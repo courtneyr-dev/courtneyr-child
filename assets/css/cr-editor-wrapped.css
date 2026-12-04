@@ -21,3 +21,7 @@
 .is-layout-constrained > .block-editor-block-list__block.wp-block-post-kinds-indieweb-wrapped > div > .pkiw-wrapped {
 	margin-block: 0;
 }
+
+.editor-styles-wrapper .wp-block-post-kinds-indieweb-wrapped-strip .wp-block-paragraph {
+	line-height: var(--cr-leading-normal, 1.55);
+}
