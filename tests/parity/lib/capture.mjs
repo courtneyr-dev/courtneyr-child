@@ -275,6 +275,43 @@ async function paintedFonts( cdp, inFrame ) {
 
 const scaled = ( rects, dpr ) => rects.map( ( r ) => ( { x: r.x * dpr, y: r.y * dpr, width: r.width * dpr, height: r.height * dpr } ) );
 
+// Newsletter Reasons paints each drawing with separate fill and outline masks.
+async function settleNewsletterMasks( frame, side ) {
+	await frame.evaluate( async ( target ) => {
+		const drawings = document.querySelectorAll( '.parity-subject .cr-reasons__drawing' );
+		if ( drawings.length !== 4 ) throw new Error( `${ target }: expected four Newsletter drawings, found ${ drawings.length }` );
+		const urls = Array.from( drawings ).flatMap( ( drawing ) =>
+			[ '::before', '::after' ].map( ( pseudo ) => {
+				const mask = getComputedStyle( drawing, pseudo ).maskImage;
+				const url = /^url\("([^"]+)"\)$/.exec( mask )?.[ 1 ];
+				if ( ! url ) throw new Error( `${ target }: missing Newsletter mask on ${ pseudo }: ${ mask }` );
+				return url;
+			} ),
+		);
+		if ( new Set( urls ).size !== 8 ) throw new Error( `${ target }: expected eight distinct Newsletter masks` );
+
+		let timer;
+		try {
+			await Promise.race( [
+				Promise.all( urls.map( async ( url ) => {
+					const image = new Image();
+					image.src = url;
+					try {
+						await image.decode();
+					} catch {
+						throw new Error( `${ target }: could not decode Newsletter mask ${ url }` );
+					}
+				} ) ),
+				new Promise( ( _, reject ) => {
+					timer = setTimeout( () => reject( new Error( `${ target }: Newsletter masks did not decode within 10 s` ) ), 10000 );
+				} ),
+			] );
+		} finally {
+			clearTimeout( timer );
+		}
+	}, side );
+}
+
 // Repeat probe + screenshot until two consecutive results are identical.
 async function stable( frame, locate, args, dpr, side ) {
 	const deadline = Date.now() + 30000;
@@ -297,6 +334,7 @@ async function stable( frame, locate, args, dpr, side ) {
 		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
+	if ( args.newsletterMasks ) await settleNewsletterMasks( frame, side );
 	let prev = null;
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
@@ -328,7 +366,7 @@ export const setWebfonts = ( families ) => {
 };
 
 function probeArgs( subject, extraClasses = [] ) {
-	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
+	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS, newsletterMasks: subject.id === 'pattern-cr-home-newsletter-reasons' };
 }
 
 // Did the route land on the page it asked for? A login page or a redirect can answer 200, so the status
