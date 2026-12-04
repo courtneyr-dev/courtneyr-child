@@ -325,6 +325,19 @@ for ( const width of [ 781, 782, 783, 1024, 1280 ] ) {
 		return res;
 	};
 	const adminMeta = { surfaces: [ 'admin-screen' ], tags: [], routes: [], adminScreens: [], skipped: [], versions: {} };
+	const dashboard = await browser.newPage();
+	await dashboard.setContent( `
+		<main>
+			<div id="edac_dashboard_scan_summary"><div class="edac-widget">
+				<div id="widget-progress" role="progressbar" aria-valuenow="50" style="width:100px;height:20px"></div>
+			</div></div>
+			<div id="other-progress" class="edac-widget" role="progressbar" aria-valuenow="50" style="width:100px;height:20px"></div>
+		</main>
+	` );
+	const widget = await measurePage( dashboard, { surface: 'admin-screen', route: 'dashboard', path: '/wp-admin/index.php', logged: true, width: 1280, mode: 'light', status: 200, screenOwner: 'core' } );
+	const widgetRows = widget.failures.filter( ( f ) => f.check === 'axe:aria-progressbar-name' );
+	check( 'only the real Dashboard widget markup gets Accessibility Checker ownership', widgetRows.some( ( f ) => f.selector === '#widget-progress' && f.owner === 'plugin:accessibility-checker' ) && widgetRows.some( ( f ) => f.selector === '#other-progress' && f.owner === 'core' ), brief( widgetRows ) );
+	await dashboard.close();
 	const coverLight = await measureAdmin( 'admin-cover.html', 'light' );
 	const coverDark = await measureAdmin( 'admin-cover.html', 'dark' );
 	const darkCover = coverDark.failures.filter( ( f ) => /focus-obscured|focus-visible/.test( f.check ) );

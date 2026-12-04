@@ -163,23 +163,7 @@ async function runAxe( target, isCanvas ) {
 					}
 				} catch {}
 				const d = ( node.any[ 0 ] || {} ).data || {};
-				const owner = ( () => {
-					const el = mark && document.querySelector( `[data-cr-sweep-a="${ mark }"]` );
-					if ( ! el ) {
-						return null;
-					}
-					// Core chrome on every admin screen: menu, toolbar, footer, Screen Options.
-					if ( el.closest( '#wpadminbar, #adminmenumain, #wpfooter, #screen-meta, #screen-meta-links' ) ) {
-						return 'core';
-					}
-					if ( el.closest( '[class*="yoast"], [id*="yoast"], [class*="wpseo"], [id*="wpseo"]' ) ) {
-						return 'plugin:wordpress-seo';
-					}
-					if ( el.closest( '[class*="post-kinds"], [class*="pkiw"], [id*="pkiw"]' ) ) {
-						return 'plugin:post-kinds-for-indieweb';
-					}
-					return null;
-				} )();
+				const owner = mark === null ? null : window.__crSweep.markupOwner( 'data-cr-sweep-a', mark );
 				return { target: node.target.join( ' >>> ' ), mark, owner, html: node.html.slice( 0, 160 ), ratio: d.contrastRatio, fg: d.fgColor, bg: d.bgColor, expected: d.expectedContrastRatio, summary: ( node.failureSummary || '' ).slice( 0, 240 ) };
 			} ),
 		} );

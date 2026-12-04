@@ -645,6 +645,9 @@
 		if ( el.closest( '[class*="post-kinds"], [class*="pkiw"], [id*="pkiw"]' ) ) {
 			return 'plugin:post-kinds-for-indieweb';
 		}
+		if ( el.closest( '#edac_dashboard_scan_summary .edac-widget' ) ) {
+			return 'plugin:accessibility-checker';
+		}
 		// The block editor's own interface: @wordpress/components and the editor packages.
 		if ( document.body.classList.contains( 'block-editor-page' ) && el.closest( '[class*="components-"], [class*="block-editor-"], [class*="editor-"], [class*="edit-post-"], [class*="edit-site-"], [class*="interface-"]' ) ) {
 			return 'core';
