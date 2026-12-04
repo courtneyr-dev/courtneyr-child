@@ -1,14 +1,14 @@
 {
 	"route": "long-form-evidence",
 	"binding": {
-		"base": "22c0d8f48911f12e6a4ec1275d13658f5a99291b",
+		"base": "c6046e1e7ba5f19a1c821d425918cb6d3e07913b",
 		"pr": 422
 	},
 	"approved_by": "Courtney (approved 2026-12-04)",
 	"reviewed": {
-		"run": 47278738794,
-		"base": "22c0d8f48911f12e6a4ec1275d13658f5a99291b",
-		"head": "38ae72b18e6e36d30574d842a7a24630a3a6e943"
+		"run": 47319653503,
+		"base": "c6046e1e7ba5f19a1c821d425918cb6d3e07913b",
+		"head": "f9142115928eb686da7de52cd6765ea033a25aa2"
 	},
 	"records": [
 		{
