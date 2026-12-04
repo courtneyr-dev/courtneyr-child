@@ -24,7 +24,7 @@ export async function seed( browser, url, storageState, subjects ) {
 		await page.waitForFunction( () => window.wp?.blocks?.getBlockTypes?.().length > 50 && window.wp?.apiFetch );
 		const payload = subjects.slice().sort( ( a, b ) => a.id.localeCompare( b.id ) ).map( ( s ) => ( { id: s.id, slug: s.slug, markup: s.markup, block: s.block, attributes: s.attributes, inner: s.inner, wrap: s.wrap, format: s.format, postKind: s.postKind, excerpt: s.excerpt } ) );
 		const dates = seedDates( subjects.map( ( s ) => s.id ) );
-		return await page.evaluate( async ( { list, dates, concurrency } ) => {
+		return await page.evaluate( async ( { list, dates, venueDate, concurrency } ) => {
 			const kinds = await wp.apiFetch( { path: '/wp/v2/kind?per_page=100&hide_empty=false&_fields=id,slug' } );
 			const cats = await wp.apiFetch( { path: '/wp/v2/categories?per_page=100&_fields=id,slug' } );
 			const catIds = cats.filter( ( c ) => [ 'wordpress', 'accessibility', 'indieweb' ].includes( c.slug ) ).map( ( c ) => c.id );
@@ -43,7 +43,24 @@ export async function seed( browser, url, storageState, subjects ) {
 						if ( s.block === 'post-kinds-indieweb/venue-detail' && ! attributes?.venueId ) {
 							const venue = await wp.apiFetch( { path: '/wp/v2/pkiw_venue', method: 'POST', data: { name: 'Parity venue', slug: 'parity-venue' } } );
 							if ( ! Number.isInteger( venue.id ) || venue.id < 1 ) throw new Error( 'venue seed returned no term ID' );
-							attributes = { ...attributes, venueId: venue.id };
+							const checkin = kinds.find( ( k ) => k.slug === 'checkin' );
+							if ( ! checkin ) throw new Error( 'checkin kind missing from venue seed' );
+							const visit = await wp.apiFetch( {
+								path: '/wp/v2/posts',
+								method: 'POST',
+								data: {
+									title: 'Parity venue check-in',
+									slug: 'parity-venue-check-in',
+									status: 'publish',
+									date: venueDate,
+									kind: [ checkin.id ],
+									pkiw_venue: [ venue.id ],
+								},
+							} );
+							if ( visit.status !== 'publish' || ! visit.kind?.includes( checkin.id ) || ! visit.pkiw_venue?.includes( venue.id ) ) {
+								throw new Error( 'venue check-in seed lost its status, kind, or term' );
+							}
+							attributes = { ...attributes, venueId: venue.id, showCheckins: true };
 						}
 						let b = build( [ s.block, attributes, s.inner ] );
 						if ( s.wrap ) b = wp.blocks.createBlock( s.wrap[ 0 ], s.wrap[ 1 ] || {}, [ b ] );
@@ -70,7 +87,7 @@ export async function seed( browser, url, storageState, subjects ) {
 				while ( next < list.length ) await one( list[ next++ ] );
 			} ) );
 			return out;
-		}, { list: payload, dates, concurrency: SEED_CONCURRENCY } );
+		}, { list: payload, dates, venueDate: SEED_DATE, concurrency: SEED_CONCURRENCY } );
 	} finally {
 		await ctx.close();
 	}
