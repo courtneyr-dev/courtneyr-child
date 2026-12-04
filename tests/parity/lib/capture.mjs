@@ -237,7 +237,8 @@ function addStill( css ) {
 }
 
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-async function paintedFonts( cdp, inFrame ) {
+async function paintedFonts( cdp, inFrame, subjectId ) {
+	const trace = subjectId === 'plugin-post-kinds-indieweb-wrapped-strip';
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
@@ -268,7 +269,13 @@ async function paintedFonts( cdp, inFrame ) {
 		try {
 			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
 			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
-		} catch {}
+			if ( trace ) {
+				const { outerHTML } = await cdp.send( 'DOM.getOuterHTML', { nodeId } );
+				console.log( 'wrapped-strip-font', JSON.stringify( { inFrame, key, fonts, outerHTML } ) );
+			}
+		} catch ( error ) {
+			if ( trace ) console.log( 'wrapped-strip-font-error', JSON.stringify( { inFrame, key, message: error.message } ) );
+		}
 	}
 	return out;
 }
@@ -422,7 +429,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		if ( subject.isolateArticleCornerStar ) await isolateArticleCornerStar( page );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, false );
+		shot.painted = await paintedFonts( cdp, false, subject.id );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
@@ -487,7 +494,7 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, true );
+		shot.painted = await paintedFonts( cdp, true, subject.id );
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
