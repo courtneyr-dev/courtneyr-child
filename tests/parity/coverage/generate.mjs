@@ -3,7 +3,7 @@
 // sources that register them, matched against the fixtures in subjects.mjs and the reasons in
 // exclusions.json.
 //
-//   node coverage/generate.mjs [--deps <dir>] [--runtime <parity-provenance.json>] [--out manifest.json] [--write] [--check]
+//   node coverage/generate.mjs [--deps <dir>] [--runtime <parity-provenance.json>] [--out manifest.json] [--storybook-out tokens-and-variations.json] [--write] [--check]
 //
 // --deps reads plugin blocks from the pinned clones. --runtime adds the block styles WordPress registered
 // at boot (styles registered in loops over constant tables can't be read statically). --write refreshes
@@ -127,6 +127,14 @@ function childBlockRows() {
 	return rows;
 }
 
+function themeStylePartials( dir = path.join( REPO, 'styles' ) ) {
+	return fs.readdirSync( dir, { withFileTypes: true } ).flatMap( ( entry ) => {
+		const file = path.join( dir, entry.name );
+		if ( entry.isDirectory() ) return themeStylePartials( file );
+		return entry.name.endsWith( '.json' ) ? [ file ] : [];
+	} ).sort();
+}
+
 // theme.json styles.blocks.*.variations and section styles under styles/ that name blockTypes.
 function themeJsonRows() {
 	const rows = [];
@@ -134,8 +142,7 @@ function themeJsonRows() {
 	for ( const [ block, def ] of Object.entries( theme.styles?.blocks || {} ) ) {
 		for ( const v of Object.keys( def.variations || {} ) ) rows.push( { id: `style:${ block }/${ v }`, type: 'block-style', block, style: v, source: 'theme.json' } );
 	}
-	const walk = ( dir ) => fs.readdirSync( dir, { withFileTypes: true } ).flatMap( ( e ) => ( e.isDirectory() ? walk( path.join( dir, e.name ) ) : [ path.join( dir, e.name ) ] ) );
-	for ( const f of walk( path.join( REPO, 'styles' ) ).filter( ( x ) => x.endsWith( '.json' ) ) ) {
+	for ( const f of themeStylePartials() ) {
 		const json = JSON.parse( fs.readFileSync( f, 'utf8' ) );
 		const slug = json.slug || path.basename( f, '.json' );
 		for ( const b of json.blockTypes || [] ) rows.push( { id: `style:${ b }/${ slug }`, type: 'block-style', block: b, style: slug, source: rel( f ) } );
@@ -246,11 +253,35 @@ export async function generate( { depsDir, runtimeFile, write = false } = {} ) {
 	return { generatedFrom: { plugins: Boolean( depsDir ), runtime: Boolean( runtimeFile ) }, counts, unreadable: runtimeFile ? [] : styles.unreadable, stale, badExclusions, unusedExclusions, unknownCovers, rows };
 }
 
+// Preserve WordPress references and partials instead of resolving them as flat
+// values. Stories can distinguish the base settings from scheme and section overrides.
+export function storybookTokensAndVariations( manifest ) {
+	const theme = JSON.parse( fs.readFileSync( path.join( REPO, 'theme.json' ), 'utf8' ) );
+	return {
+		version: 1,
+		generatedFrom: manifest.generatedFrom,
+		unreadableRegistrations: manifest.unreadable,
+		tokens: {
+			settings: theme.settings,
+			styles: theme.styles,
+			partials: Object.fromEntries( themeStylePartials().map( ( file ) => [ rel( file ), JSON.parse( fs.readFileSync( file, 'utf8' ) ) ] ) ),
+		},
+		variations: manifest.rows.filter( ( row ) => row.type === 'block-style' ),
+	};
+}
+
 if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
 	const args = process.argv.slice( 2 );
 	const opt = ( n ) => ( args.includes( n ) ? args[ args.indexOf( n ) + 1 ] : undefined );
 	const manifest = await generate( { depsDir: opt( '--deps' ) && path.resolve( opt( '--deps' ) ), runtimeFile: opt( '--runtime' ) && path.resolve( opt( '--runtime' ) ), write: args.includes( '--write' ) } );
 	if ( opt( '--out' ) ) fs.writeFileSync( opt( '--out' ), JSON.stringify( manifest, null, '\t' ) + '\n' );
+	const storybookOut = opt( '--storybook-out' );
+	if ( args.includes( '--storybook-out' ) && ( ! storybookOut || storybookOut.startsWith( '--' ) ) ) {
+		throw new Error( '--storybook-out needs a JSON output path' );
+	}
+	if ( storybookOut ) {
+		fs.writeFileSync( storybookOut, JSON.stringify( storybookTokensAndVariations( manifest ), null, '\t' ) + '\n' );
+	}
 	const c = manifest.counts;
 	console.log( `coverage: ${ c.rows } rows, ${ c.required } required, ${ c.covered } covered, ${ c.excluded } excluded (${ Object.entries( c.excludedByKind ).filter( ( [ , n ] ) => n ).map( ( [ k, n ] ) => `${ n } ${ k }` ).join( ', ' ) }), ${ c.missing } missing${ manifest.generatedFrom.plugins ? '' : ' (plugin blocks not read: no --deps)' }` );
 	for ( const r of manifest.rows.filter( ( x ) => x.status === 'missing' ) ) console.log( `  MISSING ${ r.id }  (${ r.sources.join( ', ' ) })` );
