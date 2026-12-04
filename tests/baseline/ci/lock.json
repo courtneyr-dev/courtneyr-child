@@ -41,7 +41,7 @@
 		},
 		"social-webmention-importer": {
 			"repo": "courtneyr-dev/social-webmention-importer",
-			"sha": "b557e4deb6f2b5adfb693c6935813757131dbc37",
+			"sha": "eceef1f6677dc9f77e62f4f6f5bf1a94d29c17e4",
 			"mount": "/wordpress/wp-content/plugins/social-webmention-importer",
 			"header": "social-webmention-importer.php"
 		}
