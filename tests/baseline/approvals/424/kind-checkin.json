@@ -1,0 +1,214 @@
+{
+	"route": "kind-checkin",
+	"binding": {
+		"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8",
+		"pr": 424
+	},
+	"approved_by": "",
+	"reviewed": {
+		"run": 47260318655,
+		"base": "6fa32a69db05b1976991cb95bec4d9042eb715d8",
+		"head": "df08e181bb3ea1c4f5b49046ebb44b0e971bfce9"
+	},
+	"records": [
+		{
+			"route": "kind-checkin",
+			"view": "1280x800/light/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "1280x800/dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "1280x800/system-dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "412x839/light/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "412x839/dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "412x839/system-dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "320x800/light/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "320x800/dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "320x800/system-dark/out",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "919297",
+			"after": "919571"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "1280x800/light/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "1280x800/dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "1280x800/system-dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "412x839/light/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "412x839/dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "412x839/system-dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "320x800/light/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "320x800/dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		},
+		{
+			"route": "kind-checkin",
+			"view": "320x800/system-dark/in",
+			"kind": "bytes",
+			"fields": [
+				"bytes"
+			],
+			"target": "css",
+			"before": "1014055",
+			"after": "1014329"
+		}
+	],
+	"pixels": {}
+}
