@@ -287,7 +287,7 @@ function unresolvedGlyph( side ) {
 }
 
 // Repeat probe + screenshot until two consecutive results are identical.
-async function stable( frame, locate, args, dpr, side ) {
+export async function stable( frame, locate, args, dpr, side ) {
 	const deadline = Date.now() + 30000;
 	let keysDeadline = 0;
 	for ( ;; ) {
