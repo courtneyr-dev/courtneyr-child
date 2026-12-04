@@ -962,7 +962,7 @@ async function hoverPass( page ) {
 
 class BusyError extends Error {}
 
-async function shoot( browser, base, route, view, scheme, auth, state, inject, fontCache ) {
+async function shoot( browser, base, route, view, scheme, auth, state, inject, fontCache, log ) {
 	const ctx = await newContext( browser, { base, view, scheme, auth, state, fontCache } );
 	const page = await ctx.newPage();
 	// The pointer starts at (0,0), over the admin bar's first menu, and the menu opened during load
@@ -1259,7 +1259,7 @@ export async function capture( opts ) {
 						let shot1;
 						for ( let attempt = 1; ; attempt++ ) {
 							try {
-								shot1 = await shoot( browser, base, route, view, scheme, auth, state, inject, fontCache );
+								shot1 = await shoot( browser, base, route, view, scheme, auth, state, inject, fontCache, log );
 								break;
 							} catch ( e ) {
 								if ( ! ( e instanceof BusyError ) || attempt >= 3 ) {
