@@ -387,6 +387,31 @@ export async function otherSideIdentity( d, probe ) {
 	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
 }
 
+async function reportVenueDate( page, subject ) {
+	if ( subject.id !== 'plugin-post-kinds-indieweb-venue-detail' ) return;
+
+	const date = page.locator( '.parity-subject .venue-detail__checkin-date' );
+	await date.waitFor( { state: 'visible', timeout: 10000 } );
+	const read = () => date.evaluate( ( element ) => {
+		const style = getComputedStyle( element );
+		const item = element.closest( '.venue-detail__checkin-item' );
+		return {
+			text: element.textContent.trim(),
+			ink: style.color,
+			opacity: Number( style.opacity ),
+			surface: getComputedStyle( item ).backgroundColor,
+		};
+	} );
+	const rest = await read();
+	let hover = null;
+	if ( await page.evaluate( () => matchMedia( '(hover: hover)' ).matches ) ) {
+		await date.hover();
+		hover = await read();
+	}
+	process.stdout.write( `Venue date paint ${ page.viewportSize().width } ${ page.context().scheme }: ${ JSON.stringify( { rest, hover } ) }
+` );
+}
+
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();
 	const page = await ctx.newPage();
@@ -408,6 +433,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, false );
+		await reportVenueDate( page, subject );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
