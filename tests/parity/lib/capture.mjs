@@ -238,7 +238,7 @@ function addStill( css ) {
 
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
 export async function paintedFonts( cdp, inFrame, subjectId ) {
-	const trace = subjectId === 'plugin-post-kinds-indieweb-wrapped-strip';
+	const measureWrappedSubtree = subjectId === 'plugin-post-kinds-indieweb-wrapped-strip';
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
@@ -260,21 +260,36 @@ export async function paintedFonts( cdp, inFrame, subjectId ) {
 		if ( n.nodeName === 'IFRAME' ) return;
 		const a = n.attributes || [];
 		const i = a.indexOf( 'data-parity-key' );
-		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n.nodeId ] );
+		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n ] );
 		for ( const c of n.children || [] ) walk( c );
 	};
 	for ( const c of docNode.children || [] ) walk( c );
+	const fontFamilies = async ( nodeId ) => {
+		const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
+		return fonts.map( ( font ) => `${ font.familyName }${ font.isCustomFont ? ' (webfont)' : '' }` );
+	};
+	const subtreeNodeIds = ( node ) => {
+		if ( node.nodeName === 'IFRAME' ) return [];
+		const ids = node.nodeType === 1 || ( node.nodeType === 3 && node.nodeValue.trim() ) ? [ node.nodeId ] : [];
+		for ( const child of [ ...( node.children || [] ), ...( node.pseudoElements || [] ), ...( node.shadowRoots || [] ) ] ) {
+			ids.push( ...subtreeNodeIds( child ) );
+		}
+		return ids;
+	};
 	const out = {};
-	for ( const [ key, nodeId ] of keyed ) {
+	for ( const [ key, node ] of keyed ) {
+		if ( measureWrappedSubtree && key === 'root' ) {
+			// Chromium limits a single font probe to two layout levels, which misses text behind editor wrappers.
+			const ids = subtreeNodeIds( node );
+			const families = new Set( ( await Promise.all( ids.map( fontFamilies ) ) ).flat() );
+			out[ key ] = [ ...families ].sort();
+			continue;
+		}
 		try {
-			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
-			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
-			if ( trace ) {
-				const { outerHTML } = await cdp.send( 'DOM.getOuterHTML', { nodeId } );
-				console.log( 'wrapped-strip-font', JSON.stringify( { inFrame, key, fonts, outerHTML } ) );
-			}
+			const families = await fontFamilies( node.nodeId );
+			if ( families.length ) out[ key ] = families.sort();
 		} catch ( error ) {
-			if ( trace ) console.log( 'wrapped-strip-font-error', JSON.stringify( { inFrame, key, message: error.message } ) );
+			if ( measureWrappedSubtree ) throw error;
 		}
 	}
 	return out;
