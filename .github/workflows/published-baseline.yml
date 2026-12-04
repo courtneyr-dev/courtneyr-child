@@ -249,6 +249,20 @@ jobs:
           [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
           echo "diff exit $code"
           exit $code
+      # #422: Sol's two pixel plants (tests/baseline/plant-pixels.mjs) on a copy of these captures.
+      # Each must fail the gate; the unplanted captures must pass before and after.
+      - name: Pixel plants
+        if: success() && github.event_name == 'pull_request'
+        env:
+          MAIN: ${{ needs.plan.outputs.main }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          cp -R "$RUNNER_TEMP/captures" "$RUNNER_TEMP/plants"
+          rm -rf "$RUNNER_TEMP/plants/diffs"
+          node tests/baseline/plant-pixels.mjs "$RUNNER_TEMP/plants" --base "$MAIN" --pr "$PR" | tee "$RUNNER_TEMP/plants.txt"
+          code=${PIPESTATUS[0]}
+          { echo '### Pixel plants'; echo '```'; cat "$RUNNER_TEMP/plants.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
