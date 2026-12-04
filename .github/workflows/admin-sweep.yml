@@ -54,8 +54,7 @@ jobs:
               const set = c.sets[s];
               if (!set || !set.screens?.length) { console.error(`unknown or empty set ${s}`); process.exit(1); }
               const n = Math.max(1, Math.ceil(set.screens.length / (set.perShard || 14)));
-              if (s !== "dark-full" || n !== 9) { console.error("expected the nine-shard dark-full set"); process.exit(1); }
-              out.push({ set: s, shard: 6, shards: n });
+              for (let i = 0; i < n; i++) out.push({ set: s, shard: i, shards: n });
             }
             if (!out.length) { console.error("empty matrix"); process.exit(1); }
             console.log(JSON.stringify({ include: out }));')
