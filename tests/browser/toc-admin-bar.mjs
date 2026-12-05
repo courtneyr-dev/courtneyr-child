@@ -206,16 +206,20 @@ for ( const auth of [ 'out', 'in' ] ) {
 		return el ? `${ el.tagName.toLowerCase() }${ el.id ? `#${ el.id }` : '' }${ el.classList.length ? `.${ [ ...el.classList ].join( '.' ) }` : '' }${ item ? ` in #${ item.id }` : '' }` : 'nothing';
 	}, [ x, y ] );
 	const overRail = () => page.evaluate( ( [ px, py, sel ] ) => !! document.elementFromPoint( px, py )?.closest( sel ), [ wx, wy, RAIL ] );
-	// The pointer starts at 0,0, over the admin bar's first menu. A menu it opened there stays open
-	// until its close delay runs out after the pointer leaves, and can cover the rail meanwhile.
-	// A person waits for that; the wait is bounded, and a rail still covered fails below.
+	// The pointer starts at 0,0, over the admin bar's W menu, which can open there and reach down over
+	// the rail (#wp-admin-bar-support-forums covered it in run 47480712787). Moving straight onto the rail
+	// would land on that menu and hold it open, so the pointer first goes to the article beside the rail,
+	// as the tooltip check below starts at 5,300, and the menu gets a bounded wait to close.
 	const before = await under( wx, wy );
-	await page.mouse.move( wx, wy );
+	const open = () => page.evaluate( () => [ ...document.querySelectorAll( '#wpadminbar li.hover' ) ].map( ( li ) => `#${ li.id }` ).join( ' ' ) );
+	const opened = await open();
+	await page.mouse.move( Math.min( box.x + box.width + 120, 1270 ), wy );
 	const start = Date.now();
-	while ( ! await overRail() && Date.now() - start < 3000 ) {
+	while ( await open() && Date.now() - start < 3000 ) {
 		await page.waitForTimeout( 100 );
 	}
-	console.log( `     pointer over ${ before } before the move, over the rail after ${ Date.now() - start } ms` );
+	await page.mouse.move( wx, wy );
+	console.log( `     pointer over ${ before } before the move, open admin-bar menus "${ opened }", closed after ${ Date.now() - start } ms` );
 	check( await overRail(), `${ tag }: precondition, the pointer is over the rail before the wheel`, `pointer over ${ await under( wx, wy ) }` );
 	await page.mouse.wheel( 0, 120 );
 	await page.waitForTimeout( 400 );
