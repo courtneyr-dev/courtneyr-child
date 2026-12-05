@@ -2,7 +2,7 @@
 	"schema": 1,
 	"environment": "t269",
 	"source": {
-		"commit": "f027e117401084e5e1512016448380cb3898d2e1",
+		"commit": "05b72be1f8782d35ba971a67a839f0b70a4e9863",
 		"treeHash": "86ebebf438322ad10ec1818583792747d4445bfca61444153422316bd61d5c43",
 		"themeVersion": "0.7.198"
 	},
@@ -49,7 +49,7 @@
 		},
 		"content": {
 			"posts": 9,
-			"fingerprint": "a5fe349f167c939309d0f181cd6d74afe648f3ea1ac75ba77c2e15452f1ffd85"
+			"fingerprint": "1fe361ff7fd332610fc31f1234a13bd1abbabc6dd5610caeaa31235c394ee4e4"
 		}
 	},
 	"rules": [
