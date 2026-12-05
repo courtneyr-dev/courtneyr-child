@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SEED_DATE } from './lib/seed.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const REPO = path.resolve( HERE, '..', '..' );
@@ -161,6 +162,13 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		root: `.${ blockClass( name ) }`,
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],
+		...( name === 'post-kinds-indieweb/wrapped' ? {
+			attributes: { kind: 'read', year: Number( SEED_DATE.slice( 0, 4 ) ), metrics: [ 'finished' ], topCount: 0 },
+			postKind: '',
+			root: '.pkiw-wrapped',
+			keys: { metric: '.pkiw-wrapped__value' },
+			isolateArticleCornerStar: true,
+		} : {} ),
 	} );
 }
 
