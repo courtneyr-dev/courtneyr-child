@@ -449,25 +449,6 @@
 			"expires": "2027-01-15"
 		},
 		{
-			"id": "unavailable-block-post-glyph--blog",
-			"scope": "unavailable",
-			"subject": "block-post-glyph--blog",
-			"views": [
-				"desktop dark",
-				"desktop light",
-				"pixel7 dark",
-				"pixel7 light"
-			],
-			"kind": "root-count",
-			"key": "root",
-			"side": "front",
-			"count": 0,
-			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
-			"owner": "courtneyr-dev",
-			"date": "2026-11-30",
-			"expires": "2027-01-22"
-		},
-		{
 			"id": "unavailable-block-term-chips--kind-chip",
 			"scope": "unavailable",
 			"subject": "block-term-chips--kind",
