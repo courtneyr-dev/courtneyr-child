@@ -118,13 +118,14 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 			found[ 0 ].setAttribute( 'data-parity-key', key );
 			const cs = getComputedStyle( found[ 0 ] );
 			for ( const p of props ) out.nodes[ key ].styles[ p ] = p === 'painted-background' ? painted( found[ 0 ] ) : cs.getPropertyValue( p );
-			// Is an editor-only position caused by core's block wrapper class? Read position without it, then
-			// put it back in the same task, before anything can render.
-			const w = 'block-editor-block-list__block';
-			if ( found[ 0 ].classList.contains( w ) ) {
-				found[ 0 ].classList.remove( w );
+			// Is an editor-only position caused by core's block wrapper classes? A block with inner blocks also
+			// carries the layout class, which core positions too. Read position without them, then put them back
+			// in the same task, before anything can render.
+			const wrappers = [ 'block-editor-block-list__block', 'block-editor-block-list__layout' ].filter( ( c ) => found[ 0 ].classList.contains( c ) );
+			if ( wrappers.includes( 'block-editor-block-list__block' ) ) {
+				found[ 0 ].classList.remove( ...wrappers );
 				out.nodes[ key ].positionWithoutWrapper = getComputedStyle( found[ 0 ] ).position;
-				found[ 0 ].classList.add( w );
+				found[ 0 ].classList.add( ...wrappers );
 			}
 		}
 	}
@@ -475,6 +476,20 @@ export async function otherSideIdentity( d, probe ) {
 	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
 }
 
+// The single-post template can paint a star over the block crop at desktop widths.
+async function isolateArticleCornerStar( page ) {
+	if ( ! await page.evaluate( () => matchMedia( '(min-width: 1100px)' ).matches ) ) return;
+
+	const selector = 'body.single .single-post__content:has(.parity-subject)';
+	const article = page.locator( selector );
+	const content = await article.evaluate( ( element ) => getComputedStyle( element, '::before' ).content );
+	if ( content !== '"✺"' ) throw new Error( `front: expected the article corner star, got ${ content }` );
+
+	await page.addStyleTag( { content: `${ selector }::before { visibility: hidden !important; }` } );
+	const visibility = await article.evaluate( ( element ) => getComputedStyle( element, '::before' ).visibility );
+	if ( visibility !== 'hidden' ) throw new Error( 'front: article corner star remained visible' );
+}
+
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();
 	const page = await ctx.newPage();
@@ -493,6 +508,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 			throw err;
 		}
 		await page.mouse.move( 0, 0 );
+		if ( subject.isolateArticleCornerStar ) await isolateArticleCornerStar( page );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, false );

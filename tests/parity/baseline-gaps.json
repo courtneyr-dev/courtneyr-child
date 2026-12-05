@@ -862,36 +862,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-plugin-post-kinds-indieweb-steps-style-root-position",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-steps",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-plugin-post-kinds-indieweb-steps-style-root-padding-left",
 			"scope": "style",
 			"subject": "plugin-post-kinds-indieweb-steps",
@@ -1042,36 +1012,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--cr-comic-panels-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--cr-comic-panels",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--lookbook-hotspots-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--lookbook-hotspots",
@@ -1094,36 +1034,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--lookbook-hotspots-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--lookbook-hotspots",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -1910,36 +1820,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-list--list-check-style-root-position",
-			"scope": "style",
-			"subject": "style-core-list--list-check",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-list--list-check-style-root-painted-font",
 			"scope": "style",
 			"subject": "style-core-list--list-check",
@@ -2090,36 +1970,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--cr-quote-paper-butter-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--cr-quote-paper-butter",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--cr-quote-paper-butter-style-text-line-height",
 			"scope": "style",
 			"subject": "style-core-quote--cr-quote-paper-butter",
@@ -2202,66 +2052,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--message-bubble-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--message-bubble",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--typewriter-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--typewriter",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -2956,66 +2746,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--duotone-mood-gallery-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--duotone-mood-gallery",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--map-pinned-geo-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--map-pinned-geo",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -3784,36 +3514,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-list--list-check-circle-style-root-position",
-			"scope": "style",
-			"subject": "style-core-list--list-check-circle",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-list--list-check-circle-style-root-painted-font",
 			"scope": "style",
 			"subject": "style-core-list--list-check-circle",
@@ -4164,36 +3864,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--cr-quote-paper-ivory-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--cr-quote-paper-ivory",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--cr-quote-paper-ivory-style-text-line-height",
 			"scope": "style",
 			"subject": "style-core-quote--cr-quote-paper-ivory",
@@ -4216,36 +3886,6 @@
 				"pixel7 dark": {
 					"editor": "32.7551px",
 					"front": "30.7079px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--whiteboard-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--whiteboard",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -5562,36 +5202,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--before-after-pairs-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--before-after-pairs",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--dynamic-query-gallery-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--dynamic-query-gallery",
@@ -5644,36 +5254,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--masonry-cascade-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--masonry-cascade",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -6936,36 +6516,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--cr-quote-paper-lavender-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--cr-quote-paper-lavender",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--cr-quote-paper-lavender-style-text-line-height",
 			"scope": "style",
 			"subject": "style-core-quote--cr-quote-paper-lavender",
@@ -6988,36 +6538,6 @@
 				"pixel7 dark": {
 					"editor": "32.7551px",
 					"front": "30.7079px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--notebook-scrap-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--notebook-scrap",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -8684,36 +8204,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--bordered-grid-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--bordered-grid",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--filmstrip-snap-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--filmstrip-snap",
@@ -8744,36 +8234,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--filmstrip-snap-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--filmstrip-snap",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--mosaic-spotlight-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--mosaic-spotlight",
@@ -8796,36 +8256,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--mosaic-spotlight-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--mosaic-spotlight",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -10100,36 +9530,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "rgb(251, 250, 245)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--cr-quote-paper-peach-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--cr-quote-paper-peach",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -12092,36 +11492,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--caption-prominent-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--caption-prominent",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--filter-tags-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--filter-tags",
@@ -12174,36 +11544,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--panorama-360-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--panorama-360",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -13568,36 +12908,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--cr-quote-paper-sky-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--cr-quote-paper-sky",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--cr-quote-paper-sky-style-text-line-height",
 			"scope": "style",
 			"subject": "style-core-quote--cr-quote-paper-sky",
@@ -14896,36 +14206,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--headline-mosaic-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--headline-mosaic",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--photo-essay-scroll-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--photo-essay-scroll",
@@ -14948,36 +14228,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--photo-essay-scroll-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--photo-essay-scroll",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -15784,36 +15034,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--chalkboard-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--chalkboard",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--chalkboard-style-cite-painted-background",
 			"scope": "style",
 			"subject": "style-core-quote--chalkboard",
@@ -15940,36 +15160,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--decorative-marks-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--decorative-marks",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--decorative-marks-style-text-painted-background",
 			"scope": "style",
 			"subject": "style-core-quote--decorative-marks",
@@ -15992,36 +15182,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--postcard-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--postcard",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -17506,36 +16666,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--comparison-pairs-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--comparison-pairs",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--justified-rows-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--justified-rows",
@@ -17566,36 +16696,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--justified-rows-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--justified-rows",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--polaroid-stack-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--polaroid-stack",
@@ -17618,36 +16718,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--polaroid-stack-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--polaroid-stack",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -18416,36 +17486,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--comment-card-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--comment-card",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--comment-card-style-root-color",
 			"scope": "style",
 			"subject": "style-core-quote--comment-card",
@@ -18666,36 +17706,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-quote--library-card-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--library-card",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-quote--side-rule-editorial-style-cite-painted-background",
 			"scope": "style",
 			"subject": "style-core-quote--side-rule-editorial",
@@ -18748,36 +17758,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--side-rule-editorial-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--side-rule-editorial",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -21236,36 +20216,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-plugin-post-kinds-indieweb-step-style-root-position",
-			"scope": "style",
-			"subject": "plugin-post-kinds-indieweb-step",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-cover--blur-image-less-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-cover--blur-image-less",
@@ -21356,36 +20306,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--cr-booth-print-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--cr-booth-print",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--lightbox-slideshow-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--lightbox-slideshow",
@@ -21416,36 +20336,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-gallery--lightbox-slideshow-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--lightbox-slideshow",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-gallery--square-tile-style-root-painted-background",
 			"scope": "style",
 			"subject": "style-core-gallery--square-tile",
@@ -21468,36 +20358,6 @@
 				"pixel7 dark": {
 					"editor": "rgb(26, 23, 20)",
 					"front": "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 2px, rgba(255, 255, 255, 0.02) 2px, rgba(255, 255, 255, 0.02) 3px), radial-gradient(rgba(36, 28, 74, 0.08) 1px, rgba(0, 0, 0, 0) 1.2px) over rgb(37, 31, 28)"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-gallery--square-tile-style-root-position",
-			"scope": "style",
-			"subject": "style-core-gallery--square-tile",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",
@@ -21966,36 +20826,6 @@
 			"expires": "2027-03-31"
 		},
 		{
-			"id": "gap-style-core-list--list-boxed-style-root-position",
-			"scope": "style",
-			"subject": "style-core-list--list-boxed",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
 			"id": "gap-style-core-list--list-boxed-style-root-painted-font",
 			"scope": "style",
 			"subject": "style-core-list--list-boxed",
@@ -22198,36 +21028,6 @@
 				"pixel7 dark": {
 					"editor": "24px",
 					"front": "21.6px"
-				}
-			},
-			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01. Fix it in the wave that owns this subject, then delete this entry.",
-			"date": "2026-12-01",
-			"expires": "2027-03-31"
-		},
-		{
-			"id": "gap-style-core-quote--cr-pull-quote-style-root-position",
-			"scope": "style",
-			"subject": "style-core-quote--cr-pull-quote",
-			"key": "root",
-			"kind": "style",
-			"property": "position",
-			"views": {
-				"desktop light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"desktop dark": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 light": {
-					"editor": "relative",
-					"front": "static"
-				},
-				"pixel7 dark": {
-					"editor": "relative",
-					"front": "static"
 				}
 			},
 			"owner": "courtneyr-dev",

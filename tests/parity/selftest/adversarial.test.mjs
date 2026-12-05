@@ -134,6 +134,27 @@ test( '5. the core-wrapper position entry approves core\'s rule and refuses the 
 	assert.equal( allowed( entries, 'any', { scope: 'style', ...dTheme }, 'desktop light' ), null );
 } );
 
+// A block with inner blocks (Quote, Group) carries core's layout class on its own wrapper, and core's
+// content.min.css positions that class too.
+test( '5. the core-wrapper position entry approves core\'s layout rule on a container block and still refuses the theme', async () => {
+	const { entries } = loadAllowlist( new URL( '../allowlist.json', import.meta.url ).pathname, '2026-11-30' );
+	const both = 'class="text block-editor-block-list__block block-editor-block-list__layout"';
+	const front = await probe( card() );
+	const layout = await probe( card( { css: '.block-editor-block-list__layout{position:relative}' } ).replace( 'class="text"', both ) );
+	const coreBoth = await probe( card( { css: '.block-editor-block-list__block{position:relative}.block-editor-block-list__layout{position:relative}' } ).replace( 'class="text"', both ) );
+	const theme = await probe( card( { css: '.text{position:relative}' } ).replace( 'class="text"', both ) );
+	const themeOver = await probe( card( { css: '.block-editor-block-list__layout{position:relative}.text{position:sticky}' } ).replace( 'class="text"', both ) );
+	const diff = ( p ) => compareStyles( p.nodes, front.nodes ).find( ( d ) => d.property === 'position' );
+	for ( const p of [ layout, coreBoth ] ) {
+		assert.equal( diff( p ).cause, 'core-wrapper' );
+		assert.equal( allowed( entries, 'any', { scope: 'style', ...diff( p ) }, 'desktop light' )?.id, 'core-block-wrapper-position' );
+	}
+	for ( const p of [ theme, themeOver ] ) {
+		assert.equal( diff( p ).cause, undefined );
+		assert.equal( allowed( entries, 'any', { scope: 'style', ...diff( p ) }, 'desktop light' ), null );
+	}
+} );
+
 test( '5. a gap entry approves only its own subject, view and recorded values; an area is never recorded', () => {
 	const d = { scope: 'style', key: 'root', kind: 'style', property: 'color', editor: 'rgb(0, 0, 0)', front: 'rgb(1, 1, 1)' };
 	const area = { scope: 'pixel', key: 'root', kind: 'region', value: 400 };

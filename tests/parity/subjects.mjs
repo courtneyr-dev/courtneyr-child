@@ -131,7 +131,7 @@ for ( const id of knownStyles ) {
 	const style = rest.join( '/' );
 	const s = styleSubject( block, style );
 	if ( s ) {
-		add( { ...s, sources: [ 'inc/**', 'assets/css/**' ] } );
+		add( { ...s, sources: [ 'inc/**', 'assets/css/**' ], ...( s.id === 'style-core-quote--pfbt-quote' ? { isolateArticleCornerStar: true } : {} ) } );
 	} else if ( pluginBlocks[ block ] ) {
 		// A style on a plugin card: the card's example, with the style's class, in a post of its kind.
 		const cls = `is-style-${ style }`;
