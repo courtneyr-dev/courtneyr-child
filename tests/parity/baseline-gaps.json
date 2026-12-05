@@ -32423,8 +32423,8 @@
 						"front": "721×39"
 					},
 					"pinned": {
-						"editor": 1357,
-						"front": 11451
+						"editor": 1368,
+						"front": 11462
 					},
 					"failures": [
 						"diff",
@@ -32443,8 +32443,8 @@
 						"front": "721×39"
 					},
 					"pinned": {
-						"editor": 1409,
-						"front": 11503
+						"editor": 1397,
+						"front": 11491
 					},
 					"failures": [
 						"diff",
@@ -32463,8 +32463,8 @@
 						"front": "998×102"
 					},
 					"pinned": {
-						"editor": 7425,
-						"front": 41357
+						"editor": 7455,
+						"front": 41387
 					},
 					"failures": [
 						"diff",
@@ -32483,8 +32483,8 @@
 						"front": "998×102"
 					},
 					"pinned": {
-						"editor": 7214,
-						"front": 41146
+						"editor": 7437,
+						"front": 41369
 					},
 					"failures": [
 						"diff",
@@ -32495,7 +32495,7 @@
 				}
 			},
 			"owner": "courtneyr-dev",
-			"reason": "Recorded from 92722ca5c1e9 (the checkout record run 46687809212, merge checkout 92722ca5c1e9aaaef7f9af8500ad90adaa066de4) on 2026-12-01: the pixels and colors of the difference, pinned. Fix it in the wave that owns this subject, then delete this entry.",
+			"reason": "Four exact pixel views recorded on Post Kinds cde4eb44 in run 47445869670. Compared against plugin base b25173cc in run 47450860019. All four published captures match byte for byte. Fix the remaining editor and published paint difference, then delete the entry.",
 			"date": "2026-12-01",
 			"expires": "2027-03-31"
 		},
