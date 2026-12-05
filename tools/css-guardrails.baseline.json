@@ -31,6 +31,8 @@
 		"cr-contact.css",
 		"cr-craft.css",
 		"cr-editor-quote.css",
+		"cr-editor-search.css",
+		"cr-editor-wrapped.css",
 		"cr-exercise.css",
 		"cr-forms-fallback.css",
 		"cr-forms-label-fallback.css",

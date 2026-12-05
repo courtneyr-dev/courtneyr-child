@@ -4,13 +4,17 @@
 // writes the site's versions for the capture fingerprint.
 //
 //   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--lock <lock.json>]
-//        [--skip-repo <lock.json repo name>]
+//        [--skip-repo <lock.json repo name>] [--seed-file <synthetic PHP seed>]
+//        [--mu-plugin <file>]
 //
 // --lock (or --lock=<file>) names the pins to boot with; without it, the lock.json beside this
 // file. A named lock that doesn't exist fails; so does any pin that isn't a full 40-character SHA,
 // and any fresh checkout whose HEAD isn't its pin (a deps folder is never reused). The workflow passes each build's own
 // lock.json, so a pin bump shows up as a difference between the builds. provenance.json records
 // each checkout's actual HEAD, not what the lock asked for.
+//
+// --mu-plugin mounts one PHP file as a must-use plugin (tests/browser/toc-admin-bar.mjs's admin bar
+// links). The published-page baseline never passes it.
 //
 // Resolves when Playground prints "Ready!", writes <work>/server.pid and <work>/provenance.json,
 // and leaves the server running for capture. Kill the pid when done.
@@ -78,17 +82,28 @@ const theme = path.resolve( opt( 'theme' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
 // --skip-repo <name> leaves one lock.json repo out (a planted fault in tests/browser checks).
+const seedFile = flag( 'seed-file' );
+const captureDir = flag( 'capture-dir' );
+if ( captureDir && ! seedFile ) {
+	throw new Error( '--capture-dir requires a synthetic --seed-file' );
+}
 const skipAt = args.indexOf( '--skip-repo' );
 const skipRepo = skipAt > -1 ? args[ skipAt + 1 ] : null;
 if ( skipAt > -1 && ! Object.hasOwn( LOCK.repos, skipRepo ?? '' ) ) {
 	throw new Error( `--skip-repo ${ skipRepo }: not a repo in lock.json (${ Object.keys( LOCK.repos ).join( ', ' ) })` );
 }
+const muAt = args.indexOf( '--mu-plugin' );
+const muPlugin = muAt > -1 ? path.resolve( args[ muAt + 1 ] ) : null;
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
 // Only the files the seed needs go into the site (not ci/node_modules).
 const tool = path.join( work, 'tool' );
 fs.mkdirSync( path.join( tool, 'ci' ), { recursive: true } );
-for ( const f of [ 'seed-fixtures.php', 'privacy.json', 'ci/seed.php' ] ) {
-	fs.copyFileSync( path.join( TOOL, f ), path.join( tool, f ) );
+if ( seedFile ) {
+	fs.copyFileSync( path.resolve( seedFile ), path.join( tool, 'custom-seed.php' ) );
+} else {
+	for ( const f of [ 'seed-fixtures.php', 'privacy.json', 'ci/seed.php' ] ) {
+		fs.copyFileSync( path.join( TOOL, f ), path.join( tool, f ) );
+	}
 }
 
 // Pinned repos, shallow-fetched at their SHAs.
@@ -160,13 +175,15 @@ for ( const [ name, spec ] of Object.entries( LOCK.repos ).filter( ( [ n ] ) => 
 
 // The WXR at its pinned commit, checked against its recorded hash.
 const wxr = path.join( work, 'wxr.xml' );
-if ( ! fs.existsSync( wxr ) ) {
-	const res = await fetch( `https://raw.githubusercontent.com/${ LOCK.wxr.repo }/${ LOCK.wxr.sha }/${ LOCK.wxr.path }` );
-	fs.writeFileSync( wxr, Buffer.from( await res.arrayBuffer() ) );
-}
-const hash = crypto.createHash( 'sha256' ).update( fs.readFileSync( wxr ) ).digest( 'hex' );
-if ( hash !== LOCK.wxr.sha256 ) {
-	throw new Error( `WXR hash ${ hash } isn't the pinned ${ LOCK.wxr.sha256 }` );
+if ( ! seedFile ) {
+	if ( ! fs.existsSync( wxr ) ) {
+		const res = await fetch( `https://raw.githubusercontent.com/${ LOCK.wxr.repo }/${ LOCK.wxr.sha }/${ LOCK.wxr.path }` );
+		fs.writeFileSync( wxr, Buffer.from( await res.arrayBuffer() ) );
+	}
+	const hash = crypto.createHash( 'sha256' ).update( fs.readFileSync( wxr ) ).digest( 'hex' );
+	if ( hash !== LOCK.wxr.sha256 ) {
+		throw new Error( `WXR hash ${ hash } isn't the pinned ${ LOCK.wxr.sha256 }` );
+	}
 }
 
 const php = `<?php
@@ -208,10 +225,12 @@ add_filter( 'pre_get_avatar_data', function ( $args ) {
 } );
 MU
 );
+${ seedFile ? "require '/wordpress/baseline-tool/custom-seed.php';" : `
 require '/wordpress/baseline-tool/ci/seed.php';
 $swi_ids = get_option( 'cr_baseline_swi_comments' );
 if ( ! is_array( $swi_ids ) || array( 'mixed', 'xonly' ) !== array_keys( $swi_ids ) || array( 'linkedin', 'x', 'plain' ) !== array_keys( (array) $swi_ids['mixed'] ) || array( 'x' ) !== array_keys( (array) $swi_ids['xonly'] ) ) { throw new RuntimeException( 'seed left no SWI comment IDs' ); }
 file_put_contents( '/wordpress/baseline-out/swi-comments.json', wp_json_encode( $swi_ids ) );
+` }
 $wpdb->query( "UPDATE {$wpdb->posts} SET post_modified = post_date, post_modified_gmt = post_date_gmt" );
 wp_cache_flush();
 $plugins = array();
@@ -239,7 +258,7 @@ const blueprint = {
 		{ step: 'activateTheme', themeFolderName: 'courtneyr-child' },
 		...Object.entries( LOCK.repos ).filter( ( [ n, r ] ) => n !== skipRepo && r.mount.includes( '/plugins/' ) ).map( ( [ , r ] ) => r ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
 		{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child baseline' } },
-		{ step: 'importWxr', file: { resource: 'vfs', path: '/wordpress/baseline-wxr.xml' } },
+		...( seedFile ? [] : [ { step: 'importWxr', file: { resource: 'vfs', path: '/wordpress/baseline-wxr.xml' } } ] ),
 		{ step: 'runPHP', code: php },
 	],
 };
@@ -251,7 +270,9 @@ const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK
 	`--mount=${ theme }:/wordpress/wp-content/themes/courtneyr-child`,
 	`--mount=${ tool }:/wordpress/baseline-tool`,
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,
-	`--mount=${ wxr }:/wordpress/baseline-wxr.xml`,
+	...( seedFile ? [] : [ `--mount=${ wxr }:/wordpress/baseline-wxr.xml` ] ),
+	...( captureDir ? [ `--mount=${ path.resolve( captureDir ) }:/mnt/storybook-capture` ] : [] ),
+	...( muPlugin ? [ `--mount=${ muPlugin }:/wordpress/wp-content/mu-plugins/${ path.basename( muPlugin ) }` ] : [] ),
 	...mounts ];
 const log = fs.openSync( path.join( work, 'boot.log' ), 'w' );
 const started = Date.now();
@@ -271,7 +292,9 @@ for ( ;; ) {
 	await new Promise( ( ok ) => setTimeout( ok, 1000 ) );
 }
 fs.copyFileSync( path.join( work, 'out', 'provenance.json' ), path.join( work, 'provenance.json' ) );
-fs.copyFileSync( path.join( work, 'out', 'swi-comments.json' ), path.join( work, 'swi-comments.json' ) );
+if ( ! seedFile ) {
+	fs.copyFileSync( path.join( work, 'out', 'swi-comments.json' ), path.join( work, 'swi-comments.json' ) );
+}
 // Playground answers the first request with a one-time redirect; take it here, not in capture.
 for ( let i = 0; i < 2; i++ ) {
 	await fetch( `http://127.0.0.1:${ port }/` ).then( ( r ) => r.arrayBuffer() ).catch( () => {} );

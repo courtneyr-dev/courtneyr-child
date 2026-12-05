@@ -87,7 +87,7 @@ function header_first_paint_css(): string {
 	@media (max-width: 1024px) {
 		.cr-theme-segments { display: none !important; }
 		.cr-theme-cycle { display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; min-block-size: 44px; padding: 0; background: var(--cr-surface-elevated, #fbfaf5); color: var(--cr-glaucous, #5d72a3); border: none; border-radius: 12px; cursor: pointer; }
-		.site-header__search { display: none !important; }
+		:where(.site-header) .site-header__search { display: none !important; }
 		.site-header__nav .wp-block-navigation__responsive-container-open { display: flex !important; }
 		.site-header__nav .wp-block-navigation__responsive-container:not(.is-menu-open) { display: none !important; }
 	}
@@ -599,7 +599,10 @@ function add_editor_assets(): void {
 			'assets/css/tokens.css',
 			'assets/css/components.css',
 			'assets/css/cr-post-kinds.css',
+			'assets/css/cr-watch-sources.css',
 			'assets/css/cr-evidence-labels.css',
+			'assets/css/cr-editor-wrapped.css',
+			'assets/css/cr-editor-search.css',
 			'assets/css/cr-editor-quote.css',
 		)
 	);
@@ -1169,6 +1172,17 @@ function enqueue_admin_bar_styles_frontend(): void {
 		COURTNEYR_CHILD_URI . '/assets/css/admin.css',
 		array(),
 		COURTNEYR_CHILD_VERSION
+	);
+	// Icons-only mode when the bar's links don't fit (header of the file).
+	wp_enqueue_script(
+		'courtneyr-admin-bar-fit',
+		COURTNEYR_CHILD_URI . '/assets/js/admin-bar-fit.js',
+		array(),
+		COURTNEYR_CHILD_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
 	);
 }
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_bar_styles_frontend' );

@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SEED_DATE } from './lib/seed.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const REPO = path.resolve( HERE, '..', '..' );
@@ -102,14 +103,17 @@ export function styleSubject( block, style ) {
 	const t = CORE[ block ];
 	if ( ! t ) return null;
 	const cls = `is-style-${ style }`;
+	const headerSearch = block === 'core/search' && style === 'cr-header-search';
 	return {
 		id: `style-${ block.replace( '/', '-' ) }--${ style }`,
 		block,
-		attributes: { ...t.attributes, className: cls },
+		attributes: headerSearch
+			? { label: 'Search the site', showLabel: false, placeholder: 'Search…', buttonText: 'Search', buttonPosition: 'no-button', className: `site-header__search ${ cls }` }
+			: { ...t.attributes, className: cls },
 		inner: t.inner,
 		wrap: t.wrap,
 		root: `${ t.root || `.${ blockClass( block ) }` }.${ cls }`,
-		keys: t.keys || {},
+		keys: headerSearch ? { input: 'input' } : t.keys || {},
 		...( t.excerpt ? { excerpt: t.excerpt } : {} ),
 		covers: [ `style:${ block }/${ style }` ],
 	};
@@ -161,6 +165,18 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		root: `.${ blockClass( name ) }`,
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],
+		...( name === 'post-kinds-indieweb/wrapped' ? {
+			attributes: { kind: 'read', year: Number( SEED_DATE.slice( 0, 4 ) ), metrics: [ 'finished' ], topCount: 0 },
+			postKind: '',
+			root: '.pkiw-wrapped',
+			keys: { metric: '.pkiw-wrapped__value' },
+			isolateArticleCornerStar: true,
+		} : {} ),
+		...( name === 'post-kinds-indieweb/wrapped-strip' ? {
+			attributes: { kind: 'read', year: Number( SEED_DATE.slice( 0, 4 ) ) },
+			inner: [ P( 'Read the year in books.' ) ],
+			keys: { text: 'p' },
+		} : {} ),
 	} );
 }
 

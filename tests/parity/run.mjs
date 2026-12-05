@@ -19,7 +19,7 @@ import crypto from 'node:crypto';
 import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor, setWebfonts, frontIdentity, otherSideIdentity } from './lib/capture.mjs';
 import { compareStyles } from './lib/compare.mjs';
 import { comparePixels, readPng, writePng } from './lib/pixels.mjs';
-import { loadAllowlist, allowed, contextDiffs, pixelGap, loadFontExceptions, fontSynthesisFailures } from './lib/allowlist.mjs';
+import { loadAllowlist, allowed, contextDiffs, pixelGap, settlePinned, loadFontExceptions, fontSynthesisFailures } from './lib/allowlist.mjs';
 import { readPins, checkPins } from './lib/pins.mjs';
 import { changedFiles, changedSelection } from './lib/select.mjs';
 import { seed } from './lib/seed.mjs';
@@ -94,6 +94,85 @@ const stats = ( xs ) => {
 	return { n: v.length, min: v[ 0 ], median: v[ Math.floor( v.length / 2 ) ], max: v[ v.length - 1 ], total: v.reduce( ( a, b ) => a + b, 0 ) };
 };
 
+function publishedSearchSnapshot() {
+	const summarize = ( el ) => {
+		const { x, y, width, height } = el.getBoundingClientRect();
+		const style = getComputedStyle( el );
+		return {
+			tag: el.tagName,
+			id: el.id,
+			classes: [ ...el.classList ],
+			role: el.getAttribute( 'role' ),
+			ariaHidden: el.getAttribute( 'aria-hidden' ),
+			open: el.hasAttribute( 'open' ),
+			display: style.display,
+			visibility: style.visibility,
+			box: [ x, y, width, height ],
+		};
+	};
+	return {
+		viewport: [ innerWidth, innerHeight ],
+		overlays: [ ...document.querySelectorAll( '.wp-block-navigation__responsive-container, dialog' ) ].map( summarize ),
+		searches: [ ...document.querySelectorAll( 'input[type="search"]' ) ].map( ( field ) => {
+			const ancestors = [];
+			for ( let el = field.parentElement; el && el !== document.body; el = el.parentElement ) {
+				ancestors.push( summarize( el ) );
+			}
+			return { ...summarize( field ), ancestors };
+		} ),
+	};
+}
+
+async function probePublishedHeaderSearch( context, url, viewport ) {
+	const page = await context.newPage();
+	let step = 'load the source page';
+	try {
+		const response = await page.goto( url );
+		if ( ! response?.ok() ) throw new Error( 'Header Search source page failed to load' );
+		const header = page.locator( '.site-header' );
+		const desktop = header.locator( '.site-header__search' );
+		const mobile = 'form.cr-nav-overlay__search:visible, form.cr-mobile-search:visible';
+		step = 'find desktop search';
+		await desktop.waitFor( { state: 'attached' } );
+		step = 'confirm mobile search starts hidden';
+		await page.locator( mobile ).waitFor( { state: 'hidden' } );
+		const narrow = viewport === 'pixel7';
+		if ( narrow ) {
+			step = 'confirm desktop search is hidden at mobile width';
+			await desktop.waitFor( { state: 'hidden' } );
+			step = 'open the mobile navigation with Enter';
+			await header.locator( '.wp-block-navigation__responsive-container-open' ).press( 'Enter' );
+		}
+		// The custom Navigation Overlay has its own Search block. The fallback form can remain in
+		// Core's hidden default menu, so require one visible form inside the opened container.
+		const form = narrow ? page.locator( '.wp-block-navigation__responsive-container.is-menu-open' ).locator( mobile ) : desktop;
+		step = 'wait for the active search form';
+		await form.waitFor( { state: 'visible' } );
+		const search = form.getByRole( 'searchbox', { name: 'Search the site', exact: true } );
+		if ( narrow ) console.log( 'mobile-search-dom', JSON.stringify( await page.evaluate( publishedSearchSnapshot ) ) );
+		const surface = narrow ? await form.evaluate( ( el ) => el.classList.contains( 'cr-nav-overlay__search' ) ? 'mobile overlay' : 'mobile fallback' ) : 'desktop header';
+		step = 'fill the named searchbox';
+		await search.fill( 'parity search fixture' );
+		const origin = new URL( url ).origin;
+		const results = ( target ) => target.origin === origin && target.searchParams.get( 's' ) === 'parity search fixture';
+		step = 'submit the search and load the results';
+		const [ navigation ] = await Promise.all( [
+			page.waitForResponse( ( result ) => result.request().isNavigationRequest() && results( new URL( result.url() ) ) ),
+			search.press( 'Enter' ),
+		] );
+		if ( ! navigation.ok() ) throw new Error( `Header Search results returned HTTP ${ navigation.status() }` );
+		return { surface, status: navigation.status() };
+	} catch ( cause ) {
+		const snapshot = await page.evaluate( publishedSearchSnapshot ).catch( () => null );
+		console.log( 'search-failure-dom', JSON.stringify( { viewport, step, snapshot } ) );
+		const error = new Error( `published Header Search: could not ${ step } (${ cause.message.split( '\n' )[ 0 ] })`, { cause } );
+		error.shot = await page.screenshot().catch( () => null );
+		throw error;
+	} finally {
+		await page.close();
+	}
+}
+
 async function comparePair( browser, url, state, subject, viewport, scheme, allow ) {
 	const device = VIEWPORTS[ viewport ];
 	const dpr = device.deviceScaleFactor || 1;
@@ -104,6 +183,10 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 	const frontCtx = await newContext( browser, { url, device, scheme } );
 	const editorCtx = await newContext( browser, { url, device, scheme, storageState: state } );
 	try {
+		if ( subject.id === 'style-core-search--cr-header-search' ) {
+			r.headerSearch = await probePublishedHeaderSearch( frontCtx, subject.link, viewport );
+			console.log( 'published-header-search', JSON.stringify( { viewport, scheme, ...r.headerSearch } ) );
+		}
 		// Editor first, so the front's stylesheets can say which of the editor's body classes they name.
 		const editor = await captureEditor( editorCtx, url, subject, subject.postId, dpr, { expectWrapper: subject.expectWrapper } );
 		const front = await captureFront( frontCtx, url, subject, dpr, editor.probe.context.bodyClasses );
@@ -112,6 +195,7 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		r.fontRewrites = { front: frontCtx.fontRewrites.rewrites, editor: editorCtx.fontRewrites.rewrites };
 		r.painted = { editor: editor.painted, front: front.painted };
 		r.canvas = editor.canvas;
+		r.searchLayout = { editor: editor.probe.searchLayout, front: front.probe.searchLayout };
 		const diffs = [
 			// A webfont that failed to load fails the pair on its own, even when both sides fell back alike.
 			...( editor.fontFailures.length ? [ { scope: 'render', key: 'root', kind: 'font-failed', side: 'editor', editor: editor.fontFailures.join( '; ' ), front: '' } ] : [] ),
@@ -162,9 +246,11 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			} catch ( e ) {
 				check = { ok: false, reasons: [ `pinned files unreadable: ${ e.message }` ] };
 			}
-			r.pinned = { entry: gap.id, ok: check.ok, reasons: check.reasons, outside: check.outside };
-			if ( check.ok ) for ( const d of left ) r.allowed.push( { entry: gap.id, ...d } );
-			else r.failures.push( ...left, { scope: 'pixel', key: 'root', kind: 'pinned', editor: check.reasons.join( '; ' ), front: '' } );
+			// A failed check fails the pair, unless a waiver names this subject, view and every finding.
+			const settled = settlePinned( allow, subject.id, view, left, gap.id, check );
+			r.pinned = { entry: gap.id, ok: check.ok, reasons: check.reasons, findings: check.findings, outside: check.outside, waived: settled.waived };
+			r.allowed.push( ...settled.allowed );
+			r.failures.push( ...settled.failures );
 		} else r.failures.push( ...left );
 		if ( RECORD && pixel.failures.length && pixel.evidence ) {
 			const dir = path.join( OUT, 'pixels', tag );

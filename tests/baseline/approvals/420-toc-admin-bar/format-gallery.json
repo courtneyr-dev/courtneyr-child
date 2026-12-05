@@ -1,0 +1,45 @@
+{
+	"route": "format-gallery",
+	"binding": {
+		"base": "17a7897fcddc0aa9a47e3b9f063c95c36be7042f",
+		"pr": 420
+	},
+	"approved_by": "Courtney (approved 2026-12-04)",
+	"reviewed": {
+		"run": 47440149190,
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"head": "af5304a0797a76881c368497ff3f57cad5307813"
+	},
+	"records": [
+		{"route":"format-gallery","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"},
+		{"route":"format-gallery","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632174","after":"634990"},
+		{"route":"format-gallery","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"70888","after":"76935"},
+		{"route":"format-gallery","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"11","after":"12"}
+	],
+	"pixels": {
+
+	}
+}

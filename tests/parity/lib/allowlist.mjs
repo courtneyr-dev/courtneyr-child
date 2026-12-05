@@ -10,6 +10,10 @@
 //   as passed, and the entry goes stale when the surface comes back.
 // Gap entries (baseline-gaps.json) match only a view they recorded, with its values; pixel gaps are pinned
 // (pins.mjs) and checked in run.mjs, never here.
+// - Waiver: a quarantine entry with `waiver` lifts the MAX_QUARANTINE_PCT cap and the NEVER rule for the
+//   pinned check, for one subject in one view, until WAIVER_LAST_EXPIRY at the latest. It never matches in
+//   allowed(), so the pinned gap is still checked; waived() accepts that check's failure only when every
+//   pixel failure and every pin finding is one the entry names, at or under its recorded values.
 import fs from 'node:fs';
 import { gapAllows } from './ratchet.mjs';
 
@@ -38,6 +42,30 @@ const BOUNDS = {
 };
 const UNAVAILABLE = [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous', 'flicker' ];
 
+// Waivers (Courtney, 2026-12-05 3:35 p.m.): the latest expiry any waiver may carry, and the kinds it covers.
+export const WAIVER_LAST_EXPIRY = '2027-01-15';
+const WAIVER_KINDS = [ 'diff', 'region', 'pinned' ];
+const sameBox = ( a, b ) => box( a ) && box( b ) && [ 'x', 'y', 'width', 'height' ].every( ( k ) => a[ k ] === b[ k ] );
+const finite = ( ...v ) => v.every( ( x ) => Number.isFinite( x ) );
+
+// What is wrong with a waiver entry, as a list; empty when it is well formed.
+export function waiverProblems( e ) {
+	const id = e.id || '(no id)';
+	const out = [];
+	if ( e.waiver?.cap !== true || e.waiver?.pinned !== true ) out.push( `${ id }: a waiver says what it lifts: waiver.cap and waiver.pinned, both true` );
+	if ( typeof e.subject !== 'string' || ! e.subject || e.subject.includes( '*' ) ) out.push( `${ id }: a waiver names exactly one subject, no wildcard` );
+	if ( ! Array.isArray( e.views ) || e.views.length !== 1 || typeof e.views[ 0 ] !== 'string' ) out.push( `${ id }: a waiver names exactly one view` );
+	if ( typeof e.expires !== 'string' || ! realDate( e.expires ) || e.expires > WAIVER_LAST_EXPIRY ) out.push( `${ id }: a waiver expires on or before ${ WAIVER_LAST_EXPIRY }` );
+	for ( const f of [ 'owner', 'reason', 'followUp' ] ) if ( typeof e[ f ] !== 'string' || ! e[ f ].trim() ) out.push( `${ id }: a waiver needs ${ f }` );
+	if ( ! Array.isArray( e.kinds ) || e.kinds.length !== WAIVER_KINDS.length || ! WAIVER_KINDS.every( ( k ) => e.kinds.includes( k ) ) ) out.push( `${ id }: a waiver covers exactly ${ WAIVER_KINDS.join( ', ' ) }` );
+	const b = e.bounds || {};
+	if ( ! finite( b.diff?.maxPct ) ) out.push( `${ id }: a waiver needs bounds.diff.maxPct` );
+	if ( ! finite( b.region?.maxCssPx2 ) || ! box( b.region?.bbox ) ) out.push( `${ id }: a waiver needs bounds.region: maxCssPx2 and the exact bbox it was seen at` );
+	const p = b.pinned;
+	if ( typeof p?.gap !== 'string' || ! [ 'editor', 'front' ].includes( p?.side ) || ! box( p?.component ) || ! finite( p?.maxMeanShift, p?.outside?.maxDiffPct, p?.outside?.maxCssPx2 ) ) out.push( `${ id }: a waiver needs bounds.pinned: gap, side, component, maxMeanShift and outside { maxDiffPct, maxCssPx2 }` );
+	return out;
+}
+
 export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 10 ) ) {
 	const { entries = [] } = JSON.parse( fs.readFileSync( file, 'utf8' ) );
 	const problems = [];
@@ -54,6 +82,11 @@ export function loadAllowlist( file, today = new Date().toISOString().slice( 0, 
 			if ( ! e.views || Array.isArray( e.views ) || ! Object.keys( e.views ).length ) problems.push( `${ id }: a gap entry records its values per view ({ "desktop light": … }); re-record it with merge.mjs --record-gaps` );
 			if ( e.scope === 'pixel' && ( e.kind !== 'pinned' || Object.values( e.views || {} ).some( ( v ) => ! v?.dir || ! v?.shift || ! v?.size ) ) ) problems.push( `${ id }: a pixel gap is pinned (its pixels and colors, not an area or share); re-record it with merge.mjs --record-gaps` );
 			if ( SURFACE.has( e.kind ) || e.scope === 'render' ) problems.push( `${ id }: a missing or unusable surface is never a recorded gap; write an unavailable entry with its reason` );
+		}
+		if ( e.waiver !== undefined ) {
+			if ( e.scope !== 'quarantine' ) problems.push( `${ id }: only a quarantine entry carries a waiver` );
+			else problems.push( ...waiverProblems( e ) );
+			continue;
 		}
 		if ( e.scope === 'quarantine' ) {
 			if ( ! Array.isArray( e.views ) || ! e.views.length || ! Array.isArray( e.kinds ) || ! e.kinds.length ) problems.push( `${ id }: a quarantine entry names its views and failure kinds` );
@@ -114,6 +147,8 @@ function unavailableMatches( e, d ) {
 export function allowed( entries, subjectId, diff, view ) {
 	if ( diff.scope === 'run' || NEVER.has( diff.kind ) ) return null;
 	return entries.find( ( e ) => {
+		// A waiver is applied after the pinned check (waived()), never here, so the pins are always read.
+		if ( e.waiver !== undefined ) return false;
 		if ( e.scope === 'unavailable' ) return e.subject === subjectId && e.views?.includes( view ) && unavailableMatches( e, diff );
 		if ( e.scope === 'quarantine' ) {
 			const k = quarantineKind( diff );
@@ -127,6 +162,38 @@ export function allowed( entries, subjectId, diff, view ) {
 		if ( diff.scope === 'style' ) return diff.kind === 'style' && ( e.key === '*' || e.key === diff.key ) && e.property === diff.property && e.editor === diff.editor && e.front === diff.front && ( ! e.cause || e.cause === diff.cause );
 		return false;
 	} ) || null;
+}
+
+// The waiver that accepts this failed pinned check, or null. failures: the pixel failures no quarantine
+// took (diff, region); check: checkPins() of gapId's pins. Each failure and each pin finding must be one
+// the entry names: the diff share at or under maxPct, the region at exactly its bbox and at or under its
+// area, and only recolors of the named component on the named side, each channel's mean (to the 0.1
+// checkPins reports) at or under maxMeanShift; new pixels outside the pins at or under the recorded ones.
+export function waived( entries, subjectId, view, failures, gapId, check ) {
+	if ( ! check || check.ok || ! Array.isArray( check.findings ) || ! check.findings.length || ! failures.length ) return null;
+	return entries.find( ( e ) => {
+		if ( e.scope !== 'quarantine' || e.waiver === undefined || waiverProblems( e ).length ) return false;
+		if ( e.subject !== subjectId || e.views[ 0 ] !== view ) return false;
+		const b = e.bounds;
+		if ( b.pinned.gap !== gapId ) return false;
+		const failureOk = ( d ) => d.scope === 'pixel' && ( d.kind === 'diff'
+			? typeof d.value === 'number' && d.value <= b.diff.maxPct
+			: d.kind === 'region' && typeof d.value === 'number' && d.value <= b.region.maxCssPx2 && sameBox( d.bbox, b.region.bbox ) );
+		const findingOk = ( f ) => f.kind === 'recolor' && f.side === b.pinned.side && sameBox( f.bbox, b.pinned.component ) && Array.isArray( f.mean ) && f.mean.length === 3 && f.mean.every( ( m ) => Number.isFinite( m ) && Math.abs( m ) <= b.pinned.maxMeanShift );
+		const outsideOk = finite( check.outside?.diffPct, check.outside?.cssPx2 ) && check.outside.diffPct <= b.pinned.outside.maxDiffPct && check.outside.cssPx2 <= b.pinned.outside.maxCssPx2;
+		return failures.every( failureOk ) && check.findings.every( findingOk ) && outsideOk;
+	} ) || null;
+}
+
+// What the pixel failures a quarantine left (left) become once gapId's pins are checked: allowed by the
+// gap, allowed by a waiver (each record names the gap too, so the gap counts as used), or failures with
+// a pinned failure added.
+export function settlePinned( entries, subjectId, view, left, gapId, check ) {
+	if ( check.ok ) return { allowed: left.map( ( d ) => ( { entry: gapId, ...d } ) ), failures: [], waived: null };
+	const pinned = { scope: 'pixel', key: 'root', kind: 'pinned', editor: check.reasons.join( '; ' ), front: '' };
+	const w = waived( entries, subjectId, view, left, gapId, check );
+	if ( w ) return { allowed: [ ...left, pinned ].map( ( d ) => ( { entry: w.id, gap: gapId, ...d } ) ), failures: [], waived: w.id };
+	return { allowed: [], failures: [ ...left, pinned ], waived: null };
 }
 
 // font-exceptions.json: a reviewed list of synthesized faces the published theme uses on purpose, each a
