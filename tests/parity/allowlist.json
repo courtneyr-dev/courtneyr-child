@@ -22,7 +22,7 @@
 			"editor": "relative",
 			"front": "static",
 			"owner": "courtneyr-dev",
-			"reason": "Core block-editor CSS sets .block-editor-block-list__block { position: relative } on every block wrapper so toolbars and drop zones can anchor. Front blocks keep static. Matches only when the capture shows the cause: with that class removed, the node computes the front's position. A theme rule that sets position in the editor fails.",
+			"reason": "Core block-editor CSS sets .block-editor-block-list__block { position: relative } on every block wrapper so toolbars and drop zones can anchor, and .block-editor-block-list__layout { position: relative } on a block that holds inner blocks, such as Quote. Front blocks keep static. Matches only when the capture shows the cause: with those classes removed, the node computes the front's position. A theme rule that sets position in the editor fails.",
 			"date": "2026-11-30",
 			"expires": "2027-05-30",
 			"cause": "core-wrapper"
