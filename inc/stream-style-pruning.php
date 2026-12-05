@@ -339,6 +339,7 @@ const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-stream-story',
 	// Zine tables (blocks/core-table.css, 0.7.159): per-block sheet, only where a Table block renders.
 	'courtneyr-block-core-table',
+	'courtneyr-block-pkiw-venue-detail',
 	'courtneyr-photo',
 	'courtneyr-paper',
 	'courtneyr-nav',
