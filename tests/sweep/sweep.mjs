@@ -217,7 +217,7 @@ function required( large ) {
 	return large ? 3 : 4.5;
 }
 
-async function focusPaints( page, rect0, at0 ) {
+export async function focusPaints( page, rect0, at0 ) {
 	// The area to capture (the element and every box whose indicator changed) moves with the element:
 	// focus scrolled the page, and core's sticky admin menu moves itself after that scroll, so the
 	// area read at the Tab press can point at pixels the element has left.

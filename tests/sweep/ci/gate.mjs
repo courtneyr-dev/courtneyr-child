@@ -14,7 +14,8 @@
 // Fails (exit 1) on: a theme-owned failure; an unowned failure no baseline waiver covers; a run
 // problem in either run; a screen whose control is missing, didn't load, or was cut short.
 // A waiver (baseline-gaps.json) covers a failure only on the screens it lists, with the same cause
-// (colors, or the note) and a ratio no worse than the one recorded. Third-party failures no waiver
+// (colors, or the note) and a ratio no worse than the one recorded. Dated waivers cover findings
+// through their expiry date in UTC. Third-party failures no waiver
 // covers are reported, not gated. --gone lists waivers nothing matched; --write writes the rows
 // this run would need, for review.
 import fs from 'node:fs';
@@ -92,12 +93,20 @@ for ( const r of control ) {
 // Waivers: groups share a set, class and owner; each row is { mode, check, selector, screens,
 // cause, ratio }.
 const baseline = JSON.parse( fs.readFileSync( baselineFile, 'utf8' ) );
+const today = new Date().toISOString().slice( 0, 10 );
 const waivers = [];
 for ( const [ group, g ] of Object.entries( baseline.groups || {} ) ) {
 	if ( g.set !== set ) {
 		continue;
 	}
 	for ( const w of g.rows || [] ) {
+		if ( w.expires !== undefined ) {
+			const date = new Date( w.expires );
+			if ( typeof w.expires !== 'string' || ! Number.isFinite( date.getTime() ) || date.toISOString().slice( 0, 10 ) !== w.expires ) {
+				problems.push( `invalid waiver expiry in ${ group } for ${ w.selector }: ${ w.expires }` );
+				continue;
+			}
+		}
 		waivers.push( { ...w, group, class: g.class, owner: g.owner, used: new Set() } );
 	}
 }
@@ -115,6 +124,8 @@ const waive = ( row, f, cls ) => {
 			why.push( `cause ${ causeOf( f ) } isn't the waived ${ w.cause }` );
 		} else if ( typeof w.ratio === 'number' && typeof f.ratio === 'number' && f.ratio < w.ratio - 0.01 ) {
 			why.push( `${ f.ratio.toFixed( 2 ) }:1 is worse than the waived ${ w.ratio }:1` );
+		} else if ( w.expires && w.expires < today ) {
+			why.push( `waiver expired on ${ w.expires } UTC` );
 		} else {
 			w.used.add( row.route );
 			return { ok: true };

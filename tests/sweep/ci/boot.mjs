@@ -3,7 +3,7 @@
 // page baseline (tests/baseline/ci/boot.mjs, PR #406): same CLI pin, pinned WordPress and PHP, no
 // network, no cron, "Ready!" as the readiness signal.
 //
-//   node tests/sweep/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--variant no-admin-dark]
+//   node tests/sweep/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--variant no-admin-dark] [--seed <name>]
 //
 // --variant no-admin-dark unhooks the theme's admin dark mode (its scheme script and admin-dark.css)
 // with an mu-plugin, so a control run shows what a screen does without this branch's dark CSS.
@@ -31,6 +31,13 @@ const work = path.resolve( opt( 'work' ) );
 const port = Number( opt( 'port' ) );
 const pass = fs.readFileSync( opt( 'admin-pass-file' ), 'utf8' ).trim();
 const variant = args.includes( '--variant' ) ? opt( 'variant' ) : 'branch';
+// --seed <name> runs tests/sweep/ci/seeds/<name>.php after activation, for a set whose screens need
+// content (screens.json "seed"). Both runs of a set get the same seed.
+const seedName = args.includes( '--seed' ) ? opt( 'seed' ) : '';
+if ( seedName && ! /^[a-z0-9-]+$/.test( seedName ) ) {
+	throw new Error( `bad --seed ${ seedName }` );
+}
+const seed = seedName ? fs.readFileSync( path.join( HERE, 'seeds', `${ seedName }.php` ), 'utf8' ).replace( /^<\?php\s*/, '' ) : '';
 if ( ! [ 'branch', 'no-admin-dark' ].includes( variant ) ) {
 	throw new Error( `unknown --variant ${ variant }` );
 }
@@ -138,6 +145,7 @@ add_action( 'after_setup_theme', static function () {
 MU
 	);
 }
+${ seed }
 wp_cache_flush();
 $active = array();
 foreach ( get_plugins() as $file => $data ) { if ( is_plugin_active( $file ) ) { $active[ $file ] = $data['Version']; } }
