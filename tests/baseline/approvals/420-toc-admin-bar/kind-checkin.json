@@ -1,0 +1,45 @@
+{
+	"route": "kind-checkin",
+	"binding": {
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"pr": 420
+	},
+	"approved_by": "Courtney (approved 2026-12-04)",
+	"reviewed": {
+		"run": 47440149190,
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"head": "af5304a0797a76881c368497ff3f57cad5307813"
+	},
+	"records": [
+		{"route":"kind-checkin","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"},
+		{"route":"kind-checkin","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"1014055","after":"1016871"},
+		{"route":"kind-checkin","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"js","before":"73838","after":"79885"},
+		{"route":"kind-checkin","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"jsFiles","before":"12","after":"13"}
+	],
+	"pixels": {
+
+	}
+}
