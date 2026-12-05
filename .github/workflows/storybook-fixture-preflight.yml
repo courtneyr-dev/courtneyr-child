@@ -1,0 +1,70 @@
+name: Storybook fixture preflight
+
+on:
+  push:
+    branches: [test/storybook-hosted-synthetic-fixtures]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Boot synthetic fixtures on pinned WordPress
+        run: |
+          mkdir -p "$RUNNER_TEMP/theme" "$RUNNER_TEMP/work"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/theme"
+          openssl rand -hex 16 > "$RUNNER_TEMP/work/pass"
+          echo "::add-mask::$(cat "$RUNNER_TEMP/work/pass")"
+          jq '.repos |= {ollie, "post-kinds": .["post-kinds"]}' tests/baseline/ci/lock.json > "$RUNNER_TEMP/storybook-lock.json"
+          npm ci --prefix tests/baseline/ci
+          node storybook/capture/hosted-probe.mjs prepare "$RUNNER_TEMP/fixture-capture"
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass" --lock "$RUNNER_TEMP/storybook-lock.json" --seed-file tests/baseline/ci/storybook-seed.php --capture-dir "$RUNNER_TEMP/fixture-capture/mount"
+      - name: Check that every recipe route renders
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { environments } from './storybook/recipes.mjs';
+          import { resolveEnvironment } from './storybook/capture/resolve.mjs';
+          const environment = resolveEnvironment('t269', environments.t269);
+          const routes = new Set(environment.fixtures.map(({route}) => route));
+          for (const route of routes) {
+            const response = await fetch(new URL(route, 'http://127.0.0.1:9400/'), {redirect: 'manual'});
+            assert.equal(response.status, 200, route);
+            const html = await response.text();
+            assert.match(html, /<main\b/, route);
+            console.log(`PASS ${route}`);
+          }
+          console.log(`${routes.size} unique routes for ${environment.fixtures.length} recipes`);
+          JS
+      - name: Verify two renders of each Storybook recipe
+        run: node storybook/capture/hosted-probe.mjs probe "$RUNNER_TEMP/fixture-capture" "$RUNNER_TEMP/work/provenance.json" "$RUNNER_TEMP/theme"
+      - name: Check the hosted bundle against the committed recipes and stories
+        run: |
+          fixtures=storybook/fixtures/t269
+          original="$RUNNER_TEMP/fixture-capture/original"
+          mv "$fixtures" "$original"
+          trap 'rm -rf -- "$fixtures"; mv "$original" "$fixtures"' EXIT
+          cp -R "$RUNNER_TEMP/fixture-capture/review" "$fixtures"
+          node storybook/check.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storybook-synthetic-review
+          path: ${{ runner.temp }}/fixture-capture/review
+          retention-days: 14
+          if-no-files-found: error
+      - name: Stop Playground
+        if: always()
+        run: |
+          if [ -s "$RUNNER_TEMP/work/server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/work/server.pid")" 2>/dev/null || true
+          fi

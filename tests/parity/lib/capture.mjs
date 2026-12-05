@@ -475,6 +475,20 @@ export async function otherSideIdentity( d, probe ) {
 	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
 }
 
+// The single-post template can paint a star over the block crop at desktop widths.
+async function isolateArticleCornerStar( page ) {
+	if ( ! await page.evaluate( () => matchMedia( '(min-width: 1100px)' ).matches ) ) return;
+
+	const selector = 'body.single .single-post__content:has(.parity-subject)';
+	const article = page.locator( selector );
+	const content = await article.evaluate( ( element ) => getComputedStyle( element, '::before' ).content );
+	if ( content !== '"✺"' ) throw new Error( `front: expected the article corner star, got ${ content }` );
+
+	await page.addStyleTag( { content: `${ selector }::before { visibility: hidden !important; }` } );
+	const visibility = await article.evaluate( ( element ) => getComputedStyle( element, '::before' ).visibility );
+	if ( visibility !== 'hidden' ) throw new Error( 'front: article corner star remained visible' );
+}
+
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();
 	const page = await ctx.newPage();
@@ -493,6 +507,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 			throw err;
 		}
 		await page.mouse.move( 0, 0 );
+		if ( subject.isolateArticleCornerStar ) await isolateArticleCornerStar( page );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
 		shot.painted = await paintedFonts( cdp, false );
