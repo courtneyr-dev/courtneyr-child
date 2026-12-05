@@ -202,9 +202,25 @@ for ( const auth of [ 'out', 'in' ] ) {
 	const [ wx, wy ] = [ box.x + box.width / 2, box.y + box.height / 2 ];
 	const under = ( x, y ) => page.evaluate( ( [ px, py ] ) => {
 		const el = document.elementFromPoint( px, py );
-		return el ? `${ el.tagName.toLowerCase() }${ el.id ? `#${ el.id }` : '' }${ el.classList.length ? `.${ [ ...el.classList ].join( '.' ) }` : '' }` : 'nothing';
+		const item = el?.closest( '#wpadminbar li[id]' );
+		return el ? `${ el.tagName.toLowerCase() }${ el.id ? `#${ el.id }` : '' }${ el.classList.length ? `.${ [ ...el.classList ].join( '.' ) }` : '' }${ item ? ` in #${ item.id }` : '' }` : 'nothing';
 	}, [ x, y ] );
+	const overRail = () => page.evaluate( ( [ px, py, sel ] ) => !! document.elementFromPoint( px, py )?.closest( sel ), [ wx, wy, RAIL ] );
+	// The pointer starts at 0,0, over the admin bar's W menu, which can open there and reach down over
+	// the rail (#wp-admin-bar-support-forums covered it in run 47480712787). Moving straight onto the rail
+	// would land on that menu and hold it open, so the pointer first goes to the article beside the rail,
+	// as the tooltip check below starts at 5,300, and the menu gets a bounded wait to close.
+	const before = await under( wx, wy );
+	const open = () => page.evaluate( () => [ ...document.querySelectorAll( '#wpadminbar li.hover' ) ].map( ( li ) => `#${ li.id }` ).join( ' ' ) );
+	const opened = await open();
+	await page.mouse.move( Math.min( box.x + box.width + 120, 1270 ), wy );
+	const start = Date.now();
+	while ( await open() && Date.now() - start < 3000 ) {
+		await page.waitForTimeout( 100 );
+	}
 	await page.mouse.move( wx, wy );
+	console.log( `     pointer over ${ before } before the move, open admin-bar menus "${ opened }", closed after ${ Date.now() - start } ms` );
+	check( await overRail(), `${ tag }: precondition, the pointer is over the rail before the wheel`, `pointer over ${ await under( wx, wy ) }` );
 	await page.mouse.wheel( 0, 120 );
 	await page.waitForTimeout( 400 );
 	const wheeled = await page.evaluate( ( sel ) => document.querySelector( sel ).scrollTop, RAIL );
