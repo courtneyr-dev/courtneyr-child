@@ -1169,6 +1169,17 @@ function enqueue_admin_bar_styles_frontend(): void {
 		array(),
 		COURTNEYR_CHILD_VERSION
 	);
+	// Icons-only mode when the bar's links don't fit (header of the file).
+	wp_enqueue_script(
+		'courtneyr-admin-bar-fit',
+		COURTNEYR_CHILD_URI . '/assets/js/admin-bar-fit.js',
+		array(),
+		COURTNEYR_CHILD_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
 }
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_bar_styles_frontend' );
 

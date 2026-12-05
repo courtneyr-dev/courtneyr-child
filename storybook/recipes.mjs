@@ -54,6 +54,8 @@ export const environments = {
 			{ id: 'page-kind-archive', route: READ_ARCHIVE },
 			{ id: 'page-read-single', route: '/seed-267-r21/' },
 			{ id: 'page-stream', route: '/stream/' },
+			{ id: 'page-toc-long-form', route: '/w0-long-form/', sources: [ 'inc/toc.php', 'assets/css/cr-toc.css' ] },
+			{ id: 'page-toc-evidence', route: '/w0-evidence/', sources: [ 'inc/toc.php', 'assets/css/cr-toc.css', 'patterns/cr-evidence-verified.php' ] },
 		],
 	},
 };
