@@ -1,0 +1,104 @@
+# Blog contents disclosure, contents rail and admin bar icons-only mode, in headless Chromium on
+# the published-page baseline's Playground fixture (tests/baseline/ci/boot.mjs) with four
+# plugin-style admin bar links (tests/browser/fixtures/admin-bar-links.php). Runs
+# tests/browser/toc-admin-bar.mjs against this commit, which must pass, and against main, which
+# only reports (its checks are expected to fail until this lands). Uploads each leg's crops.
+# Not a required check.
+name: Contents and admin bar
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/420-retain-approved-toc-geometry]
+  pull_request:
+    paths:
+      - 'assets/css/admin.css'
+      - 'assets/css/cr-toc.css'
+      - 'assets/css/tokens.css'
+      - 'assets/js/admin-bar-fit.js'
+      - 'assets/js/cr-toc.js'
+      - 'inc/toc.php'
+      - 'inc/enqueue.php'
+      - 'templates/single.html'
+      - 'templates/long-form-article.html'
+      - 'tests/browser/toc-admin-bar.mjs'
+      - 'tests/browser/fixtures/**'
+      - 'tests/baseline/ci/**'
+      - '.github/workflows/toc-admin-bar.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toc-admin-bar-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [ head, main ]
+    name: check ${{ matrix.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Export the build
+        env:
+          BUILD: ${{ matrix.build }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          rev=$([ "$BUILD" = main ] && git rev-parse origin/main || echo "$HEAD_SHA")
+          mkdir -p "$RUNNER_TEMP/theme"
+          git archive "$rev" | tar -x -C "$RUNNER_TEMP/theme"
+          echo "$BUILD build: $rev, theme $(sed -n 's/^Version: *//p' "$RUNNER_TEMP/theme/style.css")"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Playground and Playwright
+        run: |
+          npm ci --prefix tests/baseline/ci
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Boot the fixture
+        run: |
+          work="$RUNNER_TEMP/work"
+          mkdir -p "$work"
+          openssl rand -hex 16 > "$work/pass"
+          echo "::add-mask::$(cat "$work/pass")"
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$work" --port 9400 --admin-pass-file "$work/pass" \
+            --mu-plugin tests/browser/fixtures/admin-bar-links.php
+      - name: Check
+        env:
+          BUILD: ${{ matrix.build }}
+          CR_BASE_URL: http://127.0.0.1:9400
+          CR_ADMIN_LOGIN: cr-baseline-admin
+          CR_SHOTS: ${{ runner.temp }}/shots
+        run: |
+          export CR_ADMIN_PASS_FILE="$RUNNER_TEMP/work/pass"
+          set +e
+          node tests/browser/toc-admin-bar.mjs | tee "$RUNNER_TEMP/checks.txt"
+          code=${PIPESTATUS[0]}
+          set -e
+          { echo "### $BUILD"; echo '```'; cat "$RUNNER_TEMP/checks.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BUILD" = main ]; then
+            echo "main reports only (exit $code)"
+            exit 0
+          fi
+          exit "$code"
+      - name: Stop Playground
+        if: always()
+        run: kill "$(cat "$RUNNER_TEMP/work/server.pid")" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: toc-admin-bar-${{ matrix.build }}
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/checks.txt
+            ${{ runner.temp }}/work/boot.log
+          retention-days: 14
+          if-no-files-found: warn

@@ -2,65 +2,54 @@
 	"schema": 1,
 	"environment": "t269",
 	"source": {
-		"commit": "eecea878d8ebabc4b149988b959354267ac04583",
-		"treeHash": "25b036692c07a5316290bd13c45f1b3b21870ae8127bc4bdf0a7dc0720c4a319",
-		"themeVersion": "0.7.195"
+		"commit": "05b72be1f8782d35ba971a67a839f0b70a4e9863",
+		"treeHash": "86ebebf438322ad10ec1818583792747d4445bfca61444153422316bd61d5c43",
+		"themeVersion": "0.7.198"
 	},
 	"inputs": {
 		"theme": {
-			"assets": "4904940a2a8a6c5be64b76cdaa1ecf9c92dc6c7fdc7dbe3defd61c82f7e48f0d",
+			"assets": "522e3ca61569e3b2540281bc91340ea9811cd9ff8ba74752a8bb43066a68e42a",
 			"bin": "76c49bb731a0003836a12a73b6e21a564fd765c425c3e5e1c8f16c279bd5d84c",
 			"blocks": "e01717ba2ce2dc6940acbd0275961bd221fcf9d2a3bf5babdbbb2de2288f3f00",
-			"functions.php": "e07b3564e70d860a27b5b04c4d1788635525b9095d9567704766197c2c13d161",
-			"inc": "ab85be1c930331946b24c0988194d8fb6d0a64f55834836dfa964dbda21c8ed9",
+			"functions.php": "499d81915c01966f63c4a809a7ab60414174128488f384c8a0a1cf4bf0e30e6d",
+			"inc": "86f1836780a9171cad3e0bc3098bc2ecd7dbe89037f06f6533e960728d2edd3d",
 			"index.php": "b90105dcd60359cfdcd8f8308337c2b57ee5f8c9ac5bf240b60b38ceaabebb61",
 			"parts": "5fe60f8a4048b9a9332a628d6ea33fd5dd836f10994f0339e0bdc67ce6f95cd0",
 			"patterns": "1a21a43146b2d16087b01052e8e3ea4e7968cbac61770c07dc0bf101f9775b61",
-			"style.css": "43cf938b52eb6a6c73bdca5e832cde853a8722f58573a920599b1cca72e8e11e",
+			"style.css": "f2489fe6c932e04753dec096f867e8f804e60df0011792b90307ef27b64b024b",
 			"styles": "47d42385b9bd76334e0af568538d5625ae7c7707cbb984f22121c1377807834d",
 			"templates": "08d274b9fe2b5c41803677e0184bec063acd6a0aa6dc073eea128398b7a9b3db",
 			"theme.json": "4885dfede25f5e8f26297d603b0fb7ce83399823ebb0e011ab488f831b9997dd",
 			"wprm-templates": "4be84a004a27586f967b312bdb464f6251f35b9c0e4f825e0dfd39fe91f96dff"
 		},
-		"recipe": "4a02d4eb7a5b303102821b7b158c3ae6ab29c567b03620b963eb876971e5294f",
-		"engine": "d898b14a326e8d00d845c0534ed6f0596454c536"
+		"recipe": "7958b75cb06413b3d923ad532a0c019ef3f9911bd10053f1e29e89002171bc4f",
+		"engine": "ead79f1baec9a36c753cb22d21b8b7c644f773c5"
 	},
 	"site": {
-		"name": "courtneyr-verify-storybook-parity",
-		"seed": "courtneyr-x-t269",
-		"wordpress": "7.1.5",
+		"name": "Hosted WordPress Playground",
+		"seed": "hosted synthetic Storybook seed",
+		"wordpress": "7.2-RC3",
 		"php": "8.4.27",
 		"parentTheme": {
 			"slug": "ollie",
-			"version": "1.6.3",
-			"git": "not a git checkout",
-			"treeHash": "726c868346d201d745c3dfb11bdcba7c117cc47599628509c7b68628dcb0c68d"
-		},
-		"plugins": {
-			"post-kinds-for-indieweb": {
-				"version": "1.10.1",
-				"git": {
-					"head": "4eeef85ea3b8eadea858d4d206ee65048fb6e191",
-					"dirty": false
-				},
-				"treeHash": "0f072ba34d4b36c2d3d4ef594a58faed2d9cf54cba945fabe7dd64bd1a51cecb"
-			},
-			"wp-recipe-maker": {
-				"version": "10.9.2",
-				"git": "not a git checkout",
-				"treeHash": "3bd5c603a24d8728d5d71ee5ca27ddf66792303d77b030f02525845eadc29ac1"
+			"version": "1.6.6",
+			"git": {
+				"head": "1089224d4e0fd7103a23d54943442190c3597c46",
+				"dirty": false
 			}
 		},
-		"muPlugins": {
-			"99-studio-loader.php": "4711d54f916aec029fe5bafd6be22fc5513c7629322a9573a57f1eb2384a179e",
-			"cr-content-surfaces.php": "f2a81eb3421ffb81e8692c328e0dcbc79220fc68b08ca13dff80b0fb63bf188b",
-			"sqlite-database-integration": "d3f73d04532075b98374ee6afbb1bb38f217f90726b10ba31136f3d7d0576549",
-			"verify-live-theme.php": "6a4ec54321e38c1e27b044f9d33ec81debe148d8550d0e27aebe0c7589bce05b",
-			"x269-zine-inject.php.off": "8d89a9933bd92a76f2b8a0165f60dc1987886875d793ad21ccd5ab10b3fc9a8c"
+		"plugins": {
+			"post-kinds-for-indieweb-in-block-themes": {
+				"version": "1.10.7",
+				"git": {
+					"head": "4f5e597ebaea01843ba529be277030726cd4b7f3",
+					"dirty": false
+				}
+			}
 		},
 		"content": {
-			"posts": 73,
-			"fingerprint": "d01cb05a8ecc4cc6555e49da70df9cc383be413fd09807891b715c8386b76002"
+			"posts": 9,
+			"fingerprint": "1fe361ff7fd332610fc31f1234a13bd1abbabc6dd5610caeaa31235c394ee4e4"
 		}
 	},
 	"rules": [
@@ -81,8 +70,8 @@
 				}
 			},
 			"doc": {
-				"sha256": "5682784eb9486021219396593624204c31c9381bebd6dda551941a76729d0d46",
-				"bytes": 97067
+				"sha256": "baca2bf62930f8b8fef790597965591d3db2fc3b6b0a5e209b8786bf39e9e715",
+				"bytes": 96970
 			},
 			"component": {
 				"sha256": "0e4837644dd0cc2c3760c53b5d9423a1a7f29de1d0dd0bc4ef260ebd37d988bb",
@@ -105,8 +94,8 @@
 			],
 			"notes": "The queried term's family kicker (Blog · Topic, Stream · Format, Stream · Kind), glyph and accent colour, resolved on the server from the same format/kind data the cards use.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 36,
+				"scripts": 9,
+				"origin": 33,
 				"origin-host": 1,
 				"ver-mtime": 2
 			}
@@ -119,8 +108,8 @@
 				}
 			},
 			"doc": {
-				"sha256": "8f1c3215f1b723cd80fde1e33eff7754c45745061f74c7e8b4185024bd8919c1",
-				"bytes": 96823
+				"sha256": "74a4a2443a84d623ec8c13164f5a33d69e7ae999a08247d6aa37b2e4196e3e6c",
+				"bytes": 96305
 			},
 			"component": {
 				"sha256": "9f7e131b4fac9a3b96a4e45c7a852af31c096e1eb3133a13df9ec4f3173bf065",
@@ -143,8 +132,8 @@
 			],
 			"notes": "The queried term's family kicker (Blog · Topic, Stream · Format, Stream · Kind), glyph and accent colour, resolved on the server from the same format/kind data the cards use.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 33,
+				"scripts": 9,
+				"origin": 30,
 				"origin-host": 1,
 				"ver-mtime": 2
 			}
@@ -155,8 +144,8 @@
 				"content": "<!-- wp:courtneyr/post-glyph /-->"
 			},
 			"doc": {
-				"sha256": "1209f65a586c8253f78b3747ce4634540ebefb33c612cca1ff8becc023aba2fe",
-				"bytes": 97537
+				"sha256": "00710f271b8d44ead023bffef63307cf525978895642bf1fde5440e50bbcf53b",
+				"bytes": 97035
 			},
 			"component": {
 				"sha256": "4b12fb474de0880c12cd140b49a9c9fb488871b758f7150699956e27ead80f26",
@@ -179,8 +168,8 @@
 			],
 			"notes": "The post-format glyph the blog cards use (format first, then the site's category types, then the Blog glyph). Renders the same markup in the editor and on the front end.",
 			"normalized": {
-				"scripts": 14,
-				"origin": 38,
+				"scripts": 10,
+				"origin": 35,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -192,8 +181,8 @@
 				"content": "<!-- wp:courtneyr/term-chips /-->"
 			},
 			"doc": {
-				"sha256": "fe2ae5f44a40e2081c7fe489e56de248b2e222ea4aa40fee1ad8a667050e4fe4",
-				"bytes": 98646
+				"sha256": "4c1699d496c2066a490cfa50127e90eb47f1ad75c2d5907c9b5ab564d5cf377a",
+				"bytes": 98144
 			},
 			"component": {
 				"sha256": "b758a218d4488d6cad3d77bc61730f600b357611cb5f7669b7ee4f2ffdfe55cd",
@@ -215,8 +204,8 @@
 			],
 			"notes": "The post's categories as masking-tape chips, coloured by the theme's term resolver. Renders identically in the editor and on the front end.",
 			"normalized": {
-				"scripts": 14,
-				"origin": 41,
+				"scripts": 10,
+				"origin": 38,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -228,8 +217,8 @@
 				"content": "<!-- wp:courtneyr/term-chips {\"term\":\"kind\"} /-->"
 			},
 			"doc": {
-				"sha256": "a4cddc585332cc9aca3797f40517bf453058904afff0af92ee6a08368f7dd5bb",
-				"bytes": 98565
+				"sha256": "a46600fe104ec18fdf72dcb2897ecaa6b49cbec3c0dddaab3aa871ca7d95f351",
+				"bytes": 98063
 			},
 			"component": {
 				"sha256": "3dc97b0a63c1d2204df12d58a8442fb71f2a40a49b008a76dea8e32bbbbdf7ac",
@@ -251,8 +240,8 @@
 			],
 			"notes": "The post's categories as masking-tape chips, coloured by the theme's term resolver. Renders identically in the editor and on the front end.",
 			"normalized": {
-				"scripts": 14,
-				"origin": 41,
+				"scripts": 10,
+				"origin": 38,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -264,12 +253,12 @@
 				"content": "<!-- wp:courtneyr/weather-log /-->"
 			},
 			"doc": {
-				"sha256": "21d88644836ad476d282aca7830dba2c5c077aacdea8592a83c9d1a1b04836b2",
-				"bytes": 97532
+				"sha256": "660434b65e1f6c3f91234c7f6dc11814fac28b3c9e18d65b786b2212991b1691",
+				"bytes": 97035
 			},
 			"component": {
-				"sha256": "75ea0853d88f675cdb9ada41fdb48e88a2e19c6e0a588431fb7b669c8f9baf07",
-				"bytes": 197
+				"sha256": "32338dfafa369b5f2669df5cf67837ad3de35c552bfac394c19dd571daa42248",
+				"bytes": 202
 			},
 			"census": {
 				"template": "courtneyr-child//single",
@@ -288,8 +277,8 @@
 			],
 			"notes": "",
 			"normalized": {
-				"scripts": 14,
-				"origin": 38,
+				"scripts": 10,
+				"origin": 35,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -307,8 +296,8 @@
 			},
 			"empty": "The seed has no series taxonomy because PublishPress Series is not installed, so every view of the block prints nothing.",
 			"doc": {
-				"sha256": "bfaed88437bb8b013263a83563e1b52a7ddfec3e92978e1a752e887b398f0e59",
-				"bytes": 96630
+				"sha256": "50b825a96817275900d0dcfbc97d347b29bf7838dd18873a23729a892cd8871e",
+				"bytes": 96109
 			},
 			"component": {
 				"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -331,8 +320,8 @@
 			],
 			"notes": "PublishPress Series parts rendered by the theme: the archive status line, season index, launch state and companion series; the series header and previous/next part on a post; the series overview. Lists published parts only.",
 			"normalized": {
-				"scripts": 14,
-				"origin": 35,
+				"scripts": 10,
+				"origin": 32,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -345,8 +334,8 @@
 			},
 			"empty": "The seed has no contact-form plugin, so the cr_contact_form shortcode does not exist and a visitor gets no markup.",
 			"doc": {
-				"sha256": "39230e819507194edbe5c65bc95b969d2db072113aa684f9549d1cafbaa0284e",
-				"bytes": 96714
+				"sha256": "f23e9b4518cbabd375b3341cb653ebbdff1823e780ca1b42a3456ce3f0fa1663",
+				"bytes": 96029
 			},
 			"component": {
 				"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -368,8 +357,8 @@
 			],
 			"notes": "The Field Notes postcard contact form. Server-rendered; the site's contact-form plugin handles the submission.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 35,
+				"scripts": 9,
+				"origin": 31,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -384,8 +373,8 @@
 				]
 			},
 			"doc": {
-				"sha256": "c181c917ec8af77623dd93cb794399f34e616338ced3e9a265c24933af787045",
-				"bytes": 96904
+				"sha256": "4faab41ad8320975e237b3d86a352771453ef4ca117648b35efd063ccb73eae0",
+				"bytes": 96219
 			},
 			"component": {
 				"sha256": "89d9aa83343e7bcd662f78ce92502c8842d5de658ee15ad9d0cb91b796b77f10",
@@ -407,8 +396,8 @@
 			],
 			"notes": "The Field Notes postcard contact form. Server-rendered; the site's contact-form plugin handles the submission.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 35,
+				"scripts": 9,
+				"origin": 31,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -420,8 +409,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-callout-note\"} /-->"
 			},
 			"doc": {
-				"sha256": "f2087d080f1ea488645fc1c2d448746284cb54ccdea137713d75e14d52c12698",
-				"bytes": 98558
+				"sha256": "013628c3ee381430db3cf056313c99d30f2be00ac49239c3a379942fa1d698f7",
+				"bytes": 97916
 			},
 			"component": {
 				"sha256": "da99935d0376ce5f2a9d90f8922c5943fa5ac77987b1a59cac6c6ac3129a3832",
@@ -442,8 +431,8 @@
 			],
 			"notes": "Prussian-blue surface, light-orange ink. For asides that should sit calmer on the page — context, side notes, footnotes that can't fit in a footnote.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 36,
+				"scripts": 9,
+				"origin": 32,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -455,8 +444,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-callout-warn\"} /-->"
 			},
 			"doc": {
-				"sha256": "8a547ece241d28544a2df3d75858de074303ab336bf30077dc4983ddb6317ba6",
-				"bytes": 98585
+				"sha256": "cb7c42d03ca2f0cfc52571e61638999549b30aa2684188b63a25d43657013981",
+				"bytes": 97943
 			},
 			"component": {
 				"sha256": "8b725b8ee575b369d27a38712b46f5725106680c15e1f1e29121c95d4b88ba3c",
@@ -477,8 +466,8 @@
 			],
 			"notes": "Selective-yellow surface, prussian-blue ink. For deprecation notices, accessibility failures, sharp warnings the reader must not miss.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 36,
+				"scripts": 9,
+				"origin": 32,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -490,8 +479,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-card-default\"} /-->"
 			},
 			"doc": {
-				"sha256": "8c6b09801505faf27e928f0fe92255f59bda4d3c386a0b17e2b827a43755638e",
-				"bytes": 99359
+				"sha256": "18ed66920ee8dcadbe13bd2c7e1850fd2f5219cb4e42cd54128e93d3f1a33cb5",
+				"bytes": 98760
 			},
 			"component": {
 				"sha256": "0ed7bdaf8c7f06685f94a3a10f0e671d0a48bb9c176afbbe5d21cb2b4ce1867b",
@@ -512,8 +501,8 @@
 			],
 			"notes": "Hard-shadowed card with -1.2° rotation and 6×6 ink shadow. Surface-elevated reads slightly lifted from the ivory page. One variant only — v2.0 collapsed --elevated and --inverse into a single zine card.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 37,
+				"scripts": 9,
+				"origin": 33,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -525,8 +514,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-pull-quote\"} /-->"
 			},
 			"doc": {
-				"sha256": "eb6da828905a1df1da250aa836c7c9a9be0d3370023a26cf80012df58de28ea2",
-				"bytes": 103538
+				"sha256": "eb0d024c88c148166b5394fb122850760b0e25d121c2f076b449b3307b094ee2",
+				"bytes": 102896
 			},
 			"component": {
 				"sha256": "db7c98e40fa639e1c9a5d3a88eac28eed0ab61ba5852fbf7225aa785bf4c55d1",
@@ -547,8 +536,8 @@
 			],
 			"notes": "Big italic block quote with a 4-side UT-orange marker frame. Roboto Slab italic at 1.5rem. Cite renders with em-dash prefix.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 37,
+				"scripts": 9,
+				"origin": 33,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -560,8 +549,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-tape-label\"} /-->"
 			},
 			"doc": {
-				"sha256": "938a620614eb9dee8a8740f0eda1d37a2e4e28c50c202779a5ca74c15d1348cc",
-				"bytes": 97602
+				"sha256": "2e16c9df730fc069f8eac44e5e23206821aa2d26fcee285d586d077cc314dd75",
+				"bytes": 96960
 			},
 			"component": {
 				"sha256": "d1aedffc00bb9a399915724f2c5bc4a19b8d81ef1a3f0ece2d096caf032c59ba",
@@ -582,8 +571,8 @@
 			],
 			"notes": "Inline masking-tape style label. Drop next to a card or section heading to badge it \"NEW\" / \"FRESH\" / \"PINNED\" / etc.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 36,
+				"scripts": 9,
+				"origin": 32,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -595,8 +584,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-stream-item\"} /-->"
 			},
 			"doc": {
-				"sha256": "e97906bde59e056d1d6549a41d2d5736aa91db589a3ceb17f5094a10d19cab2b",
-				"bytes": 100349
+				"sha256": "f18e9b1a8122864d9a664e50547676e8a0c58e12bfc50e95ef61e148159868ea",
+				"bytes": 99750
 			},
 			"component": {
 				"sha256": "2c02c5448045f6331d343291b658f06c6d4a054ff6f454cc79dc3869e1286a41",
@@ -617,8 +606,8 @@
 			],
 			"notes": "Single mixed-feed entry — SVG post-type avatar, chip, date, title, and intro. Mirrors the design-system stream component 1:1.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 37,
+				"scripts": 9,
+				"origin": 33,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -630,8 +619,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-evidence-verified\"} /-->"
 			},
 			"doc": {
-				"sha256": "cc7bdb2e4ad9f6d73aa1bd75d616cca678c1b2dddebe33fa445d7e079b20505e",
-				"bytes": 98014
+				"sha256": "0541c524cd2dd76356c972d04fbf67db15ad9866b35cfbe90306607f52e7c1df",
+				"bytes": 97372
 			},
 			"component": {
 				"sha256": "f6236358cd329d22ea22384efad0a163175c8a8282b4fb06043328ef01659c9b",
@@ -652,8 +641,8 @@
 			],
 			"notes": "Read in a primary governing document, filing, record or official decision, cited with section or passage. Keeps the label beside its passage on wide layouts and above it on narrow layouts.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 36,
+				"scripts": 9,
+				"origin": 32,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -665,8 +654,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-hero-display\"} /-->"
 			},
 			"doc": {
-				"sha256": "519ad85f1148751fa252c6add3281008009b70f3c229c4f0bb2f312568940904",
-				"bytes": 106678
+				"sha256": "0d264b3f837dd61b872c5d725ebdce9f2cf0eba372c9aafec0bd8ae69a12a147",
+				"bytes": 106098
 			},
 			"component": {
 				"sha256": "8deabef242a428456bad3d622e18d5394269a9fa8d94c107e445c66bcc9c3d6f",
@@ -687,8 +676,8 @@
 			],
 			"notes": "Full display hero with Rock Salt brand-voice heading, lead, and paired CTA + outline buttons. Use once per page — the brand voice does not scale.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 40,
+				"scripts": 9,
+				"origin": 36,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -700,8 +689,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-home-newsletter-reasons\"} /-->"
 			},
 			"doc": {
-				"sha256": "120304f828c7edc4495727b5b9a1a2995bbfe8b1c10fa36142978385976b9296",
-				"bytes": 114215
+				"sha256": "3f4099c50e3deb16c76f871919567f2995b159c82743042388dd5a87adc28f06",
+				"bytes": 113810
 			},
 			"component": {
 				"sha256": "d4d0d612475633eac6b8c1c4a1a8b1d917b975e2e70032082df133439810dea0",
@@ -722,8 +711,8 @@
 			],
 			"notes": "Homepage “How this newsletter can help you grow”: intro with the Every Saturday label, four audience panels with line drawings, and the personalized-guidance contact row. Insert inside the homepage's blue newsletter section; the section keeps its own background and torn edges.",
 			"normalized": {
-				"scripts": 16,
-				"origin": 74,
+				"scripts": 12,
+				"origin": 71,
 				"origin-host": 1,
 				"ver-mtime": 2
 			}
@@ -734,12 +723,12 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-home-field-notes\"} /-->"
 			},
 			"doc": {
-				"sha256": "f9c27ae960ecd18ce05424e87a2f5537209eb03b1512a2cc71ede51fc27f8081",
-				"bytes": 125467
+				"sha256": "301651cfcd54691059eab59da7ec49d66d26fa15b6b9326d7f78919634f917ea",
+				"bytes": 120992
 			},
 			"component": {
-				"sha256": "9233f6895994df20d2f1bb9d088a907403eeb88cfe3f65a6144b0a4cc2d0eff6",
-				"bytes": 19213
+				"sha256": "883c10fb8dde5a6d4e357ead28d1cff5e6fee390c5a7bc8712ecb1f5c0dfd1bc",
+				"bytes": 15498
 			},
 			"census": {
 				"template": "courtneyr-child//front-page",
@@ -768,10 +757,10 @@
 			],
 			"notes": "Homepage Field Notes: masthead, a Blog lane (one featured post plus three supporting previews from the main surface) and a full-width Stream lane (six newest stream-surface entries rendered by the Post Kinds stream card). Insert inside the homepage's Field Notes section.",
 			"normalized": {
-				"scripts": 17,
-				"origin": 120,
+				"scripts": 13,
+				"origin": 104,
 				"origin-host": 1,
-				"ver-mtime": 4
+				"ver-mtime": 3
 			}
 		},
 		"pattern-cr-hcard": {
@@ -780,8 +769,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-hcard\"} /-->"
 			},
 			"doc": {
-				"sha256": "1c1f91867a664a76d1b4dd3f2030339bd68a3eb40833d915f2577823679a7ddd",
-				"bytes": 96882
+				"sha256": "6efac88993c1a3e1253a70d1412fab9d7ac6d935820370f010b37fa22339d652",
+				"bytes": 96197
 			},
 			"component": {
 				"sha256": "da678187083191e3ae44d321af1fd8520679d323bb582671b48fcfe159a091df",
@@ -802,8 +791,8 @@
 			],
 			"notes": "The site's IndieWeb identity card (name, canonical URL, photo) for the footer. Rendered at request time so the URL follows the site. The photo sits inside the named link with alt=\"\": a decorative image whose link text is its name needs no aria-hidden, and the p-name still parses as the name alone.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 36,
+				"scripts": 9,
+				"origin": 32,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -815,8 +804,8 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/post-format-quote\"} /-->"
 			},
 			"doc": {
-				"sha256": "5ac963b8c511658f73a64b046e1f62b9dbc6fe47a0f91f90fe5e15050a1d726d",
-				"bytes": 103533
+				"sha256": "d23f188b8e15e474d9a93ff69eae0c750b7cd2a80d79dd88d9f23292b7fa4a96",
+				"bytes": 102891
 			},
 			"component": {
 				"sha256": "9a11832fffcbedc4591ed1ae3ebde7c84053bdb991fc474d9673cf96d36255ba",
@@ -837,8 +826,8 @@
 			],
 			"notes": "A quote-format post with a torn-paper pull quote, citation, and source link.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 37,
+				"scripts": 9,
+				"origin": 33,
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
@@ -855,12 +844,12 @@
 				}
 			},
 			"doc": {
-				"sha256": "b047fe084c9b2013d6bed8ebc9b62e4df432653547bf753a1ef4965dd7231293",
-				"bytes": 107794
+				"sha256": "1636ab86af862a3f1054756d85237ef7b3ba650f70a157bebc3a78c1228e1f3e",
+				"bytes": 104135
 			},
 			"component": {
-				"sha256": "4f0ddda3a535c6ffcb36b995e8196c9655fc060134788954d970d656ecb7a555",
-				"bytes": 6875
+				"sha256": "0089a4414f71004263582046005bd9404585576d60ad907506b1f3ffe0622a4e",
+				"bytes": 3244
 			},
 			"census": {
 				"template": "courtneyr-child//taxonomy-kind-read",
@@ -882,8 +871,8 @@
 			],
 			"notes": "Links to non-empty category, post format and kind archives with their post counts. Lives at the foot of the archive family and on the Stream page.",
 			"normalized": {
-				"scripts": 13,
-				"origin": 59,
+				"scripts": 9,
+				"origin": 46,
 				"origin-host": 1,
 				"ver-mtime": 2
 			}
@@ -899,12 +888,12 @@
 				}
 			},
 			"doc": {
-				"sha256": "10f7681d172feb87cd1c83013fed0776f93aa0dac30f2a452aea8c7c53672f14",
-				"bytes": 124324
+				"sha256": "9de27fd96f0a7b7dc8e6c2f6efddfd0617953dd365ec2ed87b8b9aa99b5ca6a0",
+				"bytes": 104126
 			},
 			"component": {
-				"sha256": "b777371185fe8589679b8b8af6b8ea870fcc25da88d64f2053064d615a62b4d0",
-				"bytes": 14581
+				"sha256": "2946396eea332527ea7cf8078068c787b303e575f47033bec9ef93208ecc1bc1",
+				"bytes": 2879
 			},
 			"census": {
 				"template": "courtneyr-child//taxonomy-kind-read",
@@ -921,8 +910,8 @@
 			],
 			"notes": "Query Loop for the read archive, grouped into library shelves by the plugin archive engine (PKIW issue 234).",
 			"normalized": {
-				"scripts": 13,
-				"origin": 84,
+				"scripts": 9,
+				"origin": 45,
 				"origin-host": 1,
 				"ver-mtime": 2
 			}
@@ -931,8 +920,8 @@
 			"route": "/",
 			"request": {},
 			"doc": {
-				"sha256": "ab8bce1937c60d8a5698d0952c5cac8be2ba7234596f3f64e60237adbf17a6e4",
-				"bytes": 138877
+				"sha256": "047d49f73b41a1910a37ad943ca1eb319665ad9f9152e68d4c3864c777461c5c",
+				"bytes": 139539
 			},
 			"component": null,
 			"census": {
@@ -965,8 +954,8 @@
 			],
 			"notes": "",
 			"normalized": {
-				"scripts": 17,
-				"origin": 49,
+				"scripts": 11,
+				"origin": 44,
 				"origin-host": 1,
 				"ver-mtime": 2
 			}
@@ -975,8 +964,8 @@
 			"route": "/seed-269-s5/",
 			"request": {},
 			"doc": {
-				"sha256": "372abcdfc1b9c3f8c684597df3c1c3591b5937cc9ca8a8d06b4b49b26aad2acd",
-				"bytes": 181581
+				"sha256": "aceaf274c19f77e70746821b669404d88cabb764938b75d793c57feed9d239d1",
+				"bytes": 169745
 			},
 			"component": null,
 			"census": {
@@ -1025,11 +1014,10 @@
 			],
 			"notes": "",
 			"normalized": {
-				"scripts": 16,
-				"origin": 95,
+				"scripts": 12,
+				"origin": 83,
 				"origin-encoded": 2,
 				"origin-host": 1,
-				"wprm-id": 2,
 				"ver-mtime": 3
 			}
 		},
@@ -1037,8 +1025,8 @@
 			"route": "/kind/read/",
 			"request": {},
 			"doc": {
-				"sha256": "74bd176c7cac5f1d45cff791eb0a316d2c1ef6303405632b040cb8f0456ff69e",
-				"bytes": 170639
+				"sha256": "369aad6bae67725828f7d27a4907fa548b9bd33f61ca12e6dd37a34dfbfd6108",
+				"bytes": 159276
 			},
 			"component": null,
 			"census": {
@@ -1097,18 +1085,18 @@
 			],
 			"notes": "",
 			"normalized": {
-				"scripts": 14,
-				"origin": 137,
+				"scripts": 10,
+				"origin": 83,
 				"origin-host": 1,
-				"ver-mtime": 5
+				"ver-mtime": 4
 			}
 		},
 		"page-read-single": {
 			"route": "/seed-267-r21/",
 			"request": {},
 			"doc": {
-				"sha256": "db7cac3d926332fc230a859bbbe1ad561d7963ba7df0601fd43b52cac0fb1a75",
-				"bytes": 178355
+				"sha256": "5295a1fa532b1888386950349afdda568655618ccb96ed01c172e8c824bfd136",
+				"bytes": 169549
 			},
 			"component": null,
 			"census": {
@@ -1157,11 +1145,10 @@
 			],
 			"notes": "",
 			"normalized": {
-				"scripts": 16,
-				"origin": 89,
+				"scripts": 12,
+				"origin": 83,
 				"origin-encoded": 2,
 				"origin-host": 1,
-				"wprm-id": 2,
 				"ver-mtime": 3
 			}
 		},
@@ -1169,8 +1156,8 @@
 			"route": "/stream/",
 			"request": {},
 			"doc": {
-				"sha256": "7f644e89d07acb94c9776221f7cc6d9f2cdfc0e1dc23de8fb5c5e3b2d905b251",
-				"bytes": 160130
+				"sha256": "7b3e83f5937f7fad05ef600ba42d4b26ff7373a65ab269d305c6646bc166b100",
+				"bytes": 140971
 			},
 			"component": null,
 			"census": {
@@ -1203,74 +1190,169 @@
 			],
 			"notes": "",
 			"normalized": {
-				"scripts": 14,
-				"origin": 101,
+				"scripts": 10,
+				"origin": 49,
 				"origin-encoded": 2,
 				"origin-host": 1,
-				"ver-mtime": 5
+				"ver-mtime": 2
+			}
+		},
+		"page-toc-long-form": {
+			"route": "/w0-long-form/",
+			"request": {},
+			"doc": {
+				"sha256": "58573c12c4823fab679d1b2c4670673c8116eea69757e83cb9fb0ebb6b89bb36",
+				"bytes": 172036
+			},
+			"component": null,
+			"census": {
+				"template": "courtneyr-child//long-form-article",
+				"rendered": {
+					"block:courtneyr/series-guide": {
+						"calls": 2,
+						"empty": 2
+					},
+					"part:appearance-toggle": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:footer": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:header": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:newsletter-cta": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-hcard": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-related-posts": {
+						"calls": 1,
+						"empty": 0
+					}
+				}
+			},
+			"sources": [
+				"assets/css/cr-toc.css",
+				"blocks/series-guide/block.json",
+				"blocks/series-guide/render.php",
+				"inc/toc.php",
+				"parts/appearance-toggle.html",
+				"parts/footer.html",
+				"parts/header.html",
+				"parts/newsletter-cta.html",
+				"patterns/cr-hcard.php",
+				"patterns/cr-related-posts.php",
+				"templates/long-form-article.html"
+			],
+			"notes": "",
+			"normalized": {
+				"scripts": 13,
+				"origin": 84,
+				"origin-encoded": 2,
+				"origin-host": 1,
+				"ver-mtime": 3
+			}
+		},
+		"page-toc-evidence": {
+			"route": "/w0-evidence/",
+			"request": {},
+			"doc": {
+				"sha256": "c6d5a5a66ee56aa906765c1f62b043eb3ffa751243e125f9f9fc3cf2fb91f9c6",
+				"bytes": 172284
+			},
+			"component": null,
+			"census": {
+				"template": "courtneyr-child//single",
+				"rendered": {
+					"block:courtneyr/series-guide": {
+						"calls": 2,
+						"empty": 2
+					},
+					"part:appearance-toggle": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:footer": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:header": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:newsletter-cta": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-evidence-verified": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-hcard": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-related-posts": {
+						"calls": 1,
+						"empty": 0
+					}
+				}
+			},
+			"sources": [
+				"assets/css/cr-toc.css",
+				"blocks/series-guide/block.json",
+				"blocks/series-guide/render.php",
+				"inc/toc.php",
+				"parts/appearance-toggle.html",
+				"parts/footer.html",
+				"parts/header.html",
+				"parts/newsletter-cta.html",
+				"patterns/cr-evidence-verified.php",
+				"patterns/cr-hcard.php",
+				"patterns/cr-related-posts.php",
+				"templates/single.html"
+			],
+			"notes": "",
+			"normalized": {
+				"scripts": 13,
+				"origin": 84,
+				"origin-encoded": 2,
+				"origin-host": 1,
+				"ver-mtime": 3
 			}
 		}
 	},
 	"assets": {
-		"wp-content/plugins/post-kinds-for-indieweb/build/blocks.css": {
-			"sha256": "5906d9bad139e3b493bdc9676a03b53f53feb8f787d3fa00fa6f522338254583",
-			"bytes": 27940
+		"wp-content/plugins/post-kinds-for-indieweb-in-block-themes/build/blocks.css": {
+			"sha256": "240af572d02eb3e2b8f5c742f579f432929f54d86004a55cc532ed1289e8c049",
+			"bytes": 28748
 		},
-		"wp-content/plugins/post-kinds-for-indieweb/build/blocks/wrapped-strip/style.css": {
-			"sha256": "7d12b70b39b9057135fbe0bdf8ae56ab93a4b018596e56a5f7d507a697753118",
-			"bytes": 125
-		},
-		"wp-content/plugins/post-kinds-for-indieweb/build/blocks/wrapped/style.css": {
-			"sha256": "e7dfd11787f46ee156a96d08a346f72b8fac017aa7675b6b791e18b18e4c29b7",
-			"bytes": 209
-		},
-		"wp-content/plugins/post-kinds-for-indieweb/styles/kind-layouts.css": {
+		"wp-content/plugins/post-kinds-for-indieweb-in-block-themes/styles/kind-layouts.css": {
 			"sha256": "76b5b3d4ff1a9c9c38bf85bc2e58d6a30ac01aa832850777635a42636ec636cb",
 			"bytes": 12500
 		},
-		"wp-content/plugins/post-kinds-for-indieweb/styles/kind-tokens.css": {
+		"wp-content/plugins/post-kinds-for-indieweb-in-block-themes/styles/kind-tokens.css": {
 			"sha256": "489f60409d240990ff413a8de24880f72c0bc61cb66424220be50096c1bd9878",
 			"bytes": 15807
 		},
-		"wp-content/plugins/post-kinds-for-indieweb/styles/sleep-night.css": {
+		"wp-content/plugins/post-kinds-for-indieweb-in-block-themes/styles/sleep-night.css": {
 			"sha256": "2f51f377d0aae3c598437ae533b4256759f0d8121b42044f468b1ef1ea079bf0",
 			"bytes": 1374
 		},
-		"wp-content/plugins/post-kinds-for-indieweb/styles/zine.css": {
+		"wp-content/plugins/post-kinds-for-indieweb-in-block-themes/styles/zine.css": {
 			"sha256": "2bdf0001afb409278ef78a85ffc24525b9d96f0ef28730d8daa4c5dd51496c38",
 			"bytes": 1963
 		},
-		"wp-content/plugins/wp-recipe-maker/dist/public-modern.css": {
-			"sha256": "f8dc4f018123f9c016bee3eaf1ad3e3e79ad4c697eab3e7b6a031f3404dd5aad",
-			"bytes": 59480
-		},
-		"wp-content/uploads/2026/11/seed-269-abstract-2-300x200.png": {
-			"sha256": "678642c5f99e133696ba1af2ae09b98630900be975f4ebed79986dacd700de5f",
-			"bytes": 2082
-		},
-		"wp-content/uploads/2026/11/seed-269-abstract-2-768x512.png": {
-			"sha256": "0b19a4452aa259039b67510cdb4f8e01e9e8d2f43fd12cf3b44ee147e783aeba",
-			"bytes": 8265
-		},
-		"wp-content/uploads/2026/11/seed-269-abstract-2.png": {
-			"sha256": "a07f0e662da73f3132ca9f4f3ea3cd096a9480a987d4ad692f72bd6d2bc7b3fd",
-			"bytes": 4147
-		},
-		"wp-content/uploads/2026/11/seed-269-abstract-4-300x200.png": {
-			"sha256": "7d91c4a094480c0bc773d64937870d1fb77d872ee915d57735ec74e01587dbd2",
-			"bytes": 1993
-		},
-		"wp-content/uploads/2026/11/seed-269-abstract-4-768x512.png": {
-			"sha256": "8436ce2f79faa48940aa4bd0cf83a30668abb16dd6759dfae7fba1696767f9db",
-			"bytes": 8609
-		},
-		"wp-content/uploads/2026/11/seed-269-abstract-4.png": {
-			"sha256": "59ec55e719783f0ead97d55e14d607abbe68598c93d522805ec93ec790b68989",
-			"bytes": 4145
-		},
 		"wp-includes/blocks/navigation/style.min.css": {
-			"sha256": "bfb2953c6eced1909de016645ff3d2da8cdbae613f956356a47188c8cc3e2dae",
-			"bytes": 20776
+			"sha256": "261ee91ef91210ae6bc1e3135e23db654e08876d7343ba789552f25bc8693b3a",
+			"bytes": 21486
 		},
 		"wp-includes/blocks/social-links/style.min.css": {
 			"sha256": "553d6c5803709a741e04e02dba67a54a614ebc63539c488823baf92cd7b4fefd",

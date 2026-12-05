@@ -44,14 +44,14 @@ function addRenderWorktree( sha ) {
 	return fs.realpathSync( RENDER_WORKTREE );
 }
 
-async function siteGet( { target, harness }, route, request ) {
+export async function siteGet( { target, harness, verifyResponse }, route, request ) {
 	const { headers, requestHash } = request === null ? { headers: {}, requestHash: null } : harnessHeaders( harness.key, request );
 	const response = await fetch( target.baseUrl + route, { redirect: 'manual', headers } );
 	const body = await response.text();
 	if ( response.status !== 200 ) {
 		throw new Error( `GET ${ route } returned HTTP ${ response.status }${ response.headers.get( 'location' ) ? ` to ${ response.headers.get( 'location' ) }` : '' }: ${ body.slice( 0, 200 ) }` );
 	}
-	const served = servedBy( response.headers.get( 'x-verify-live' ), target );
+	const served = verifyResponse ? verifyResponse( response ) : servedBy( response.headers.get( 'x-verify-live' ), target );
 	if ( ! served.ok ) {
 		throw new Error( `GET ${ route }: ${ served.detail }` );
 	}
@@ -109,7 +109,7 @@ async function probeSite( session, environment ) {
 	};
 }
 
-function patternFiles( checkout ) {
+export function patternFiles( checkout ) {
 	const files = new Map();
 	for ( const name of fs.readdirSync( path.join( checkout, 'patterns' ) ).filter( ( file ) => file.endsWith( '.php' ) ) ) {
 		const header = fs.readFileSync( path.join( checkout, 'patterns', name ), 'utf8' ).slice( 0, 2000 );
@@ -121,7 +121,7 @@ function patternFiles( checkout ) {
 	return files;
 }
 
-function sourcesAndNotesFromCensus( fixture, census, checkout, patterns ) {
+export function sourcesAndNotesFromCensus( fixture, census, checkout, patterns ) {
 	const exists = ( repoPath ) => fs.existsSync( path.join( checkout, repoPath ) );
 	const sources = new Set();
 	const [ templateTheme, templateSlug ] = census.template.split( '//' );
@@ -154,7 +154,7 @@ function sourcesAndNotesFromCensus( fixture, census, checkout, patterns ) {
 	return { sources: [ ...sources ].sort(), notes };
 }
 
-async function captureFixture( session, fixture, forbidden, rawDir ) {
+export async function captureFixture( session, fixture, forbidden, rawDir ) {
 	const { target } = session;
 	const first = await siteGet( session, fixture.route, fixture.request );
 	const secondAsBrowserSends = fixture.subject === null && ! fixture.request.caps;
@@ -182,7 +182,7 @@ async function captureFixture( session, fixture, forbidden, rawDir ) {
 	return { fixture, census: first.census, ...normalized };
 }
 
-async function mirrorAssets( target, checkout, docs ) {
+export async function mirrorAssets( target, checkout, docs ) {
 	const assets = new Map();
 	const seen = new Set();
 	const queue = [ ...new Set( docs.flatMap( assetPaths ) ) ].sort();
@@ -301,6 +301,29 @@ export function environmentNamed( env ) {
 	return resolveEnvironment( env, environments[ env ] );
 }
 
+export function buildManifest( { env, source, inputs, siteFacts, captured, assets } ) {
+	return {
+		schema: 1,
+		environment: env,
+		source,
+		inputs,
+		site: siteFacts,
+		rules: RULES.map( ( rule ) => rule.name ),
+		fixtures: Object.fromEntries( captured.map( ( item ) => [ item.fixture.id, {
+			route: item.fixture.route,
+			request: item.fixture.request,
+			...( item.fixture.empty ? { empty: item.fixture.empty } : {} ),
+			doc: hashOf( item.doc ),
+			component: item.component === null ? null : hashOf( item.component ),
+			census: { template: item.census.template, rendered: sortKeys( item.census.rendered ) },
+			sources: item.sources,
+			notes: item.notes,
+			normalized: item.counts,
+		} ] ) ),
+		assets: Object.fromEntries( [ ...assets ].sort( ( [ a ], [ b ] ) => a.localeCompare( b ) ).map( ( [ assetPath, bytes ] ) => [ assetPath, { sha256: sha256( bytes ), bytes: bytes.length } ] ) ),
+	};
+}
+
 export async function capture( { env, commit, site } ) {
 	const environment = environmentNamed( env );
 	const sha = resolveCommit( commit );
@@ -350,26 +373,14 @@ export async function capture( { env, commit, site } ) {
 		return { target, captured, assets, siteFacts };
 	} );
 
-	const manifest = {
-		schema: 1,
-		environment: env,
+	const manifest = buildManifest( {
+		env,
 		source: { commit: sha, treeHash: target.treeHash, themeVersion: target.version },
 		inputs,
-		site: siteFacts,
-		rules: RULES.map( ( rule ) => rule.name ),
-		fixtures: Object.fromEntries( captured.map( ( item ) => [ item.fixture.id, {
-			route: item.fixture.route,
-			request: item.fixture.request,
-			...( item.fixture.empty ? { empty: item.fixture.empty } : {} ),
-			doc: hashOf( item.doc ),
-			component: item.component === null ? null : hashOf( item.component ),
-			census: { template: item.census.template, rendered: sortKeys( item.census.rendered ) },
-			sources: item.sources,
-			notes: item.notes,
-			normalized: item.counts,
-		} ] ) ),
-		assets: Object.fromEntries( [ ...assets ].sort( ( [ a ], [ b ] ) => a.localeCompare( b ) ).map( ( [ assetPath, bytes ] ) => [ assetPath, { sha256: sha256( bytes ), bytes: bytes.length } ] ) ),
-	};
+		siteFacts,
+		captured,
+		assets,
+	} );
 	const total = Buffer.byteLength( JSON.stringify( manifest, null, '\t' ) ) + captured.reduce( ( sum, item ) => sum + Buffer.byteLength( item.doc ), 0 ) + [ ...assets.values() ].reduce( ( sum, bytes ) => sum + bytes.length, 0 );
 	if ( total > environment.maxBytes ) {
 		throw new Error( `the capture is ${ total } bytes, over the ${ environment.maxBytes } byte budget of environment ${ env }. Every worktree checks these files out.` );
