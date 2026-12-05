@@ -218,6 +218,7 @@ for ( const auth of [ 'out', 'in' ] ) {
 	while ( await open() && Date.now() - start < 3000 ) {
 		await page.waitForTimeout( 100 );
 	}
+	await page.evaluate( () => { const d = document.createElement( 'div' ); d.id = 'cr-plant-cover'; d.style.cssText = 'position:fixed;inset:0;z-index:100000'; document.body.append( d ); } );
 	await page.mouse.move( wx, wy );
 	console.log( `     pointer over ${ before } before the move, open admin-bar menus "${ opened }", closed after ${ Date.now() - start } ms` );
 	check( await overRail(), `${ tag }: precondition, the pointer is over the rail before the wheel`, `pointer over ${ await under( wx, wy ) }` );
