@@ -1811,9 +1811,13 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 	color: var(--cr-ink, #241c4a);
 }
 
-/* Editor body content gets the same paragraph rhythm as the front of site */
+/* Editor paragraph rhythm. */
 .editor-styles-wrapper p {
 	line-height: 1.6;
+}
+
+.editor-styles-wrapper .wp-block-quote.is-style-pfbt-quote > p {
+	line-height: inherit;
 }
 
 /* Editor: list blocks show the canonical ✦ marker (UT orange), matching the

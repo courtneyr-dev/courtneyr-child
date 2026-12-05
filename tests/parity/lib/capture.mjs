@@ -118,13 +118,14 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 			found[ 0 ].setAttribute( 'data-parity-key', key );
 			const cs = getComputedStyle( found[ 0 ] );
 			for ( const p of props ) out.nodes[ key ].styles[ p ] = p === 'painted-background' ? painted( found[ 0 ] ) : cs.getPropertyValue( p );
-			// Is an editor-only position caused by core's block wrapper class? Read position without it, then
-			// put it back in the same task, before anything can render.
-			const w = 'block-editor-block-list__block';
-			if ( found[ 0 ].classList.contains( w ) ) {
-				found[ 0 ].classList.remove( w );
+			// Is an editor-only position caused by core's block wrapper classes? A block with inner blocks also
+			// carries the layout class, which core positions too. Read position without them, then put them back
+			// in the same task, before anything can render.
+			const wrappers = [ 'block-editor-block-list__block', 'block-editor-block-list__layout' ].filter( ( c ) => found[ 0 ].classList.contains( c ) );
+			if ( wrappers.includes( 'block-editor-block-list__block' ) ) {
+				found[ 0 ].classList.remove( ...wrappers );
 				out.nodes[ key ].positionWithoutWrapper = getComputedStyle( found[ 0 ] ).position;
-				found[ 0 ].classList.add( w );
+				found[ 0 ].classList.add( ...wrappers );
 			}
 		}
 	}
@@ -267,8 +268,29 @@ function addStill( css ) {
 	if ( document.activeElement && document.activeElement !== document.body ) document.activeElement.blur();
 }
 
+function cascadeRules( matches, sources ) {
+	return ( matches || [] ).flatMap( ( { rule, matchingSelectors } ) => {
+		const properties = rule.style.cssProperties.filter( ( property ) =>
+			! property.disabled && property.parsedOk !== false &&
+			/^(background(?:-color|-image)?|font|line-height|position)$/.test( property.name )
+		);
+		return properties.length ? [ {
+			source: sources.get( rule.styleSheetId ) || rule.origin,
+			line: rule.style.range ? rule.style.range.startLine + 1 : null,
+			selectors: matchingSelectors.map( ( index ) => rule.selectorList.selectors[ index ].text ),
+			properties: properties.map( ( { name, value, important } ) => ( { name, value, important: Boolean( important ) } ) ),
+		} ] : [];
+	} );
+}
+
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-async function paintedFonts( cdp, inFrame ) {
+async function paintedFonts( cdp, inFrame, quoteTrace = null ) {
+	const sources = new Map();
+	if ( quoteTrace ) {
+		cdp.on( 'CSS.styleSheetAdded', ( { header } ) => {
+			sources.set( header.styleSheetId, header.sourceURL );
+		} );
+	}
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
@@ -296,6 +318,17 @@ async function paintedFonts( cdp, inFrame ) {
 	for ( const c of docNode.children || [] ) walk( c );
 	const out = {};
 	for ( const [ key, nodeId ] of keyed ) {
+		if ( quoteTrace ) {
+			const styles = await cdp.send( 'CSS.getMatchedStylesForNode', { nodeId } );
+			const { computedStyle } = await cdp.send( 'CSS.getComputedStyleForNode', { nodeId } );
+			console.log( 'Quote cascade ' + JSON.stringify( {
+				...quoteTrace,
+				key,
+				computed: computedStyle.filter( ( { name } ) => /^(background-color|background-image|line-height|position)$/.test( name ) ),
+				matched: cascadeRules( styles.matchedCSSRules, sources ),
+				inherited: ( styles.inherited || [] ).map( ( entry ) => cascadeRules( entry.matchedCSSRules, sources ) ),
+			} ) );
+		}
 		try {
 			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
 			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
@@ -475,6 +508,20 @@ export async function otherSideIdentity( d, probe ) {
 	return reason ? { scope: 'run', key: 'root', kind: 'wrong-page', side: 'front', count: 0, editor: '', front: reason } : null;
 }
 
+// The single-post template can paint a star over the block crop at desktop widths.
+async function isolateArticleCornerStar( page ) {
+	if ( ! await page.evaluate( () => matchMedia( '(min-width: 1100px)' ).matches ) ) return;
+
+	const selector = 'body.single .single-post__content:has(.parity-subject)';
+	const article = page.locator( selector );
+	const content = await article.evaluate( ( element ) => getComputedStyle( element, '::before' ).content );
+	if ( content !== '"✺"' ) throw new Error( `front: expected the article corner star, got ${ content }` );
+
+	await page.addStyleTag( { content: `${ selector }::before { visibility: hidden !important; }` } );
+	const visibility = await article.evaluate( ( element ) => getComputedStyle( element, '::before' ).visibility );
+	if ( visibility !== 'hidden' ) throw new Error( 'front: article corner star remained visible' );
+}
+
 export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) {
 	const t0 = Date.now();
 	const page = await ctx.newPage();
@@ -493,9 +540,11 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 			throw err;
 		}
 		await page.mouse.move( 0, 0 );
+		if ( subject.isolateArticleCornerStar ) await isolateArticleCornerStar( page );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, false );
+		const quoteTrace = subject.id === 'style-core-quote--pfbt-quote' ? { side: 'front', dpr, scheme: ctx.scheme } : null;
+		shot.painted = await paintedFonts( cdp, false, quoteTrace );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
@@ -560,7 +609,8 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, true );
+		const quoteTrace = subject.id === 'style-core-quote--pfbt-quote' ? { side: 'editor', dpr, scheme: ctx.scheme } : null;
+		shot.painted = await paintedFonts( cdp, true, quoteTrace );
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
