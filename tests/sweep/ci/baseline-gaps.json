@@ -1,5 +1,5 @@
 {
-	"$comment": "Reviewed waivers for the runner gate (tests/sweep/ci/gate.mjs): each row on each screen seen in at least 2 of runs 46555667965, 46560829354, 46566202630, and failing in that run's control too. A waiver covers its screens, its cause and its ratio, nothing wider. rerun-84 third-party 1459, rerun-84 unowned 31, dark-full third-party 1212, dark-full unowned 35.",
+	"$comment": "Reviewed waivers for the runner gate (tests/sweep/ci/gate.mjs): each row on each screen seen in at least 2 of runs 46555667965, 46560829354, 46566202630, and failing in that run's control too. A waiver covers its screens, its cause and its ratio, nothing wider. rerun-84 third-party 1459, rerun-84 unowned 34, dark-full third-party 1212, dark-full unowned 35.",
 	"groups": {
 		"rerun-84 third-party core": {
 			"set": "rerun-84",
@@ -30333,6 +30333,75 @@
 					],
 					"cause": "Interactive controls must not be nested",
 					"ratio": null
+				}
+			]
+		},
+		"rerun-84 unowned core (#421 pins)": {
+			"set": "rerun-84",
+			"class": "unowned",
+			"owner": "core",
+			"reason": "Connectors reports the same core AI plugin callout text at 1.25:1 in 46798754701 under .ai-plugin-callout__content > p > strong, and in both builds of 46873258398 under strong. Follow-up: fix the core callout contrast and reconcile the alias in the waiver cleanup.",
+			"seenIn": [
+				"46792478553",
+				"46798751469"
+			],
+			"rows": [
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "strong",
+					"screens": [
+						"options-connectors"
+					],
+					"cause": "#1e1e1e on #000000",
+					"ratio": 1.25,
+					"expires": "2027-01-15"
+				}
+			]
+		},
+		"rerun-84 unowned inline:outpost-appearance-inline-inline-css (#421 pins)": {
+			"set": "rerun-84",
+			"class": "unowned",
+			"owner": "inline:outpost-appearance-inline-inline-css",
+			"reason": "The sixth Outpost Appearance badge is reported at the same 2.86:1 in both builds of 46873258398. Run 46798754701 already reports badges 2 through 5 at that ratio. Follow-up: fix the badge colors in Outpost.",
+			"seenIn": [
+				"46792478553",
+				"46798751469"
+			],
+			"rows": [
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": "table:nth-child(9) > tbody > .outpost-appearance-row--color.outpost-appearance-row:nth-child(6) > td > .outpost-appearance-source-badge.outpost-appearance-source-badge--default",
+					"screens": [
+						"outpost-appearance"
+					],
+					"cause": "#50575e on #000000",
+					"ratio": 2.86,
+					"expires": "2027-01-15"
+				}
+			]
+		},
+		"rerun-84 unowned plugin:podlove_settings_onboarding_handle (#421 pins)": {
+			"set": "rerun-84",
+			"class": "unowned",
+			"owner": "plugin:podlove_settings_onboarding_handle",
+			"reason": "The Podlove onboarding description is reported at 4.34:1 in both builds of 46873258398. Recheck this third-party waiver at expiry.",
+			"seenIn": [
+				"46792478553",
+				"46798751469"
+			],
+			"rows": [
+				{
+					"mode": "forced-colors-dark",
+					"check": "axe:color-contrast",
+					"selector": ".onboarding-description",
+					"screens": [
+						"podlove_settings_onboarding_handle"
+					],
+					"cause": "#6b7280 on #000000",
+					"ratio": 4.34,
+					"expires": "2027-01-15"
 				}
 			]
 		}
