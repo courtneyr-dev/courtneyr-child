@@ -79,6 +79,34 @@ foreach ( $entries as $slug => list( $title, $type, $kind, $text ) ) {
 	}
 }
 
+$toc_sections = array( 'Choose the route', 'Read the map', 'Plan the stops', 'Check the weather', 'Pack the bag', 'Review the route' );
+$toc_body     = '';
+foreach ( $toc_sections as $toc_heading ) {
+	$toc_body .= '<!-- wp:heading --><h2 class="wp-block-heading">' . esc_html( $toc_heading ) . '</h2><!-- /wp:heading -->';
+	$toc_body .= '<!-- wp:paragraph --><p>These synthetic field notes document each decision in the walking route. Check the route against the map before moving on.</p><!-- /wp:paragraph -->';
+}
+foreach ( array( 'w0-long-form' => 'Long-form article', 'w0-evidence' => 'Article with an evidence label' ) as $toc_slug => $toc_title ) {
+	$toc_existing = get_page_by_path( $toc_slug, OBJECT, 'post' );
+	$toc_evidence = 'w0-evidence' === $toc_slug;
+	$toc_id = wp_insert_post(
+		array(
+			'ID'            => $toc_existing ? $toc_existing->ID : 0,
+			'post_title'    => $toc_title,
+			'post_name'     => $toc_slug,
+			'post_type'     => 'post',
+			'post_status'   => 'publish',
+			'post_date'     => '2026-10-04 12:00:00',
+			'post_content'  => ( $toc_evidence ? '<!-- wp:pattern {"slug":"courtneyr-child/cr-evidence-verified"} /-->' : '' ) . $toc_body,
+			'page_template' => $toc_evidence ? 'default' : 'long-form-article',
+		),
+		true
+	);
+	if ( is_wp_error( $toc_id ) || ! $toc_id || is_wp_error( wp_set_object_terms( $toc_id, 'article', 'kind' ) ) ) {
+		throw new RuntimeException( 'Could not seed Storybook TOC route ' . $toc_slug );
+	}
+	update_post_meta( $toc_id, '_pkiw_surface', 'main' );
+}
+
 update_option( 'show_on_front', 'posts' );
 update_option( 'posts_per_page', 10 );
 update_option( 'permalink_structure', '/%postname%/' );
