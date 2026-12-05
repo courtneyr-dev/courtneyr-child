@@ -78,6 +78,15 @@ add_action( 'send_headers', static function (): void {
 	const captured = [];
 	for ( const fixture of environment.fixtures ) {
 		const result = await captureFixture( session, fixture, forbidden, path.join( directory, 'raw' ) );
+		if ( fixture.id.startsWith( 'page-toc-' ) ) {
+			const contents = result.doc.match( /<nav\b[^>]*\bcr-toc--generated\b[^>]*>[\s\S]*?<\/nav>/ )?.[ 0 ];
+			assert.ok( contents, `${ fixture.id } must render the WordPress table of contents.` );
+			const links = [ ...contents.matchAll( /href="#([^"]+)"/g ) ].map( ( match ) => match[ 1 ] );
+			assert.equal( new Set( links ).size, 6, `${ fixture.id } must link all six sections.` );
+			for ( const id of links ) {
+				assert.ok( result.doc.includes( `id="${ id }"` ), `${ fixture.id } must render the target ${ id }.` );
+			}
+		}
 		if ( fixture.id === 'pattern-cr-home-field-notes' ) {
 			for ( const block of [ 'post-glyph', 'term-chips' ] ) {
 				assert.deepEqual( result.census.rendered[ `block:courtneyr/${ block }` ], { calls: 4, empty: 0 }, `Field Notes must render one lead and three supporting entries (${ block }).` );
