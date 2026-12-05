@@ -449,6 +449,19 @@
 			"expires": "2027-01-15"
 		},
 		{
+			"id": "unavailable-style-core-group--cr-tape-flicker",
+			"scope": "unavailable",
+			"subject": "style-core-group--cr-tape",
+			"views": [
+				"desktop dark"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: attempt 1 of Editor parity runs 47465267229 (#427 at 9ceb140), 47537049923 (#420 at 5fdecbe) and 47546228933 (#421 at b9689db) failed this pair at desktop dark because the pinned-gap check of gap-style-core-group--cr-tape-pixels found the editor's pinned component at {\"x\":573,\"y\":1,\"width\":77,\"height\":1} moved by a mean of 12.3,8.7,-0.9 per channel (limit 4), a recolor; outside the pins the difference was 0.0056% and 5 CSS px². Attempt 2 of each run passed with the pins intact. The recorded gap's largest region was identical in all six attempts, 1032 CSS px² at {\"x\":2,\"y\":130,\"width\":517,\"height\":3}, the 3-row height difference (editor 723×133, front 723×130); the diff share was 5.4044% in each attempt 1 and 5.4025% in each attempt 2. No quarantine can cite this: the 5.4044% share is over the 4% quarantine cap, and a failed pinned-gap check is never waived. It is excluded as flicker at desktop dark only, reported as excluded and not counted as covered there; the other three views are still compared against their pins. Find why the editor's 77×1 component at y=1 recolors between runs (the 517×3 band at y=130 is the stable recorded gap, not the flake), then delete this entry. Added 2026-12-05 under Courtney's December 5 3:00 p.m. decision.",
+			"date": "2026-12-05",
+			"expires": "2027-01-15"
+		},
+		{
 			"id": "unavailable-block-term-chips--kind-chip",
 			"scope": "unavailable",
 			"subject": "block-term-chips--kind",
