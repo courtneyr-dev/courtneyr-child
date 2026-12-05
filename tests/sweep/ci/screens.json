@@ -225,6 +225,18 @@
 				"edit-tags-taxonomy=kind",
 				"edit-tags-taxonomy=pkiw_venue"
 			]
+		},
+		"w9-dark": {
+			"$comment": "Wave 9: description notes and lists on the dark admin canvas, and nav-menus.php's white item panel. Seeded (seeds/w9-admin.php) with 1 format mismatch, 1 template issue, a saved menu item and 141 posts; probe-w9.mjs fails unless the 5 Post Format Repair notes, the RSS Chat Routing settings list and an expanded menu item render, and fails when a description in the white item panel paints its own box. The RSS Chat routing preview isn't on inc/enqueue.php's dark allowlist, so it stays core's light admin.",
+			"mode": "dark",
+			"seed": "w9-admin",
+			"screens": [
+				"pfbt-repair-tool",
+				"rss-chat-routing",
+				"rss-chat-routing-preview",
+				"nav-menus"
+			],
+			"probe": "w9"
 		}
 	},
 	"unavailable": {
