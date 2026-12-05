@@ -190,7 +190,6 @@ function decorate( string $block_content ): string {
 	}
 	$html = $tags->get_updated_html();
 	if ( $blog ) {
-		$html = disclose( $html );
 		wp_enqueue_script( SCRIPT );
 	}
 	return $move ? TOC_OPEN . $html . TOC_CLOSE : $html;
