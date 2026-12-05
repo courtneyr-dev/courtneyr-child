@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { stable, stampAndProbe } from '../lib/capture.mjs';
+import { paintedFonts, stable, stampAndProbe } from '../lib/capture.mjs';
 import { compareStyles, PROPS } from '../lib/compare.mjs';
 import { comparePixels, readPng } from '../lib/pixels.mjs';
 
@@ -45,6 +45,29 @@ async function pair( editorHtml, frontHtml, opts = {} ) {
 		pixels: e.png && f.png ? comparePixels( { png: readPng( e.png ), masks: e.probe.masks }, { png: readPng( f.png ), masks: f.probe.masks } ) : null,
 	};
 }
+
+test( 'Wrapped Strip measures painted fonts beneath editor wrappers', async () => {
+	const subject = 'plugin-post-kinds-indieweb-wrapped-strip';
+	const measure = async ( secondFamily, subjectId ) => {
+		const page = await browser.newPage();
+		try {
+			await page.setContent( `<section data-parity-key="root"><div><div><p data-parity-key="text" style="font-family:serif">First paragraph</p><p style="font-family:${ secondFamily }">Second paragraph</p></div></div></section>` );
+			await page.locator( '[data-parity-key="root"]' ).screenshot();
+			const cdp = await page.context().newCDPSession( page );
+			return await paintedFonts( cdp, false, subjectId );
+		} finally {
+			await page.close();
+		}
+	};
+	const fonts = await measure( 'monospace', subject );
+	assert.equal( fonts.text?.length, 1 );
+	assert.equal( fonts.root?.length, 2 );
+	assert.ok( fonts.root.includes( fonts.text[ 0 ] ) );
+
+	const matchingFonts = await measure( 'serif', subject );
+	assert.deepEqual( matchingFonts.root, matchingFonts.text );
+	assert.deepEqual( await measure( 'monospace', 'unrelated' ), { text: fonts.text } );
+} );
 
 test( 'Post Glyph readiness follows the mounted root and rejects a replaced capture root', async () => {
 	const page = await browser.newPage();
