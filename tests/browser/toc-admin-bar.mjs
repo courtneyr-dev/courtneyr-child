@@ -204,6 +204,8 @@ for ( const auth of [ 'out', 'in' ] ) {
 		const el = document.elementFromPoint( px, py );
 		return el ? `${ el.tagName.toLowerCase() }${ el.id ? `#${ el.id }` : '' }${ el.classList.length ? `.${ [ ...el.classList ].join( '.' ) }` : '' }` : 'nothing';
 	}, [ x, y ] );
+	await page.mouse.move( 5, 5 );
+	await page.waitForFunction( () => document.querySelector( '#wp-admin-bar-wp-logo' )?.classList.contains( 'hover' ), null, { timeout: 5000 } ).catch( () => console.log( '     plant: the W menu did not open' ) );
 	await page.mouse.move( wx, wy );
 	await page.mouse.wheel( 0, 120 );
 	await page.waitForTimeout( 400 );
