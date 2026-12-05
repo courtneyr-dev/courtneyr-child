@@ -2,7 +2,7 @@ name: Storybook fixture preflight
 
 on:
   push:
-    branches: [test/storybook-hosted-synthetic-fixtures]
+    branches: [test/storybook-hosted-synthetic-fixtures, test/storybook-toc-fixtures]
   workflow_dispatch:
 
 permissions:
