@@ -371,8 +371,9 @@ export async function paintedFonts( cdp, inFrame, subjectId ) {
 				};
 				for ( const shadow of node.shadowRoots || [] ) for ( const c of shadow.children || [] ) add( c );
 			}
-			const families = new Set( ( await Promise.all( ids.map( fontFamilies ) ) ).flat() );
-			if ( families.size ) out[ key ] = [ ...families ].sort();
+			const lists = await Promise.all( ids.map( fontFamilies ) );
+			const families = ids.length === 1 ? lists[ 0 ] : [ ...new Set( lists.flat() ) ];
+			if ( families.length ) out[ key ] = families.sort();
 		} catch ( error ) {
 			if ( measureWrappedSubtree ) throw error;
 		}
