@@ -210,6 +210,8 @@ for ( const auth of [ 'out', 'in' ] ) {
 	// the rail (#wp-admin-bar-support-forums covered it in run 47480712787). Moving straight onto the rail
 	// would land on that menu and hold it open, so the pointer first goes to the article beside the rail,
 	// as the tooltip check below starts at 5,300, and the menu gets a bounded wait to close.
+	await page.mouse.move( 5, 5 );
+	await page.waitForFunction( () => document.querySelector( '#wp-admin-bar-wp-logo' )?.classList.contains( 'hover' ), null, { timeout: 5000 } ).catch( () => console.log( '     plant: the W menu did not open' ) );
 	const before = await under( wx, wy );
 	const open = () => page.evaluate( () => [ ...document.querySelectorAll( '#wpadminbar li.hover' ) ].map( ( li ) => `#${ li.id }` ).join( ' ' ) );
 	const opened = await open();
