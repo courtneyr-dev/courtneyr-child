@@ -210,6 +210,7 @@ for ( const auth of [ 'out', 'in' ] ) {
 	// until its close delay runs out after the pointer leaves, and can cover the rail meanwhile.
 	// A person waits for that; the wait is bounded, and a rail still covered fails below.
 	const before = await under( wx, wy );
+	await page.evaluate( () => { const d = document.createElement( 'div' ); d.id = 'cr-plant-cover'; d.style.cssText = 'position:fixed;inset:0;z-index:100000'; document.body.append( d ); } );
 	await page.mouse.move( wx, wy );
 	const start = Date.now();
 	while ( ! await overRail() && Date.now() - start < 3000 ) {
