@@ -277,7 +277,7 @@ function addStill( css ) {
 }
 
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-async function paintedFonts( cdp, inFrame ) {
+export async function paintedFonts( cdp, inFrame ) {
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
