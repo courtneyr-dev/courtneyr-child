@@ -654,25 +654,6 @@
 			"expires": "2027-01-15"
 		},
 		{
-			"id": "unavailable-plugin-post-kinds-indieweb-wrapped-strip",
-			"scope": "unavailable",
-			"subject": "plugin-post-kinds-indieweb-wrapped-strip",
-			"views": [
-				"desktop dark",
-				"desktop light",
-				"pixel7 dark",
-				"pixel7 light"
-			],
-			"kind": "subject-missing",
-			"key": "root",
-			"side": "front",
-			"count": 0,
-			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
-			"owner": "courtneyr-dev",
-			"date": "2026-11-30",
-			"expires": "2027-01-29"
-		},
-		{
 			"id": "unavailable-style-core-search--cr-header-search-button",
 			"scope": "unavailable",
 			"subject": "style-core-search--cr-header-search",
