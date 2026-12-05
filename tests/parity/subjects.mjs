@@ -79,6 +79,12 @@ for ( const s of subjects.filter( ( x ) => x.id.startsWith( 'block-term-chips' )
 	s.keys = { chip: '.cr-term-chip:first-of-type' };
 }
 
+const postGlyph = subjects.find( ( s ) => s.id === 'block-post-glyph--blog' );
+if ( postGlyph ) {
+	postGlyph.root = '.media-glyph[data-cr-card-glyph]';
+	postGlyph.keys = { icon: 'svg > use' };
+}
+
 // 2. Child blocks that recipes don't place in content.
 add( { id: 'block-key-takeaways', block: 'courtneyr/key-takeaways', attributes: {}, inner: [ [ 'core/list', {}, [ [ 'core/list-item', { content: 'First takeaway' } ], [ 'core/list-item', { content: 'Second takeaway' } ] ] ] ], root: '.wp-block-courtneyr-key-takeaways', sources: [ 'blocks/key-takeaways/**' ], covers: [ 'block:courtneyr/key-takeaways' ] } );
 

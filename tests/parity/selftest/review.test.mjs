@@ -12,7 +12,7 @@ import { comparePixels } from '../lib/pixels.mjs';
 import { propertyMatches } from '../lib/compare.mjs';
 import { allowed, loadAllowlist } from '../lib/allowlist.mjs';
 import os from 'node:os';
-import { recordGaps, staleEntries } from '../lib/ratchet.mjs';
+import { recordGaps, staleEntries, unusable } from '../lib/ratchet.mjs';
 import { changedSelection } from '../lib/select.mjs';
 import { settleFonts } from '../lib/capture.mjs';
 
@@ -136,6 +136,13 @@ test( 'D2: a gap entry in the old view-list format is refused, so it cannot matc
 	const file = path.join( fs.mkdtempSync( path.join( os.tmpdir(), 'parity-' ) ), 'g.json' );
 	fs.writeFileSync( file, JSON.stringify( { entries: [ { id: 'gap-x-style-root-display', scope: 'style', subject: 'x', key: 'root', property: 'display', editor: 'grid', front: 'block', views: [ 'desktop light' ], owner: 'o', reason: 'r', date: '2026-11-30', expires: '2027-03-31' } ] } ) );
 	assert.ok( loadAllowlist( file, '2026-11-30' ).problems.some( ( p ) => p.includes( 'per view' ) ) );
+} );
+
+test( 'record mode refuses a Post Glyph whose symbol did not resolve', () => {
+	const subject = 'block-post-glyph--blog';
+	const failure = { scope: 'render', key: 'icon', kind: 'symbol-unresolved', side: 'editor' };
+	const results = [ { subject, viewport: 'desktop', scheme: 'light', failures: [ failure ] } ];
+	assert.deepEqual( unusable( results ), [ { subject, view: 'desktop light', failure } ] );
 } );
 
 test( 'D2: a missing key (unpaired) is never recorded; only an unavailable entry with its counts covers it', () => {
