@@ -1,0 +1,55 @@
+{
+	"route": "social-x-only",
+	"binding": {
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"pr": 431
+	},
+	"approved_by": "Courtney (approved 2026-12-04)",
+	"reviewed": {
+		"run": 47443818167,
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"head": "6a3e9e3b877516723b48295d70e7552a36aa0dc4"
+	},
+	"records": [
+		{"route":"social-x-only","view":"1280x800/light/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"1280x800/dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"1280x800/system-dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"412x839/light/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"412x839/dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"412x839/system-dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"320x800/light/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"320x800/dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"320x800/system-dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537822","after":"537930"},
+		{"route":"social-x-only","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"632580","after":"632688"},
+		{"route":"social-x-only","view":"*/*/out","kind":"head","at":612,"fields":["head"],"target":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0' media='all' />","before":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0' media='all' />","after":""},
+		{"route":"social-x-only","view":"*/*/out","kind":"head","at":612,"fields":["head"],"target":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0.473b6349' media='all' />","before":"","after":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0.473b6349' media='all' />"}
+	],
+	"pixels": {
+		"1280x800/dark/in": {"fingerprint":"734780ee8462f62b72a99a6cea72403fbfd8249da7f2a88c8916fac80bb8bdaf","changed":117,"boxes":[[297,1020,131,2]]},
+		"1280x800/dark/out": {"fingerprint":"32101ce28a0dab309e515ebb715284305cd1f6d503cdfca974d9f5cbf7becff8","changed":117,"boxes":[[297,988,131,2]]},
+		"1280x800/light/in": {"fingerprint":"62d7ffab8b76ef963b2b30ba1159e5b36ecc22ce9a797909c310c2031fb61e6a","changed":118,"boxes":[[297,1020,131,2]]},
+		"1280x800/light/out": {"fingerprint":"29f2edf7b00c62899dcf2acc5f71694be3f5c8b05d55dda145bbe9577ba70c4c","changed":118,"boxes":[[297,988,131,2]]},
+		"1280x800/system-dark/in": {"fingerprint":"734780ee8462f62b72a99a6cea72403fbfd8249da7f2a88c8916fac80bb8bdaf","changed":117,"boxes":[[297,1020,131,2]]},
+		"1280x800/system-dark/out": {"fingerprint":"32101ce28a0dab309e515ebb715284305cd1f6d503cdfca974d9f5cbf7becff8","changed":117,"boxes":[[297,988,131,2]]},
+		"320x800/dark/in": {"fingerprint":"fe0d02d86d3770556e5bbf957778a0ed6d77e2e0716cfef2df15cbc4e420c20f","changed":117,"boxes":[[33,1215,131,2]]},
+		"320x800/dark/out": {"fingerprint":"2a206b0468d1ea726e963a4e47797556723101e3c6c34e3fec33b66ee613f058","changed":117,"boxes":[[33,1169,131,2]]},
+		"320x800/light/in": {"fingerprint":"f215b5cd015f271a2db87e67b626ff014f4be73802e87c2889e9bbfb8a353e4e","changed":118,"boxes":[[33,1215,131,2]]},
+		"320x800/light/out": {"fingerprint":"65b7e15b1ae5a463c9e6bd264156d4b5239bc477645ba772ab6aaca5ae93b0f2","changed":118,"boxes":[[33,1169,131,2]]},
+		"320x800/system-dark/in": {"fingerprint":"fe0d02d86d3770556e5bbf957778a0ed6d77e2e0716cfef2df15cbc4e420c20f","changed":117,"boxes":[[33,1215,131,2]]},
+		"320x800/system-dark/out": {"fingerprint":"2a206b0468d1ea726e963a4e47797556723101e3c6c34e3fec33b66ee613f058","changed":117,"boxes":[[33,1169,131,2]]},
+		"412x839/dark/in": {"fingerprint":"e2808838897b1ceb611d4c25b556f240de2aea31b16f4d763472ea46eadd78bd","changed":118,"boxes":[[38,1100,130,2]]},
+		"412x839/dark/out": {"fingerprint":"8d057e11ee2c08063efe17db3b5e4580688199ec18e4a84bdec4d997b4b9ca74","changed":118,"boxes":[[38,1054,130,2]]},
+		"412x839/light/in": {"fingerprint":"85407b58fc26ec62e6da85748be1dde9ab04d85816f06af5c9870cd13a5c2b97","changed":118,"boxes":[[38,1100,130,2]]},
+		"412x839/light/out": {"fingerprint":"4c1fabf8304fe05b59feae5e33946c9e884fe25b8ed84c14fff8ca1a709c97a8","changed":118,"boxes":[[38,1054,130,2]]},
+		"412x839/system-dark/in": {"fingerprint":"e2808838897b1ceb611d4c25b556f240de2aea31b16f4d763472ea46eadd78bd","changed":118,"boxes":[[38,1100,130,2]]},
+		"412x839/system-dark/out": {"fingerprint":"8d057e11ee2c08063efe17db3b5e4580688199ec18e4a84bdec4d997b4b9ca74","changed":118,"boxes":[[38,1054,130,2]]}
+	}
+}
