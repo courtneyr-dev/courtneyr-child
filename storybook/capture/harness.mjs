@@ -231,6 +231,13 @@ export function removeHarness( sitePath ) {
 	}
 }
 
+export function harnessSource( baseUrl, keyHashFile ) {
+	if ( /['\\]/.test( keyHashFile ) || ! path.isAbsolute( keyHashFile ) ) {
+		throw new Error( 'The capture key hash must use a safe absolute path.' );
+	}
+	return PHP.replaceAll( '__KEY_HASH_FILE__', keyHashFile ).replaceAll( '__HOST__', new URL( baseUrl ).host );
+}
+
 export function installHarness( sitePath, baseUrl ) {
 	removeHarness( sitePath );
 	const key = crypto.randomBytes( 32 ).toString( 'hex' );
@@ -240,7 +247,7 @@ export function installHarness( sitePath, baseUrl ) {
 		throw new Error( `the temporary directory ${ keyDir } cannot hold the key hash: it is inside the site or its path needs escaping.` );
 	}
 	fs.writeFileSync( keyHashFile, sha256( key ), { mode: 0o600 } );
-	const php = PHP.replaceAll( '__KEY_HASH_FILE__', keyHashFile ).replaceAll( '__HOST__', new URL( baseUrl ).host );
+	const php = harnessSource( baseUrl, keyHashFile );
 	// PHP runs a changed file's old code for about 2 seconds (verify SKILL.md, checkout-unchanged), so each version gets its own name.
 	const file = `cr-capture-harness-${ sha256( php ).slice( 0, 12 ) }.php`;
 	fs.writeFileSync( path.join( muPluginsDir( sitePath ), file ), php, { flag: 'wx' } );
