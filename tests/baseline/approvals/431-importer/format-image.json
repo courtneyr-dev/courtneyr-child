@@ -1,14 +1,14 @@
 {
 	"route": "format-image",
 	"binding": {
-		"base": "5b94d778fe06adbf9bf553f8e939feef2e0ba522",
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
 		"pr": 431
 	},
 	"approved_by": "Courtney (approved 2026-12-04)",
 	"reviewed": {
-		"run": 47420402454,
-		"base": "5b94d778fe06adbf9bf553f8e939feef2e0ba522",
-		"head": "bb1e7c7be0db9f64e1608440c438eca63c8349be"
+		"run": 47443818167,
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"head": "6a3e9e3b877516723b48295d70e7552a36aa0dc4"
 	},
 	"records": [
 		{"route":"format-image","view":"1280x800/light/out","kind":"bytes","fields":["bytes"],"target":"css","before":"537416","after":"537524"},
