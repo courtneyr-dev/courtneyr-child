@@ -69,6 +69,26 @@ test( 'Wrapped Strip measures painted fonts beneath editor wrappers', async () =
 	assert.deepEqual( await measure( 'monospace', 'unrelated' ), { text: fonts.text } );
 } );
 
+test( 'Header Search measures the font its search field paints for a value', async () => {
+	const subject = 'style-core-search--cr-header-search';
+	const measure = async ( family, field, subjectId = subject ) => {
+		const page = await browser.newPage();
+		try {
+			await page.setContent( `<form data-parity-key="root"><input type="search" data-parity-key="input" style="font-family:${ family }" ${ field }="Search…"></form>` );
+			await page.locator( '[data-parity-key="root"]' ).screenshot();
+			const cdp = await page.context().newCDPSession( page );
+			return await paintedFonts( cdp, false, subjectId );
+		} finally {
+			await page.close();
+		}
+	};
+	const placeholder = await measure( 'monospace', 'placeholder' );
+	assert.equal( placeholder.input?.length, 1 );
+	assert.deepEqual( ( await measure( 'monospace', 'value' ) ).input, placeholder.input );
+	assert.notDeepEqual( ( await measure( 'serif', 'value' ) ).input, placeholder.input );
+	assert.equal( ( await measure( 'monospace', 'value', 'unrelated' ) ).input, undefined );
+} );
+
 test( 'Post Glyph readiness follows the mounted root and rejects a replaced capture root', async () => {
 	const page = await browser.newPage();
 	try {

@@ -1337,7 +1337,7 @@ html.has-modal-open #cmplz-cookiebanner-container { display: none !important; }
 	.cr-theme-cycle:focus-visible { outline: 3px solid var(--cr-focus-ring, currentColor); outline-offset: 2px; }
 
 	/* 2) hide the desktop search box (search moves into the menu) */
-	.site-header__search { display: none !important; }
+	:where(.site-header) .site-header__search { display: none !important; }
 
 	/* 3) force the nav into its hamburger drawer (core only does ≤480) */
 	.site-header__nav .wp-block-navigation__responsive-container-open { display: flex !important; }
