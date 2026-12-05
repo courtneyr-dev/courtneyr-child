@@ -83,6 +83,17 @@ check( 'a waiver doesn\'t cover its own screen with another cause (other colors)
 const exact = file( 'font-exact.json', results( [ fontRow( 'font-library', 1.25, '#1e1e1e' ) ] ) );
 r = gate( [ '--set', 'rerun-84', '--baseline', waivers, '--control', exact, exact ] );
 check( 'a waiver covers its own screen, cause and ratio', r.code === 0, r.out.trim().slice( 0, 400 ) );
+const datedWaivers = JSON.parse( fs.readFileSync( waivers, 'utf8' ) );
+for ( const [ expires, code, expected ] of [
+	[ new Date().toISOString().slice( 0, 10 ), 0, /0 unowned without a waiver/ ],
+	[ '2000-01-15', 1, /waiver expired on 2000-01-15 UTC/ ],
+	[ '2027-02-30', 1, /invalid waiver expiry/ ],
+] ) {
+	datedWaivers.groups['rerun-84 unowned core'].rows[0].expires = expires;
+	const dated = file( 'dated-waivers.json', datedWaivers );
+	r = gate( [ '--set', 'rerun-84', '--baseline', dated, '--control', exact, exact ] );
+	check( `a dated waiver checked through ${ expires } gives exit ${ code }`, r.code === code && expected.test( r.out ), r.out.trim().slice( 0, 400 ) );
+}
 
 // 3. Page identity. A followed login redirect answers 200: the final URL, the admin shell, the
 // logged-in toolbar and the screen id must match the screen asked for.
