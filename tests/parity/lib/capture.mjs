@@ -66,15 +66,20 @@ export async function newContext( browser, { url, device, scheme, storageState }
 }
 
 // Runs in the subject's document. Stamps data-parity-key on each keyed node and reads its styles.
-export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [] } ) {
-	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
+export function stampAndProbe( { container, root, keys, masks, props, extraClasses = [], glyphOnly = false, requireStamp = false, trackGlyph = false } ) {
 	const box = document.querySelector( container );
 	// Nested matches (a server-rendered block inside its editor wrapper): the innermost is the root.
 	const candidates = ! box ? [] : root === ':scope' ? [ box ] : [ ...box.querySelectorAll( root ) ];
 	const innermost = candidates.filter( ( c ) => ! candidates.some( ( o ) => o !== c && c.contains( o ) ) );
 	const rootEl = innermost.length === 1 ? innermost[ 0 ] : null;
+	if ( glyphOnly ) {
+		if ( ! rootEl || ( requireStamp && rootEl.getAttribute( 'data-parity-key' ) !== 'root' ) ) return false;
+		const glyph = rootEl.querySelector( 'svg > use' )?.getBBox();
+		return Boolean( glyph?.width && glyph?.height );
+	}
+	document.querySelectorAll( '[data-parity-key]' ).forEach( ( el ) => el.removeAttribute( 'data-parity-key' ) );
 	const out = { nodes: {}, rootFound: Boolean( rootEl ), rootCandidates: innermost.length };
-	if ( ! rootEl ) return out;
+	if ( ! rootEl ) return trackGlyph ? { root: null } : out;
 	// Any CSS color (rgb, oklch(), color(), a system color under forced colors) as sRGB 0-255 + alpha 0-1,
 	// resolved by painting it on a canvas.
 	const cv = document.createElement( 'canvas' );
@@ -155,7 +160,33 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 		walk( rules );
 	}
 	out.context = { bodyClasses, referenced: [ ...referenced ].sort(), dataTheme: document.documentElement.getAttribute( 'data-theme' ) };
-	return out;
+	if ( ! trackGlyph ) return out;
+
+	const glyph = rootEl.querySelector( 'svg > use' );
+	const hasGeometry = () => {
+		const box = glyph?.getBBox();
+		return Boolean( box?.width && box?.height );
+	};
+	if ( ! r.width || ! r.height || ! hasGeometry() ) return { root: null };
+
+	// Bind the screenshot and its probe to the same nodes, even if a remount copies the stamp.
+	let changed = false;
+	const recordChanges = ( records ) => {
+		changed ||= records.some( ( record ) => rootEl.contains( record.target ) ||
+			[ ...record.removedNodes ].some( ( node ) => node.contains( rootEl ) ) );
+	};
+	const observer = new MutationObserver( recordChanges );
+	observer.observe( document, { childList: true, subtree: true } );
+	observer.observe( rootEl, { attributes: true, characterData: true, childList: true, subtree: true } );
+	return {
+		root: rootEl,
+		probe: out,
+		check() {
+			recordChanges( observer.takeRecords() );
+			return ! changed && rootEl.isConnected && rootEl.querySelector( 'svg > use' ) === glyph && hasGeometry();
+		},
+		stop() { observer.disconnect(); },
+	};
 }
 
 // Load every image in the subject (lazy ones made eager) and every face the keyed nodes use, then let
@@ -297,8 +328,43 @@ export async function paintedFonts( cdp, inFrame, subjectId ) {
 
 const scaled = ( rects, dpr ) => rects.map( ( r ) => ( { x: r.x * dpr, y: r.y * dpr, width: r.width * dpr, height: r.height * dpr } ) );
 
+function unresolvedGlyph( side ) {
+	const error = new Error( `${ side }: the Post Glyph SVG symbol is missing or did not resolve` );
+	error.parity = { scope: 'render', key: 'icon', kind: 'symbol-unresolved', side };
+	return error;
+}
+
+const screenshotOptions = { animations: 'disabled', caret: 'hide', scale: 'device' };
+
+async function captureGlyphFrame( frame, args ) {
+	const capture = await frame.evaluateHandle( stampAndProbe, { ...args, trackGlyph: true } );
+	let rootHandle;
+	try {
+		rootHandle = await capture.getProperty( 'root' );
+		const root = rootHandle.asElement();
+		if ( ! root ) return null;
+		let png;
+		try {
+			png = await root.screenshot( { ...screenshotOptions, timeout: 5000 } );
+		} catch ( error ) {
+			if ( ! await capture.evaluate( ( tracked ) => tracked.check() ) ) return null;
+			throw error;
+		}
+		return await capture.evaluate( ( tracked ) => tracked.check() )
+			? { probe: await capture.evaluate( ( tracked ) => tracked.probe ), png }
+			: null;
+	} finally {
+		try {
+			await capture.evaluate( ( tracked ) => tracked.stop?.() );
+		} finally {
+			await rootHandle?.dispose();
+			await capture.dispose();
+		}
+	}
+}
+
 // Repeat probe + screenshot until two consecutive results are identical.
-async function stable( frame, locate, args, dpr, side ) {
+export async function stable( frame, locate, args, dpr, side ) {
 	const deadline = Date.now() + 30000;
 	let keysDeadline = 0;
 	for ( ;; ) {
@@ -319,7 +385,9 @@ async function stable( frame, locate, args, dpr, side ) {
 		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
+	const glyphArgs = { ...args, glyphOnly: true };
 	let prev = null;
+	let glyphInvalidated = false;
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
 	const fontSynthesized = new Set();
@@ -328,16 +396,36 @@ async function stable( frame, locate, args, dpr, side ) {
 		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
 		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
 		( fonts.synthesized || [] ).forEach( ( f ) => fontSynthesized.add( f ) );
-		const probe = await frame.evaluate( stampAndProbe, args );
-		if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
+		let probe;
+		let png;
+		if ( args.requireGlyphSymbol ) {
+			try {
+				const ready = await frame.waitForFunction( stampAndProbe, glyphArgs, { timeout: 10000 } );
+				await ready.dispose();
+			} catch ( error ) {
+				if ( error.name !== 'TimeoutError' ) throw error;
+				throw unresolvedGlyph( side );
+			}
+			const capture = await captureGlyphFrame( frame, args );
+			glyphInvalidated = ! capture;
+			if ( glyphInvalidated ) {
+				prev = null;
+				continue;
+			}
+			( { probe, png } = capture );
+		} else {
+			probe = await frame.evaluate( stampAndProbe, args );
+			if ( ! probe.rootFound ) throw new Error( `${ side }: subject root ${ args.root } went away during capture` );
+			png = probe.box.width && probe.box.height ? await locate().screenshot( screenshotOptions ) : Buffer.alloc( 0 );
+		}
 		const empty = ! probe.box.width || ! probe.box.height;
-		const png = empty ? Buffer.alloc( 0 ) : await locate().screenshot( { animations: 'disabled', caret: 'hide', scale: 'device' } );
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
 			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
 		}
 		prev = { sig, png };
 	}
+	if ( glyphInvalidated ) throw unresolvedGlyph( side );
 	const err = new Error( `${ side }: no two consecutive captures matched in ${ MAX_ATTEMPTS } attempts` );
 	err.parity = { scope: 'render', key: 'root', kind: 'unstable', side, count: MAX_ATTEMPTS };
 	throw err;
@@ -350,7 +438,7 @@ export const setWebfonts = ( families ) => {
 };
 
 function probeArgs( subject, extraClasses = [] ) {
-	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS };
+	return { container: '.parity-subject', root: subject.root, keys: subject.keys || {}, masks: subject.masks || [], props: PROPS, extraClasses, webfonts: WEBFONTS, requireGlyphSymbol: subject.id === 'block-post-glyph--blog' };
 }
 
 // Did the route land on the page it asked for? A login page or a redirect can answer 200, so the status

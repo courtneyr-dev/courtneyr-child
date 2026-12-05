@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { paintedFonts, stampAndProbe } from '../lib/capture.mjs';
+import { paintedFonts, stable, stampAndProbe } from '../lib/capture.mjs';
 import { compareStyles, PROPS } from '../lib/compare.mjs';
 import { comparePixels, readPng } from '../lib/pixels.mjs';
 
@@ -67,6 +67,66 @@ test( 'Wrapped Strip measures painted fonts beneath editor wrappers', async () =
 	const matchingFonts = await measure( 'serif', subject );
 	assert.deepEqual( matchingFonts.root, matchingFonts.text );
 	assert.deepEqual( await measure( 'monospace', 'unrelated' ), { text: fonts.text } );
+} );
+
+test( 'Post Glyph readiness follows the mounted root and rejects a replaced capture root', async () => {
+	const page = await browser.newPage();
+	try {
+		await page.setContent( `<svg width="0" height="0"><defs><symbol id="glyph"><rect width="10" height="10"/></symbol></defs></svg>
+			<div class="parity-subject"><div class="card" data-parity-key="root"><svg><use href="#missing"/></svg></div></div>` );
+		const args = { container: '.parity-subject', root: '.card', masks: [], props: [], glyphOnly: true };
+		assert.equal( await page.evaluate( stampAndProbe, args ), false );
+		await page.locator( '.card' ).evaluate( ( root ) => {
+			const next = root.cloneNode( true );
+			next.removeAttribute( 'data-parity-key' );
+			next.querySelector( 'use' ).setAttribute( 'href', '#glyph' );
+			root.replaceWith( next );
+		} );
+		await page.waitForFunction( stampAndProbe, args );
+		assert.equal( await page.evaluate( stampAndProbe, { ...args, requireStamp: true } ), false );
+		await page.evaluate( stampAndProbe, { container: args.container, root: args.root, masks: [], props: [] } );
+		assert.equal( await page.evaluate( stampAndProbe, { ...args, requireStamp: true } ), true );
+	} finally {
+		await page.close();
+	}
+} );
+
+test( 'capture refuses replacement glyphs that resolve only after a blank screenshot', async () => {
+	const page = await browser.newPage();
+	try {
+		await page.setContent( `<svg width="0" height="0"><symbol id="glyph"><rect width="10" height="10"/></symbol></svg>
+			<div class="parity-subject"><div class="card"><svg><use href="#glyph"/></svg></div></div>` );
+		const args = { container: '.parity-subject', root: '.card', keys: { icon: 'svg > use' }, masks: [], props: [], webfonts: [], requireGlyphSymbol: true };
+		const resolve = () => page.locator( '.card use' ).evaluate( ( use ) => use.setAttribute( 'href', '#glyph' ) );
+		let wait = 0;
+		const frame = {
+			evaluate: page.evaluate.bind( page ),
+			evaluateHandle: page.evaluateHandle.bind( page ),
+			async waitForFunction( ...params ) {
+				await resolve();
+				const readiness = await page.waitForFunction( ...params );
+				if ( ++wait <= 2 ) {
+					await page.locator( '.card' ).evaluate( ( root ) => {
+						const replacement = root.cloneNode( true );
+						replacement.querySelector( 'use' ).setAttribute( 'href', '#missing' );
+						root.replaceWith( replacement );
+					} );
+				}
+				return readiness;
+			},
+		};
+		const locate = () => ( {
+			async screenshot( options ) {
+				const png = await page.locator( '[data-parity-key="root"]' ).screenshot( options );
+				await resolve();
+				return png;
+			},
+		} );
+		const shot = await stable( frame, locate, args, 1, 'front' );
+		assert.equal( shot.attempts, 4, 'the first two blank frames must not count toward stability' );
+	} finally {
+		await page.close();
+	}
 } );
 
 test( 'identical captures pass both stages', async () => {
