@@ -15,6 +15,15 @@
  * classes through the HTML API and loads one sheet (cr-toc.css) only on
  * pages that render the block.
  *
+ * Courtney chose on 2026-12-01 to collapse a Blog article's contents
+ * behind a disclosure wherever the side rail doesn't show (below 80rem,
+ * tablets included), closed by default and in the core Details block's
+ * look. disclose() puts the entries in a native details element whose
+ * summary holds the heading, so it opens with no script. At 80rem and up
+ * the same markup is the always-open rail: cr-toc.css shows the entries
+ * from first paint, and cr-toc.js sets the open attribute so the state
+ * a screen reader announces matches. One markup serves both widths.
+ *
  * @package CourtneyrChild
  */
 
@@ -27,6 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 const HANDLE      = 'courtneyr-toc';
+const SCRIPT      = 'courtneyr-toc-rail';
 const YOAST_BLOCK = 'yoast-seo/table-of-contents';
 const TOC_OPEN    = '<!-- cr-blog-toc:open -->';
 const TOC_CLOSE   = '<!-- cr-blog-toc:close -->';
@@ -58,10 +68,20 @@ const EMOJI_RANGES = array(
 );
 
 /**
- * Register the table of contents sheet.
+ * Register the table of contents sheet and the rail's script.
  */
 function register_style(): void {
 	wp_register_style( HANDLE, COURTNEYR_CHILD_URI . '/assets/css/cr-toc.css', array(), COURTNEYR_CHILD_VERSION );
+	wp_register_script(
+		SCRIPT,
+		COURTNEYR_CHILD_URI . '/assets/js/cr-toc.js',
+		array(),
+		COURTNEYR_CHILD_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
 }
 add_action( 'init', __NAMESPACE__ . '\\register_style' );
 
@@ -150,9 +170,11 @@ function decorate( string $block_content ): string {
 	$emoji = all_start_with_emoji( entry_texts( $block_content ) );
 	$tags  = new \WP_HTML_Tag_Processor( $block_content );
 	$move  = false;
+	$blog  = false;
 	if ( $tags->next_tag() ) {
 		$tags->add_class( 'cr-toc' );
-		if ( is_blog_entry() ) {
+		$blog = is_blog_entry();
+		if ( $blog ) {
 			$tags->add_class( 'cr-toc--blog' );
 			if ( 'NAV' !== $tags->get_tag() ) {
 				$tags->set_attribute( 'role', 'navigation' );
@@ -167,9 +189,46 @@ function decorate( string $block_content ): string {
 		}
 	}
 	$html = $tags->get_updated_html();
+	if ( $blog ) {
+		$html = disclose( $html );
+		wp_enqueue_script( SCRIPT );
+	}
 	return $move ? TOC_OPEN . $html . TOC_CLOSE : $html;
 }
 add_filter( 'render_block_yoast-seo/table-of-contents', __NAMESPACE__ . '\\decorate' );
+
+/**
+ * Put a contents block's entries in a details element whose summary holds
+ * its heading: `<wrapper><h2>…</h2><ul>…</ul></wrapper>` becomes
+ * `<wrapper><details class="cr-toc__details"><summary class="cr-toc__summary"><h2>…</h2></summary><ul>…</ul></details></wrapper>`.
+ * Without a leading h2 the summary reads "Table of contents". Markup that
+ * already holds a details element, or has no wrapper, comes back as is.
+ *
+ * @param string $html Decorated block HTML.
+ * @return string
+ */
+function disclose( string $html ): string {
+	$open_end = strpos( $html, '>' );
+	$close    = strrpos( $html, '</' );
+	if ( false === $open_end || false === $close || $close <= $open_end || false !== stripos( $html, '<details' ) ) {
+		return $html;
+	}
+
+	$inner   = substr( $html, $open_end + 1, $close - $open_end - 1 );
+	$trimmed = ltrim( $inner );
+	$h2_end  = 0 === stripos( $trimmed, '<h2' ) ? stripos( $trimmed, '</h2>' ) : false;
+	if ( false !== $h2_end ) {
+		$heading = substr( $trimmed, 0, $h2_end + 5 );
+		$entries = substr( $trimmed, $h2_end + 5 );
+	} else {
+		$heading = esc_html__( 'Table of contents', 'courtneyr-child' );
+		$entries = $inner;
+	}
+
+	return substr( $html, 0, $open_end + 1 )
+		. '<details class="cr-toc__details"><summary class="cr-toc__summary">' . $heading . '</summary>' . $entries . '</details>'
+		. substr( $html, $close );
+}
 
 /** Whether this is a public Blog article outside the specialty Kind and Stream lanes. */
 function is_blog_entry(): bool {

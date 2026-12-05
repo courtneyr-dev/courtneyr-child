@@ -5,12 +5,16 @@
 //
 //   node tests/baseline/ci/boot.mjs --theme <child build dir> --work <dir> --port <n> --admin-pass-file <file> [--lock <lock.json>]
 //        [--skip-repo <lock.json repo name>] [--seed-file <synthetic PHP seed>]
+//        [--mu-plugin <file>]
 //
 // --lock (or --lock=<file>) names the pins to boot with; without it, the lock.json beside this
 // file. A named lock that doesn't exist fails; so does any pin that isn't a full 40-character SHA,
 // and any fresh checkout whose HEAD isn't its pin (a deps folder is never reused). The workflow passes each build's own
 // lock.json, so a pin bump shows up as a difference between the builds. provenance.json records
 // each checkout's actual HEAD, not what the lock asked for.
+//
+// --mu-plugin mounts one PHP file as a must-use plugin (tests/browser/toc-admin-bar.mjs's admin bar
+// links). The published-page baseline never passes it.
 //
 // Resolves when Playground prints "Ready!", writes <work>/server.pid and <work>/provenance.json,
 // and leaves the server running for capture. Kill the pid when done.
@@ -88,6 +92,8 @@ const skipRepo = skipAt > -1 ? args[ skipAt + 1 ] : null;
 if ( skipAt > -1 && ! Object.hasOwn( LOCK.repos, skipRepo ?? '' ) ) {
 	throw new Error( `--skip-repo ${ skipRepo }: not a repo in lock.json (${ Object.keys( LOCK.repos ).join( ', ' ) })` );
 }
+const muAt = args.indexOf( '--mu-plugin' );
+const muPlugin = muAt > -1 ? path.resolve( args[ muAt + 1 ] ) : null;
 fs.mkdirSync( path.join( work, 'out' ), { recursive: true } );
 // Only the files the seed needs go into the site (not ci/node_modules).
 const tool = path.join( work, 'tool' );
@@ -266,6 +272,7 @@ const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK
 	`--mount=${ path.join( work, 'out' ) }:/wordpress/baseline-out`,
 	...( seedFile ? [] : [ `--mount=${ wxr }:/wordpress/baseline-wxr.xml` ] ),
 	...( captureDir ? [ `--mount=${ path.resolve( captureDir ) }:/mnt/storybook-capture` ] : [] ),
+	...( muPlugin ? [ `--mount=${ muPlugin }:/wordpress/wp-content/mu-plugins/${ path.basename( muPlugin ) }` ] : [] ),
 	...mounts ];
 const log = fs.openSync( path.join( work, 'boot.log' ), 'w' );
 const started = Date.now();

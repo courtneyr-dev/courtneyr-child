@@ -7,6 +7,7 @@ const OWNED = 'data-cr-fixture';
 export const VIEWPORTS = {
 	w390: { name: 'Phone, 390 px', styles: { width: '390px', height: '844px' }, type: 'mobile' },
 	w1280: { name: 'Desktop, 1280 px', styles: { width: '1280px', height: '800px' }, type: 'desktop' },
+	w1760: { name: 'Wide desktop, 1760 px', styles: { width: '1760px', height: '900px' }, type: 'desktop' },
 };
 
 const fixtures = new Map();
@@ -144,7 +145,7 @@ export function guardSentinelLinks() {
  *
  * @param {string} key                 `<environment>/<fixture id>`, for example `t269/block-post-glyph--blog`.
  * @param {object} [presentation]
- * @param {'w390'|'w1280'} [presentation.viewport]
+ * @param {'w390'|'w1280'|'w1760'} [presentation.viewport]
  * @param {'light'|'dark'|'system'} [presentation.scheme]
  * @return {object} A CSF story.
  */

@@ -77,6 +77,8 @@ const PLANTS = {
 		const r = document.querySelector( sel ).getBoundingClientRect();
 		css( `body::after{content:"";position:fixed;left:${ r.left }px;top:${ r.top }px;width:${ r.width }px;height:${ r.height }px;background:#fbfaf5;z-index:99999;pointer-events:none}` );
 	},
+	// #420: one entry hidden only once a reader opens the disclosure under 80rem.
+	'open-one-link': ( sel ) => css( `@media (width < 80rem){${ sel } > .cr-toc__details[open] > ul > li:nth-child(2) > a{visibility:hidden}}` ),
 };
 // Plants run inside the page, so css() is defined there too (see the page.evaluate call).
 function css( text ) {
@@ -170,7 +172,10 @@ async function measure( route, width, auth ) {
 // content-visibility); up its whole ancestor chain to the root: opacity, clip-path, clip, filter
 // and a painted ::before or ::after that is absolute or fixed with a z-index of 0 or more; then the
 // element is scrolled into view (inside the rail too) and the hit at its center, with
-// pointer-events forced on everywhere, must be the element or a descendant. Known limits: a cover
+// pointer-events forced on everywhere, must be the element or a descendant. Under 80rem the entries
+// sit in a native details element that stays closed until a reader opens it (inc/toc.php), so there
+// the check runs after a click on its summary opens it; the closed state is checked on its own.
+// Known limits: a cover
 // painted by an ancestor's background-image is not detected, and the pseudo-element rule flags a
 // painted ancestor pseudo-element even when it lies elsewhere on the page.
 const visibility = ( page, sel ) =>
@@ -282,8 +287,12 @@ for ( const route of ROUTES ) {
 				const detail = `contents ${ r1( m.left ) }-${ r1( m.right ) }, prose ${ r1( m.proseLeft ) }-${ r1( m.proseRight ) }, column from ${ r1( m.columnLeft ) }, root padding ${ m.pad }px, layout ${ m.layout }px`;
 				check( m.left >= 0 && m.left >= m.pad - 0.5, `${ tag }: the contents start on screen, at or past the root padding`, detail );
 				check( m.hits === 0, `${ tag }: the contents cover no evidence label`, `${ m.hits } covered` );
-				const hidden = await visibility( page, RAIL );
-				check( hidden.length === 0, `${ tag }: the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
+				// The width at which cr-toc.css and cr-toc.js stop treating the contents as a closed disclosure.
+				const narrow = await page.evaluate( () => ! window.matchMedia( '(min-width: 80rem)' ).matches );
+				if ( ! narrow ) {
+					const hidden = await visibility( page, RAIL );
+					check( hidden.length === 0, `${ tag }: the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
+				}
 				// Hide the contents and see what moves: a rail moves nothing, the fallback gives back its room.
 				const moved = await page.evaluate( ( sel ) => {
 					const nav = document.querySelector( sel );
@@ -322,6 +331,33 @@ for ( const route of ROUTES ) {
 					if ( width >= 1280 && route.wide ) {
 						check( Math.abs( m.left - m.proseLeft ) <= 0.5 && Math.abs( m.right - m.proseRight ) <= 0.5, `${ tag }: in the flow the contents take the prose column's width exactly`, `${ detail }, width ${ r1( m.right - m.left ) } of ${ r1( m.proseWidth ) }px` );
 					}
+				}
+				if ( narrow ) {
+					// Closed by default, so the entries are hidden as designed and the summary shows the heading.
+					// A missing disclosure fails here and below; it doesn't skip the visibility check.
+					const DETAILS = `${ RAIL } > .cr-toc__details`;
+					const closed = await page.evaluate( ( d ) => {
+						const details = document.querySelector( d );
+						const summary = details?.querySelector( ':scope > summary.cr-toc__summary' );
+						const heading = summary?.querySelector( 'h2' );
+						const links = details ? [ ...details.querySelectorAll( 'a[href^="#"]' ) ] : [];
+						return { details: !! details, summary: !! summary, open: !! details?.open, heading: !! heading && heading.checkVisibility(), links: links.length, shown: links.filter( ( a ) => a.checkVisibility() ).length };
+					}, DETAILS );
+					check( closed.details && closed.summary && ! closed.open && closed.heading && closed.links === route.entries && closed.shown === 0, `${ tag }: under 80rem the entries sit in a closed disclosure that hides them and shows the heading`, JSON.stringify( closed ) );
+					let opened = false;
+					let why = 'no disclosure to open';
+					if ( closed.details && closed.summary ) {
+						try {
+							await page.click( `${ DETAILS } > summary`, { timeout: 5000 } );
+							opened = await page.evaluate( ( d ) => document.querySelector( d ).open, DETAILS );
+							why = opened ? '' : 'still closed after the click';
+						} catch ( error ) {
+							why = `the click failed: ${ error.message.split( '\n' )[ 0 ] }`;
+						}
+					}
+					check( opened, `${ tag }: a click on the summary opens the disclosure`, why );
+					const hidden = opened ? await visibility( page, RAIL ) : [ why ];
+					check( hidden.length === 0, `${ tag }: opened, the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
 				}
 				if ( SHOTS && auth === 'out' && route.wide && [ 1280, 1536, 1660 ].includes( width ) ) {
 					await page.screenshot( { path: path.join( SHOTS, `rail-evidence-${ width }.png` ), clip: { x: 0, y: 0, width: Math.min( width, Math.ceil( m.proseLeft + 200 ) ), height: 900 } } );
