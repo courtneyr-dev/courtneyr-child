@@ -1,0 +1,11 @@
+/* Header search in the editor canvas. Core wraps the field in a ResizableBox
+   whose empty handle wrapper is a second flex item, so the inside wrapper's gap
+   would widen the box by 0.4rem. The field shows the stored placeholder as its
+   value, which the published page paints as a placeholder. */
+.wp-block-search.is-style-cr-header-search .components-resizable-box__container > div:not([class]) {
+	display: contents;
+}
+
+.wp-block-search.is-style-cr-header-search .components-resizable-box__container .wp-block-search__input {
+	color: var(--cr-ink-muted, #647baf) !important;
+}

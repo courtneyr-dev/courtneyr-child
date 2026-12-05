@@ -277,7 +277,12 @@ function addStill( css ) {
 }
 
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-export async function paintedFonts( cdp, inFrame ) {
+// The Search block's editor shows its stored placeholder as the field's value. Chromium reports fonts two
+// element levels down, which reaches a search field's shadow placeholder but stops above its value text, so
+// this subject also reads the text inside each keyed field's user-agent shadow tree.
+const SHADOW_TEXT_SUBJECTS = new Set( [ 'style-core-search--cr-header-search' ] );
+
+export async function paintedFonts( cdp, inFrame, subjectId ) {
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
@@ -299,15 +304,28 @@ export async function paintedFonts( cdp, inFrame ) {
 		if ( n.nodeName === 'IFRAME' ) return;
 		const a = n.attributes || [];
 		const i = a.indexOf( 'data-parity-key' );
-		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n.nodeId ] );
+		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n.nodeId, n ] );
 		for ( const c of n.children || [] ) walk( c );
 	};
 	for ( const c of docNode.children || [] ) walk( c );
 	const out = {};
-	for ( const [ key, nodeId ] of keyed ) {
+	const shadowText = SHADOW_TEXT_SUBJECTS.has( subjectId );
+	for ( const [ key, nodeId, node ] of keyed ) {
 		try {
-			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
-			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
+			const ids = [ nodeId ];
+			if ( shadowText && [ 'INPUT', 'TEXTAREA' ].includes( node.nodeName ) ) {
+				const add = ( n ) => {
+					if ( n.nodeType === 1 ) ids.push( n.nodeId );
+					for ( const c of n.children || [] ) add( c );
+				};
+				for ( const shadow of node.shadowRoots || [] ) for ( const c of shadow.children || [] ) add( c );
+			}
+			const names = new Set();
+			for ( const id of ids ) {
+				const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId: id } );
+				for ( const f of fonts ) names.add( `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` );
+			}
+			if ( names.size ) out[ key ] = [ ...names ].sort();
 		} catch {}
 	}
 	return out;
@@ -447,7 +465,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, false );
+		shot.painted = await paintedFonts( cdp, false, subject.id );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
@@ -530,7 +548,7 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, true );
+		shot.painted = await paintedFonts( cdp, true, subject.id );
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),

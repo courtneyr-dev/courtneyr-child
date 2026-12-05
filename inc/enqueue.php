@@ -600,6 +600,7 @@ function add_editor_assets(): void {
 			'assets/css/components.css',
 			'assets/css/cr-post-kinds.css',
 			'assets/css/cr-evidence-labels.css',
+			'assets/css/cr-editor-search.css',
 		)
 	);
 	foreach ( missing_form_elements() as $sheet ) {
