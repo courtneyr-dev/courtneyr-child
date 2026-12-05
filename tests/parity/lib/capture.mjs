@@ -132,12 +132,30 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 			const { width, height } = el.getBoundingClientRect();
 			return { width, height, boxSizing: css.boxSizing, padding: css.padding, borderWidth: css.borderWidth, maxWidth: css.maxWidth };
 		};
+		const wrapper = search.closest( '.wp-block-search__inside-wrapper' );
+		const wrapperChildren = [ ...( wrapper?.children || [] ) ].map( ( child ) => {
+			const css = getComputedStyle( child );
+			const details = { tag: child.tagName, className: child.className, display: css.display, position: css.position, ...geometry( child ) };
+			if ( child === search || child.contains( search ) || css.display === 'none' ) {
+				return details;
+			}
+			const style = child.getAttribute( 'style' );
+			try {
+				child.style.setProperty( 'display', 'none', 'important' );
+				return { ...details, wrapperWidthWithoutChild: geometry( wrapper ).width, rootWidthWithoutChild: geometry( rootEl ).width };
+			} finally {
+				if ( style === null ) child.removeAttribute( 'style' );
+				else child.setAttribute( 'style', style );
+			}
+		} );
 		const placeholder = getComputedStyle( search, '::placeholder' );
 		out.searchLayout = {
 			root: geometry( rootEl ),
 			input: geometry( search ),
 			value: search.value,
 			placeholderText: search.placeholder,
+			wrapperGap: wrapper ? getComputedStyle( wrapper ).columnGap : null,
+			wrapperChildren,
 			children: [ ...rootEl.children ].map( ( child ) => ( {
 				tag: child.tagName,
 				className: child.className,
