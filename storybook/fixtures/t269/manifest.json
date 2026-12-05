@@ -2,7 +2,7 @@
 	"schema": 1,
 	"environment": "t269",
 	"source": {
-		"commit": "750c26d44d1bc9bfae2a668f2fe9ea62d1011187",
+		"commit": "18c501fd9e060e98f71fafda366c26ce022ad082",
 		"treeHash": "d8447ec7e0d9938c193a1dfaf0c7020dcf2b5cb976fe9b0181ab5428b7e4796d",
 		"themeVersion": "0.7.195"
 	},
@@ -22,8 +22,8 @@
 			"theme.json": "4885dfede25f5e8f26297d603b0fb7ce83399823ebb0e011ab488f831b9997dd",
 			"wprm-templates": "4be84a004a27586f967b312bdb464f6251f35b9c0e4f825e0dfd39fe91f96dff"
 		},
-		"recipe": "4a02d4eb7a5b303102821b7b158c3ae6ab29c567b03620b963eb876971e5294f",
-		"engine": "d212a614ade581fbe46016daf5027b6d63c9c5c2"
+		"recipe": "7958b75cb06413b3d923ad532a0c019ef3f9911bd10053f1e29e89002171bc4f",
+		"engine": "ead79f1baec9a36c753cb22d21b8b7c644f773c5"
 	},
 	"site": {
 		"name": "Hosted WordPress Playground",
@@ -48,8 +48,8 @@
 			}
 		},
 		"content": {
-			"posts": 7,
-			"fingerprint": "5df211860cd393ba7c8a76ee7d6c63b73d9eb5a13508eff954e0c3106981d8b8"
+			"posts": 9,
+			"fingerprint": "4ea704d528eba0902afa2021b704e04f8ad533c0421b384f24049e913fa72cdf"
 		}
 	},
 	"rules": [
@@ -723,12 +723,12 @@
 				"content": "<!-- wp:pattern {\"slug\":\"courtneyr-child/cr-home-field-notes\"} /-->"
 			},
 			"doc": {
-				"sha256": "45301c9ca100c64c5fbb48f365d57df3b4cc5b4102ad568dfcf532dbf3c20f13",
-				"bytes": 120941
+				"sha256": "ee14cd49fdc90205dd4aa8ad5c1943efd11dccf617d6f8e2c4daf8c6e6b2fdbb",
+				"bytes": 120992
 			},
 			"component": {
-				"sha256": "88b5ce54a9ac2e325cc349a9d612894ebe729c75abc5ac505dece980bf7315f9",
-				"bytes": 15447
+				"sha256": "883c10fb8dde5a6d4e357ead28d1cff5e6fee390c5a7bc8712ecb1f5c0dfd1bc",
+				"bytes": 15498
 			},
 			"census": {
 				"template": "courtneyr-child//front-page",
@@ -844,12 +844,12 @@
 				}
 			},
 			"doc": {
-				"sha256": "ef8a40f85ef03966c9b83e81331a0a8b8aa644f1bdefa43e9aee2875011240d7",
-				"bytes": 103770
+				"sha256": "d82af5f279059a560783fa7961d09d6a3f7a3212ed1647f62a2c0501325bab8d",
+				"bytes": 104135
 			},
 			"component": {
-				"sha256": "ff260519ad97b42c382c1e6dcb2d6a0b2231be98c11fc7ee51e71b439c16e7c5",
-				"bytes": 2879
+				"sha256": "0089a4414f71004263582046005bd9404585576d60ad907506b1f3ffe0622a4e",
+				"bytes": 3244
 			},
 			"census": {
 				"template": "courtneyr-child//taxonomy-kind-read",
@@ -872,7 +872,7 @@
 			"notes": "Links to non-empty category, post format and kind archives with their post counts. Lives at the foot of the archive family and on the Stream page.",
 			"normalized": {
 				"scripts": 9,
-				"origin": 45,
+				"origin": 46,
 				"origin-host": 1,
 				"ver-mtime": 2
 			}
@@ -1025,8 +1025,8 @@
 			"route": "/kind/read/",
 			"request": {},
 			"doc": {
-				"sha256": "e83ec9ae3cc44b3ef7de516cc06edad324cc16561d7e60f94fdbd6b0719d27bf",
-				"bytes": 158911
+				"sha256": "173d6da4765806bad7cb80af502de9060bbe5d3cdb3921f2585f63881524bc13",
+				"bytes": 159276
 			},
 			"component": null,
 			"census": {
@@ -1086,7 +1086,7 @@
 			"notes": "",
 			"normalized": {
 				"scripts": 10,
-				"origin": 82,
+				"origin": 83,
 				"origin-host": 1,
 				"ver-mtime": 4
 			}
@@ -1195,6 +1195,137 @@
 				"origin-encoded": 2,
 				"origin-host": 1,
 				"ver-mtime": 2
+			}
+		},
+		"page-toc-long-form": {
+			"route": "/w0-long-form/",
+			"request": {},
+			"doc": {
+				"sha256": "ef4a1e7ed69ec8078095ec2fdf425f2751b1532961797ed3577b0cf502fe6dcb",
+				"bytes": 171949
+			},
+			"component": null,
+			"census": {
+				"template": "courtneyr-child//long-form-article",
+				"rendered": {
+					"block:courtneyr/series-guide": {
+						"calls": 2,
+						"empty": 2
+					},
+					"part:appearance-toggle": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:footer": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:header": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:newsletter-cta": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-hcard": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-related-posts": {
+						"calls": 1,
+						"empty": 0
+					}
+				}
+			},
+			"sources": [
+				"assets/css/cr-toc.css",
+				"blocks/series-guide/block.json",
+				"blocks/series-guide/render.php",
+				"inc/toc.php",
+				"parts/appearance-toggle.html",
+				"parts/footer.html",
+				"parts/header.html",
+				"parts/newsletter-cta.html",
+				"patterns/cr-hcard.php",
+				"patterns/cr-related-posts.php",
+				"templates/long-form-article.html"
+			],
+			"notes": "",
+			"normalized": {
+				"scripts": 12,
+				"origin": 84,
+				"origin-encoded": 2,
+				"origin-host": 1,
+				"ver-mtime": 3
+			}
+		},
+		"page-toc-evidence": {
+			"route": "/w0-evidence/",
+			"request": {},
+			"doc": {
+				"sha256": "49cfa53753c9ce48e6ca4e69b1ef9db55f644d5aaca6593823f31fa0624bfe13",
+				"bytes": 172197
+			},
+			"component": null,
+			"census": {
+				"template": "courtneyr-child//single",
+				"rendered": {
+					"block:courtneyr/series-guide": {
+						"calls": 2,
+						"empty": 2
+					},
+					"part:appearance-toggle": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:footer": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:header": {
+						"calls": 1,
+						"empty": 0
+					},
+					"part:newsletter-cta": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-evidence-verified": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-hcard": {
+						"calls": 1,
+						"empty": 0
+					},
+					"pattern:courtneyr-child/cr-related-posts": {
+						"calls": 1,
+						"empty": 0
+					}
+				}
+			},
+			"sources": [
+				"assets/css/cr-toc.css",
+				"blocks/series-guide/block.json",
+				"blocks/series-guide/render.php",
+				"inc/toc.php",
+				"parts/appearance-toggle.html",
+				"parts/footer.html",
+				"parts/header.html",
+				"parts/newsletter-cta.html",
+				"patterns/cr-evidence-verified.php",
+				"patterns/cr-hcard.php",
+				"patterns/cr-related-posts.php",
+				"templates/single.html"
+			],
+			"notes": "",
+			"normalized": {
+				"scripts": 12,
+				"origin": 84,
+				"origin-encoded": 2,
+				"origin-host": 1,
+				"ver-mtime": 3
 			}
 		}
 	},
