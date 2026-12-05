@@ -1,14 +1,14 @@
 {
 	"route": "venue-detail",
 	"binding": {
-		"base": "5b94d778fe06adbf9bf553f8e939feef2e0ba522",
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
 		"pr": 429
 	},
 	"approved_by": "Courtney (approved 2026-12-04)",
 	"reviewed": {
-		"run": 47414562272,
-		"base": "5b94d778fe06adbf9bf553f8e939feef2e0ba522",
-		"head": "f658aa4874f97704b64c603cd141f49999ab6439"
+		"run": 47444026996,
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"head": "737c0b9ec4ee9b09b6487d066b03c1c61e8be143"
 	},
 	"records": [
 		{"route":"venue-detail","view":"1280x800/light/out","kind":"element","node":"body>2>1>1>0>0","fields":["border"],"target":"div.venue-detail__card.h-card|272.5,202.83,720,85.19|bg rgb(255, 255, 255)|border 1px solid rgb(221, 221, 221)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible","before":"div.venue-detail__card.h-card|272.5,202.83,720,85.19|bg rgb(255, 255, 255)|border 1px solid rgb(221, 221, 221)|outline none 3px rgb(36, 28, 74) 0px|shadow none|color rgb(36, 28, 74)|font Barlow 430 normal 16px/24.8px|opacity 1 visible","after":""},
