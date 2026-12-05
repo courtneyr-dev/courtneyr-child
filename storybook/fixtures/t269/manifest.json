@@ -2,13 +2,13 @@
 	"schema": 1,
 	"environment": "t269",
 	"source": {
-		"commit": "3b7a4c3ad6ceee3f264fcf9a6b07d9c19f58d867",
-		"treeHash": "7824044e4f4a5914f45fb152deb182a8254f6a6373c65937791841a9748d0901",
+		"commit": "b31d553ee81912e49f365e219ce01695af44cb89",
+		"treeHash": "8b0188db8c95d3c2e7f2578dcc55672c4cecc3d98f59f4d1726e32b2ecbbaa3f",
 		"themeVersion": "0.7.199"
 	},
 	"inputs": {
 		"theme": {
-			"assets": "7425c9ac1a5a662054420bea93b6c4bcd5c41c43be9c696ae74a264a363a8d39",
+			"assets": "53053aec946d7a8df43f416b81a4ff8a7c16dceeac3c679131980fcacec84eac",
 			"bin": "76c49bb731a0003836a12a73b6e21a564fd765c425c3e5e1c8f16c279bd5d84c",
 			"blocks": "e01717ba2ce2dc6940acbd0275961bd221fcf9d2a3bf5babdbbb2de2288f3f00",
 			"functions.php": "3eb18baa63ed3899c42b5ec68bfe7fb93bf00abff68dbdf6187a575b38df404e",
@@ -49,7 +49,7 @@
 		},
 		"content": {
 			"posts": 9,
-			"fingerprint": "99e9311ecaa011f23421c379820f22f37efceb3c67080b54763bcc1d669f02f3"
+			"fingerprint": "37a2074552c5c38ea9a769a4d1adfeea008389724df189300019402889670644"
 		}
 	},
 	"rules": [
