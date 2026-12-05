@@ -35,6 +35,9 @@ on:
       pins:
         description: Candidate plugin SHAs, for example post-kinds=<40-hex sha>
         default: ''
+      subjects:
+        description: Test branch only. Comma-separated subject ids for one shard
+        default: ''
   workflow_call:
     inputs:
       pins:
@@ -96,6 +99,7 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
           PINS: ${{ inputs.pins || '' }}
           RECORD: ${{ inputs.record || false }}
+          ONLY: ${{ inputs.subjects || '' }}
         run: |
           if [[ -n "$PINS" && ! "$PINS" =~ ^([a-z-]+=[0-9a-f]{40})(,[a-z-]+=[0-9a-f]{40})*$ ]]; then
             echo "::error::pins must look like post-kinds=<40-hex sha>[,xfn=<sha>]"; exit 1
@@ -111,6 +115,10 @@ jobs:
           # Shards run exactly the plan's subjects, so they never recompute the selection from git history.
           subjects=all
           [[ "$selection" == all ]] || subjects=$(printf '%s' "$expected" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).subjects.join(",")))')
+          if [[ -n "$ONLY" ]]; then
+            n=1; selection=list; subjects="$ONLY"
+            expected=$(node -e 'console.log(JSON.stringify({subjects:process.argv[1].split(",").sort(),viewports:["desktop","pixel7"],schemes:["light","dark"],shards:1}))' "$ONLY")
+          fi
           {
             echo "selection=$selection"
             echo "count=$n"
