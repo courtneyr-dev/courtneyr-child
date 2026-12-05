@@ -1,0 +1,24 @@
+body.single-post .cr-watch-sources {
+	gap: 0.5rem 0.9rem;
+	margin-block: var(--wp--preset--spacing--md);
+}
+
+body.single-post .cr-watch-sources__label {
+	margin: 0;
+	font-family: var(--cr-font-mono, monospace);
+	font-size: max(0.6rem, var(--cr-text-floor, 0.7rem));
+	font-weight: 700;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: var(--cr-ink-muted, #126782);
+}
+
+body.single-post .cr-watch-sources__links {
+	margin: 0;
+}
+
+/* Watch sources also render on posts without a card stylesheet. */
+body.single-post .cr-watch-sources__link:has(> a:is(:not([href]), [href=""])),
+body.single-post .cr-watch-sources:not(:has(a[href]:not([href=""]))) {
+	display: none;
+}

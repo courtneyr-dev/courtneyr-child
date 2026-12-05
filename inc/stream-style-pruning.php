@@ -325,6 +325,8 @@ add_action( 'template_redirect', __NAMESPACE__ . '\\delay_full_sheets_on_front_p
  */
 const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-photo-frames',
+	// Only when a Watch source row renders (inc/kind-parts.php).
+	'courtneyr-watch-sources',
 	// Only on posts that render the Yoast table of contents (inc/toc.php).
 	'courtneyr-toc',
 	// Only on posts that render a Chat Log block (inc/chatlog.php).
