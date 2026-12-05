@@ -31367,7 +31367,7 @@
 				"desktop light": {
 					"shift": {
 						"dx": 0,
-						"dy": 2
+						"dy": 3
 					},
 					"size": {
 						"editor": "723×133",
@@ -31386,7 +31386,7 @@
 				"desktop dark": {
 					"shift": {
 						"dx": 0,
-						"dy": 1
+						"dy": 2
 					},
 					"size": {
 						"editor": "723×133",
