@@ -282,8 +282,17 @@ for ( const route of ROUTES ) {
 				const detail = `contents ${ r1( m.left ) }-${ r1( m.right ) }, prose ${ r1( m.proseLeft ) }-${ r1( m.proseRight ) }, column from ${ r1( m.columnLeft ) }, root padding ${ m.pad }px, layout ${ m.layout }px`;
 				check( m.left >= 0 && m.left >= m.pad - 0.5, `${ tag }: the contents start on screen, at or past the root padding`, detail );
 				check( m.hits === 0, `${ tag }: the contents cover no evidence label`, `${ m.hits } covered` );
+				const details = page.locator( `${ RAIL } > details` );
+				const summary = details.locator( ':scope > summary' );
+				const closedDisclosure = width < 1280 && await details.count() === 1 && ! await details.evaluate( ( node ) => node.open );
+				if ( closedDisclosure ) {
+					await summary.click();
+				}
 				const hidden = await visibility( page, RAIL );
 				check( hidden.length === 0, `${ tag }: the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
+				if ( closedDisclosure ) {
+					await summary.click();
+				}
 				// Hide the contents and see what moves: a rail moves nothing, the fallback gives back its room.
 				const moved = await page.evaluate( ( sel ) => {
 					const nav = document.querySelector( sel );
