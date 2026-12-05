@@ -87,7 +87,7 @@ function header_first_paint_css(): string {
 	@media (max-width: 1024px) {
 		.cr-theme-segments { display: none !important; }
 		.cr-theme-cycle { display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; min-block-size: 44px; padding: 0; background: var(--cr-surface-elevated, #fbfaf5); color: var(--cr-glaucous, #5d72a3); border: none; border-radius: 12px; cursor: pointer; }
-		.site-header__search { display: none !important; }
+		:where(.site-header) .site-header__search { display: none !important; }
 		.site-header__nav .wp-block-navigation__responsive-container-open { display: flex !important; }
 		.site-header__nav .wp-block-navigation__responsive-container:not(.is-menu-open) { display: none !important; }
 	}
@@ -600,6 +600,7 @@ function add_editor_assets(): void {
 			'assets/css/components.css',
 			'assets/css/cr-post-kinds.css',
 			'assets/css/cr-evidence-labels.css',
+			'assets/css/cr-editor-search.css',
 		)
 	);
 	foreach ( missing_form_elements() as $sheet ) {

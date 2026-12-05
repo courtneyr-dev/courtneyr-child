@@ -130,6 +130,46 @@ export function stampAndProbe( { container, root, keys, masks, props, extraClass
 	}
 	const r = rootEl.getBoundingClientRect();
 	out.box = { x: r.x, y: r.y, width: r.width, height: r.height };
+	const search = rootEl.matches( '.is-style-cr-header-search' ) && rootEl.querySelector( 'input' );
+	if ( search ) {
+		const geometry = ( el ) => {
+			const css = getComputedStyle( el );
+			const { width, height } = el.getBoundingClientRect();
+			return { width, height, boxSizing: css.boxSizing, padding: css.padding, borderWidth: css.borderWidth, maxWidth: css.maxWidth };
+		};
+		const wrapper = search.closest( '.wp-block-search__inside-wrapper' );
+		const wrapperChildren = [ ...( wrapper?.children || [] ) ].map( ( child ) => {
+			const css = getComputedStyle( child );
+			const details = { tag: child.tagName, className: child.className, display: css.display, position: css.position, ...geometry( child ) };
+			if ( child === search || child.contains( search ) || css.display === 'none' ) {
+				return details;
+			}
+			const style = child.getAttribute( 'style' );
+			try {
+				child.style.setProperty( 'display', 'none', 'important' );
+				return { ...details, wrapperWidthWithoutChild: geometry( wrapper ).width, rootWidthWithoutChild: geometry( rootEl ).width };
+			} finally {
+				if ( style === null ) child.removeAttribute( 'style' );
+				else child.setAttribute( 'style', style );
+			}
+		} );
+		const placeholder = getComputedStyle( search, '::placeholder' );
+		out.searchLayout = {
+			root: geometry( rootEl ),
+			input: geometry( search ),
+			value: search.value,
+			placeholderText: search.placeholder,
+			wrapperGap: wrapper ? getComputedStyle( wrapper ).columnGap : null,
+			wrapperChildren,
+			children: [ ...rootEl.children ].map( ( child ) => ( {
+				tag: child.tagName,
+				className: child.className,
+				display: getComputedStyle( child ).display,
+				...geometry( child ),
+			} ) ),
+			placeholder: { color: placeholder.color, font: placeholder.font, opacity: placeholder.opacity },
+		};
+	}
 	// The solid color just outside the root, for the pixel stage's edge rule.
 	out.backdrop = rootEl.parentElement ? ( /rgb\((\d+), (\d+), (\d+)\)$/.exec( painted( rootEl.parentElement ) ) || [] ).slice( 1 ).map( Number ) : [];
 	out.masks = masks.flatMap( ( sel ) => [ ...rootEl.querySelectorAll( sel ) ] ).map( ( el ) => {
@@ -268,7 +308,12 @@ function addStill( css ) {
 }
 
 // CDP: which platform font painted each keyed node's text. inFrame picks the editor canvas document.
-async function paintedFonts( cdp, inFrame ) {
+// The Search block's editor shows its stored placeholder as the field's value. Chromium reports fonts two
+// element levels down, which reaches a search field's shadow placeholder but stops above its value text, so
+// this subject also reads the text inside each keyed field's user-agent shadow tree.
+const SHADOW_TEXT_SUBJECTS = new Set( [ 'style-core-search--cr-header-search' ] );
+
+export async function paintedFonts( cdp, inFrame, subjectId ) {
 	await cdp.send( 'DOM.enable' );
 	await cdp.send( 'CSS.enable' );
 	const { root } = await cdp.send( 'DOM.getDocument', { depth: -1, pierce: true } );
@@ -290,15 +335,28 @@ async function paintedFonts( cdp, inFrame ) {
 		if ( n.nodeName === 'IFRAME' ) return;
 		const a = n.attributes || [];
 		const i = a.indexOf( 'data-parity-key' );
-		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n.nodeId ] );
+		if ( i !== -1 && i % 2 === 0 ) keyed.push( [ a[ i + 1 ], n.nodeId, n ] );
 		for ( const c of n.children || [] ) walk( c );
 	};
 	for ( const c of docNode.children || [] ) walk( c );
 	const out = {};
-	for ( const [ key, nodeId ] of keyed ) {
+	const shadowText = SHADOW_TEXT_SUBJECTS.has( subjectId );
+	for ( const [ key, nodeId, node ] of keyed ) {
 		try {
-			const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId } );
-			if ( fonts.length ) out[ key ] = fonts.map( ( f ) => `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` ).sort();
+			const ids = [ nodeId ];
+			if ( shadowText && [ 'INPUT', 'TEXTAREA' ].includes( node.nodeName ) ) {
+				const add = ( n ) => {
+					if ( n.nodeType === 1 ) ids.push( n.nodeId );
+					for ( const c of n.children || [] ) add( c );
+				};
+				for ( const shadow of node.shadowRoots || [] ) for ( const c of shadow.children || [] ) add( c );
+			}
+			const names = new Set();
+			for ( const id of ids ) {
+				const { fonts } = await cdp.send( 'CSS.getPlatformFontsForNode', { nodeId: id } );
+				for ( const f of fonts ) names.add( `${ f.familyName }${ f.isCustomFont ? ' (webfont)' : '' }` );
+			}
+			if ( names.size ) out[ key ] = [ ...names ].sort();
 		} catch {}
 	}
 	return out;
@@ -495,7 +553,7 @@ export async function captureFront( ctx, url, subject, dpr, extraClasses = [] ) 
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( page, () => page.locator( '[data-parity-key="root"]' ), probeArgs( subject, extraClasses ), dpr, 'front' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, false );
+		shot.painted = await paintedFonts( cdp, false, subject.id );
 		shot.ms = Date.now() - t0;
 		return shot;
 	} catch ( e ) {
@@ -532,7 +590,25 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 				throw new Error( `editor: waited 60 s for ${ what }` );
 			}
 		};
-		await step( 'the subject group in the canvas', canvas.locator( '.parity-subject' ).first() );
+		try {
+			await step( 'the subject group in the canvas', canvas.locator( '.parity-subject' ).first() );
+		} catch ( error ) {
+			const state = await page.evaluate( ( selector ) => {
+				const frame = document.querySelector( selector );
+				const doc = frame?.contentDocument;
+				const groups = '.parity-subject';
+				const root = '.is-style-cr-header-search';
+				return {
+					frame: Boolean( frame ),
+					frameReady: doc?.readyState,
+					frameGroups: doc?.querySelectorAll( groups ).length,
+					frameSearch: doc?.querySelectorAll( root ).length,
+					pageGroups: document.querySelectorAll( groups ).length,
+					pageSearch: document.querySelectorAll( root ).length,
+				};
+			}, CANVAS ).catch( () => null );
+			throw new Error( `${ error.message }: ${ JSON.stringify( state ) }` );
+		}
 		await step( `html[data-theme="${ ctx.scheme }"] in the canvas`, canvas.locator( `html[data-theme="${ ctx.scheme }"]` ) );
 		await step( 'body[data-cr-editor-parity] (editor-parity.js)', canvas.locator( 'body[data-cr-editor-parity]' ) );
 		// editor-parity.js sets the attribute before the kind terms load; wait for the classes themselves.
@@ -560,7 +636,7 @@ export async function captureEditor( ctx, url, subject, postId, dpr, { expectWra
 		await page.mouse.move( 0, 0 );
 		const shot = await stable( frame, () => canvas.locator( '[data-parity-key="root"]' ), probeArgs( subject ), dpr, 'editor' );
 		const cdp = await ctx.newCDPSession( page );
-		shot.painted = await paintedFonts( cdp, true );
+		shot.painted = await paintedFonts( cdp, true, subject.id );
 		shot.canvas = await frame.evaluate( () => ( {
 			wrapped: Boolean( document.querySelector( '[data-cr-editor-parity-wrap]' ) ),
 			wrapChain: [ ...document.querySelectorAll( '[data-cr-editor-parity-wrap], [data-cr-editor-parity-wrap] div:has([data-cr-editor-parity-root])' ) ].map( ( el ) => el.className ),
