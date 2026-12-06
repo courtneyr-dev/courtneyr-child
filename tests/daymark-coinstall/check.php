@@ -37,6 +37,10 @@ $GLOBALS['co'] = array(
  * Failures the first full run found, with their cause. Keyed by check id.
  */
 const CO_FINDINGS = array(
+	'receipts.once.theme.outpost'  => "New in this matrix: the theme's `theme` presentation swaps Daymark's append_links for its own append_copies (p.cr-mark-copies). Outpost_Receipt_Renderer_Choice recognizes only Daymark's callback, so it neither yields to nor takes over that line, and its hidden div.outpost-syndication-links adds the copies again. Readers see one list; the parsed h-entry repeats copies.",
+	'receipts.once.theme.daymark'  => "New in this matrix: the theme's `theme` presentation swaps Daymark's append_links for its own append_copies (p.cr-mark-copies). Outpost_Receipt_Renderer_Choice recognizes only Daymark's callback, so it neither yields to nor takes over that line, and its hidden div.outpost-syndication-links adds the copies again. Readers see one list; the parsed h-entry repeats copies.",
+	'privacy.locked-page.outpost'  => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
+	'privacy.locked-page.daymark'  => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
 	'swi.p2-approve'    => "Known P2 from importer #25 (w8 acceptance report, upstream note daymark-import-response-existing-reply.md): Daymark's import_response does not see the importer's comment, so approving Daymark's held copy shows the reply twice.",
 	'xfn.daymark-block' => "Known upstream (w8 acceptance report, upstream note daymark-blogroll-public-selection.md): Daymark 0.23.0's own daymark/blogroll block lists every active subscription; XFN #81 limits only its own block and OPML.",
 );
@@ -308,20 +312,21 @@ function co_entries( string $html, string $url ): array {
 }
 
 /**
- * How many times each copy is linked as u-syndication anywhere on a page.
+ * How many times each copy appears in the parsed h-entry's syndication
+ * property. php-mf2 parses markup a `hidden` attribute hides from readers,
+ * as every microformats consumer does.
  *
  * @param string $html Page.
+ * @param string $url  Permalink.
  * @return array<string, int> Copy key => count.
  */
-function co_copies( string $html ): array {
+function co_copies( string $html, string $url ): array {
 	$keys = array();
-	$tags = new WP_HTML_Tag_Processor( $html );
-	while ( $tags->next_tag( 'a' ) ) {
-		if ( ! $tags->has_class( 'u-syndication' ) ) {
-			continue;
+	foreach ( co_entries( $html, $url ) as $entry ) {
+		foreach ( (array) ( $entry['properties']['syndication'] ?? array() ) as $value ) {
+			$key          = Daymark_Plugin_Copies::url_key( is_array( $value ) ? (string) ( $value['value'] ?? '' ) : (string) $value );
+			$keys[ $key ] = ( $keys[ $key ] ?? 0 ) + 1;
 		}
-		$key          = Daymark_Plugin_Copies::url_key( (string) $tags->get_attribute( 'href' ) );
-		$keys[ $key ] = ( $keys[ $key ] ?? 0 ) + 1;
 	}
 	ksort( $keys );
 	return $keys;
@@ -613,8 +618,8 @@ co_section(
 				co_save( "mark-{$presentation}-{$renderer}.html", $page['body'] );
 				$entries = co_entries( $page['body'], $url );
 				co_check( "theme.h-entry.{$presentation}.{$renderer}", 'SC-PRESENTATION', 'THEME-MARKS 1', 200 === $page['status'] && 1 === count( $entries ), "{$presentation} presentation, {$renderer} receipts: one h-entry for the Mark", array( $page['status'], count( $entries ) ) );
-				$copies = co_copies( $page['body'] );
-				co_check( "receipts.once.{$presentation}.{$renderer}", 'SC-RECEIPTS', 'OUTPOST-RECEIPTS 1', $want === $copies, "{$presentation} presentation, {$renderer} receipts: each recorded copy linked once on the page", $copies );
+				$copies = co_copies( $page['body'], $url );
+				co_check( "receipts.once.{$presentation}.{$renderer}", 'SC-RECEIPTS', 'OUTPOST-RECEIPTS 1, THEME-MARKS 1', $want === $copies, "{$presentation} presentation, {$renderer} receipts: the parsed h-entry carries each recorded copy once", $copies );
 			}
 		}
 		co_choose( 'daymark', 'outpost' );
