@@ -394,6 +394,61 @@ function check( name, want, got, ok, detail, strict = false ) {
 	console.log( `${ pass ? 'PASS' : 'FAIL' }  ${ name }  (want exit ${ want }, got ${ got })${ detail ? `\n      ${ detail }` : '' }` );
 }
 
+// The commit the plan job compares a candidate against (ci/resolve-base.mjs). A fixture origin
+// holds main, plus a queued branch and a loose commit pushed after the runner's clone, so both need
+// a fetch, as on a runner. No browser.
+{
+	const g = ( cwd, ...a ) => {
+		const r = spawnSync( 'git', [ '-c', 'commit.gpgsign=false', '-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', ...a ], { cwd, encoding: 'utf8' } );
+		if ( r.status !== 0 ) {
+			throw new Error( `git ${ a.join( ' ' ) }: ${ r.stderr }` );
+		}
+		return r.stdout.trim();
+	};
+	const root = fs.realpathSync( fs.mkdtempSync( path.join( os.tmpdir(), 'cr-baseline-refs-' ) ) );
+	const origin = path.join( root, 'origin.git' );
+	const author = path.join( root, 'author' );
+	const runner = path.join( root, 'runner' );
+	g( root, 'init', '-q', '--bare', origin );
+	g( origin, 'config', 'uploadpack.allowAnySHA1InWant', 'true' );
+	g( root, 'init', '-q', author );
+	g( author, 'remote', 'add', 'origin', origin );
+	const commit = ( msg ) => {
+		g( author, 'commit', '-q', '--allow-empty', '-m', msg );
+		return g( author, 'rev-parse', 'HEAD' );
+	};
+	const mainSha = commit( 'main' );
+	g( author, 'push', '-q', 'origin', 'HEAD:refs/heads/main' );
+	g( origin, 'symbolic-ref', 'HEAD', 'refs/heads/main' );
+	g( root, 'clone', '-q', origin, runner );
+	const queuedSha = commit( 'queued' );
+	g( author, 'push', '-q', 'origin', 'HEAD:refs/heads/queued' );
+	g( author, 'reset', '-q', '--hard', mainSha );
+	const looseSha = commit( 'loose' );
+	g( author, 'push', '-q', 'origin', 'HEAD:refs/heads/loose' );
+	const resolve = ( event, base ) => {
+		const r = spawnSync( process.execPath, [ path.join( impl, 'ci', 'resolve-base.mjs' ), '--event', event, '--base', base ], { cwd: runner, encoding: 'utf8' } );
+		return { code: r.status, out: r.stdout.trim(), err: r.stderr.trim() };
+	};
+	const said = ( r ) => ( r.code === 0 ? r.out : `exit ${ r.code }${ r.out ? `, printed ${ r.out }` : '' }` );
+	const why = ( r ) => r.err.split( '\n' )[ 0 ];
+	let r = resolve( 'workflow_dispatch', '' );
+	check( 'explicit base: a manual run without a base compares against origin/main', mainSha, said( r ), true, why( r ) );
+	r = resolve( 'workflow_dispatch', looseSha );
+	check( 'explicit base: a full SHA the runner hasn\'t fetched is used as given', looseSha, said( r ), true, why( r ) );
+	r = resolve( 'workflow_dispatch', 'queued' );
+	check( 'explicit base: a branch name resolves to its tip SHA', queuedSha, said( r ), true, why( r ) );
+	r = resolve( 'workflow_dispatch', 'no-such-ref' );
+	check( 'explicit base: an unknown ref fails closed, never falls back to main', 1, r.code, ! r.out && /no-such-ref/.test( r.err ), why( r ), true );
+	r = resolve( 'workflow_dispatch', '--upload-pack=touch /tmp/x' );
+	check( 'explicit base: a base starting with a dash is refused', 1, r.code, ! r.out && /dash/.test( r.err ), why( r ), true );
+	r = resolve( 'pull_request', 'queued' );
+	check( 'explicit base: a pull_request run ignores the base input', mainSha, said( r ), true, why( r ) );
+	r = resolve( 'push', 'queued' );
+	check( 'explicit base: a push run ignores the base input', mainSha, said( r ), true, why( r ) );
+	fs.rmSync( root, { recursive: true, force: true } );
+}
+
 // Baseline, a repeat whose icon edge rendered black (efec147 used <base>-repeat as noise evidence;
 // this version ignores it), and an identical rebuild.
 await build( 'base' );
