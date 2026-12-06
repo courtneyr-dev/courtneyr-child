@@ -49,7 +49,9 @@ wp plugin activate post-kinds-for-indieweb post-formats-for-block-themes daymark
 wp rewrite flush --quiet
 CR_DM_OUT="$CR_DM_FIXTURE_JSON" wp eval-file "$here/seed.php"
 
-php -S "127.0.0.1:$port" "$here/router.php" > "$CR_DM_WORK/server.log" 2>&1 &
+# Daymark draws a QR code on admin screens; on a GitHub runner that took over
+# PHP's default 30 s (run 47604862397), so the server allows 300 s.
+php -d max_execution_time=300 -S "127.0.0.1:$port" "$here/router.php" > "$CR_DM_WORK/server.log" 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do
