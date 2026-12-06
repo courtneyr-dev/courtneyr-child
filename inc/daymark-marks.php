@@ -15,10 +15,12 @@
  * Two site choices, stored in one option and set on Settings > Reading:
  *
  * - `presentation`: `daymark` (default) keeps Daymark's markup and receipt
- *   line. `theme` drops Daymark's receipt line and prints the theme's own,
- *   and drops Daymark's mf2 wrapper when Post Kinds owns the Mark's
- *   microformats, so the entry has one source. When Daymark owns them, its
- *   wrapper stays in both choices (nothing else would name the target).
+ *   line. `theme` drops Daymark's receipt line and prints the theme's own.
+ *   When Post Kinds owns the Mark's microformats, it also drops Daymark's
+ *   mf2 wrapper, whose u-url, dt-published, author and target Post Kinds
+ *   already prints, and prints back the rest: the Mark's media, Bridgy
+ *   Fed's link and a public Check In's coordinates. When Daymark owns them,
+ *   its wrapper stays in both choices (nothing else would name the target).
  *   Either way, when Daymark's markup runs and no h-entry encloses it, the
  *   post content block becomes the h-entry root.
  * - `stream`: `include` (default) or `exclude` Marks from the Stream page's
@@ -272,8 +274,10 @@ function remove_daymark_filter( string $hook, string $class_name, string $method
 /**
  * On a Mark's single page under the theme presentation, hand Daymark's
  * receipt line, and its mf2 wrapper when Post Kinds owns the Mark's
- * microformats, to the theme. Daymark's filters act on that page only, so
- * removing them for this request changes nothing else.
+ * microformats, to the theme. Daymark's filters check for a singular
+ * main-query loop and the Mark flag, not for this Mark, so the removal also
+ * reaches any other Mark a secondary loop on this page renders; today's
+ * single template prints only other posts' titles and dates.
  *
  * Core visibility comes first under either choice: Daymark 0.23.0 appends its
  * hidden metadata (the reply or repost target) and its receipt line to the
@@ -296,10 +300,60 @@ function take_over_presentation(): void {
 	add_filter( 'the_content', __NAMESPACE__ . '\\append_copies', 20 );
 	if ( post_kinds_owns_semantics( $post_id ) ) {
 		remove_daymark_filter( 'the_title', 'Daymark_Microformats', 'wrap_title', 10 );
-		remove_daymark_filter( 'the_content', 'Daymark_Microformats', 'append_entry_markup', 8 );
+		if ( remove_daymark_filter( 'the_content', 'Daymark_Microformats', 'append_entry_markup', 8 ) ) {
+			add_filter( 'the_content', __NAMESPACE__ . '\\append_daymark_properties', 20 );
+		}
 	}
 }
 add_action( 'template_redirect', __NAMESPACE__ . '\\take_over_presentation' );
+
+/**
+ * What Daymark's mf2 wrapper carries and Post Kinds doesn't, printed back
+ * inside the entry once the theme has removed that wrapper:
+ *
+ * - u-photo, u-video and u-audio for the Mark's own media, each only when
+ *   the content carries none of that property;
+ * - Bridgy Fed's hidden link on a Like or Repost routed through it (Bridgy
+ *   Fed refuses a source page without it);
+ * - a Check In's coordinates, only when the site publishes them and the
+ *   content has no p-geo.
+ *
+ * Read from Daymark's own meta and methods, and hidden as Daymark hides its
+ * block: a reader already sees the media and the place.
+ *
+ * @param string $content Post content.
+ * @return string
+ */
+function append_daymark_properties( $content ): string {
+	$content = (string) $content;
+	$post_id = (int) get_the_ID();
+	if ( ! is_singular() || ! in_the_loop() || ! is_main_query() || singular_mark() !== $post_id || post_password_required( $post_id ) ) {
+		return $content;
+	}
+	$html  = '';
+	$media = json_decode( (string) get_post_meta( $post_id, '_daymark_media_ids', true ), true );
+	foreach ( is_array( $media ) ? $media : array() as $media_id ) {
+		$media_id = absint( $media_id );
+		$url      = $media_id > 0 ? wp_get_attachment_url( $media_id ) : false;
+		$type     = explode( '/', (string) get_post_mime_type( $media_id ) )[0];
+		$property = array(
+			'image' => 'u-photo',
+			'video' => 'u-video',
+			'audio' => 'u-audio',
+		)[ $type ] ?? '';
+		if ( ! is_string( $url ) || '' === $url || '' === $property || has_class_token( $content, $property ) ) {
+			continue;
+		}
+		$html .= sprintf( '<data class="%1$s" value="%2$s"></data>', esc_attr( $property ), esc_url( $url ) );
+	}
+	if ( class_exists( 'Daymark_Bridgy_Fed' ) && ! has_class_token( $content, 'u-bridgy-fed' ) ) {
+		$html .= \Daymark_Bridgy_Fed::markup( $post_id );
+	}
+	if ( 'checkin' === get_post_meta( $post_id, '_daymark_primary_type', true ) && class_exists( 'Daymark_Settings' ) && \Daymark_Settings::publish_location_publicly( $post_id ) && ! has_class_token( $content, 'p-geo' ) ) {
+		$html .= ( new \Daymark_Microformats() )->location_markup( $post_id );
+	}
+	return '' === $html ? $content : $content . "\n" . '<div class="cr-mark-mf2" hidden>' . $html . '</div>';
+}
 
 /**
  * The theme's receipt line: each recorded copy once, read from Daymark's own
