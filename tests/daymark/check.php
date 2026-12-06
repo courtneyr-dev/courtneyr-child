@@ -8,10 +8,12 @@
  * Exits 1 when any check fails.
  *
  * CR_DM_PHASE=active runs with Daymark 0.23.0 active: the presentation and
- * Post Kinds semantics matrix on single Marks, the Stream switch on the Stream
- * page, the homepage Stream lane and kind archives, core visibility, the app
- * shell, and the setting itself. CR_DM_PHASE=inactive runs after Daymark is
- * deactivated and compares against what the active phase saved.
+ * Post Kinds semantics matrix on single Marks (with the media, Bridgy Fed
+ * and Check In location properties only Daymark's wrapper prints), the
+ * Stream switch on the Stream page, the homepage Stream lane and kind
+ * archives, core visibility, the app shell, and the setting itself.
+ * CR_DM_PHASE=inactive runs after Daymark is deactivated and compares
+ * against what the active phase saved.
  *
  * Env: CR_DM_PHASE, CR_DM_FIXTURE_JSON (seed output), CR_DM_OUT_DIR (pages
  * saved for the inactive phase and as evidence), CR_DM_HTTP_LOG, MF2_AUTOLOAD.
@@ -265,6 +267,7 @@ $cr_dm_marks   = $cr_dm['fixtures']['marks'];
 foreach ( $cr_dm_marks as $cr_dm_key => $cr_dm_mark ) {
 	$cr_dm_marks[ $cr_dm_key ]['kind_url'] = (string) get_term_link( $cr_dm_mark['kind'], 'kind' );
 }
+$cr_dm_props   = $cr_dm['fixtures']['props'] ?? array();
 $cr_dm_other   = $cr_dm['fixtures']['other'];
 $cr_dm_pages   = $cr_dm['fixtures']['pages'];
 $cr_dm_control = $cr_dm_other['control']['url'];
@@ -315,6 +318,29 @@ function cr_dm_single_checks( array $cr_dm_marks, string $presentation, string $
 		cr_dm_check( $sorted === $want, "{$label}: each recorded copy once in u-syndication", $copies );
 		$carriers = array_filter( $all, static fn( array $item ): bool => array() !== cr_dm_values( $item, 'syndication' ) );
 		cr_dm_check( 1 === count( $carriers ), "{$label}: only the entry carries u-syndication", count( $carriers ) );
+		// What only Daymark's mf2 wrapper prints: media, the Bridgy Fed link, a public Check In's location.
+		foreach ( (array) ( $mark['props'] ?? array() ) as $prop => $expected ) {
+			$carriers = array_filter( $all, static fn( array $item ): bool => array() !== cr_dm_values( $item, $prop ) );
+			cr_dm_check(
+				cr_dm_values( $entry, $prop ) === $expected && 1 === count( $carriers ),
+				"{$label}: {$prop} is " . implode( ', ', $expected ) . ', once',
+				array(
+					'entry'          => cr_dm_values( $entry, $prop ),
+					'items_carrying' => count( $carriers ),
+				)
+			);
+		}
+		if ( null !== ( $mark['geo'] ?? null ) ) {
+			$geo      = array();
+			$carriers = array_filter( $all, static fn( array $item ): bool => array() !== (array) ( $item['properties']['geo'] ?? array() ) );
+			foreach ( (array) ( $entry['properties']['geo'] ?? array() ) as $value ) {
+				$geo[] = is_array( $value ) ? array(
+					'latitude'  => (string) ( $value['properties']['latitude'][0] ?? '' ),
+					'longitude' => (string) ( $value['properties']['longitude'][0] ?? '' ),
+				) : (string) $value;
+			}
+			cr_dm_check( array( $mark['geo'] ) === $geo && 1 === count( $carriers ), "{$label}: the published location is one h-geo at {$mark['geo']['latitude']}, {$mark['geo']['longitude']}", $geo );
+		}
 		cr_dm_check(
 			( 'daymark' === $presentation ) === cr_dm_has_class( $page['body'], 'daymark-syndication-links' )
 				&& ( 'theme' === $presentation ) === cr_dm_has_class( $page['body'], 'cr-mark-copies' ),
@@ -329,12 +355,29 @@ function cr_dm_single_checks( array $cr_dm_marks, string $presentation, string $
 
 if ( 'active' === $cr_dm['phase'] ) {
 	// 1. The single-page matrix, with the Stream included.
+	cr_dm_check( array( 'bridged', 'checkin' ) === array_keys( $cr_dm_props ), 'the fixture has the Bridgy Fed Repost and the public Check In', array_keys( $cr_dm_props ) );
 	foreach ( array( 'post-kinds', 'daymark' ) as $cr_dm_semantics ) {
 		foreach ( array( 'daymark', 'theme' ) as $cr_dm_presentation ) {
 			cr_dm_set( $cr_dm_presentation, 'include', $cr_dm_semantics );
-			cr_dm_single_checks( $cr_dm_marks, $cr_dm_presentation, $cr_dm_semantics );
+			cr_dm_single_checks( array_merge( $cr_dm_marks, $cr_dm_props ), $cr_dm_presentation, $cr_dm_semantics );
 		}
 	}
+
+	// 1b. With the site's location publishing off, no cell prints the Check In's coordinates.
+	update_option( Daymark_Settings::PUBLISH_LOCATION, '' );
+	foreach ( array( 'post-kinds', 'daymark' ) as $cr_dm_semantics ) {
+		foreach ( array( 'daymark', 'theme' ) as $cr_dm_presentation ) {
+			cr_dm_set( $cr_dm_presentation, 'include', $cr_dm_semantics );
+			$cr_dm_page = cr_dm_get( $cr_dm_props['checkin']['url'] );
+			$cr_dm_geo  = array_filter( cr_dm_all_items( Mf2\parse( $cr_dm_page['body'], $cr_dm_props['checkin']['url'] )['items'] ), static fn( array $item ): bool => isset( $item['properties']['geo'] ) || isset( $item['properties']['latitude'] ) );
+			cr_dm_check(
+				200 === $cr_dm_page['status'] && array() === $cr_dm_geo && ! cr_dm_has_class( $cr_dm_page['body'], 'p-latitude' ),
+				"location publishing off, presentation {$cr_dm_presentation}, semantics {$cr_dm_semantics}: the Check In prints no coordinates",
+				array( $cr_dm_page['status'], count( $cr_dm_geo ) )
+			);
+		}
+	}
+	update_option( Daymark_Settings::PUBLISH_LOCATION, '1' );
 
 	// 2. The Stream switch: off and back on, under each presentation.
 	$cr_dm_lists = array(

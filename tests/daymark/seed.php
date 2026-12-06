@@ -11,6 +11,11 @@
  * patterns the way tests/baseline/seed-fixtures.php does. Writes the IDs,
  * permalinks and expected values to CR_DM_OUT. Exits 1 on any failure.
  *
+ * Two more Marks, under `props`, carry what only Daymark's mf2 wrapper
+ * prints: a Repost routed through Bridgy Fed (the site bridged, the Mark's
+ * route recorded) and a Check In with a staged WAV, whose coordinates the
+ * site publishes. Only the single-page checks read them.
+ *
  * Env: CR_DM_FIXTURES (directory with fixture.png and fixture.mp4), CR_DM_OUT.
  *
  * @package CourtneyrChild
@@ -50,9 +55,11 @@ $cr_dm_request = static function ( array $payload ) use ( $cr_dm_fail ): int {
 	return $id;
 };
 
+// Post Kinds ships no audio fixture: 0.1 s of 8 kHz mono 8-bit silence.
+$cr_dm_wav   = 'RIFF' . pack( 'V', 36 + 800 ) . 'WAVE' . 'fmt ' . pack( 'VvvVVvv', 16, 1, 1, 8000, 8000, 1, 8 ) . 'data' . pack( 'V', 800 ) . str_repeat( "\x80", 800 );
 $cr_dm_media = array();
-foreach ( array( 'fixture.png' => 'image/png', 'fixture.mp4' => 'video/mp4' ) as $cr_dm_name => $cr_dm_mime ) {
-	$cr_dm_bytes = file_get_contents( rtrim( (string) getenv( 'CR_DM_FIXTURES' ), '/' ) . '/' . $cr_dm_name ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+foreach ( array( 'fixture.png' => 'image/png', 'fixture.mp4' => 'video/mp4', 'fixture.wav' => 'audio/wav' ) as $cr_dm_name => $cr_dm_mime ) {
+	$cr_dm_bytes = 'fixture.wav' === $cr_dm_name ? $cr_dm_wav : file_get_contents( rtrim( (string) getenv( 'CR_DM_FIXTURES' ), '/' ) . '/' . $cr_dm_name ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 	if ( false === $cr_dm_bytes || '' === $cr_dm_bytes ) {
 		$cr_dm_fail( "missing media fixture {$cr_dm_name}" );
 	}
@@ -75,17 +82,24 @@ foreach ( array( 'fixture.png' => 'image/png', 'fixture.mp4' => 'video/mp4' ) as
 	}
 	update_post_meta( $cr_dm_id, Daymark_Uploads::STAGED_META, 1 );
 	update_post_meta( $cr_dm_id, Daymark_Uploads::STAGED_AT_META, time() );
-	$cr_dm_media[] = $cr_dm_id;
+	$cr_dm_media[ $cr_dm_name ] = $cr_dm_id;
 }
 
+// The site is bridged with Bridgy Fed and publishes a Check In's coordinates.
+// Weather stays off: it is a third-party request the guard would refuse.
+update_option( Daymark_Bridgy_Fed::OPTION, '1' );
+update_option( Daymark_Settings::PUBLISH_LOCATION, '1' );
+update_option( Daymark_Settings::CAPTURE_WEATHER, '0' );
+
 $cr_dm_marks = array(
-	'mixed'  => array(
+	'mixed'   => array(
 		'payload' => array(
 			'caption'   => 'Synthetic mixed-media Mark',
-			'media_ids' => $cr_dm_media,
+			'media_ids' => array( $cr_dm_media['fixture.png'], $cr_dm_media['fixture.mp4'] ),
 		),
 		'kind'    => 'photo',
 		'target'  => array(),
+		'props'   => array( 'video' => array( (string) wp_get_attachment_url( $cr_dm_media['fixture.mp4'] ) ) ),
 	),
 	'reply'  => array(
 		'payload' => array(
@@ -103,14 +117,58 @@ $cr_dm_marks = array(
 		'kind'    => 'repost',
 		'target'  => array( 'repost-of' => 'https://repost-target.example/post/2' ),
 	),
+	'bridged' => array(
+		'group'   => 'props',
+		'payload' => array(
+			'caption'   => 'Synthetic bridged repost',
+			'repost_of' => 'https://fediverse.example/@fixture/42',
+		),
+		'kind'    => 'repost',
+		'target'  => array( 'repost-of' => 'https://fediverse.example/@fixture/42' ),
+		'props'   => array( 'bridgy-fed' => array( Daymark_Bridgy_Fed::TARGET ) ),
+	),
+	'checkin' => array(
+		'group'   => 'props',
+		'payload' => array(
+			'caption'      => 'Synthetic check in',
+			'primary_type' => 'checkin',
+			'place_name'   => 'Fixture Park',
+			'location_lat' => 51.5,
+			'location_lng' => -0.125,
+			'media_ids'    => array( $cr_dm_media['fixture.wav'] ),
+		),
+		'kind'    => 'checkin',
+		'target'  => array(),
+		'props'   => array( 'audio' => array( (string) wp_get_attachment_url( $cr_dm_media['fixture.wav'] ) ) ),
+		'geo'     => array(
+			'latitude'  => '51.5',
+			'longitude' => '-0.125',
+		),
+	),
 );
 
 $cr_dm_out = array(
 	'marks' => array(),
+	'props' => array(),
 	'other' => array(),
 );
 foreach ( $cr_dm_marks as $cr_dm_key => $cr_dm_mark ) {
 	$cr_dm_id       = $cr_dm_request( $cr_dm_mark['payload'] );
+	if ( 'bridged' === $cr_dm_key ) {
+		// Daymark records the route at publish after asking the target's
+		// origin, which the guard refuses; record the outcome it would store.
+		update_post_meta( $cr_dm_id, Daymark_Bridgy_Fed::META, '1' );
+		if ( ! Daymark_Bridgy_Fed::routes_mark( $cr_dm_id ) ) {
+			$cr_dm_fail( 'the bridged Repost is not routed through Bridgy Fed' );
+		}
+	}
+	if ( 'checkin' === $cr_dm_key ) {
+		$cr_dm_location = json_decode( (string) get_post_meta( $cr_dm_id, '_daymark_location', true ), true );
+		$cr_dm_ids      = json_decode( (string) get_post_meta( $cr_dm_id, '_daymark_media_ids', true ), true );
+		if ( 'checkin' !== get_post_meta( $cr_dm_id, '_daymark_primary_type', true ) || 51.5 !== (float) ( $cr_dm_location['lat'] ?? 0 ) || ! Daymark_Settings::publish_location_publicly( $cr_dm_id ) || ! in_array( $cr_dm_media['fixture.wav'], array_map( 'intval', (array) $cr_dm_ids ), true ) ) {
+			$cr_dm_fail( 'the Check In lacks its type, public location or audio: ' . wp_json_encode( array( $cr_dm_location, $cr_dm_ids ) ) );
+		}
+	}
 	$cr_dm_bluesky  = "https://bsky.example/profile/fixture/post/{$cr_dm_key}";
 	$cr_dm_mastodon = "https://mastodon.example/@fixture/{$cr_dm_key}";
 	$cr_dm_external = array(
@@ -132,7 +190,7 @@ foreach ( $cr_dm_marks as $cr_dm_key => $cr_dm_mark ) {
 	if ( array( $cr_dm_mark['kind'] ) !== $cr_dm_kinds ) {
 		$cr_dm_fail( "{$cr_dm_key} kind is " . wp_json_encode( $cr_dm_kinds ) );
 	}
-	$cr_dm_out['marks'][ $cr_dm_key ] = array(
+	$cr_dm_out[ $cr_dm_mark['group'] ?? 'marks' ][ $cr_dm_key ] = array(
 		'id'         => $cr_dm_id,
 		'url'        => get_permalink( $cr_dm_id ),
 		'kind'       => $cr_dm_mark['kind'],
@@ -140,6 +198,8 @@ foreach ( $cr_dm_marks as $cr_dm_key => $cr_dm_mark ) {
 		'target'     => $cr_dm_mark['target'],
 		'copies'     => array( $cr_dm_bluesky, $cr_dm_mastodon ),
 		'copy_count' => 2,
+		'props'      => $cr_dm_mark['props'] ?? array(),
+		'geo'        => $cr_dm_mark['geo'] ?? null,
 	);
 }
 
@@ -231,4 +291,4 @@ $cr_dm_out['pages'] = array(
 $cr_dm_out['app'] = home_url( '/daymark/' );
 
 file_put_contents( (string) getenv( 'CR_DM_OUT' ), (string) wp_json_encode( $cr_dm_out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-echo 'seeded ', count( $cr_dm_out['marks'] ), " public Marks, 1 private, 1 locked, 1 control post\n";
+echo 'seeded ', count( $cr_dm_out['marks'] ), ' public Marks, ', count( $cr_dm_out['props'] ), " Marks for Daymark's own properties, 1 private, 1 locked, 1 control post\n";
