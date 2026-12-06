@@ -171,13 +171,16 @@ export function readPins( dir ) {
 }
 
 // Does this capture show the recorded difference and nothing else? view: the gap entry's view record;
-// pins: readPins(); ev: comparePixels().evidence of this capture. Returns { ok, reasons }.
+// pins: readPins(); ev: comparePixels().evidence of this capture. Returns { ok, reasons, findings, outside }:
+// one finding per reason, with the side, kind and where, so a waiver can name exactly what it accepts.
 export function checkPins( view, pins, ev, { dpr = 1, ...options } = {} ) {
 	const o = { ...DEFAULTS, ...options };
 	const reasons = [];
+	const findings = [];
 	if ( ! sameGeometry( ev, { shift: view.shift, size: view.size } ) ) {
 		reasons.push( `alignment or size moved: recorded ${ JSON.stringify( { shift: view.shift, size: view.size } ) }, now ${ JSON.stringify( geometry( ev ) ) }` );
-		return { ok: false, reasons };
+		findings.push( { kind: 'geometry' } );
+		return { ok: false, reasons, findings };
 	}
 	const out = {};
 	for ( const side of [ 'editor', 'front' ] ) {
@@ -203,8 +206,12 @@ export function checkPins( view, pins, ev, { dpr = 1, ...options } = {} ) {
 				}
 			}
 		}
-		if ( left ) reasons.push( `${ side }: ${ left } pinned px left their recorded color, first at ${ first.x },${ first.y } (${ first.was.join( ',' ) } → ${ first.now.join( ',' ) })` );
+		if ( left ) {
+			reasons.push( `${ side }: ${ left } pinned px left their recorded color, first at ${ first.x },${ first.y } (${ first.was.join( ',' ) } → ${ first.now.join( ',' ) })` );
+			findings.push( { kind: 'left', side, n: left } );
+		}
 		// A recolor: the stable pinned pixels moving the same way, over the side and over each component.
+		// Every group that moved is reported, not only the first, so one recolor can't hide another.
 		const meanShift = ( idx ) => {
 			const sum = [ 0, 0, 0 ];
 			let n = 0;
@@ -217,12 +224,12 @@ export function checkPins( view, pins, ev, { dpr = 1, ...options } = {} ) {
 		};
 		const all = [];
 		for ( let i = 0; i < N; i++ ) if ( pinned[ i ] ) all.push( i );
-		const groups = [ { idx: all, where: 'all pinned px' }, ...components( pinned, f.W, f.H ).filter( ( c ) => c.length >= MIN_COMPONENT ).map( ( c ) => ( { idx: c, where: `the pinned component at ${ JSON.stringify( bboxOf( c, f.W ) ) }` } ) ) ];
+		const groups = [ { idx: all, bbox: null }, ...components( pinned, f.W, f.H ).filter( ( c ) => c.length >= MIN_COMPONENT ).map( ( c ) => ( { idx: c, bbox: bboxOf( c, f.W ) } ) ) ];
 		for ( const g of groups ) {
 			const { n, mean } = meanShift( g.idx );
 			if ( n >= MIN_COMPONENT && mean.some( ( m ) => Math.abs( m ) > MEAN_SHIFT ) ) {
-				reasons.push( `${ side }: ${ g.where } moved by a mean of ${ mean.map( ( m ) => m.toFixed( 1 ) ).join( ',' ) } per channel (limit ${ MEAN_SHIFT }): a recolor, not jitter` );
-				break;
+				reasons.push( `${ side }: ${ g.bbox ? `the pinned component at ${ JSON.stringify( g.bbox ) }` : 'all pinned px' } moved by a mean of ${ mean.map( ( m ) => m.toFixed( 1 ) ).join( ',' ) } per channel (limit ${ MEAN_SHIFT }): a recolor, not jitter` );
+				findings.push( { kind: 'recolor', side, bbox: g.bbox, mean: mean.map( ( m ) => +m.toFixed( 1 ) ) } );
 			}
 		}
 		// A solid fill: a stable pixel whose recorded neighbours are all pinned and flat may not move at all.
@@ -246,7 +253,10 @@ export function checkPins( view, pins, ev, { dpr = 1, ...options } = {} ) {
 				break;
 			}
 		}
-		if ( solidMoved ) reasons.push( `${ side }: ${ solidMoved } solid pinned px changed color, first at ${ solidFirst.x },${ solidFirst.y } (${ solidFirst.was.join( ',' ) } → ${ solidFirst.now.join( ',' ) }; limit ${ FLAT })` );
+		if ( solidMoved ) {
+			reasons.push( `${ side }: ${ solidMoved } solid pinned px changed color, first at ${ solidFirst.x },${ solidFirst.y } (${ solidFirst.was.join( ',' ) } → ${ solidFirst.now.join( ',' ) }; limit ${ FLAT })` );
+			findings.push( { kind: 'solid', side, n: solidMoved } );
+		}
 		// New pixels, per connected component of the whole current difference.
 		let fresh = 0;
 		let freshUnmasked = 0;
@@ -267,7 +277,13 @@ export function checkPins( view, pins, ev, { dpr = 1, ...options } = {} ) {
 	}
 	const pct = +Math.max( out.editor.pct, out.front.pct ).toFixed( 4 );
 	const reg = out.editor.cssPx2 >= out.front.cssPx2 ? out.editor : out.front;
-	if ( pct > o.maxDiffPct ) reasons.push( `outside the pinned pixels ${ pct }% differ (bar ${ o.maxDiffPct }%)` );
-	if ( reg.cssPx2 >= o.regionMinCssPx2 ) reasons.push( `new pixels in one connected change (pinned pixels included) cover ${ +reg.cssPx2.toFixed( 2 ) } CSS px² at ${ JSON.stringify( reg.bbox ) } (limit ${ o.regionMinCssPx2 })` );
-	return { ok: ! reasons.length, reasons, outside: { diffPct: pct, cssPx2: +reg.cssPx2.toFixed( 2 ) } };
+	if ( pct > o.maxDiffPct ) {
+		reasons.push( `outside the pinned pixels ${ pct }% differ (bar ${ o.maxDiffPct }%)` );
+		findings.push( { kind: 'outside-diff', pct } );
+	}
+	if ( reg.cssPx2 >= o.regionMinCssPx2 ) {
+		reasons.push( `new pixels in one connected change (pinned pixels included) cover ${ +reg.cssPx2.toFixed( 2 ) } CSS px² at ${ JSON.stringify( reg.bbox ) } (limit ${ o.regionMinCssPx2 })` );
+		findings.push( { kind: 'outside-region', cssPx2: +reg.cssPx2.toFixed( 2 ), bbox: reg.bbox } );
+	}
+	return { ok: ! reasons.length, reasons, findings, outside: { diffPct: pct, cssPx2: +reg.cssPx2.toFixed( 2 ) } };
 }

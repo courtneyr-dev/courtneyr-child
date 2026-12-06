@@ -93,7 +93,11 @@ export function staleEntries( entries, results ) {
 	const ran = new Set();
 	for ( const r of results ) {
 		ran.add( `${ r.subject }|${ viewOf( r ) }` );
-		for ( const a of r.allowed || [] ) used.add( `${ a.entry }|${ viewOf( r ) }` );
+		for ( const a of r.allowed || [] ) {
+			used.add( `${ a.entry }|${ viewOf( r ) }` );
+			// A waived pinned check still read the gap's pins: the gap is in use.
+			if ( a.gap ) used.add( `${ a.gap }|${ viewOf( r ) }` );
+		}
 	}
 	// A view a flicker exclusion covers compares nothing, so no entry is expected to fire there.
 	const flicker = new Set( entries.filter( ( e ) => e.scope === 'unavailable' && e.kind === 'flicker' ).flatMap( ( e ) => e.views.map( ( v ) => `${ e.subject }|${ v }` ) ) );

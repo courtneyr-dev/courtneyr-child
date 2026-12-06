@@ -19,7 +19,7 @@ import crypto from 'node:crypto';
 import { VIEWPORTS, SCHEMES, launch, login, newContext, captureFront, captureEditor, setWebfonts, frontIdentity, otherSideIdentity } from './lib/capture.mjs';
 import { compareStyles } from './lib/compare.mjs';
 import { comparePixels, readPng, writePng } from './lib/pixels.mjs';
-import { loadAllowlist, allowed, contextDiffs, pixelGap, loadFontExceptions, fontSynthesisFailures } from './lib/allowlist.mjs';
+import { loadAllowlist, allowed, contextDiffs, pixelGap, settlePinned, loadFontExceptions, fontSynthesisFailures } from './lib/allowlist.mjs';
 import { readPins, checkPins } from './lib/pins.mjs';
 import { changedFiles, changedSelection } from './lib/select.mjs';
 import { seed } from './lib/seed.mjs';
@@ -246,9 +246,11 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			} catch ( e ) {
 				check = { ok: false, reasons: [ `pinned files unreadable: ${ e.message }` ] };
 			}
-			r.pinned = { entry: gap.id, ok: check.ok, reasons: check.reasons, outside: check.outside };
-			if ( check.ok ) for ( const d of left ) r.allowed.push( { entry: gap.id, ...d } );
-			else r.failures.push( ...left, { scope: 'pixel', key: 'root', kind: 'pinned', editor: check.reasons.join( '; ' ), front: '' } );
+			// A failed check fails the pair, unless a waiver names this subject, view and every finding.
+			const settled = settlePinned( allow, subject.id, view, left, gap.id, check );
+			r.pinned = { entry: gap.id, ok: check.ok, reasons: check.reasons, findings: check.findings, outside: check.outside, waived: settled.waived };
+			r.allowed.push( ...settled.allowed );
+			r.failures.push( ...settled.failures );
 		} else r.failures.push( ...left );
 		if ( RECORD && pixel.failures.length && pixel.evidence ) {
 			const dir = path.join( OUT, 'pixels', tag );

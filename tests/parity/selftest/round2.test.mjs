@@ -171,7 +171,8 @@ test( 'C: each new quarantine covers only its cited side, kind, view and size, a
 } );
 
 test( 'C2: a same-kind regression past a quarantine bound fails, for every quarantine', () => {
-	for ( const e of real.filter( ( x ) => x.scope === 'quarantine' ) ) {
+	// A waiver entry never matches in allowed(); waiver.test.mjs plants past each of its bounds.
+	for ( const e of real.filter( ( x ) => x.scope === 'quarantine' && x.waiver === undefined ) ) {
 		const v = e.views[ 0 ];
 		for ( const k of e.kinds ) {
 			const b = e.bounds[ k ];

@@ -436,6 +436,57 @@
 			"expires": "2027-03-26"
 		},
 		{
+			"id": "quarantine-style-core-group--cr-tape-desktop-dark-pinned-waiver",
+			"scope": "quarantine",
+			"subject": "style-core-group--cr-tape",
+			"views": [
+				"desktop dark"
+			],
+			"kinds": [
+				"diff",
+				"region",
+				"pinned"
+			],
+			"waiver": {
+				"cap": true,
+				"pinned": true
+			},
+			"bounds": {
+				"diff": {
+					"maxPct": 5.5
+				},
+				"region": {
+					"maxCssPx2": 1032,
+					"bbox": {
+						"x": 2,
+						"y": 130,
+						"width": 517,
+						"height": 3
+					}
+				},
+				"pinned": {
+					"gap": "gap-style-core-group--cr-tape-pixels",
+					"side": "editor",
+					"component": {
+						"x": 573,
+						"y": 1,
+						"width": 77,
+						"height": 1
+					},
+					"maxMeanShift": 12.3,
+					"outside": {
+						"maxDiffPct": 0.0056,
+						"maxCssPx2": 5
+					}
+				}
+			},
+			"owner": "courtneyr-dev",
+			"reason": "Courtney, 2026-12-05 3:35 p.m.: a per-entry waiver bounded to the observed regions. Attempt 1 of Editor parity runs 47465267229 (#427 at 9ceb140), 47537049923 (#420 at 5fdecbe) and 47546228933 (#421 at b9689db) failed this pair at desktop dark; attempt 2 of each passed at the same SHA. Every attempt 1 measured a 5.4044% share (attempt 2: 5.4025%), one region of 1032 CSS px² at {x 2, y 130, 517×3} (all 6 attempts), and a failed pinned check of gap-style-core-group--cr-tape-pixels: the editor pinned component at {x 573, y 1, 77×1} moved by a mean of 12.3, 8.7, -0.9 per channel (limit 4), with 0.0056% and 5 CSS px² of new pixels outside the pins. This lifts the 4% quarantine cap (to 5.5%) and the pinned check for those findings only: any other region, a recolor anywhere else or above 12.3 per channel, the front side, or more new pixels outside the pins still fails, and the gap is still checked on every run.",
+			"followUp": "find why the 77×1 component at y=1 recolors",
+			"date": "2026-12-05",
+			"expires": "2027-01-15"
+		},
+		{
 			"id": "unavailable-style-post-kinds-indieweb-comic-card--cr-bagged-comic-flicker",
 			"scope": "unavailable",
 			"subject": "style-post-kinds-indieweb-comic-card--cr-bagged-comic",

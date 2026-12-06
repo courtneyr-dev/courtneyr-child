@@ -183,7 +183,8 @@ if ( attempts < MIN_ATTEMPTS ) refusals.push( `record mode needs --attempts ${ M
 if ( ! complete ) refusals.push( 'the matrix is incomplete (see Run problems)' );
 if ( problems.length ) refusals.push( `${ problems.length } run problems` );
 for ( const u of unusable( results ) ) refusals.push( `${ u.subject } (${ u.view }): ${ u.failure.scope } ${ u.failure.kind } can't be a gap: ${ cell( u.failure.editor || u.failure.front ).slice( 0, 120 ) }` );
-const quarantines = allow.entries.filter( ( e ) => e.scope === 'quarantine' );
+// A waiver keeps its view pinned: it accepts only a failed check of that view's recorded pins.
+const quarantines = allow.entries.filter( ( e ) => e.scope === 'quarantine' && e.waiver === undefined );
 const quarantinedView = ( r ) => quarantines.some( ( e ) => e.subject === r.subject && e.views.includes( viewOf( r ) ) );
 // A quarantined view isn't pinned (it changes between runs): a pixel failure there is outside the bounds.
 // Its exact differences are recorded like any other, conflicts included.

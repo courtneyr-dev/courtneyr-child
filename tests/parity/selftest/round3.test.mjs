@@ -175,7 +175,9 @@ test( 'M4 (Claude): the checkin dashboard and field notes quarantines, which wai
 		const d = { scope: 'pixel', key: 'root', kind: 'diff', value: 91.2 };
 		assert.equal( allowed( real, subject, d, 'desktop light' )?.kind, 'flicker', subject );
 	}
-	assert.ok( real.filter( ( e ) => e.scope === 'quarantine' ).every( ( e ) => ! e.bounds.diff || e.bounds.diff.maxPct <= 4 ) );
+	// The one waiver lifts the cap for cr-tape desktop dark only (waiver.test.mjs holds it to that entry).
+	assert.ok( real.filter( ( e ) => e.scope === 'quarantine' && e.waiver === undefined ).every( ( e ) => ! e.bounds.diff || e.bounds.diff.maxPct <= 4 ) );
+	assert.ok( real.filter( ( e ) => e.waiver !== undefined ).length <= 1 );
 } );
 
 test( 'M4 (Sol): a region bound at the element\'s area, and a patch outside the cited box, are refused', () => {
