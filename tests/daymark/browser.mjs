@@ -154,7 +154,8 @@ try {
 				const box = ( await receipt.count() ) > 0 ? await receipt.boundingBox() : null;
 				check( !! box && box.width > 0 && box.height > 0, `${ label }: single ${ key } shows the ${ receiptSelector } line` );
 				check( ( await receipt.count() ) > 0 && ( await receipt.innerText() ).includes( receiptText ), `${ label }: single ${ key } line reads "${ receiptText }"` );
-				const local = await axe( page, receiptSelector );
+				// With no receipt line on the page (the failure just reported), skip the checks that need one.
+				const local = ( await receipt.count() ) > 0 ? await axe( page, receiptSelector ) : [ { id: 'no receipt line', targets: [] } ];
 				check( local.length === 0, `${ label }: single ${ key } receipt line has no axe WCAG 2.2 AA violation`, local );
 				const ratios = await linkContrast( page );
 				check( ratios.length === mark.copy_count && ratios.every( ( r ) => r.ratio !== null && r.ratio >= 4.5 ), `${ label }: single ${ key } receipt links reach 4.5:1`, ratios );
