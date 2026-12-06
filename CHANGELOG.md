@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.203
+
+- Add Settings > Reading choices for Daymark Marks: Daymark or the theme presents a Mark's own page, and Marks join or leave the Stream page and the homepage Stream lane. Singles, kind archives and feeds stay as they are; nothing registers while Daymark is inactive.
+- Give a Mark's page an h-entry root when Post Kinds leaves its microformats to Daymark (it parsed as no entry), and keep a password-protected Mark's reply target and copy links off its page until the password is entered.
+- Under the theme presentation with Post Kinds owning a Mark's microformats, keep the Mark's u-photo, u-video and u-audio, its Bridgy Fed link and a published Check In location, which left with Daymark's mf2 wrapper.
+
 ## 0.7.198
 
 - Collapse the Blog contents below 80rem, hide the sticky rail scrollbar, and keep admin bar links reachable when their labels no longer fit.
