@@ -36,11 +36,16 @@ $GLOBALS['co'] = array(
 /*
  * Failures the first full run found, with their cause. Keyed by check id.
  */
-const CO_FINDINGS = array();
+const CO_FINDINGS = array(
+	'swi.p2-approve'    => "Known P2 from importer #25 (w8 acceptance report, upstream note daymark-import-response-existing-reply.md): Daymark's import_response does not see the importer's comment, so approving Daymark's held copy shows the reply twice.",
+	'xfn.daymark-block' => "Known upstream (w8 acceptance report, upstream note daymark-blogroll-public-selection.md): Daymark 0.23.0's own daymark/blogroll block lists every active subscription; XFN #81 limits only its own block and OPML.",
+);
 
 const CO_EIGHT = array( 'daymark', 'post-kinds-for-indieweb', 'post-formats-for-block-themes', 'rss-chat-routing', 'link-extension-for-xfn', 'outpost', 'social-webmention-importer', 'courtneyr-child' );
-const CO_X_ID  = '1234567890123456789';
-const CO_X_URL = 'https://x.com/alexdoe/status/1234567890123456789';
+const CO_X_ID   = '1234567890123456789';
+const CO_X_URL  = 'https://x.com/alexdoe/status/1234567890123456789';
+const CO_X_ID2  = '1234567890123456790';
+const CO_X_URL2 = 'https://x.com/alexdoe/status/1234567890123456790';
 
 /**
  * Record one check.
@@ -406,7 +411,11 @@ function co_php_errors( string $file ): array {
 		'other' => array(),
 	);
 	$lines = is_file( $file ) ? file( $file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) : array();
-	$mine  = '#/(' . implode( '|', array_map( 'preg_quote', CO_EIGHT ) ) . ')/#';
+	// Plugins are symlinked from CO_STACK, so PHP reports their real paths.
+	// Match the slug only under CO_STACK or wp-content: the workspace path
+	// itself contains "courtneyr-child".
+	$slugs = '(' . implode( '|', array_map( static fn( string $s ): string => preg_quote( $s, '#' ), CO_EIGHT ) ) . ')';
+	$mine  = '#(?:' . preg_quote( rtrim( (string) getenv( 'CO_STACK' ), '/' ), '#' ) . '|/wp-content/(?:plugins|themes))/' . $slugs . '/#';
 	foreach ( (array) $lines as $line ) {
 		if ( ! preg_match( '/PHP (Fatal error|Parse error|Warning|Notice|Deprecated|Recoverable fatal error)/', $line ) ) {
 			continue;
@@ -425,13 +434,13 @@ co_section(
 	static function () use ( $co_url ): void {
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$inactive = array();
-		foreach ( array_merge( array( 'webmention' ), explode( ' ', (string) getenv( 'CO_PLUGINS' ) ) ) as $slug ) {
+		foreach ( array_merge( array( 'webmention', 'indieauth', 'micropub' ), explode( ' ', (string) getenv( 'CO_PLUGINS' ) ) ) as $slug ) {
 			$files = array_keys( get_plugins( '/' . $slug ) );
 			if ( array() === $files || ! is_plugin_active( $slug . '/' . $files[0] ) ) {
 				$inactive[] = $slug;
 			}
 		}
-		co_check( 'stack.active', 'stack', 'activation', array() === $inactive, 'Daymark, the seven merged revisions, RSS Chat and Webmention are all active together', $inactive );
+		co_check( 'stack.active', 'stack', 'activation', array() === $inactive, 'Daymark, the seven merged revisions, RSS Chat, Webmention, IndieAuth and Micropub are all active together', $inactive );
 		co_check(
 			'stack.versions',
 			'stack',
@@ -661,9 +670,9 @@ co_section(
 				"privacy.locked-page.{$renderer}",
 				'SC-PRIVACY',
 				'THEME-MARKS 3',
-				200 === $page['status'] && str_contains( $page['body'], 'post_password' ) && ! str_contains( $page['body'], 'co-locked' ) && ! str_contains( $page['body'], 'locked Mark' ),
-				"{$renderer} receipts: the locked Mark shows its password form and none of its copies or text",
-				array( $page['status'], substr_count( $page['body'], 'co-locked' ) . ' copy links' )
+				200 === $page['status'] && str_contains( $page['body'], 'name="post_password"' ) && ! str_contains( $page['body'], 'co-locked' ) && ! str_contains( $page['body'], '/fixture' ),
+				"{$renderer} receipts: the locked Mark shows its password form and none of its copies or media (core still prints its title)",
+				array( $page['status'], substr_count( $page['body'], 'co-locked' ) . ' copy links', substr_count( $page['body'], '/fixture' ) . ' media URLs' )
 			);
 		}
 		co_choose( 'daymark', 'outpost' );
@@ -676,12 +685,12 @@ co_section(
 	static function () use ( &$co_marks ): void {
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
 		delete_option( \CourtneyRDev\SocialWebmentionImporter\Plugin::OPTION_ALLOW_APPROVE );
-		$record = static function ( int $post_id, string $text ) {
+		$record = static function ( int $post_id, string $text, string $remote_id = CO_X_ID, string $url = CO_X_URL ) {
 			$r                = new \CourtneyRDev\SocialWebmentionImporter\Import\Preview_Record();
-			$r->source_url    = CO_X_URL;
-			$r->canonical_url = CO_X_URL;
+			$r->source_url    = $url;
+			$r->canonical_url = $url;
 			$r->provider      = 'x';
-			$r->remote_id     = CO_X_ID;
+			$r->remote_id     = $remote_id;
 			$r->post_id       = $post_id;
 			$r->verification  = 'unverified';
 			$r->mode          = \CourtneyRDev\SocialWebmentionImporter\Plugin::MODE_SOCIAL_LINKBACK;
@@ -693,7 +702,7 @@ co_section(
 			$r->published_gmt = '2026-12-06 00:00:00';
 			return $r;
 		};
-		$daymark = static function ( int $post_id, string $text ): int {
+		$daymark = static function ( int $post_id, string $text, string $remote_id = CO_X_ID, string $url = CO_X_URL ): int {
 			$comment = Daymark_Plugin::instance()->notifications->import_response(
 				$post_id,
 				'x',
@@ -701,8 +710,8 @@ co_section(
 					'content'      => $text,
 					'author'       => 'Alex Doe',
 					'source_label' => 'Reply from X',
-					'external_id'  => CO_X_ID,
-					'external_url' => CO_X_URL,
+					'external_id'  => $remote_id,
+					'external_url' => $url,
 					'created_at'   => '2026-12-06 00:00:00',
 				)
 			);
@@ -732,11 +741,12 @@ co_section(
 		co_save( 'mark-replies-after-approval.html', $page['body'] );
 		co_check( 'swi.p2-approve', 'SC-RECEIPTS', 'SWI-REPLIES 1', 1 === substr_count( $page['body'], $text ), "approving Daymark's held copy still shows the reply once", substr_count( $page['body'], $text ) . ' on the page' );
 
-		// Daymark first, then the importer, on another Mark.
+		// Daymark first, then the importer, on another Mark. Daymark refuses
+		// an external id it has stored on any post, so this reply has its own.
 		$id    = (int) ( $co_marks['hold'] ?? 0 );
 		$text  = 'Co-install reply, Daymark first.';
-		$first = $daymark( $id, $text );
-		$then  = \CourtneyRDev\SocialWebmentionImporter\Import\Comment_Importer::import( $record( $id, $text ), array(), true );
+		$first = $daymark( $id, $text, CO_X_ID2, CO_X_URL2 );
+		$then  = \CourtneyRDev\SocialWebmentionImporter\Import\Comment_Importer::import( $record( $id, $text, CO_X_ID2, CO_X_URL2 ), array(), true );
 		$page  = co_get( (string) get_permalink( $id ) );
 		co_save( 'mark-replies-daymark-first.html', $page['body'] );
 		co_check(

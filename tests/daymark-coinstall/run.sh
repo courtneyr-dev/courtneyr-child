@@ -10,7 +10,8 @@
 # item. tests/daymark-coinstall/guard.php refuses every outbound request.
 #
 # Env (all required): CO_WORK (an empty work folder), CO_WP (unzipped
-# WordPress core), CO_SQLITE_ZIP, CO_OLLIE_ZIP, CO_WEBMENTION_ZIP, CO_STACK
+# WordPress core), CO_SQLITE_ZIP, CO_OLLIE_ZIP, CO_WEBMENTION_ZIP,
+# CO_INDIEAUTH_ZIP and CO_MICROPUB_ZIP (Outpost requires both), CO_STACK
 # (a folder holding one checkout per slug below), CO_FIXTURES (fixture.png,
 # fixture.mp4), MF2_AUTOLOAD, WP_CLI_PHAR. Optional: CO_PORT (8978).
 set -euo pipefail
@@ -37,6 +38,8 @@ unzip -q "$CO_SQLITE_ZIP" -d "$site/wp-content/plugins"
 cp "$site/wp-content/plugins/sqlite-database-integration/db.copy" "$site/wp-content/db.php"
 unzip -q "$CO_OLLIE_ZIP" -d "$site/wp-content/themes"
 unzip -q "$CO_WEBMENTION_ZIP" -d "$site/wp-content/plugins"
+unzip -q "$CO_INDIEAUTH_ZIP" -d "$site/wp-content/plugins"
+unzip -q "$CO_MICROPUB_ZIP" -d "$site/wp-content/plugins"
 ln -s "$CO_STACK/courtneyr-child" "$site/wp-content/themes/courtneyr-child"
 for slug in "${plugins[@]}"; do
   ln -s "$CO_STACK/$slug" "$site/wp-content/plugins/$slug"
@@ -45,8 +48,9 @@ mkdir -p "$site/wp-content/mu-plugins"
 cp "$here/guard.php" "$site/wp-content/mu-plugins/cr-co-guard.php"
 
 # Daymark 0.23.0's QR code never finishes under OPcache's function JIT on
-# PHP 8.5 (see tests/daymark/run.sh). Every PHP error goes to one log.
-php_flags=(-d opcache.jit=disable -d log_errors=On -d "error_log=$CO_DEBUG_LOG" -d error_reporting=-1)
+# PHP 8.5 (see tests/daymark/run.sh). Every PHP error goes to one log, and
+# none to the output.
+php_flags=(-d opcache.jit=disable -d display_errors=0 -d log_errors=On -d "error_log=$CO_DEBUG_LOG" -d error_reporting=-1)
 wp() { php "${php_flags[@]}" "$WP_CLI_PHAR" --path="$site" --url="$url" "$@"; }
 
 wp config create --dbname=wp --dbuser=wp --dbpass=wp --skip-check --quiet
@@ -64,7 +68,7 @@ wp rewrite structure '/%year%/%monthnum%/%postname%/' --quiet
 wp theme activate courtneyr-child --quiet
 # One plugin per command, so an activation error names its plugin. check.php
 # fails on any plugin left inactive.
-for slug in webmention "${plugins[@]}"; do
+for slug in webmention indieauth micropub "${plugins[@]}"; do
   echo "activate $slug" >> "$out/activation.txt"
   wp plugin activate "$slug" >> "$out/activation.txt" 2>&1 || echo "exit $? from activate $slug" >> "$out/activation.txt"
 done

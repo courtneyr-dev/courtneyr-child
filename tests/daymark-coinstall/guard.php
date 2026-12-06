@@ -70,13 +70,17 @@ add_filter(
 	static function ( $item, $post ) {
 		$post_id = (int) ( $post->ID ?? 0 );
 		$kinds   = taxonomy_exists( 'kind' ) ? wp_get_object_terms( $post_id, 'kind', array( 'fields' => 'slugs' ) ) : array();
+		// RSS Chat Routing answers get_the_terms with a stand-in "chat"
+		// format for the length of the send; read the stored terms instead.
+		$format = wp_get_object_terms( $post_id, 'post_format', array( 'fields' => 'slugs' ) );
+		$format = is_array( $format ) && array() !== $format ? str_replace( 'post-format-', '', (string) $format[0] ) : 'standard';
 		cr_co_log(
 			array(
 				'SEND',
 				$post_id,
 				(string) get_post_meta( $post_id, '_daymark_is_mark', true ),
 				is_array( $kinds ) ? implode( ',', $kinds ) : '',
-				get_post_format( $post_id ) ? get_post_format( $post_id ) : 'standard',
+				$format,
 				get_post_status( $post_id ),
 			)
 		);
@@ -85,6 +89,37 @@ add_filter(
 	PHP_INT_MAX,
 	2
 );
+
+/**
+ * The first plugin or theme file in the current call stack, so a notice core
+ * raises on a plugin's behalf names the plugin.
+ *
+ * @return string "path:line", or "core".
+ */
+function cr_co_caller(): string {
+	foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ) as $frame ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
+		$file = (string) ( $frame['file'] ?? '' );
+		if ( '' === $file || __FILE__ === $file || str_contains( $file, '/mu-plugins/' ) || str_contains( $file, 'sqlite-database-integration' ) ) {
+			continue;
+		}
+		$stack = (string) getenv( 'CO_STACK' );
+		if ( ( '' !== $stack && str_starts_with( $file, $stack . '/' ) ) || preg_match( '#/wp-content/(plugins|themes)/#', $file ) ) {
+			return $file . ':' . (int) ( $frame['line'] ?? 0 );
+		}
+	}
+	return 'core';
+}
+
+foreach ( array( 'doing_it_wrong_run', 'deprecated_function_run', 'deprecated_argument_run', 'deprecated_hook_run', 'deprecated_file_included' ) as $cr_co_hook ) {
+	add_action(
+		$cr_co_hook,
+		static function ( $name = '' ) use ( $cr_co_hook ): void {
+			error_log( 'PHP Notice:  ' . $cr_co_hook . ' ' . $name . ' called from ' . cr_co_caller() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		},
+		10,
+		1
+	);
+}
 
 // Daymark's Check In weather lookup is a third-party request.
 add_filter( 'daymark_capture_weather', '__return_false' );
