@@ -78,7 +78,7 @@ function cr_dm_get( string $url, array $cookies = array() ): array {
 				'header'          => implode( "\r\n", $headers ),
 				'ignore_errors'   => true,
 				'follow_location' => 0,
-				'timeout'         => 60,
+				'timeout'         => 300,
 			),
 		)
 	);
