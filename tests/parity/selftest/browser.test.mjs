@@ -157,11 +157,11 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect w
 const MASK_CSS = `.mark{position:relative;display:block;width:200px;height:60px;color:#000}.mark::before{content:"";position:absolute;inset:0;background-color:currentcolor;-webkit-mask:url("${ MASK }") left center/contain no-repeat;mask:url("${ MASK }") left center/contain no-repeat}`;
 const MASK_ARGS = { container: '.parity-subject', root: '.card', keys: { link: 'a' }, masks: [], props: [], webfonts: [] };
 
-async function maskedPage( answerMask ) {
+async function maskedPage( answerMask, { url = MASK, css = MASK_CSS } = {} ) {
 	const page = await browser.newPage( { viewport: { width: 400, height: 200 }, deviceScaleFactor: 1 } );
-	await page.route( 'http://parity.test/**', ( route ) => ( route.request().url() === MASK ? answerMask( route ) : route.fulfill( {
+	await page.route( 'http://parity.test/**', ( route ) => ( route.request().url() === url ? answerMask( route ) : route.fulfill( {
 		contentType: 'text/html',
-		body: `<!doctype html><html><head><style>${ MASK_CSS }</style></head><body style="margin:0;background:#fff"><div class="parity-subject"><div class="card" style="width:240px;padding:10px;background:#fff"></div></div></body></html>`,
+		body: `<!doctype html><html><head><style>${ css }</style></head><body style="margin:0;background:#fff"><div class="parity-subject"><div class="card" style="width:240px;padding:10px;background:#fff"></div></div></body></html>`,
 	} ) ) );
 	await page.goto( 'http://parity.test/' );
 	await page.locator( '.card' ).evaluate( ( card ) => card.appendChild( document.createElement( 'a' ) ).classList.add( 'mark' ) );
@@ -188,6 +188,7 @@ test( 'capture waits for a mask image that loads 5 s late, so the masked mark is
 		const shot = await captureMasked( page );
 		assert.ok( served, 'the capture returned before the mask was served' );
 		assert.ok( darkPixels( shot.png ) > 1000, `the mask painted ${ darkPixels( shot.png ) } dark pixels (need over 1000)` );
+		assert.deepEqual( shot.cssImages, [ MASK ], 'the shot records the URL it waited on' );
 	} finally {
 		await page.close();
 	}
@@ -217,6 +218,27 @@ test( 'capture waits for the mask request the element made, not a later fetch of
 		const shot = await captureMasked( page );
 		assert.ok( served, `the capture returned before the element's mask request was served (requests by mode: ${ requests.join( ', ' ) })` );
 		assert.ok( darkPixels( shot.png ) > 1000, `the mask painted ${ darkPixels( shot.png ) } dark pixels (need over 1000)` );
+	} finally {
+		await page.close();
+	}
+} );
+
+// cr-weather.css paints the Stream card's torn edge with border-image. Unloaded, the border falls back to
+// its border-style in white here, so only the loaded image puts dark pixels in the frame.
+const BORDER = 'http://parity.test/torn-edge.svg';
+const BORDER_CSS = `.mark{display:block;width:200px;height:60px;border:10px solid #fff;border-image:url("${ BORDER }") 10 / 10px stretch}`;
+
+test( 'capture waits for a border-image that loads 5 s late', async () => {
+	let served = 0;
+	const page = await maskedPage( async ( route ) => {
+		await new Promise( ( r ) => setTimeout( r, 5000 ) );
+		served = Date.now();
+		await route.fulfill( { contentType: 'image/svg+xml', body: SVG } ).catch( () => {} );
+	}, { url: BORDER, css: BORDER_CSS } );
+	try {
+		const shot = await captureMasked( page );
+		assert.ok( served, 'the capture returned before the border image was served' );
+		assert.ok( darkPixels( shot.png ) > 1000, `the border image painted ${ darkPixels( shot.png ) } dark pixels (need over 1000)` );
 	} finally {
 		await page.close();
 	}
