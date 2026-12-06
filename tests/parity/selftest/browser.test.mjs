@@ -149,6 +149,76 @@ test( 'capture refuses replacement glyphs that resolve only after a blank screen
 	}
 } );
 
+// A CSS mask that is still loading paints nothing: run 47559529599 captured the editor's wordmark blank
+// twice in a row and called it stable. The mark mounts after load, as the editor renders blocks, so the
+// page's load event never waits for it. The capture has to wait for the mask, or fail with its URL.
+const MASK = 'http://parity.test/wordmark.svg';
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
+const MASK_CSS = `.mark{position:relative;display:block;width:200px;height:60px;color:#000}.mark::before{content:"";position:absolute;inset:0;background-color:currentcolor;-webkit-mask:url("${ MASK }") left center/contain no-repeat;mask:url("${ MASK }") left center/contain no-repeat}`;
+const MASK_ARGS = { container: '.parity-subject', root: '.card', keys: { link: 'a' }, masks: [], props: [], webfonts: [] };
+
+async function maskedPage( answerMask ) {
+	const page = await browser.newPage( { viewport: { width: 400, height: 200 }, deviceScaleFactor: 1 } );
+	await page.route( 'http://parity.test/**', ( route ) => ( route.request().url() === MASK ? answerMask( route ) : route.fulfill( {
+		contentType: 'text/html',
+		body: `<!doctype html><html><head><style>${ MASK_CSS }</style></head><body style="margin:0;background:#fff"><div class="parity-subject"><div class="card" style="width:240px;padding:10px;background:#fff"></div></div></body></html>`,
+	} ) ) );
+	await page.goto( 'http://parity.test/' );
+	await page.locator( '.card' ).evaluate( ( card ) => card.appendChild( document.createElement( 'a' ) ).classList.add( 'mark' ) );
+	return page;
+}
+
+const captureMasked = ( page, args = MASK_ARGS ) => stable( page, () => page.locator( '[data-parity-key="root"]' ), args, 1, 'editor' );
+
+const darkPixels = ( png ) => {
+	const { data } = readPng( png );
+	let n = 0;
+	for ( let i = 0; i < data.length; i += 4 ) if ( data[ i ] < 128 ) n++;
+	return n;
+};
+
+test( 'capture waits for a mask image that loads 5 s late, so the masked mark is painted', async () => {
+	let served = 0;
+	const page = await maskedPage( async ( route ) => {
+		await new Promise( ( r ) => setTimeout( r, 5000 ) );
+		served = Date.now();
+		await route.fulfill( { contentType: 'image/svg+xml', body: SVG } ).catch( () => {} );
+	} );
+	try {
+		const shot = await captureMasked( page );
+		assert.ok( served, 'the capture returned before the mask was served' );
+		assert.ok( darkPixels( shot.png ) > 1000, `the mask painted ${ darkPixels( shot.png ) } dark pixels (need over 1000)` );
+	} finally {
+		await page.close();
+	}
+} );
+
+test( 'capture fails the pair, naming the URL, when a mask image is blocked', async () => {
+	const page = await maskedPage( ( route ) => route.abort( 'failed' ) );
+	try {
+		await assert.rejects( captureMasked( page ), ( error ) => {
+			assert.deepEqual( error.parity, { scope: 'render', key: 'root', kind: 'image-unloaded', side: 'editor', count: 1 } );
+			assert.match( error.message, /^editor: CSS image .*wordmark\.svg: failed to load/ );
+			return true;
+		} );
+	} finally {
+		await page.close();
+	}
+} );
+
+test( 'capture fails the pair after its timeout when a mask image never answers', async () => {
+	const page = await maskedPage( () => {} );
+	try {
+		await assert.rejects( captureMasked( page, { ...MASK_ARGS, imageTimeout: 1000 } ), ( error ) => {
+			assert.equal( error.parity?.kind, 'image-unloaded' );
+			assert.match( error.message, /wordmark\.svg: still loading after 1 s/ );
+			return true;
+		} );
+	} finally {
+		await page.close();
+	}
+} );
+
 test( 'identical captures pass both stages', async () => {
 	const r = await pair( CARD(), CARD() );
 	assert.deepEqual( r.styles, [] );
