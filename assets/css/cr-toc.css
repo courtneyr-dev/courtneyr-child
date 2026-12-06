@@ -266,6 +266,87 @@
   }
 }
 
+/* Nested sections (inc/toc.php contents_items): an H3 list sits in
+   .cr-toc__sub under its H2. Below 80rem, and without script, every entry
+   shows. */
+.cr-toc__sub {
+  display: block;
+}
+
+/* Rail, 80rem and up: only the section being read stays open, as in the
+   GoDaddy WordPress 7.0 post Courtney pointed to (2026-12-06). cr-toc.js
+   sets data-spy on the nav and moves .is-open and .is-active, so a page
+   without script keeps the full list. The grid row animates 0fr to 1fr;
+   visibility keeps a collapsed list out of the tab order. */
+@media screen and (min-width: 80rem) {
+
+  .cr-toc[data-spy] .cr-toc__sub {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.22s ease, visibility 0s 0.22s;
+  }
+
+  .cr-toc[data-spy] .cr-toc__sub > ul {
+    overflow: hidden;
+    min-block-size: 0;
+  }
+
+  .cr-toc[data-spy] li.is-open > .cr-toc__sub {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows 0.22s ease, visibility 0s;
+  }
+
+  /* The current entry is bold, underlined thicker, and marked by a bar, so
+     the state doesn't rest on color alone. */
+  .cr-toc[data-spy] li {
+    padding-inline-start: var(--cr-space-xs);
+    border-inline-start: 3px solid transparent;
+  }
+
+  .cr-toc[data-spy] li.is-open {
+    border-inline-start-color: var(--cr-ink);
+  }
+
+  .cr-toc[data-spy] li li {
+    border-inline-start-color: transparent;
+  }
+
+  .cr-toc[data-spy] li li.is-active {
+    border-inline-start-color: var(--cr-ink);
+  }
+
+  .cr-toc[data-spy] li.is-open > a,
+  .cr-toc[data-spy] li.is-active > a {
+    font-weight: var(--cr-weight-bold);
+  }
+
+  .cr-toc[data-spy] li.is-active > a {
+    text-decoration-thickness: 2px;
+  }
+
+  /* A wide block (a wide table) passes under the rail: fade it out until the
+     block has gone by. It stays focusable (no visibility change), so tabbing
+     into it brings it back through :focus-within. */
+  .cr-toc.cr-toc--blog {
+    transition: opacity 0.18s ease;
+  }
+
+  .cr-toc.cr-toc--blog.is-clashing:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .cr-toc[data-spy] .cr-toc__sub,
+  .cr-toc.cr-toc--blog {
+    transition: none !important;
+  }
+}
+
 @media screen and (min-width: 80rem) {
 
   .single-post__content .cr-toc--blog > .cr-toc__details {

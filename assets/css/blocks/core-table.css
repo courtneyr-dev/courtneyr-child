@@ -246,3 +246,27 @@
 		border: 1px solid CanvasText;
 	}
 }
+
+/* Wide table (Courtney, 2026-12-06): a table set to Wide takes the wide size
+   (1100px) on a post. The post content and the Post Kinds wrapper both cap
+   at the prose width (720px), so marking the block wide changed nothing.
+   Same mechanism as the evidence articles (cr-evidence-labels.css), opt-in
+   per table: the wrappers widen when a wide table is in the post, and every
+   other child of the entry returns to the prose measure. tokens.css caps
+   .alignwide at 90%, so the table lifts that cap. */
+.wp-block-post-content:has(figure.wp-block-table.alignwide),
+.wp-block-post-content:has(figure.wp-block-table.alignwide) > .pkiw-singular-entry {
+	inline-size: 100%;
+	max-inline-size: var(--wp--style--global--wide-size, 1100px);
+}
+
+.wp-block-post-content:has(figure.wp-block-table.alignwide) > .pkiw-singular-entry > .e-content > :not(.alignwide):not(.alignfull):not(.alignleft):not(.alignright) {
+	max-inline-size: var(--wp--style--global--content-size, 720px);
+	margin-inline: auto;
+}
+
+figure.wp-block-table.alignwide {
+	inline-size: 100%;
+	max-inline-size: none;
+	margin-inline: auto;
+}
