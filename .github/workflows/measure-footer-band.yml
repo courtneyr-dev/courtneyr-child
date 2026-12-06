@@ -1,0 +1,64 @@
+name: Measure footer band (one-off, December 6)
+on:
+  push:
+    branches: [measure/footer-band-20261206]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install Playwright 1.65.1
+        run: |
+          mkdir m && cd m && npm init -y >/dev/null && npm i --no-save --ignore-scripts @playwright/test@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Measure Live and Test homepages (GET only)
+        working-directory: m
+        run: |
+          cat > measure.mjs <<'JS'
+          import { chromium } from '@playwright/test';
+          const hosts = { live: 'https://courtneyr.dev/', test: 'https://test-courtneyrdev.pantheonsite.io/' };
+          const sizes = [[1280, 720], [1536, 864]];
+          const browser = await chromium.launch();
+          const out = [];
+          for (const [env, url] of Object.entries(hosts)) {
+            for (const [w, h] of sizes) {
+              const page = await browser.newPage({ viewport: { width: w, height: h } });
+              const res = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+              await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+              const probe = () => page.evaluate(async () => {
+                await document.fonts.ready;
+                const de = document.documentElement, b = document.body;
+                return {
+                  band: Math.round(de.scrollHeight - b.getBoundingClientRect().height),
+                  scrollHeight: de.scrollHeight,
+                  body: Math.round(b.getBoundingClientRect().height),
+                  title: document.title,
+                  footer: !!document.querySelector('footer, .wp-block-template-part footer, [class*="footer"]'),
+                  themeVer: (document.querySelector('link[href*="courtneyr-child"]')?.href.match(/ver=([^&]+)/) || [])[1] || null,
+                };
+              });
+              await page.waitForTimeout(2000);
+              const afterLoad = await probe();
+              await page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } window.scrollTo(0, 0); });
+              await page.waitForTimeout(1500);
+              const afterScroll = await probe();
+              await page.screenshot({ path: `${env}-${w}.png`, fullPage: true });
+              out.push({ env, width: w, status: res?.status(), server: res?.headers()['server'] || null, afterLoad, afterScroll });
+              await page.close();
+            }
+          }
+          await browser.close();
+          console.log('BAND_RESULT ' + JSON.stringify(out));
+          JS
+          node measure.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: footer-band
+          path: m/*.png
+          retention-days: 7
