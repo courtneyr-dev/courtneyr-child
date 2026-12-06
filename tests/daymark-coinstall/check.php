@@ -40,14 +40,6 @@ $GLOBALS['co'] = array(
  * cause. Only that detail is a finding; any other failure of the check fails.
  */
 const CO_FINDINGS = array(
-	'receipts.once.theme.outpost' => array(
-		'observed' => '{"instagram.com/p/co-send":1,"mastodon.example/@fixture/co-send":2}',
-		'cause'    => "New in this matrix; fix owner courtneyr-child. The theme's `theme` presentation (take_over_presentation()) removes Daymark's append_links, the only callback Outpost's daymark_callback() looks for, and prints its own p.cr-mark-copies from Daymark's list alone. With Outpost set to `outpost`, readers lose the Instagram copy: it exists only in Outpost's hidden div.outpost-syndication-links. The parsed h-entry carries Mastodon twice.",
-	),
-	'receipts.once.theme.daymark' => array(
-		'observed' => '{"instagram.com/p/co-send":2,"mastodon.example/@fixture/co-send":2}',
-		'cause'    => "New in this matrix; fix owner courtneyr-child. The theme's `theme` presentation (take_over_presentation()) removes Daymark's append_links, the only callback Outpost's daymark_callback() looks for. With Outpost set to `daymark`, Outpost adds its copies to Daymark's list, so the theme's visible line shows both, and Outpost's hidden div.outpost-syndication-links repeats both. The parsed h-entry carries each copy twice.",
-	),
 	'privacy.locked-copies.outpost' => array(
 		'observed' => '2 copy links',
 		'cause'    => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",

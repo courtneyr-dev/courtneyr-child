@@ -65,8 +65,8 @@ env:
   OUTPOST_SHA: c16c25c02c9eb61c3d61d2effc96e6c5c222b048
   # Social Webmention Importer main, which includes #25 and #26.
   SWI_SHA: 1c0bded627b06fc76f2a25b488ee0cb1013097fb
-  # courtneyr-child main, which includes #439.
-  THEME_SHA: 8bf1b67699a3f91cfa25e14b678bb2254a450d96
+  # courtneyr-child main, which includes #443.
+  THEME_SHA: abfbf86b7476bd907a413dcd57d865ce0378c19f
 
 jobs:
   daymark-coinstall:
