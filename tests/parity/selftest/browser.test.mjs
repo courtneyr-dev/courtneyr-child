@@ -193,6 +193,35 @@ test( 'capture waits for a mask image that loads 5 s late, so the masked mark is
 	}
 } );
 
+// The element's own mask request is the one that paints. A second request for the same URL that answers
+// at once proves nothing while the first is still stalled, so only the first request waits 5 s here.
+test( 'capture waits for the mask request the element made, not a later fetch of the same URL', async () => {
+	const requests = [];
+	let served = 0;
+	let seen;
+	const first = new Promise( ( r ) => {
+		seen = r;
+	} );
+	const page = await maskedPage( async ( route ) => {
+		const headers = await route.request().allHeaders().catch( () => ( {} ) );
+		requests.push( headers[ 'sec-fetch-mode' ] || 'unknown' );
+		if ( requests.length === 1 ) {
+			seen();
+			await new Promise( ( r ) => setTimeout( r, 5000 ) );
+			served = Date.now();
+		}
+		await route.fulfill( { contentType: 'image/svg+xml', body: SVG } ).catch( () => {} );
+	} );
+	try {
+		await first;
+		const shot = await captureMasked( page );
+		assert.ok( served, `the capture returned before the element's mask request was served (requests by mode: ${ requests.join( ', ' ) })` );
+		assert.ok( darkPixels( shot.png ) > 1000, `the mask painted ${ darkPixels( shot.png ) } dark pixels (need over 1000)` );
+	} finally {
+		await page.close();
+	}
+} );
+
 test( 'capture fails the pair, naming the URL, when a mask image is blocked', async () => {
 	const page = await maskedPage( ( route ) => route.abort( 'failed' ) );
 	try {
