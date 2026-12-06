@@ -46,12 +46,6 @@ for slug in "${plugins[@]}"; do
 done
 mkdir -p "$site/wp-content/mu-plugins"
 cp "$here/guard.php" "$site/wp-content/mu-plugins/cr-co-guard.php"
-# PLANTED REGRESSION, fix round 1 only: serve password-protected Marks
-# without their password form. A later commit removes it.
-cat > "$site/wp-content/mu-plugins/cr-co-planted-fault.php" <<'PHP'
-<?php
-add_filter( 'post_password_required', '__return_false', 99 );
-PHP
 
 # Daymark 0.23.0's QR code never finishes under OPcache's function JIT on
 # PHP 8.5 (see tests/daymark/run.sh). Every PHP error goes to one log, and
