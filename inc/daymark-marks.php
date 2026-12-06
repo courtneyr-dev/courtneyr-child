@@ -15,7 +15,9 @@
  * Two site choices, stored in one option and set on Settings > Reading:
  *
  * - `presentation`: `daymark` (default) keeps Daymark's markup and receipt
- *   line. `theme` drops Daymark's receipt line and prints the theme's own.
+ *   line. `theme` drops Daymark's receipt line and prints the theme's own,
+ *   which also carries the copies Outpost recorded, in place of Outpost's
+ *   list (Outpost's `outpost_render_syndication_links` filter).
  *   When Post Kinds owns the Mark's microformats, it also drops Daymark's
  *   mf2 wrapper, whose u-url, dt-published, author and target Post Kinds
  *   already prints, and prints back the rest: the Mark's media, Bridgy
@@ -291,6 +293,9 @@ function take_over_presentation(): void {
 	if ( post_password_required( $post_id ) ) {
 		remove_daymark_filter( 'the_content', 'Daymark_Microformats', 'append_entry_markup', 8 );
 		remove_daymark_filter( 'the_content', 'Daymark_Syndication_Links', 'append_links', 20 );
+		if ( 'theme' === settings()['presentation'] ) {
+			add_filter( 'outpost_render_syndication_links', __NAMESPACE__ . '\\hold_outpost_links', 10, 2 );
+		}
 		return;
 	}
 	if ( 'theme' !== settings()['presentation'] ) {
@@ -298,6 +303,7 @@ function take_over_presentation(): void {
 	}
 	remove_daymark_filter( 'the_content', 'Daymark_Syndication_Links', 'append_links', 20 );
 	add_filter( 'the_content', __NAMESPACE__ . '\\append_copies', 20 );
+	add_filter( 'outpost_render_syndication_links', __NAMESPACE__ . '\\hold_outpost_links', 10, 2 );
 	if ( post_kinds_owns_semantics( $post_id ) ) {
 		remove_daymark_filter( 'the_title', 'Daymark_Microformats', 'wrap_title', 10 );
 		if ( remove_daymark_filter( 'the_content', 'Daymark_Microformats', 'append_entry_markup', 8 ) ) {
@@ -356,8 +362,78 @@ function append_daymark_properties( $content ): string {
 }
 
 /**
- * The theme's receipt line: each recorded copy once, read from Daymark's own
- * list (external posts and plugin copies, deduplicated by Daymark).
+ * Whether the theme's receipt line prints for this post in this
+ * `the_content` call: the Mark's own page, in the main loop, past its
+ * password. The Syndication Links plugin prints the same copies itself;
+ * Daymark makes the same check.
+ *
+ * @param int $post_id Post ID.
+ */
+function prints_copies( int $post_id ): bool {
+	return is_singular()
+		&& in_the_loop()
+		&& is_main_query()
+		&& (int) get_the_ID() === $post_id
+		&& singular_mark() === $post_id
+		&& ! post_password_required( $post_id )
+		&& ! \Daymark_Syndication_Links::syndication_links_plugin_active();
+}
+
+/**
+ * Every copy a Mark recorded, each once: Daymark's list (its external posts
+ * and plugin copies, which under Outpost's `daymark` renderer include
+ * Outpost's), then Outpost's stored links, keyed by Daymark's address key.
+ *
+ * @param int $post_id Post ID.
+ * @return array<int, array{url: string, label: string}>
+ */
+function copies( int $post_id ): array {
+	$links = \Daymark_Syndication_Links::links( $post_id );
+	if ( class_exists( 'Outpost_Manual_Share_Syndication_Writeback' ) && class_exists( 'Outpost_Syndication_Links_Renderer' ) ) {
+		foreach ( \Outpost_Manual_Share_Syndication_Writeback::get_links( $post_id ) as $entry ) {
+			$links[] = array(
+				'url'   => (string) $entry['url'],
+				'label' => \Outpost_Syndication_Links_Renderer::label_for( (string) $entry['platform_id'] ),
+			);
+		}
+	}
+	$out  = array();
+	$seen = array();
+	foreach ( $links as $link ) {
+		$url = esc_url( (string) ( $link['url'] ?? '' ) );
+		$key = \Daymark_Plugin_Copies::url_key( (string) ( $link['url'] ?? '' ) );
+		$key = '' === $key ? $url : $key;
+		if ( '' === $url || isset( $seen[ $key ] ) ) {
+			continue;
+		}
+		$seen[ $key ] = true;
+		$out[]        = array(
+			'url'   => $url,
+			'label' => (string) ( $link['label'] ?? '' ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * Outpost's `outpost_render_syndication_links`: Outpost prints no list for
+ * the Mark this page shows where the theme's line prints its copies, or
+ * before the Mark's password. Hooked only under the theme presentation.
+ *
+ * @param mixed $render  Whether Outpost prints its list.
+ * @param mixed $post_id Post ID.
+ * @return mixed
+ */
+function hold_outpost_links( $render, $post_id = 0 ) {
+	$post_id = (int) $post_id;
+	if ( 0 === $post_id || singular_mark() !== $post_id ) {
+		return $render;
+	}
+	return post_password_required( $post_id ) || prints_copies( $post_id ) ? false : $render;
+}
+
+/**
+ * The theme's receipt line: each recorded copy once (copies()).
  *
  * @param string $content Post content.
  * @return string
@@ -365,25 +441,15 @@ function append_daymark_properties( $content ): string {
 function append_copies( $content ): string {
 	$content = (string) $content;
 	$post_id = (int) get_the_ID();
-	if ( ! is_singular() || ! in_the_loop() || ! is_main_query() || singular_mark() !== $post_id || post_password_required( $post_id ) ) {
-		return $content;
-	}
-	// The Syndication Links plugin prints the same copies itself; Daymark makes the same check.
-	if ( \Daymark_Syndication_Links::syndication_links_plugin_active() ) {
+	if ( ! prints_copies( $post_id ) ) {
 		return $content;
 	}
 	$links = array();
-	$seen  = array();
-	foreach ( \Daymark_Syndication_Links::links( $post_id ) as $link ) {
-		$url = esc_url( (string) ( $link['url'] ?? '' ) );
-		if ( '' === $url || isset( $seen[ $url ] ) ) {
-			continue;
-		}
-		$seen[ $url ] = true;
-		$links[]      = sprintf(
+	foreach ( copies( $post_id ) as $link ) {
+		$links[] = sprintf(
 			'<a class="u-syndication" rel="syndication nofollow" href="%1$s">%2$s</a>',
-			$url,
-			esc_html( (string) ( $link['label'] ?? '' ) )
+			$link['url'],
+			esc_html( $link['label'] )
 		);
 	}
 	if ( array() === $links ) {
