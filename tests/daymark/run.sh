@@ -49,9 +49,11 @@ wp plugin activate post-kinds-for-indieweb post-formats-for-block-themes daymark
 wp rewrite flush --quiet
 CR_DM_OUT="$CR_DM_FIXTURE_JSON" wp eval-file "$here/seed.php"
 
-# Daymark draws a QR code on admin screens; on a GitHub runner that took over
-# PHP's default 30 s (run 47604862397), so the server allows 300 s.
-php -d max_execution_time=300 -S "127.0.0.1:$port" "$here/router.php" > "$CR_DM_WORK/server.log" 2>&1 &
+# Daymark 0.23.0's QR code (admin screens, includes/class-qr-code.php
+# draw_finder()) never finishes under OPcache's function JIT on PHP 8.5.13 and
+# 8.6.0; setup-php turns the JIT on (runs 47604862397, 47605172971). The
+# server runs without it.
+php -d opcache.jit=disable -S "127.0.0.1:$port" "$here/router.php" > "$CR_DM_WORK/server.log" 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do
