@@ -192,6 +192,8 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		const front = await captureFront( frontCtx, url, subject, dpr, editor.probe.context.bodyClasses );
 		r.timing = { frontMs: front.ms, editorMs: editor.ms };
 		r.attempts = { front: front.attempts, editor: editor.attempts };
+		// Every CSS image URL the capture waited on, so a run shows the readiness step found it.
+		r.cssImages = { editor: editor.cssImages, front: front.cssImages };
 		r.fontRewrites = { front: frontCtx.fontRewrites.rewrites, editor: editorCtx.fontRewrites.rewrites };
 		r.painted = { editor: editor.painted, front: front.painted };
 		r.canvas = editor.canvas;
