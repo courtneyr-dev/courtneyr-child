@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.204
+
+- Let a table set to Wide take the wide size (1100px) on a post. The post content and the Post Kinds wrapper both capped at 720px, so the setting did nothing; the wrappers now widen when a wide table is in the post, and other blocks keep the prose measure.
+- Nest the Blog contents' H3 entries under their H2 and, on the 80rem side rail, open only the section being read. The current entry takes `aria-current="location"`, a bold label and a bar. The rail fades out while a wide block passes under it, and tabbing into it brings it back. Below 80rem, or without script, every entry shows.
+
 ## 0.7.203
 
 - Add Settings > Reading choices for Daymark Marks: Daymark or the theme presents a Mark's own page, and Marks join or leave the Stream page and the homepage Stream lane. Singles, kind archives and feeds stay as they are; nothing registers while Daymark is inactive.

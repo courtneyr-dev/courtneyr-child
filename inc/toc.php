@@ -297,7 +297,8 @@ function add_blog_contents( string $html ): string {
 			continue;
 		}
 
-		$id = $headings->get_attribute( 'id' );
+		$id  = $headings->get_attribute( 'id' );
+		$tag = $headings->get_tag();
 		if ( ! $headings->set_bookmark( 'toc-heading' ) ) {
 			return $html;
 		}
@@ -320,7 +321,7 @@ function add_blog_contents( string $html ): string {
 			$used_ids[ $id ] = true;
 		}
 		$headings->release_bookmark( 'toc-heading' );
-		$links[ $id ] ??= '<li><a href="#' . esc_attr( rawurlencode( $id ) ) . '">' . esc_html( $label ) . '</a></li>';
+		$links[ $id ] ??= array( $label, $tag );
 	}
 
 	if ( array() === $links || null !== $headings->get_last_error() ) {
@@ -328,10 +329,40 @@ function add_blog_contents( string $html ): string {
 	}
 
 	$title = __( 'Table of contents', 'courtneyr-child' );
-	$nav   = '<nav class="cr-toc--generated" aria-label="' . esc_attr( $title ) . '"><h2>' . esc_html( $title ) . '</h2><ul>' . implode( '', $links ) . '</ul></nav>';
+	$nav   = '<nav class="cr-toc--generated" aria-label="' . esc_attr( $title ) . '"><h2>' . esc_html( $title ) . '</h2><ul>' . contents_items( $links ) . '</ul></nav>';
 	return decorate( $nav ) . $headings->get_updated_html();
 }
 add_filter( 'the_content', __NAMESPACE__ . '\\add_blog_contents', 95 );
+
+/**
+ * Build the list items for a generated contents: each H3 nests under the H2
+ * before it, in a `div.cr-toc__sub` that cr-toc.css collapses and cr-toc.js
+ * opens for the section being read (a grid row can animate from 0fr to 1fr;
+ * a bare ul can't). An H3 with no H2 before it stays a top-level item. With
+ * no script, or below 80rem, every entry shows.
+ *
+ * @param array<string|int, array{0: string, 1: string}> $items Heading id => array( label, tag name ).
+ * @return string
+ */
+function contents_items( array $items ): string {
+	$html = '';
+	$open = false;
+	$sub  = false;
+	foreach ( $items as $id => $item ) {
+		list( $label, $tag ) = $item;
+
+		$link = '<a href="#' . esc_attr( rawurlencode( (string) $id ) ) . '">' . esc_html( $label ) . '</a>';
+		if ( 'H3' === $tag && $open ) {
+			$html .= ( $sub ? '' : '<div class="cr-toc__sub"><ul>' ) . '<li>' . $link . '</li>';
+			$sub   = true;
+			continue;
+		}
+		$html .= ( $sub ? '</ul></div>' : '' ) . ( $open ? '</li>' : '' ) . '<li>' . $link;
+		$open  = true;
+		$sub   = false;
+	}
+	return $html . ( $sub ? '</ul></div>' : '' ) . ( $open ? '</li>' : '' );
+}
 
 /**
  * Read a heading label, skipping its decorative and hidden children.
