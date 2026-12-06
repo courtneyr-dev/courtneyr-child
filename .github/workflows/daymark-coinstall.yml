@@ -1,0 +1,183 @@
+# Daymark co-install matrix: Daymark 0.23.0 and every merged Daymark
+# interoperability revision active on one SQLite WordPress at once.
+# tests/daymark-coinstall/run.sh activates each plugin, makes one front-end,
+# one REST and one wp-cron request, then runs tests/daymark-coinstall/check.php,
+# which creates Marks through Daymark's own REST route and follows them through
+# Post Formats, Post Kinds, RSS Chat Routing, Outpost, this theme, Social
+# Webmention Importer and Link Extension for XFN. It prints one line per
+# acceptance item and writes results.tsv. tests/daymark-coinstall/guard.php
+# refuses every outbound request and answers RSS Chat's /newpost locally.
+#
+# Every plugin and the theme under test are pinned by SHA. The harness comes
+# from this checkout; the theme under test is courtneyr-child main at the pin.
+
+name: Daymark co-install
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WP_VERSION: '7.1.4'
+  WP_SHA1: b552c39cd95d89895b4e7a55af53a03687aff4f6
+  MF2_VERSION: '0.5.0'
+  SQLITE_VERSION: '3.1.3'
+  SQLITE_SHA256: f6ce35e8419d0b9326221a907627d905e25c2a5ba2afc86492811f14c851efe0
+  OLLIE_VERSION: '1.6.5'
+  OLLIE_SHA256: 66a050e5225ba3a43806a148adc3079c366b46cfc8396c8a6e44742f8958ddc7
+  WEBMENTION_VERSION: '5.12.0'
+  WEBMENTION_SHA256: e0581e98605e23c5c5c3d116114e2c8faf7ec6b79e1b64e7164a6b3cb7075797
+  WP_CLI_VERSION: '2.12.0'
+  # Daymark 0.23.0 (jeffpaul/daymark).
+  DAYMARK_SHA: 2391a7629bee47dba82aab73b530e0ec03e444a0
+  # Post Kinds for IndieWeb #641.
+  PKIW_SHA: 88ce44a59c80cd767f8de630e5652f5b8dbe370b
+  # Post Formats for Block Themes #113.
+  PFBT_SHA: ea7f770e1b2ef2e095a91ad706b9734919e6b6a9
+  # RSS Chat, the parent RSS Chat Routing's own CI tests against.
+  RSS_CHAT_SHA: 6c8bf89b8b9b6b0c240753fc2faa0d4cb1b7cdc8
+  # RSS Chat Routing #31.
+  RSS_CHAT_ROUTING_SHA: 7794ee6eb94d127053c985ecd18991a1d662ea2e
+  # Link Extension for XFN #81.
+  XFN_SHA: bde9bfc92765c6d8cbbfbed67b8796a4497f5289
+  # Outpost #385, which includes #386.
+  OUTPOST_SHA: c16c25c02c9eb61c3d61d2effc96e6c5c222b048
+  # Social Webmention Importer main, which includes #25 and #26.
+  SWI_SHA: 1c0bded627b06fc76f2a25b488ee0cb1013097fb
+  # courtneyr-child main, which includes #439.
+  THEME_SHA: 8bf1b67699a3f91cfa25e14b678bb2254a450d96
+
+jobs:
+  daymark-coinstall:
+    name: Daymark co-install (Daymark 0.23.0, WP 7.1.4, PHP 8.5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: harness
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/courtneyr-child
+          ref: ${{ env.THEME_SHA }}
+          path: stack/courtneyr-child
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jeffpaul/daymark
+          ref: ${{ env.DAYMARK_SHA }}
+          path: stack/daymark
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/post-kinds-for-indieweb
+          ref: ${{ env.PKIW_SHA }}
+          path: stack/post-kinds-for-indieweb
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/post-formats-for-block-themes
+          ref: ${{ env.PFBT_SHA }}
+          path: stack/post-formats-for-block-themes
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pfefferle/wordpress-rss-chat
+          ref: ${{ env.RSS_CHAT_SHA }}
+          path: stack/wordpress-rss-chat
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/rss-chat-routing
+          ref: ${{ env.RSS_CHAT_ROUTING_SHA }}
+          path: stack/rss-chat-routing
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/link-extension-for-xfn
+          ref: ${{ env.XFN_SHA }}
+          path: stack/link-extension-for-xfn
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/outpost
+          ref: ${{ env.OUTPOST_SHA }}
+          path: stack/outpost
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/social-webmention-importer
+          ref: ${{ env.SWI_SHA }}
+          path: stack/social-webmention-importer
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: php-mf2 ${{ env.MF2_VERSION }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mf2"
+          composer require --working-dir="$RUNNER_TEMP/mf2" --no-interaction --no-progress "mf2/mf2:$MF2_VERSION"
+
+      - name: WordPress ${{ env.WP_VERSION }}, SQLite ${{ env.SQLITE_VERSION }}, Ollie ${{ env.OLLIE_VERSION }}, Webmention ${{ env.WEBMENTION_VERSION }} and wp-cli ${{ env.WP_CLI_VERSION }}, checked against their published hashes
+        run: |
+          dl="$RUNNER_TEMP/downloads"
+          mkdir -p "$dl"
+          curl -fsSL -o "$dl/wordpress.zip" "https://wordpress.org/wordpress-$WP_VERSION.zip"
+          echo "$WP_SHA1  $dl/wordpress.zip" | sha1sum -c -
+          unzip -q "$dl/wordpress.zip" -d "$RUNNER_TEMP"
+          curl -fsSL -o "$dl/sqlite.zip" "https://downloads.wordpress.org/plugin/sqlite-database-integration.$SQLITE_VERSION.zip"
+          echo "$SQLITE_SHA256  $dl/sqlite.zip" | sha256sum -c -
+          curl -fsSL -o "$dl/ollie.zip" "https://downloads.wordpress.org/theme/ollie.$OLLIE_VERSION.zip"
+          echo "$OLLIE_SHA256  $dl/ollie.zip" | sha256sum -c -
+          curl -fsSL -o "$dl/webmention.zip" "https://downloads.wordpress.org/plugin/webmention.$WEBMENTION_VERSION.zip"
+          echo "$WEBMENTION_SHA256  $dl/webmention.zip" | sha256sum -c -
+          curl -fsSL -o "$dl/wp-cli.phar" "https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar"
+          curl -fsSL -o "$dl/wp-cli.phar.sha512" "https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar.sha512"
+          echo "$(cat "$dl/wp-cli.phar.sha512")  $dl/wp-cli.phar" | sha512sum -c -
+
+      - name: tests/daymark-coinstall/run.sh
+        env:
+          CO_WORK: ${{ runner.temp }}/daymark-coinstall
+          CO_WP: ${{ runner.temp }}/wordpress
+          CO_SQLITE_ZIP: ${{ runner.temp }}/downloads/sqlite.zip
+          CO_OLLIE_ZIP: ${{ runner.temp }}/downloads/ollie.zip
+          CO_WEBMENTION_ZIP: ${{ runner.temp }}/downloads/webmention.zip
+          CO_STACK: ${{ github.workspace }}/stack
+          CO_FIXTURES: ${{ github.workspace }}/stack/post-kinds-for-indieweb/tests/phpunit/fixtures/daymark
+          MF2_AUTOLOAD: ${{ runner.temp }}/mf2/vendor/autoload.php
+          WP_CLI_PHAR: ${{ runner.temp }}/downloads/wp-cli.phar
+        run: |
+          mkdir -p "$CO_WORK"
+          bash harness/tests/daymark-coinstall/run.sh
+
+      - name: Results table, saved pages and the request log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daymark-coinstall
+          path: |
+            ${{ runner.temp }}/daymark-coinstall/out
+            ${{ runner.temp }}/daymark-coinstall/http.log
+            ${{ runner.temp }}/daymark-coinstall/server.log
+          if-no-files-found: warn
+          retention-days: 14
