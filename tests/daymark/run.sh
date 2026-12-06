@@ -2,13 +2,16 @@
 # Build a SQLite WordPress with the theme, Daymark, Post Kinds for IndieWeb and
 # Post Formats for Block Themes, seed real Daymark Marks, serve it with
 # `php -S`, and run tests/daymark/check.php with Daymark active, then again
-# with Daymark deactivated. Every outbound HTTP request is refused and logged
-# by tests/daymark/http-guard.php. Exits nonzero when a check fails.
+# with Daymark deactivated, then with Daymark and Outpost active (its receipt
+# renderer choice). Every outbound HTTP request is refused and logged by
+# tests/daymark/http-guard.php. Exits nonzero when a check fails.
 #
 # Env (all required): CR_DM_WORK (an empty work folder), CR_DM_WP (unzipped
-# WordPress core), CR_DM_SQLITE_ZIP, CR_DM_OLLIE_ZIP, CR_DM_THEME, CR_DM_DAYMARK,
-# CR_DM_PKIW, CR_DM_PFBT (checkouts), CR_DM_FIXTURES (fixture.png, fixture.mp4),
-# MF2_AUTOLOAD, WP_CLI (the wp-cli command). Optional: CR_DM_PORT (8977).
+# WordPress core), CR_DM_SQLITE_ZIP, CR_DM_OLLIE_ZIP, CR_DM_INDIEAUTH_ZIP and
+# CR_DM_MICROPUB_ZIP (Outpost requires both), CR_DM_THEME, CR_DM_DAYMARK,
+# CR_DM_PKIW, CR_DM_PFBT, CR_DM_OUTPOST (checkouts), CR_DM_FIXTURES
+# (fixture.png, fixture.mp4), MF2_AUTOLOAD, WP_CLI (the wp-cli command).
+# Optional: CR_DM_PORT (8977).
 set -euo pipefail
 
 port="${CR_DM_PORT:-8977}"
@@ -27,10 +30,13 @@ cp -R "$CR_DM_WP" "$site"
 unzip -q "$CR_DM_SQLITE_ZIP" -d "$site/wp-content/plugins"
 cp "$site/wp-content/plugins/sqlite-database-integration/db.copy" "$site/wp-content/db.php"
 unzip -q "$CR_DM_OLLIE_ZIP" -d "$site/wp-content/themes"
+unzip -q "$CR_DM_INDIEAUTH_ZIP" -d "$site/wp-content/plugins"
+unzip -q "$CR_DM_MICROPUB_ZIP" -d "$site/wp-content/plugins"
 ln -s "$CR_DM_THEME" "$site/wp-content/themes/courtneyr-child"
 ln -s "$CR_DM_DAYMARK" "$site/wp-content/plugins/daymark"
 ln -s "$CR_DM_PKIW" "$site/wp-content/plugins/post-kinds-for-indieweb"
 ln -s "$CR_DM_PFBT" "$site/wp-content/plugins/post-formats-for-block-themes"
+ln -s "$CR_DM_OUTPOST" "$site/wp-content/plugins/outpost"
 mkdir -p "$site/wp-content/mu-plugins"
 cp "$here/http-guard.php" "$site/wp-content/mu-plugins/cr-dm-http-guard.php"
 cp "$here/stream-kinds.php" "$site/wp-content/mu-plugins/cr-dm-stream-kinds.php"
@@ -77,4 +83,9 @@ fi
 wp option update courtneyr_child_daymark_marks '{"presentation":"theme","stream":"exclude"}' --format=json --quiet
 wp plugin deactivate daymark --quiet
 CR_DM_PHASE=inactive wp eval-file "$here/check.php" || status=1
+# Outpost last, so the Marks this phase creates join no list the earlier
+# phases compared.
+wp plugin activate daymark indieauth micropub outpost --quiet
+wp rewrite flush --quiet
+CR_DM_PHASE=outpost wp eval-file "$here/check.php" || status=1
 exit "$status"

@@ -13,7 +13,10 @@
  * Stream switch on the Stream page, the homepage Stream lane and kind
  * archives, core visibility, the app shell, and the setting itself.
  * CR_DM_PHASE=inactive runs after Daymark is deactivated and compares
- * against what the active phase saved.
+ * against what the active phase saved. CR_DM_PHASE=outpost runs last, with
+ * Daymark and Outpost active: it creates a Mark with a copy both plugins
+ * recorded and an Outpost-only copy, and a password-protected one, and checks
+ * each copy shows once under each of Outpost's receipt renderers.
  *
  * Env: CR_DM_PHASE, CR_DM_FIXTURE_JSON (seed output), CR_DM_OUT_DIR (pages
  * saved for the inactive phase and as evidence), CR_DM_HTTP_LOG, MF2_AUTOLOAD.
@@ -31,7 +34,7 @@ $GLOBALS['cr_dm'] = array(
 	'passed'   => 0,
 );
 $cr_dm = $GLOBALS['cr_dm'];
-if ( ! is_array( $cr_dm['fixtures'] ) || ! in_array( $cr_dm['phase'], array( 'active', 'inactive' ), true ) || '' === $cr_dm['out'] ) {
+if ( ! is_array( $cr_dm['fixtures'] ) || ! in_array( $cr_dm['phase'], array( 'active', 'inactive', 'outpost' ), true ) || '' === $cr_dm['out'] ) {
 	fwrite( STDERR, "check: set CR_DM_PHASE, CR_DM_FIXTURE_JSON and CR_DM_OUT_DIR\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 	exit( 1 );
 }
@@ -573,6 +576,172 @@ if ( 'inactive' === $cr_dm['phase'] ) {
 	$cr_dm_saved = json_decode( (string) file_get_contents( $cr_dm['out'] . '/stream-active.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 	$cr_dm_now   = json_decode( (string) wp_json_encode( cr_dm_fingerprint( array( 'status' => 200, 'body' => $cr_dm_region ), $cr_dm_pages['stream'] ) ), true );
 	cr_dm_check( $cr_dm_saved['links'] === $cr_dm_now['links'], 'the stream list under the default choices matches its Daymark-inactive control' );
+}
+
+/**
+ * Count the links to each recorded copy by Daymark's address key, so
+ * `https://mastodon.example/@a/1/` and `https://mastodon.example/@a/1` are
+ * one copy. Every copy in $want is counted, 0 included; other URLs are not.
+ *
+ * @param array<int, string> $urls URLs found.
+ * @param array<string, int> $want Copy key => 1.
+ * @return array<string, int>
+ */
+function cr_dm_copy_counts( array $urls, array $want ): array {
+	$counts = array_fill_keys( array_keys( $want ), 0 );
+	foreach ( $urls as $url ) {
+		$key = Daymark_Plugin_Copies::url_key( $url );
+		if ( isset( $counts[ $key ] ) ) {
+			++$counts[ $key ];
+		}
+	}
+	ksort( $counts );
+	return $counts;
+}
+
+/**
+ * The hrefs of links a reader sees: not inside an element with `hidden`.
+ *
+ * @param string $html Page or region.
+ * @return array<int, string>
+ */
+function cr_dm_visible_hrefs( string $html ): array {
+	$doc = \Dom\HTMLDocument::createFromString( '' === trim( $html ) ? '<p></p>' : $html, LIBXML_NOERROR );
+	$out = array();
+	foreach ( $doc->querySelectorAll( 'a[href]' ) as $node ) {
+		if ( null === $node->closest( '[hidden]' ) ) {
+			$out[] = (string) $node->getAttribute( 'href' );
+		}
+	}
+	return $out;
+}
+
+if ( 'outpost' === $cr_dm['phase'] ) {
+	// Daymark and Outpost #385 active: Outpost's `outpost_receipt_renderer`
+	// picks who prints a Mark's copies (Outpost_Receipt_Renderer_Choice).
+	cr_dm_check( defined( 'DAYMARK_VERSION' ) && class_exists( 'Outpost_Receipt_Renderer_Choice' ) && class_exists( 'Outpost_Syndication_Links_Renderer' ), 'Daymark and Outpost with its receipt renderer choice are active' );
+	wp_set_current_user( 1 );
+	$cr_dm_mark_ids = array();
+	foreach ( array( 'copies' => 'Synthetic receipts Mark', 'locked' => 'Synthetic locked receipts Mark' ) as $cr_dm_key => $cr_dm_caption ) {
+		( new Daymark_Rate_Limiter() )->reset( Daymark_Rate_Limiter::ACTION_PUBLISH );
+		$cr_dm_request = new WP_REST_Request( 'POST', '/daymark/v1/marks' );
+		$cr_dm_request->set_header( 'Content-Type', 'application/json' );
+		$cr_dm_request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+		$cr_dm_request->set_body(
+			(string) wp_json_encode(
+				array(
+					'caption'     => $cr_dm_caption,
+					'targets_set' => true,
+				)
+			)
+		);
+		$cr_dm_id = (int) ( rest_do_request( $cr_dm_request )->get_data()['id'] ?? 0 );
+		cr_dm_check( $cr_dm_id > 0 && '1' === get_post_meta( $cr_dm_id, '_daymark_is_mark', true ), "Daymark creates the {$cr_dm_key} Mark", $cr_dm_id );
+		// Two copies: Daymark's Mastodon result (also Share on Mastodon's
+		// URL, with a trailing slash, and Outpost's capture of the same
+		// toot), and an Instagram post only Outpost recorded.
+		$cr_dm_toot = "https://mastodon.example/@fixture/cr-{$cr_dm_key}-copy";
+		$cr_dm_gram = "https://www.instagram.com/p/cr-{$cr_dm_key}-copy";
+		update_post_meta(
+			$cr_dm_id,
+			'_daymark_external_posts',
+			wp_slash(
+				(string) wp_json_encode(
+					array(
+						array(
+							'external_url' => $cr_dm_toot,
+							'label'        => 'Mastodon',
+						),
+					)
+				)
+			)
+		);
+		update_post_meta( $cr_dm_id, '_share_on_mastodon_url', $cr_dm_toot . '/' );
+		update_post_meta(
+			$cr_dm_id,
+			'outpost_syndication_links',
+			array(
+				array(
+					'platform_id' => 'instagram-feed',
+					'url'         => $cr_dm_gram,
+					'added_at'    => '2026-12-06T10:00:00+00:00',
+					'source'      => 'manual_share',
+				),
+				array(
+					'platform_id' => 'mastodon',
+					'url'         => $cr_dm_toot,
+					'added_at'    => '2026-12-06T10:01:00+00:00',
+					'source'      => 'capture_syndication',
+				),
+			)
+		);
+		$cr_dm_mark_ids[ $cr_dm_key ] = $cr_dm_id;
+	}
+	wp_update_post(
+		array(
+			'ID'            => $cr_dm_mark_ids['locked'],
+			'post_password' => 'fixture-password',
+		)
+	);
+	$cr_dm_url  = (string) get_permalink( $cr_dm_mark_ids['copies'] );
+	$cr_dm_want = array(
+		Daymark_Plugin_Copies::url_key( 'https://mastodon.example/@fixture/cr-copies-copy' ) => 1,
+		Daymark_Plugin_Copies::url_key( 'https://www.instagram.com/p/cr-copies-copy' )      => 1,
+	);
+	ksort( $cr_dm_want );
+
+	// Each copy once for readers and once for a parser. Under the theme's
+	// presentation for every renderer; under Daymark's for the two that
+	// merge, whose output this theme leaves alone.
+	$cr_dm_cells = array(
+		'theme'   => array( 'outpost', 'daymark', 'separate' ),
+		'daymark' => array( 'outpost', 'daymark' ),
+	);
+	foreach ( $cr_dm_cells as $cr_dm_presentation => $cr_dm_renderers ) {
+		foreach ( $cr_dm_renderers as $cr_dm_renderer ) {
+			cr_dm_set( $cr_dm_presentation, 'include', 'post-kinds' );
+			update_option( 'outpost_receipt_renderer', $cr_dm_renderer );
+			wp_cache_flush();
+			$cr_dm_label = "presentation {$cr_dm_presentation}, Outpost renderer {$cr_dm_renderer}";
+			$cr_dm_page  = cr_dm_get( $cr_dm_url );
+			cr_dm_save( "receipts-{$cr_dm_presentation}-{$cr_dm_renderer}.html", $cr_dm_page['body'] );
+			$cr_dm_all     = cr_dm_all_items( Mf2\parse( $cr_dm_page['body'], $cr_dm_url )['items'] );
+			$cr_dm_entries = array_filter( $cr_dm_all, static fn( array $item ): bool => in_array( 'h-entry', (array) $item['type'], true ) && in_array( $cr_dm_url, cr_dm_values( $item, 'url' ), true ) );
+			cr_dm_check( 200 === $cr_dm_page['status'] && 1 === count( $cr_dm_entries ), "{$cr_dm_label}: HTTP 200 and one h-entry for the Mark", array( $cr_dm_page['status'], count( $cr_dm_entries ) ) );
+			$cr_dm_line = cr_dm_region( $cr_dm_page['body'], '.cr-mark-copies' );
+			if ( 'theme' === $cr_dm_presentation ) {
+				$cr_dm_counts = cr_dm_copy_counts( cr_dm_visible_hrefs( $cr_dm_line ), $cr_dm_want );
+				cr_dm_check( $cr_dm_want === $cr_dm_counts, "{$cr_dm_label}: the theme's \"Also posted on\" line links each recorded copy once", $cr_dm_counts );
+			} else {
+				cr_dm_check( '' === $cr_dm_line, "{$cr_dm_label}: no theme receipt line" );
+			}
+			$cr_dm_counts = cr_dm_copy_counts( cr_dm_visible_hrefs( $cr_dm_page['body'] ), $cr_dm_want );
+			cr_dm_check( $cr_dm_want === $cr_dm_counts, "{$cr_dm_label}: a reader sees each recorded copy once on the page", $cr_dm_counts );
+			$cr_dm_parsed = array();
+			foreach ( $cr_dm_all as $cr_dm_item ) {
+				$cr_dm_parsed = array_merge( $cr_dm_parsed, cr_dm_values( $cr_dm_item, 'syndication' ) );
+			}
+			$cr_dm_counts = cr_dm_copy_counts( $cr_dm_parsed, $cr_dm_want );
+			cr_dm_check( $cr_dm_want === $cr_dm_counts && count( $cr_dm_parsed ) === count( $cr_dm_want ), "{$cr_dm_label}: a full mf2 parse finds each recorded copy once in u-syndication", $cr_dm_parsed );
+		}
+	}
+
+	// Core visibility first: before its password, the locked Mark links no copy.
+	$cr_dm_locked = (string) get_permalink( $cr_dm_mark_ids['locked'] );
+	foreach ( array( 'outpost', 'daymark', 'separate' ) as $cr_dm_renderer ) {
+		cr_dm_set( 'theme', 'include', 'post-kinds' );
+		update_option( 'outpost_receipt_renderer', $cr_dm_renderer );
+		wp_cache_flush();
+		$cr_dm_label = "presentation theme, Outpost renderer {$cr_dm_renderer}";
+		$cr_dm_page  = cr_dm_get( $cr_dm_locked );
+		cr_dm_save( "receipts-locked-theme-{$cr_dm_renderer}.html", $cr_dm_page['body'] );
+		cr_dm_check( 200 === $cr_dm_page['status'] && str_contains( $cr_dm_page['body'], 'name="post_password"' ), "{$cr_dm_label}: the locked Mark shows its password form", $cr_dm_page['status'] );
+		cr_dm_check(
+			0 === substr_count( $cr_dm_page['body'], 'cr-locked-copy' ) && ! cr_dm_has_class( $cr_dm_page['body'], 'cr-mark-copies' ) && ! cr_dm_has_class( $cr_dm_page['body'], 'outpost-syndication-links' ),
+			"{$cr_dm_label}: the locked Mark links none of its copies before its password",
+			substr_count( $cr_dm_page['body'], 'cr-locked-copy' ) . ' copy URLs'
+		);
+	}
 }
 
 // The guard refused every request; list each, and fail on any from this
