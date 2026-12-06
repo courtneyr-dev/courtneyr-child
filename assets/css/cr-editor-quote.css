@@ -1,0 +1,25 @@
+/* components.css sets editor paragraphs to 1.6; a Post Formats quote's paragraphs keep the quote's own line height, as on the front. */
+.editor-styles-wrapper .wp-block-quote.is-style-pfbt-quote > p {
+	line-height: inherit;
+}
+
+/* Match the single-post paper behind a Post Formats quote in the editor canvas. */
+.editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote) {
+	background-color: var(--cr-printer-ivory);
+	background-image: var(--cr-fiber), var(--cr-halftone);
+	background-size: auto, var(--cr-halftone-size);
+	background-blend-mode: multiply, multiply;
+	background-repeat: repeat, repeat;
+}
+
+:root[data-theme="dark"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote) {
+	background-color: var(--cr-night-elevated, #251f1c) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+
+	:root:not([data-theme]) .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote),
+	:root[data-theme="system"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote) {
+		background-color: var(--cr-night-elevated, #251f1c) !important;
+	}
+}

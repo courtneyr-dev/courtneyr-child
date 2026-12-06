@@ -132,6 +132,7 @@
 		"core/quote/message-bubble",
 		"core/quote/napkin",
 		"core/quote/notebook-scrap",
+		"core/quote/pfbt-quote",
 		"core/quote/plaque",
 		"core/quote/post-it",
 		"core/quote/postcard",

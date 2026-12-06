@@ -1,0 +1,12 @@
+.venue-detail {
+	--pkiw-venue-detail-bg: var(--cr-surface-elevated);
+	--pkiw-venue-detail-border: var(--cr-border-strong);
+	--pkiw-venue-detail-muted: var(--cr-ink-muted);
+	--pkiw-venue-detail-accent: var(--cr-link);
+	--pkiw-venue-detail-item-bg: var(--cr-surface-elevated);
+	--pkiw-venue-detail-item-hover-bg: var(--cr-surface);
+}
+
+.venue-detail .venue-detail__checkin-date {
+	opacity: 1;
+}
