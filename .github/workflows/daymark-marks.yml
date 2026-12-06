@@ -1,0 +1,135 @@
+# Daymark Marks: the Settings > Reading choices in inc/daymark-marks.php
+# against real Daymark 0.23.0 Marks. tests/daymark/run.sh builds a SQLite site
+# with this theme, Daymark, Post Kinds for IndieWeb and Post Formats for Block
+# Themes at the commits that carry their Daymark integrations, creates Marks
+# through Daymark's own REST route, and refuses every outbound HTTP request
+# (tests/daymark/http-guard.php). It parses single Marks, the Stream page, the
+# homepage Stream lane and kind archives with php-mf2 under each presentation
+# and Post Kinds semantics choice, switches the Stream off and back on, checks
+# core visibility and the Daymark app, then repeats the public checks with
+# Daymark deactivated. tests/daymark/browser.mjs adds Chromium checks at 375
+# and 1280 px in light and dark.
+
+name: Daymark Marks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WP_VERSION: '7.1.4'
+  WP_SHA1: b552c39cd95d89895b4e7a55af53a03687aff4f6
+  MF2_VERSION: '0.5.0'
+  SQLITE_VERSION: '3.1.3'
+  SQLITE_SHA256: f6ce35e8419d0b9326221a907627d905e25c2a5ba2afc86492811f14c851efe0
+  OLLIE_VERSION: '1.6.5'
+  OLLIE_SHA256: 66a050e5225ba3a43806a148adc3079c366b46cfc8396c8a6e44742f8958ddc7
+  WP_CLI_VERSION: '2.12.0'
+  # Daymark 0.23.0 (jeffpaul/daymark), Post Kinds for IndieWeb #641, Post Formats for Block Themes #113.
+  DAYMARK_SHA: 2391a7629bee47dba82aab73b530e0ec03e444a0
+  PKIW_SHA: 88ce44a59c80cd767f8de630e5652f5b8dbe370b
+  PFBT_SHA: ea7f770e1b2ef2e095a91ad706b9734919e6b6a9
+
+jobs:
+  daymark-marks:
+    name: Daymark Marks (Daymark 0.23.0, WP 7.1.4, PHP 8.5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: theme
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jeffpaul/daymark
+          ref: ${{ env.DAYMARK_SHA }}
+          path: daymark
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/post-kinds-for-indieweb
+          ref: ${{ env.PKIW_SHA }}
+          path: post-kinds-for-indieweb
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: courtneyr-dev/post-formats-for-block-themes
+          ref: ${{ env.PFBT_SHA }}
+          path: post-formats-for-block-themes
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: php-mf2 ${{ env.MF2_VERSION }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mf2"
+          composer require --working-dir="$RUNNER_TEMP/mf2" --no-interaction --no-progress "mf2/mf2:$MF2_VERSION"
+
+      - name: WordPress ${{ env.WP_VERSION }}, SQLite ${{ env.SQLITE_VERSION }}, Ollie ${{ env.OLLIE_VERSION }} and wp-cli ${{ env.WP_CLI_VERSION }}, checked against their published hashes
+        run: |
+          dl="$RUNNER_TEMP/downloads"
+          mkdir -p "$dl"
+          curl -fsSL -o "$dl/wordpress.zip" "https://wordpress.org/wordpress-$WP_VERSION.zip"
+          echo "$WP_SHA1  $dl/wordpress.zip" | sha1sum -c -
+          unzip -q "$dl/wordpress.zip" -d "$RUNNER_TEMP"
+          curl -fsSL -o "$dl/sqlite.zip" "https://downloads.wordpress.org/plugin/sqlite-database-integration.$SQLITE_VERSION.zip"
+          echo "$SQLITE_SHA256  $dl/sqlite.zip" | sha256sum -c -
+          curl -fsSL -o "$dl/ollie.zip" "https://downloads.wordpress.org/theme/ollie.$OLLIE_VERSION.zip"
+          echo "$OLLIE_SHA256  $dl/ollie.zip" | sha256sum -c -
+          curl -fsSL -o "$dl/wp-cli.phar" "https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar"
+          curl -fsSL -o "$dl/wp-cli.phar.sha512" "https://github.com/wp-cli/wp-cli/releases/download/v$WP_CLI_VERSION/wp-cli-$WP_CLI_VERSION.phar.sha512"
+          echo "$(cat "$dl/wp-cli.phar.sha512")  $dl/wp-cli.phar" | sha512sum -c -
+
+      - name: Playwright 1.65.1 Chromium and axe-core 4.14.0
+        working-directory: theme
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1 axe-core@4.14.0
+          npx playwright install --with-deps chromium
+
+      - name: tests/daymark/run.sh
+        env:
+          CR_DM_WORK: ${{ runner.temp }}/daymark-marks
+          CR_DM_WP: ${{ runner.temp }}/wordpress
+          CR_DM_SQLITE_ZIP: ${{ runner.temp }}/downloads/sqlite.zip
+          CR_DM_OLLIE_ZIP: ${{ runner.temp }}/downloads/ollie.zip
+          CR_DM_THEME: ${{ github.workspace }}/theme
+          CR_DM_DAYMARK: ${{ github.workspace }}/daymark
+          CR_DM_PKIW: ${{ github.workspace }}/post-kinds-for-indieweb
+          CR_DM_PFBT: ${{ github.workspace }}/post-formats-for-block-themes
+          CR_DM_FIXTURES: ${{ github.workspace }}/post-kinds-for-indieweb/tests/phpunit/fixtures/daymark
+          MF2_AUTOLOAD: ${{ runner.temp }}/mf2/vendor/autoload.php
+          WP_CLI: php ${{ runner.temp }}/downloads/wp-cli.phar
+          CR_DM_BROWSER: '1'
+        run: |
+          mkdir -p "$CR_DM_WORK"
+          bash theme/tests/daymark/run.sh
+
+      - name: Saved pages, screenshots and the refused-request log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daymark-marks
+          path: |
+            ${{ runner.temp }}/daymark-marks/out
+            ${{ runner.temp }}/daymark-marks/http.log
+            ${{ runner.temp }}/daymark-marks/server.log
+          if-no-files-found: warn
+          retention-days: 14
