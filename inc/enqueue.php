@@ -603,6 +603,7 @@ function add_editor_assets(): void {
 			'assets/css/cr-evidence-labels.css',
 			'assets/css/cr-editor-wrapped.css',
 			'assets/css/cr-editor-search.css',
+			'assets/css/cr-editor-quote.css',
 		)
 	);
 	foreach ( missing_form_elements() as $sheet ) {
