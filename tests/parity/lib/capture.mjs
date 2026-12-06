@@ -1,5 +1,6 @@
 // Capture one subject in the editor iframe and on its permalink, with the same viewport and scheme.
-// Both sides: font-display forced to block, animations and transitions off, fonts loaded, nodes keyed
+// Both sides: font-display forced to block, animations and transitions off, CSS mask and background
+// images decoded, fonts loaded, nodes keyed
 // by the subject's selectors, and a capture repeated until two in a row are identical.
 import { chromium, devices } from 'playwright';
 import { PROPS } from './compare.mjs';
@@ -57,6 +58,9 @@ export async function newContext( browser, { url, device, scheme, storageState }
 		try {
 			localStorage.setItem( 'courtneyr-theme', s );
 		} catch {}
+		// settleCssImages reads this document's resource timing entries. The default buffer holds 250, and
+		// an entry past it is dropped.
+		performance.setResourceTimingBufferSize( 10000 );
 	}, scheme );
 	const counter = { rewrites: 0 };
 	await forceFontBlock( ctx, url, counter );
@@ -298,6 +302,78 @@ export function settleFonts( args = {} ) {
 	} )();
 }
 
+// Wait for every URL in mask-image, -webkit-mask-image, background-image, border-image-source and
+// list-style-image on the stamped root, its descendants and their ::before and ::after. An unloaded mask
+// paints nothing, and a block the editor mounts after load gets no wait from the load event. A URL on a
+// rendered element waits for this document's own fetch of it to finish: a resource timing entry that is
+// not one of this step's probes. A second load of the same URL can finish while the element's request is
+// still stalled, so the probe only catches a URL that fails to load or decode. A URL only under
+// display:none, or on a ::before or ::after with no content, gets the probe alone: Chromium doesn't fetch
+// it. newContext raises the resource timing buffer so no entry is dropped. Returns the URLs it waited on
+// and each one that failed or was still loading after args.imageTimeout (15 s by default). settleFonts'
+// two frames follow this in stable().
+export function settleCssImages( args = {} ) {
+	return ( async () => {
+		const root = document.querySelector( '[data-parity-key="root"]' );
+		const here = location.href.split( '#' )[ 0 ];
+		const bare = ( u ) => u.split( '#' )[ 0 ];
+		const urls = new Map();
+		for ( const el of root ? [ root, ...root.querySelectorAll( '*' ) ] : [] ) {
+			const rendered = el.checkVisibility?.() ?? true;
+			for ( const pseudo of [ null, '::before', '::after' ] ) {
+				const cs = getComputedStyle( el, pseudo );
+				// A ::before or ::after with no content is never generated, so nothing fetches its images.
+				const shown = rendered && ( ! pseudo || ( ! [ 'none', 'normal' ].includes( cs.content ) && cs.display !== 'none' ) );
+				for ( const prop of [ 'mask-image', '-webkit-mask-image', 'background-image', 'border-image-source', 'list-style-image' ] ) {
+					for ( const [ , , url ] of cs.getPropertyValue( prop ).matchAll( /url\(\s*(["']?)(.*?)\1\s*\)/g ) ) {
+						// url(#id) names an SVG <mask> in this document, not an image to load.
+						if ( ! ( url.includes( '#' ) && bare( url ) === here ) ) urls.set( url, urls.get( url ) || shown );
+					}
+				}
+			}
+		}
+		// Fetched URLs persist for the document across attempts. The probes' own entries (initiatorType img
+		// for a URL this step has probed) never count as the element's fetch.
+		const state = ( window.__parityCssImages ||= { probed: new Set(), fetched: new Set() } );
+		const waiters = new Map();
+		const note = ( entry ) => {
+			const key = bare( entry.name );
+			if ( ! ( entry.responseEnd > 0 ) || ( entry.initiatorType === 'img' && state.probed.has( key ) ) ) return;
+			state.fetched.add( key );
+			( waiters.get( key ) || [] ).forEach( ( r ) => r() );
+		};
+		const observer = new PerformanceObserver( ( list ) => list.getEntries().forEach( note ) );
+		observer.observe( { type: 'resource' } );
+		performance.getEntriesByType( 'resource' ).forEach( note );
+		const timeout = args.imageTimeout ?? 15000;
+		const unloaded = [];
+		await Promise.all( [ ...urls ].map( async ( [ url, rendered ] ) => {
+			const key = bare( url );
+			const own = ! rendered || /^(data|blob):/.test( url ) || state.fetched.has( key ) ? null : new Promise( ( r ) => waiters.set( key, [ ...( waiters.get( key ) || [] ), r ] ) );
+			state.probed.add( key );
+			const img = new Image();
+			img.src = url;
+			let timer;
+			const outcome = await Promise.race( [
+				Promise.all( [ img.decode(), own ] ).then( () => null, ( e ) => `failed to load (${ e?.name || 'error' })` ),
+				new Promise( ( r ) => {
+					timer = setTimeout( () => r( `still loading after ${ timeout / 1000 } s` ), timeout );
+				} ),
+			] );
+			clearTimeout( timer );
+			if ( outcome ) unloaded.push( `${ url }: ${ outcome }` );
+		} ) );
+		observer.disconnect();
+		return { urls: [ ...urls ].map( ( [ url, rendered ] ) => ( rendered ? url : `${ url } (not rendered: probe only)` ) ).sort(), unloaded: unloaded.sort() };
+	} )();
+}
+
+function unloadedImage( side, unloaded ) {
+	const error = new Error( `${ side }: CSS image ${ unloaded.join( '; ' ) }` );
+	error.parity = { scope: 'render', key: 'root', kind: 'image-unloaded', side, count: unloaded.length };
+	return error;
+}
+
 function addStill( css ) {
 	if ( ! document.getElementById( 'parity-still' ) ) {
 		const s = document.createElement( 'style' );
@@ -447,7 +523,11 @@ export async function stable( frame, locate, args, dpr, side ) {
 	const fontFailures = new Set();
 	const fontUndeclared = new Set();
 	const fontSynthesized = new Set();
+	const cssImages = new Set();
 	for ( let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ ) {
+		const images = await frame.evaluate( settleCssImages, { imageTimeout: args.imageTimeout } );
+		if ( images.unloaded.length ) throw unloadedImage( side, images.unloaded );
+		images.urls.forEach( ( u ) => cssImages.add( u ) );
 		const fonts = await frame.evaluate( settleFonts, { webfonts: args.webfonts } );
 		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
 		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
@@ -477,7 +557,7 @@ export async function stable( frame, locate, args, dpr, side ) {
 		const empty = ! probe.box.width || ! probe.box.height;
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort() };
+			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
 		}
 		prev = { sig, png };
 	}
