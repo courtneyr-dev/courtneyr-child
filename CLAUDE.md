@@ -2,6 +2,8 @@
 
 Block child theme of Ollie for courtneyr.dev. Presentation only: the Post Kinds for IndieWeb plugin owns kind data, semantics, bindings, abilities and microformats; this theme never writes post meta or terms.
 
+Courtney's agent-maintained wiki for the courtneyr.dev site (edge cache, bot rules, plugin stack, audit history) lives in her Obsidian vault at `~/no-icloud/2nd Brain/1. Projects/llm-wiki-courtneyr-dev/`, outside the repo. Don't start another one here.
+
 ## WORDPRESS ARCHITECTURE RULE
 
 For WordPress implementation work:
