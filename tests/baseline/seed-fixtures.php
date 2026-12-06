@@ -253,4 +253,23 @@ update_option( 'posts_per_page', 10 );
 update_option( 'date_format', 'F j, Y' );
 update_option( 'time_format', 'g:i a' );
 flush_rewrite_rules();
+if ( taxonomy_exists( 'pkiw_venue' ) ) {
+	$venue = get_term_by( 'slug', 'baseline-venue', 'pkiw_venue' );
+	$venue_id = $venue ? $venue->term_id : wp_insert_term( 'Parity venue', 'pkiw_venue', array( 'slug' => 'baseline-venue' ) );
+	if ( is_wp_error( $venue_id ) ) {
+		WP_CLI::error( $venue_id->get_error_message() );
+	}
+	$venue_id = is_array( $venue_id ) ? $venue_id['term_id'] : $venue_id;
+	$visit = get_page_by_path( 'w0-checkin', OBJECT, 'post' );
+	if ( ! $visit || is_wp_error( wp_set_object_terms( $visit->ID, (int) $venue_id, 'pkiw_venue' ) ) ) {
+		WP_CLI::error( 'Venue fixture could not link the published check-in.' );
+	}
+	w0_upsert( 'w0-venue-detail', array(
+		'post_title' => 'Venue Detail',
+		'post_type' => 'page',
+		'post_date' => '2026-11-27 03:00:00',
+		'post_content' => w0_card( 'venue-detail', array( 'venueId' => (int) $venue_id, 'showCheckins' => true ) ),
+	) );
+}
+
 WP_CLI::success( 'Seeded the baseline fixtures.' );

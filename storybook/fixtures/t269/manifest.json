@@ -2,17 +2,17 @@
 	"schema": 1,
 	"environment": "t269",
 	"source": {
-		"commit": "4705818b3106c9b930201e18395ede7b3879d9dd",
-		"treeHash": "66b42fa74c9249a22dd3ffe7b820ab2a51e8566041eb8195e5e6290ebc652cd5",
+		"commit": "3b3d19a17b529ee702575db299e9dedb25893b2c",
+		"treeHash": "ab8942b6698f0c5196960fccccc31433b10a64bfd7fe24d28dea59bc7d551822",
 		"themeVersion": "0.7.202"
 	},
 	"inputs": {
 		"theme": {
-			"assets": "4051197ae4c76b20f5ee90b3f8c07b673ad2d85aa2de2061f7a3f726cbacfcea",
+			"assets": "b79d027428f07ed03b18c0e1770ca46eebfa90192fc8e290b586f3d77e381644",
 			"bin": "76c49bb731a0003836a12a73b6e21a564fd765c425c3e5e1c8f16c279bd5d84c",
 			"blocks": "e01717ba2ce2dc6940acbd0275961bd221fcf9d2a3bf5babdbbb2de2288f3f00",
 			"functions.php": "6466ef0e8cdc82427417c7d04038b37711e46bbb3c88ea6754fdfbee9d839763",
-			"inc": "6930da4e8966390da1af1305ef618ae89987e1609f6bed816d8ffc0894fd1bda",
+			"inc": "a36450a93f689c29c8b3d1b6ed369163b144a089ba44c6a608c743eda9f524c8",
 			"index.php": "b90105dcd60359cfdcd8f8308337c2b57ee5f8c9ac5bf240b60b38ceaabebb61",
 			"parts": "16d2f5a27e8444e24f98c14b005202c37bbdefc23ddead2affb2703a9aca52a9",
 			"patterns": "ad450941335a2931038c1825bee82b5f67f071304744d82e8204a20b0553e2ca",
@@ -49,7 +49,7 @@
 		},
 		"content": {
 			"posts": 9,
-			"fingerprint": "439d93a12349408e7894ad1300f40b545a1898f242fbbfebef1a76a5da8bfc7a"
+			"fingerprint": "ae388c38acbb71d84c41db60a44e091b0c7784553fe97a1948510254121b601b"
 		}
 	},
 	"rules": [

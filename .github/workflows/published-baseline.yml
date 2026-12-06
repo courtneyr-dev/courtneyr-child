@@ -2,7 +2,8 @@
 # (tests/baseline/ci), captures every route of a child build with tests/baseline/baseline.mjs,
 # and diffs it against the main baseline. Fails on any difference without an approved row in
 # tests/baseline/intended-changes.json bound to this pull request and the main commit captured.
-# Not a required check.
+# A manual run can compare against another commit with the base input, for example main plus the
+# pull request queued ahead (tests/baseline/ci/resolve-base.mjs). Not a required check.
 name: Published-page baseline
 
 on:
@@ -12,6 +13,10 @@ on:
         description: Branch, tag or SHA to capture and compare with main
         required: true
         default: main
+      base:
+        description: Branch or full SHA to compare against; empty compares against current main
+        required: false
+        default: ''
   pull_request:
     paths:
       - 'assets/**'
@@ -57,9 +62,11 @@ jobs:
       - id: refs
         env:
           INPUT_REF: ${{ github.event.inputs.ref }}
+          INPUT_BASE: ${{ github.event.inputs.base }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          main=$(git rev-parse origin/main)
+          # Only a manual run reads the base input; an unknown base fails the run, never falls back.
+          main=$(node tests/baseline/ci/resolve-base.mjs --event "$GITHUB_EVENT_NAME" --base "$INPUT_BASE") || exit 1
           shards=$(node -e 'console.log(JSON.stringify([...Array(+process.env.SHARDS).keys()]))')
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             candidate=$main
@@ -69,7 +76,7 @@ jobs:
           echo "main=$main" >> "$GITHUB_OUTPUT"
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
-          echo "main $main, candidate $candidate, shards $shards"
+          echo "main $main${INPUT_BASE:+ (base input $INPUT_BASE)}, candidate $candidate, shards $shards"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
   # The "9ec3942" leg runs the same cases against the tool as merged in #415, so each case added
@@ -127,6 +134,8 @@ jobs:
           MAIN: ${{ needs.plan.outputs.main }}
           CANDIDATE: ${{ needs.plan.outputs.candidate }}
         run: |
+          # The plan job may have fetched a commit no branch here holds (a SHA base or ref).
+          for sha in "$MAIN" "$CANDIDATE"; do git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q --no-tags origin "$sha"; done
           mkdir -p "$RUNNER_TEMP/theme-main" "$RUNNER_TEMP/theme-candidate"
           git archive "$MAIN" | tar -x -C "$RUNNER_TEMP/theme-main"
           git archive "$CANDIDATE" | tar -x -C "$RUNNER_TEMP/theme-candidate"
