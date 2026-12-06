@@ -46,6 +46,14 @@ for slug in "${plugins[@]}"; do
 done
 mkdir -p "$site/wp-content/mu-plugins"
 cp "$here/guard.php" "$site/wp-content/mu-plugins/cr-co-guard.php"
+# PLANTED FAULT, red run only: drop RSS Chat Routing's daymark_published
+# handler, the contract filter that stores a Mark's Send or Hold.
+cat > "$site/wp-content/mu-plugins/cr-co-planted-fault.php" <<'PHP'
+<?php
+add_action( 'plugins_loaded', static function () {
+	remove_action( 'daymark_published', array( 'RSS_Chat_Routing\Daymark', 'classified' ), 10 );
+}, 99 );
+PHP
 
 # Daymark 0.23.0's QR code never finishes under OPcache's function JIT on
 # PHP 8.5 (see tests/daymark/run.sh). Every PHP error goes to one log, and
