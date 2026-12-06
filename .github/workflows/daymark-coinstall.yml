@@ -9,14 +9,24 @@
 # refuses every outbound request and answers RSS Chat's /newpost locally.
 #
 # Every plugin and the theme under test are pinned by SHA. The harness comes
-# from this checkout; the theme under test is courtneyr-child main at the pin.
+# from this checkout; the theme under test is courtneyr-child at THEME_SHA,
+# not the pull request's theme code. So the job runs only when its own files
+# change; a theme fix shows here once THEME_SHA moves to it.
 
 name: Daymark co-install
 
 on:
   push:
     branches: [main]
+    paths:
+      - .github/workflows/daymark-coinstall.yml
+      - tests/daymark-coinstall/**
+      - tests/daymark/router.php
   pull_request:
+    paths:
+      - .github/workflows/daymark-coinstall.yml
+      - tests/daymark-coinstall/**
+      - tests/daymark/router.php
   workflow_dispatch:
 
 permissions:

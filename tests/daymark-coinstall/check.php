@@ -14,10 +14,11 @@
  * Prints one line per check, "ok", "FAIL" or "finding", tagged with its
  * success criterion and task acceptance item, and writes them to
  * results.tsv. A "finding" is a failure this matrix found on its first full
- * run and recorded in CO_FINDINGS with its cause; it stays visible in the
- * output and the table but does not fail the job. If a finding stops
- * reproducing, its line fails, so the list can't go stale. Exits 1 on any
- * FAIL.
+ * run and recorded in CO_FINDINGS with its cause and the exact detail it
+ * observed; it stays visible in the output and the table but does not fail
+ * the job. Any other detail on that check fails, and so does a finding that
+ * stops reproducing, so a recorded finding can't hide a new failure and the
+ * list can't go stale. Exits 1 on any FAIL.
  *
  * Env: CO_PLUGINS, CO_URL, CO_OUT_DIR, CO_HTTP_LOG, CO_DEBUG_LOG,
  * CO_FIXTURES, MF2_AUTOLOAD.
@@ -34,15 +35,35 @@ $GLOBALS['co'] = array(
 );
 
 /*
- * Failures the first full run found, with their cause. Keyed by check id.
+ * Failures the first full run found. Keyed by check id: the exact detail the
+ * check observed (its JSON or text, as printed after "observed:") and the
+ * cause. Only that detail is a finding; any other failure of the check fails.
  */
 const CO_FINDINGS = array(
-	'receipts.once.theme.outpost'  => "New in this matrix: the theme's `theme` presentation swaps Daymark's append_links for its own append_copies (p.cr-mark-copies). Outpost_Receipt_Renderer_Choice recognizes only Daymark's callback, so it neither yields to nor takes over that line, and its hidden div.outpost-syndication-links adds the copies again. Readers see one list; the parsed h-entry repeats copies.",
-	'receipts.once.theme.daymark'  => "New in this matrix: the theme's `theme` presentation swaps Daymark's append_links for its own append_copies (p.cr-mark-copies). Outpost_Receipt_Renderer_Choice recognizes only Daymark's callback, so it neither yields to nor takes over that line, and its hidden div.outpost-syndication-links adds the copies again. Readers see one list; the parsed h-entry repeats copies.",
-	'privacy.locked-page.outpost'  => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
-	'privacy.locked-page.daymark'  => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
-	'swi.p2-approve'    => "Known P2 from importer #25 (w8 acceptance report, upstream note daymark-import-response-existing-reply.md): Daymark's import_response does not see the importer's comment, so approving Daymark's held copy shows the reply twice.",
-	'xfn.daymark-block' => "Known upstream (w8 acceptance report, upstream note daymark-blogroll-public-selection.md): Daymark 0.23.0's own daymark/blogroll block lists every active subscription; XFN #81 limits only its own block and OPML.",
+	'receipts.once.theme.outpost' => array(
+		'observed' => '{"instagram.com/p/co-send":1,"mastodon.example/@fixture/co-send":2}',
+		'cause'    => "New in this matrix; fix owner courtneyr-child. The theme's `theme` presentation (take_over_presentation()) removes Daymark's append_links, the only callback Outpost's daymark_callback() looks for, and prints its own p.cr-mark-copies from Daymark's list alone. With Outpost set to `outpost`, readers lose the Instagram copy: it exists only in Outpost's hidden div.outpost-syndication-links. The parsed h-entry carries Mastodon twice.",
+	),
+	'receipts.once.theme.daymark' => array(
+		'observed' => '{"instagram.com/p/co-send":2,"mastodon.example/@fixture/co-send":2}',
+		'cause'    => "New in this matrix; fix owner courtneyr-child. The theme's `theme` presentation (take_over_presentation()) removes Daymark's append_links, the only callback Outpost's daymark_callback() looks for. With Outpost set to `daymark`, Outpost adds its copies to Daymark's list, so the theme's visible line shows both, and Outpost's hidden div.outpost-syndication-links repeats both. The parsed h-entry carries each copy twice.",
+	),
+	'privacy.locked-copies.outpost' => array(
+		'observed' => '2 copy links',
+		'cause'    => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
+	),
+	'privacy.locked-copies.daymark' => array(
+		'observed' => '2 copy links',
+		'cause'    => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
+	),
+	'swi.p2-approve'              => array(
+		'observed' => '[200,"2 on the page"]',
+		'cause'    => "Known P2 from importer #25 (w8 acceptance report, upstream note daymark-import-response-existing-reply.md): Daymark's import_response does not see the importer's comment, so approving Daymark's held copy shows the reply twice.",
+	),
+	'xfn.daymark-block'           => array(
+		'observed' => '[200,["bravo.example","Bravo Private Person"]]',
+		'cause'    => "Known upstream (w8 acceptance report, upstream note daymark-blogroll-public-selection.md): Daymark 0.23.0's own daymark/blogroll block lists every active subscription; XFN #81 limits only its own block and OPML.",
+	),
 );
 
 const CO_EIGHT = array( 'daymark', 'post-kinds-for-indieweb', 'post-formats-for-block-themes', 'rss-chat-routing', 'link-extension-for-xfn', 'outpost', 'social-webmention-importer', 'courtneyr-child' );
@@ -63,15 +84,18 @@ const CO_X_URL2 = 'https://x.com/alexdoe/status/1234567890123456790';
  */
 function co_check( string $id, string $criterion, string $item, bool $ok, string $label, $detail = '' ): void {
 	$detail = '' === $detail ? '' : ( is_string( $detail ) ? $detail : (string) wp_json_encode( $detail, JSON_UNESCAPED_SLASHES ) );
-	$known  = CO_FINDINGS[ $id ] ?? '';
-	if ( $ok && '' === $known ) {
+	$known  = CO_FINDINGS[ $id ] ?? null;
+	if ( $ok && null === $known ) {
 		$result = 'pass';
-	} elseif ( ! $ok && '' !== $known ) {
+	} elseif ( ! $ok && null !== $known && $detail === $known['observed'] ) {
 		$result = 'finding';
-		$detail = trim( $known . ( '' === $detail ? '' : ' | observed: ' . $detail ) );
+		$detail = $known['cause'] . ' | observed: ' . $detail;
+	} elseif ( ! $ok && null !== $known ) {
+		$result = 'fail';
+		$detail = "recorded finding changed: observed {$detail}, recorded {$known['observed']}";
 	} elseif ( $ok ) {
 		$result = 'fail';
-		$detail = 'recorded finding no longer reproduces: ' . $known;
+		$detail = 'recorded finding no longer reproduces: ' . $known['cause'];
 	} else {
 		$result = 'fail';
 	}
@@ -193,8 +217,12 @@ function co_rest( string $method, string $path, array $payload ): WP_REST_Respon
 function co_stage_media(): array {
 	$ids = array();
 	foreach ( array( 'fixture.png' => 'image/png', 'fixture.mp4' => 'video/mp4' ) as $name => $mime ) {
-		$bytes = file_get_contents( rtrim( (string) getenv( 'CO_FIXTURES' ), '/' ) . '/' . $name ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$file  = wp_upload_bits( $name, null, (string) $bytes );
+		$path  = rtrim( (string) getenv( 'CO_FIXTURES' ), '/' ) . '/' . $name;
+		$bytes = is_file( $path ) ? file_get_contents( $path ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( false === $bytes || '' === $bytes ) {
+			throw new RuntimeException( "fixture {$name} is missing or empty at {$path}" );
+		}
+		$file = wp_upload_bits( $name, null, $bytes );
 		if ( ! empty( $file['error'] ) ) {
 			throw new RuntimeException( "upload {$name}: {$file['error']}" );
 		}
@@ -586,9 +614,9 @@ co_section(
 			'rss.draft-hold',
 			'SC-DELIVERY',
 			'RSS-ROUTING 2',
-			! $set->is_error() && ! $pub->is_error() && 'publish' === get_post_status( $id ) && 0 === $got['newposts'],
-			'a Hold stored through core REST on a draft survives publishing in Daymark',
-			array( $set->get_status(), $pub->get_status(), get_post_status( $id ), $got )
+			! $set->is_error() && ! $pub->is_error() && 'publish' === get_post_status( $id ) && 'exclude' === get_post_meta( $id, '_rss_chat_routing', true ) && 0 === $got['newposts'],
+			'a Hold stored through core REST on a draft is still stored after publishing in Daymark, and nothing sends',
+			array( $set->get_status(), $pub->get_status(), get_post_status( $id ), get_post_meta( $id, '_rss_chat_routing', true ), $got )
 		);
 		co_check( 'pfbt.draft', 'SC-CLASSIFICATION', 'PFBT-FORMAT 1', 'image' === $state['format'] && array( 'photo' ) === $state['kinds'], 'the draft Mark keeps Image and Photo through a draft edit and publish', $state );
 
@@ -671,13 +699,24 @@ co_section(
 			co_choose( 'daymark', $renderer );
 			$page = co_get( (string) get_permalink( $id ) );
 			co_save( "mark-locked-{$renderer}.html", $page['body'] );
+			$form  = str_contains( $page['body'], 'name="post_password"' );
+			$media = substr_count( $page['body'], '/fixture' );
 			co_check(
 				"privacy.locked-page.{$renderer}",
 				'SC-PRIVACY',
 				'THEME-MARKS 3',
-				200 === $page['status'] && str_contains( $page['body'], 'name="post_password"' ) && ! str_contains( $page['body'], 'co-locked' ) && ! str_contains( $page['body'], '/fixture' ),
-				"{$renderer} receipts: the locked Mark shows its password form and none of its copies or media (core still prints its title)",
-				array( $page['status'], substr_count( $page['body'], 'co-locked' ) . ' copy links', substr_count( $page['body'], '/fixture' ) . ' media URLs' )
+				200 === $page['status'] && $form && 0 === $media,
+				"{$renderer} receipts: the locked Mark answers 200 with its password form and none of its media (core still prints its title)",
+				array( $page['status'], $form ? 'password form' : 'no password form', $media . ' media URLs' )
+			);
+			$copies = substr_count( $page['body'], 'co-locked' );
+			co_check(
+				"privacy.locked-copies.{$renderer}",
+				'SC-PRIVACY',
+				'THEME-MARKS 3',
+				0 === $copies,
+				"{$renderer} receipts: the locked Mark's page carries none of its copy links",
+				$copies . ' copy links'
 			);
 		}
 		co_choose( 'daymark', 'outpost' );
@@ -744,7 +783,7 @@ co_section(
 		wp_set_comment_status( $second, 'approve' );
 		$page = co_get( (string) get_permalink( $id ) );
 		co_save( 'mark-replies-after-approval.html', $page['body'] );
-		co_check( 'swi.p2-approve', 'SC-RECEIPTS', 'SWI-REPLIES 1', 1 === substr_count( $page['body'], $text ), "approving Daymark's held copy still shows the reply once", substr_count( $page['body'], $text ) . ' on the page' );
+		co_check( 'swi.p2-approve', 'SC-RECEIPTS', 'SWI-REPLIES 1', 200 === $page['status'] && 1 === substr_count( $page['body'], $text ), "approving Daymark's held copy still shows the reply once", array( $page['status'], substr_count( $page['body'], $text ) . ' on the page' ) );
 
 		// Daymark first, then the importer, on another Mark. Daymark refuses
 		// an external id it has stored on any post, so this reply has its own.
@@ -824,7 +863,7 @@ co_section(
 		$page  = co_get( $pages['daymark'] );
 		co_save( 'blogroll-daymark.html', $page['body'] );
 		$leaks = array_values( array_filter( $private, static fn( string $s ): bool => str_contains( $page['body'], $s ) ) );
-		co_check( 'xfn.daymark-block', 'SC-PRIVACY', 'XFN-BLOGROLL 1', array() === $leaks, "Daymark's own Blogroll block shows nothing of the unselected subscription", $leaks );
+		co_check( 'xfn.daymark-block', 'SC-PRIVACY', 'XFN-BLOGROLL 1', 200 === $page['status'] && array() === $leaks, "Daymark's own Blogroll block answers 200 and shows nothing of the unselected subscription", array( $page['status'], $leaks ) );
 	}
 );
 
