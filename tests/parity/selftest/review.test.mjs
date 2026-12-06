@@ -145,6 +145,13 @@ test( 'record mode refuses a Post Glyph whose symbol did not resolve', () => {
 	assert.deepEqual( unusable( results ), [ { subject, view: 'desktop light', failure } ] );
 } );
 
+test( 'a CSS image that never loaded is never waived and never recorded', () => {
+	const failure = { scope: 'render', key: 'root', kind: 'image-unloaded', side: 'editor', count: 1 };
+	const unavailable = [ { id: 'unavailable-s-root', scope: 'unavailable', subject: 's', views: [ 'pixel7 dark' ], kind: 'image-unloaded', key: 'root', side: 'editor', count: 1 } ];
+	assert.equal( allowed( unavailable, 's', failure, 'pixel7 dark' ), null );
+	assert.deepEqual( unusable( [ { subject: 's', viewport: 'pixel7', scheme: 'dark', failures: [ failure ] } ] ), [ { subject: 's', view: 'pixel7 dark', failure } ] );
+} );
+
 test( 'D2: a missing key (unpaired) is never recorded; only an unavailable entry with its counts covers it', () => {
 	const unpaired = { scope: 'style', key: 'button', kind: 'unpaired', editor: 0, front: 1 };
 	const entries = recordGaps( [ { subject: 'search', viewport: 'desktop', scheme: 'light', failures: [ unpaired ], allowed: [] } ], { checkout: 'abc', date: '2026-11-30' } );
