@@ -26,7 +26,7 @@ export const MAX_QUARANTINE_PCT = 4;
 const box = ( b ) => b && [ 'x', 'y', 'width', 'height' ].every( ( k ) => Number.isFinite( b[ k ] ) );
 
 // Never waived by any entry: the pair has nothing comparable, or a check of the harness itself failed.
-export const NEVER = new Set( [ 'wrong-page', 'font-synthesized', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'symbol-unresolved', 'pinned' ] );
+export const NEVER = new Set( [ 'wrong-page', 'font-synthesized', 'font-failed', 'font-undeclared', 'mask-cap', 'no-unmasked-pixels', 'empty-capture', 'symbol-unresolved', 'image-unloaded', 'pinned' ] );
 // A missing or unusable surface: only an unavailable entry covers it (and a quarantine, for unstable).
 export const SURFACE = new Set( [ 'subject-missing', 'root-count', 'invalid-block', 'unstable', 'unpaired', 'ambiguous' ] );
 

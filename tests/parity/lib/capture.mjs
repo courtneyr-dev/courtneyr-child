@@ -1,5 +1,6 @@
 // Capture one subject in the editor iframe and on its permalink, with the same viewport and scheme.
-// Both sides: font-display forced to block, animations and transitions off, fonts loaded, nodes keyed
+// Both sides: font-display forced to block, animations and transitions off, CSS mask and background
+// images decoded, fonts loaded, nodes keyed
 // by the subject's selectors, and a capture repeated until two in a row are identical.
 import { chromium, devices } from 'playwright';
 import { PROPS } from './compare.mjs';
@@ -298,6 +299,51 @@ export function settleFonts( args = {} ) {
 	} )();
 }
 
+// Load and decode every URL in mask-image, -webkit-mask-image and background-image on the stamped root,
+// its descendants and their ::before and ::after. An unloaded mask paints nothing, and a block the editor
+// mounts after load gets no wait from the load event. Returns each URL that failed to load or was still
+// loading after args.imageTimeout (15 s by default). settleFonts' two frames follow this in stable().
+export function settleCssImages( args = {} ) {
+	return ( async () => {
+		const root = document.querySelector( '[data-parity-key="root"]' );
+		const here = location.href.split( '#' )[ 0 ];
+		const urls = new Set();
+		for ( const el of root ? [ root, ...root.querySelectorAll( '*' ) ] : [] ) {
+			for ( const pseudo of [ null, '::before', '::after' ] ) {
+				const cs = getComputedStyle( el, pseudo );
+				for ( const prop of [ 'mask-image', '-webkit-mask-image', 'background-image' ] ) {
+					for ( const [ , , url ] of cs.getPropertyValue( prop ).matchAll( /url\(\s*(["']?)(.*?)\1\s*\)/g ) ) {
+						// url(#id) names an SVG <mask> in this document, not an image to load.
+						if ( ! ( url.includes( '#' ) && url.split( '#' )[ 0 ] === here ) ) urls.add( url );
+					}
+				}
+			}
+		}
+		const timeout = args.imageTimeout ?? 15000;
+		const unloaded = [];
+		await Promise.all( [ ...urls ].map( async ( url ) => {
+			const img = new Image();
+			img.src = url;
+			let timer;
+			const outcome = await Promise.race( [
+				img.decode().then( () => null, ( e ) => `failed to load (${ e?.name || 'error' })` ),
+				new Promise( ( r ) => {
+					timer = setTimeout( () => r( `still loading after ${ timeout / 1000 } s` ), timeout );
+				} ),
+			] );
+			clearTimeout( timer );
+			if ( outcome ) unloaded.push( `${ url }: ${ outcome }` );
+		} ) );
+		return { urls: [ ...urls ].sort(), unloaded: unloaded.sort() };
+	} )();
+}
+
+function unloadedImage( side, unloaded ) {
+	const error = new Error( `${ side }: CSS image ${ unloaded.join( '; ' ) }` );
+	error.parity = { scope: 'render', key: 'root', kind: 'image-unloaded', side, count: unloaded.length };
+	return error;
+}
+
 function addStill( css ) {
 	if ( ! document.getElementById( 'parity-still' ) ) {
 		const s = document.createElement( 'style' );
@@ -448,6 +494,8 @@ export async function stable( frame, locate, args, dpr, side ) {
 	const fontUndeclared = new Set();
 	const fontSynthesized = new Set();
 	for ( let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ ) {
+		const images = await frame.evaluate( settleCssImages, { imageTimeout: args.imageTimeout } );
+		if ( images.unloaded.length ) throw unloadedImage( side, images.unloaded );
 		const fonts = await frame.evaluate( settleFonts, { webfonts: args.webfonts } );
 		fonts.failed.forEach( ( f ) => fontFailures.add( f ) );
 		fonts.undeclared.forEach( ( f ) => fontUndeclared.add( f ) );
