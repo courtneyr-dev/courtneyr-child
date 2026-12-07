@@ -190,9 +190,16 @@ namespace {
 
 namespace PKIW {
 	if ( ! in_array( '--no-plugin', $GLOBALS['argv'], true ) ) {
-		/** Return configured kind facts: [] means hidden or locked. */
+		/**
+		 * Kind_Facts::get() for a play: [] for a hidden or password-protected
+		 * post, else the reader's facts through `pkiw_kind_facts`.
+		 */
 		function kind_facts( int $post_id ): array {
-			return (array) ( $GLOBALS['cr_facts'][ $post_id ] ?? array() );
+			$facts = (array) ( $GLOBALS['cr_facts'][ $post_id ] ?? array() );
+			if ( array() === $facts || post_password_required( $post_id ) ) {
+				return array();
+			}
+			return (array) apply_filters( 'pkiw_kind_facts', $facts, $post_id, 'play' );
 		}
 
 		/** No picture for these plays. */

@@ -48,17 +48,97 @@ function heading_level( string $html, int $fallback ): int {
 }
 
 /**
+ * Tabletop classifications Post Kinds files in the board group, with labels.
+ *
+ * @return array<string, string>
+ */
+function classification_labels(): array {
+	return array(
+		'tabletop'       => __( 'Tabletop game', 'courtneyr-child' ),
+		'card'           => __( 'Card game', 'courtneyr-child' ),
+		'dice'           => __( 'Dice game', 'courtneyr-child' ),
+		'rpg'            => __( 'RPG', 'courtneyr-child' ),
+		'solo-rpg'       => __( 'Solo RPG', 'courtneyr-child' ),
+		'journaling-rpg' => __( 'Journaling RPG', 'courtneyr-child' ),
+	);
+}
+
+/**
+ * Visible label for a tabletop classification.
+ *
+ * @param string $classification game_ref classification.
+ * @return string Label, or '' for any other value.
+ */
+function classification_label( string $classification ): string {
+	return classification_labels()[ $classification ] ?? '';
+}
+
+/**
+ * The game facts a board card may show.
+ *
+ * Read from the `cr_game` fact the game shelf adds through `pkiw_kind_facts`,
+ * so only for a play Post Kinds already cleared for display. It holds the
+ * snapshot title and the classification, never a catalog link.
+ *
+ * @param array<string, mixed> $facts Play facts.
+ * @return array{classification: string, title: string}
+ */
+function game_facts( array $facts ): array {
+	$fact           = is_array( $facts['cr_game'] ?? null ) ? $facts['cr_game'] : array();
+	$classification = is_string( $fact['classification'] ?? null ) ? $fact['classification'] : '';
+	$title          = is_string( $fact['title'] ?? null ) ? trim( $fact['title'] ) : '';
+
+	return array(
+		'classification' => '' !== classification_label( $classification ) ? $classification : '',
+		'title'          => $title,
+	);
+}
+
+/**
+ * Attribute and line that name a board card's classification.
+ *
+ * @param string $classification Tabletop classification, or ''.
+ * @param string $line_class     Class for the visible line.
+ * @return array{attr: string, line: string}
+ */
+function classification_markup( string $classification, string $line_class ): array {
+	$label = classification_label( $classification );
+	if ( '' === $label ) {
+		return array(
+			'attr' => '',
+			'line' => '',
+		);
+	}
+
+	return array(
+		'attr' => ' data-cr-game-classification="' . esc_attr( $classification ) . '"',
+		'line' => '<p class="' . esc_attr( $line_class ) . '">' . esc_html( $label ) . '</p>',
+	);
+}
+
+/**
  * Get the visible object title.
  *
- * @param \WP_Post             $post  Post object.
- * @param array<string, mixed> $facts Play facts.
+ * Order: the play's own title, then the game_ref snapshot title, then the
+ * post title, then the plugin's untitled name.
+ *
+ * @param \WP_Post             $post           Post object.
+ * @param array<string, mixed> $facts          Play facts.
+ * @param string               $snapshot_title game_ref snapshot title.
  * @return array{name: string, synthetic: bool}
  */
-function object_title( \WP_Post $post, array $facts ): array {
+function object_title( \WP_Post $post, array $facts, string $snapshot_title = '' ): array {
 	$name = is_scalar( $facts['title'] ?? null ) ? trim( (string) $facts['title'] ) : '';
 	if ( '' !== $name ) {
 		return array(
 			'name'      => $name,
+			'synthetic' => false,
+		);
+	}
+
+	if ( '' !== $snapshot_title ) {
+		return array(
+			'name'      => $snapshot_title,
 			'synthetic' => false,
 		);
 	}
@@ -148,7 +228,9 @@ function spine( string $html, string $group, $post, array $ids ): string {
 
 	$level     = heading_level( $html, 3 );
 	$paper     = paper_for( $post->ID );
-	$title     = object_title( $post, $facts );
+	$game      = game_facts( $facts );
+	$kind      = classification_markup( $game['classification'], 'cr-spine__date cr-spine__kind' );
+	$title     = object_title( $post, $facts, $game['title'] );
 	$permalink = (string) get_permalink( $post );
 	$date_id   = (string) ( $ids['date'] ?? '' );
 	$title_id  = (string) ( $ids['title'] ?? '' );
@@ -165,8 +247,9 @@ function spine( string $html, string $group, $post, array $ids ): string {
 	$title_id_attr = '' !== $title_id ? ' id="' . esc_attr( $title_id ) . '"' : '';
 	$date_id_attr  = '' !== $date_id ? ' id="' . esc_attr( $date_id ) . '"' : '';
 
-	return '<article class="' . esc_attr( $classes ) . '" data-pkiw-play-group="board">'
+	return '<article class="' . esc_attr( $classes ) . '" data-pkiw-play-group="board"' . $kind['attr'] . '>'
 		. '<h' . $level . ' class="' . esc_attr( $heading_class ) . '"><a class="u-url" href="' . esc_url( $permalink ) . '"' . $labelledby . '><span' . $title_id_attr . '>' . esc_html( $title['name'] ) . '</span></a></h' . $level . '>'
+		. $kind['line']
 		. '<p class="cr-spine__date"><time' . $date_id_attr . ' datetime="' . esc_attr( (string) get_post_time( 'Y-m-d', false, $post ) ) . '">' . esc_html( get_the_date( '', $post ) ) . '</time></p>'
 		. '<span class="pk-entry-props" hidden><time class="dt-published" datetime="' . esc_attr( (string) get_post_time( 'c', true, $post ) ) . '" aria-hidden="true"></time></span>'
 		. hidden_props( $post )
@@ -222,7 +305,9 @@ function slip( string $html, string $group, $post ): string {
 	}
 
 	$level         = heading_level( $html, 2 );
-	$title         = object_title( $post, $facts );
+	$game          = game_facts( $facts );
+	$kind          = classification_markup( $game['classification'], 'cr-scorepad__platform cr-scorepad__kind' );
+	$title         = object_title( $post, $facts, $game['title'] );
 	$permalink     = (string) get_permalink( $post );
 	$kind_label    = function_exists( '\\PKIW\\get_kind_label' )
 		? \PKIW\get_kind_label( __( 'Play', 'courtneyr-child' ), 'play', 'stream-card' )
@@ -231,9 +316,10 @@ function slip( string $html, string $group, $post ): string {
 	$rating_label  = is_scalar( $facts['rating_label'] ?? null ) ? trim( (string) $facts['rating_label'] ) : '';
 	$heading_class = $title['synthetic'] ? 'pk-title cr-scorepad__title' : 'pk-title p-name cr-scorepad__title';
 
-	$out = '<article class="pk-card k-play cr-scorepad" data-pkiw-play-group="board">'
+	$out = '<article class="pk-card k-play cr-scorepad" data-pkiw-play-group="board"' . $kind['attr'] . '>'
 		. '<span class="cr-scorepad__label">' . esc_html( $kind_label ) . '</span>'
-		. '<h' . $level . ' class="' . esc_attr( $heading_class ) . '"><a class="u-url" href="' . esc_url( $permalink ) . '">' . esc_html( $title['name'] ) . '</a></h' . $level . '>';
+		. '<h' . $level . ' class="' . esc_attr( $heading_class ) . '"><a class="u-url" href="' . esc_url( $permalink ) . '">' . esc_html( $title['name'] ) . '</a></h' . $level . '>'
+		. $kind['line'];
 	if ( '' !== $platform ) {
 		$out .= '<p class="cr-scorepad__platform">' . esc_html( $platform ) . '</p>';
 	}
