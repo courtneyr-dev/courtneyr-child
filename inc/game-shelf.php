@@ -65,7 +65,7 @@ function add_game_fact( $facts, $post_id, $kind ) {
 add_filter( 'pkiw_kind_facts', __NAMESPACE__ . '\\add_game_fact', 10, 3 );
 
 /** Attributes that carry a URL in the plugin's item markup. */
-const URL_ATTRIBUTES = array( 'href', 'src', 'srcset', 'action', 'cite', 'poster', 'formaction', 'data-src' );
+const URL_ATTRIBUTES = array( 'href', 'src', 'srcset', 'action', 'cite', 'poster', 'formaction', 'data-src', 'xlink:href' );
 
 /**
  * Whether a parsed block's className holds a class token.
@@ -99,7 +99,9 @@ function own_hosts(): array {
 	foreach ( $urls as $url ) {
 		$host = wp_parse_url( $url, PHP_URL_HOST );
 		if ( is_string( $host ) && '' !== $host ) {
-			$hosts[] = strtolower( $host );
+			$host    = strtolower( $host );
+			$hosts[] = $host;
+			$hosts[] = str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : 'www.' . $host;
 		}
 	}
 
@@ -181,6 +183,9 @@ function query_items( string $html ): string {
 		if ( $tags->is_tag_closer() ) {
 			continue;
 		}
+		if ( false !== stripos( (string) $tags->get_attribute( 'style' ), 'url(' ) ) {
+			return '';
+		}
 		foreach ( URL_ATTRIBUTES as $name ) {
 			$value = $tags->get_attribute( $name );
 			if ( null === $value || true === $value ) {
@@ -204,8 +209,8 @@ function query_items( string $html ): string {
  * Fill the shelf's cabinet group with the live catalog query.
  *
  * The items become direct children of the cabinet group, so the existing
- * `is-style-cr-cabinet` paint reaches them. With no plugin, no public record
- * or any failed check, the group renders nothing.
+ * `is-style-cr-cabinet` paint reaches them. On page 2 or later, with no plugin,
+ * no public record or any failed check, the group renders nothing.
  *
  * @param string               $html  Rendered group HTML.
  * @param array<string, mixed> $block Parsed block.
@@ -215,7 +220,8 @@ function fill_cabinet( string $html, array $block ): string {
 	if ( ! has_class_token( $block, CABINET_CLASS ) ) {
 		return $html;
 	}
-	if ( ! class_exists( '\\PKIW\\Catalog_Collection' ) ) {
+	// Page 1 only: the query reads up to 3,000 posts on each uncached view.
+	if ( is_paged() || ! class_exists( '\\PKIW\\Catalog_Collection' ) ) {
 		return '';
 	}
 
