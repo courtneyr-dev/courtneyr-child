@@ -89,7 +89,7 @@ function game_facts( array $facts ): array {
 	$title          = is_string( $fact['title'] ?? null ) ? trim( $fact['title'] ) : '';
 
 	return array(
-		'classification' => '' !== classification_label( $classification ) ? $classification : '',
+		'classification' => $classification,
 		'title'          => $title,
 	);
 }

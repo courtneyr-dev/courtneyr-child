@@ -295,6 +295,13 @@ namespace {
 		'class-wp-html-token.php',
 		'class-wp-html-tag-processor.php',
 	);
+	foreach ( array( $core . '/wp-includes/class-wp-token-map.php', $api . 'html5-named-character-references.php' ) as $file ) {
+		if ( ! is_file( $file ) ) {
+			fwrite( STDERR, 'Missing WordPress HTML API file: ' . $file . "\n" );
+			exit( 2 );
+		}
+		require_once $file;
+	}
 	foreach ( $files as $file ) {
 		if ( ! is_file( $api . $file ) ) {
 			fwrite( STDERR, 'Missing WordPress HTML API file: ' . $api . $file . "\n" );
@@ -450,8 +457,10 @@ namespace {
 			'uppercase own host'             => cr_query( cr_item( 'Harbor Lights', 'https://EXAMPLE.TEST/harbor/', '1998', '' ) ),
 			'srcset on the uploads host'     => cr_query( '<div class="pkiw-collection-item"><img src="https://cf.geekdo-images.example/1.jpg" srcset="https://media.example.test/uploads/a.jpg 2x" alt=""></div>' ),
 			'non-http scheme'                => cr_query( '<div class="pkiw-collection-item"><a href="javascript:alert(1)">x</a></div>' ),
+			'ftp link on another host'       => cr_query( '<div class="pkiw-collection-item"><a href="ftp://files.example.org/harbor.zip">x</a></div>' ),
 			'wrapper markup changed'         => '<div class="pkiw-collection pkiw-collection--query pkiw-new">' . $harbor . '</div>',
 			'text after the wrapper'         => cr_query( $harbor ) . '<p>FX-C5 Lantern Wardens Core Rulebook</p>',
+			'a second block after it'        => cr_query( $harbor ) . '<div class="pkiw-collection-item"><span class="p-name">FX-C6 Glasshouse Garden</span></div>',
 		);
 		foreach ( $planted as $label => $render ) {
 			cr_check( '' === cr_render_shelf( $render, $cabinet, $cblock, $sblock ), 'planted ' . $label . ': the shelf is dropped' );
@@ -599,6 +608,20 @@ namespace {
 		'a password-protected play and a play kind_facts() hides pass through'
 	);
 	cr_check( array() === $GLOBALS['cr_meta_reads'], 'neither one has its game_ref read', var_export( $GLOBALS['cr_meta_reads'], true ) );
+
+	// Only play facts get the game fact; another kind's facts pass through unread.
+	if ( cr_need( $fs . 'add_game_fact', 'add_game_fact() exists' ) ) {
+		$GLOBALS['cr_meta_reads']                      = array();
+		$GLOBALS['cr_meta'][9200040]['_pkiw_game_ref'] = array( 'classification' => 'rpg', 'snapshot' => array( 'title' => 'Lantern Wardens Core Rulebook' ) );
+		$watch                                         = array( 'title' => 'Night Ferry' );
+		cr_check(
+			$watch === call_user_func( $fs . 'add_game_fact', $watch, 9200040, 'watch' )
+			&& array() === call_user_func( $fs . 'add_game_fact', array(), 9200040, 'play' )
+			&& array() === $GLOBALS['cr_meta_reads'],
+			'a non-play kind and empty facts get no game fact, and no game_ref is read',
+			var_export( $GLOBALS['cr_meta_reads'], true )
+		);
+	}
 
 	// ---- No direct catalog reads anywhere in the theme -----------------------
 
