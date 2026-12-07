@@ -80,7 +80,7 @@ function has_class_token( array $block, string $token ): bool {
 		return false;
 	}
 
-	return in_array( $token, preg_split( '/\s+/', trim( $class_name ) ), true );
+	return in_array( $token, explode( ' ', $class_name ), true );
 }
 
 /**
@@ -114,8 +114,9 @@ function own_hosts(): array {
  * @return bool
  */
 function is_external_url( string $url, array $hosts ): bool {
-	$url = trim( $url );
-	if ( 1 !== preg_match( '#^https?://#i', $url ) ) {
+	$url    = trim( $url );
+	$scheme = wp_parse_url( $url, PHP_URL_SCHEME );
+	if ( ! is_string( $scheme ) || ! in_array( strtolower( $scheme ), array( 'http', 'https' ), true ) ) {
 		return false;
 	}
 
@@ -137,9 +138,10 @@ function attribute_urls( string $name, string $value ): array {
 
 	$urls = array();
 	foreach ( explode( ',', $value ) as $candidate ) {
-		$parts = preg_split( '/\s+/', trim( $candidate ) );
-		if ( '' !== ( $parts[0] ?? '' ) ) {
-			$urls[] = $parts[0];
+		$candidate = trim( $candidate );
+		$url       = substr( $candidate, 0, strcspn( $candidate, " \t\n\r\f" ) );
+		if ( '' !== $url ) {
+			$urls[] = $url;
 		}
 	}
 
