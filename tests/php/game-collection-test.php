@@ -172,6 +172,11 @@ namespace {
 		$GLOBALS['cr_styles'][ $handle ] = array( $src, $deps, $version );
 	}
 
+	/** Paged archive stub: page 2 and later when cr_paged is set. */
+	function is_paged() {
+		return ! empty( $GLOBALS['cr_paged'] );
+	}
+
 	/** Admin request stub. */
 	function is_admin() {
 		return false;
@@ -461,10 +466,22 @@ namespace {
 			'wrapper markup changed'         => '<div class="pkiw-collection pkiw-collection--query pkiw-new">' . $harbor . '</div>',
 			'text after the wrapper'         => cr_query( $harbor ) . '<p>FX-C5 Lantern Wardens Core Rulebook</p>',
 			'a second block after it'        => cr_query( $harbor ) . '<div class="pkiw-collection-item"><span class="p-name">FX-C6 Glasshouse Garden</span></div>',
+			'own host in an inline style'    => cr_query( '<div class="pkiw-collection-item" style="background:url(https://example.test/?post_type=gc&amp;p=1)"><span class="p-name">Harbor Lights</span></div>' ),
+			'own host in xlink:href'         => cr_query( '<div class="pkiw-collection-item"><svg><use xlink:href="https://example.test/icons.svg#meeple"></use></svg></div>' ),
+			'www. copy of the home host'     => cr_query( cr_item( 'Harbor Lights', 'https://www.example.test/harbor/', '1998', '' ) ),
 		);
 		foreach ( $planted as $label => $render ) {
 			cr_check( '' === cr_render_shelf( $render, $cabinet, $cblock, $sblock ), 'planted ' . $label . ': the shelf is dropped' );
 		}
+
+		// Page 2 and later of the archive: no shelf, and no catalog scan.
+		$GLOBALS['cr_paged'] = true;
+		$calls               = count( $GLOBALS['cr_render_calls'] );
+		cr_check(
+			'' === cr_render_shelf( cr_query( $harbor ), $cabinet, $cblock, $sblock ) && count( $GLOBALS['cr_render_calls'] ) === $calls,
+			'a later archive page drops the shelf without asking Post Kinds for the catalog'
+		);
+		$GLOBALS['cr_paged'] = false;
 
 		// Other groups pass through byte for byte.
 		$other = '<div class="wp-block-group is-style-cr-cabinet pkiw-collection is-layout-flow"><p>x</p></div>';
