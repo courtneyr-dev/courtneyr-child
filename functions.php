@@ -87,6 +87,7 @@ require_once __DIR__ . '/inc/question.php';
 require_once __DIR__ . '/inc/stream-question.php';
 require_once __DIR__ . '/inc/collection.php';
 require_once __DIR__ . '/inc/stream-collection.php';
+require_once __DIR__ . '/inc/game-shelf.php';
 require_once __DIR__ . '/inc/issue.php';
 require_once __DIR__ . '/inc/single-issue.php';
 require_once __DIR__ . '/inc/stream-issue.php';
