@@ -116,14 +116,18 @@ function own_hosts(): array {
  * @return bool
  */
 function is_external_url( string $url, array $hosts ): bool {
-	$url    = trim( $url );
+	$url = trim( $url );
+	if ( '' === $url || str_contains( $url, '\\' ) || null !== wp_parse_url( $url, PHP_URL_USER ) || null !== wp_parse_url( $url, PHP_URL_PASS ) ) {
+		return false;
+	}
 	$scheme = wp_parse_url( $url, PHP_URL_SCHEME );
 	if ( ! is_string( $scheme ) || ! in_array( strtolower( $scheme ), array( 'http', 'https' ), true ) ) {
 		return false;
 	}
 
-	$host = wp_parse_url( $url, PHP_URL_HOST );
-	return is_string( $host ) && '' !== $host && ! in_array( rtrim( strtolower( $host ), '.' ), $hosts, true );
+	$raw_host = wp_parse_url( $url, PHP_URL_HOST );
+	$host     = is_string( $raw_host ) ? rtrim( strtolower( $raw_host ), '.' ) : '';
+	return '' !== $host && ! in_array( $host, $hosts, true );
 }
 
 /**
@@ -166,7 +170,18 @@ function query_items( string $html ): string {
 	}
 	$decoded = $html;
 	for ( $i = 0; $i < 3; $i++ ) {
-		$next = rawurldecode( html_entity_decode( $decoded, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		$normalized = preg_replace_callback(
+			'/&#(?:x([0-9a-f]+)|(\d+));?/i',
+			static function ( array $match ): string {
+				$code = '' !== $match[1] ? hexdec( $match[1] ) : (int) $match[2];
+				return ( $code > 0 && $code <= 0x10FFFF ) ? '&#' . $code . ';' : $match[0];
+			},
+			$decoded
+		);
+		if ( ! is_string( $normalized ) ) {
+			return '';
+		}
+		$next = rawurldecode( html_entity_decode( $normalized, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 		if ( $next === $decoded ) {
 			break;
 		}
@@ -192,7 +207,7 @@ function query_items( string $html ): string {
 			continue;
 		}
 		$style = (string) $tags->get_attribute( 'style' );
-		if ( '' !== $style && 1 === preg_match( '/(?:url|image-set)\s*\(|\\\\[0-9a-f]/i', $style ) ) {
+		if ( '' !== $style && 0 !== preg_match( '/(?:url|image-set)\s*\(|\\\\/i', $style ) ) {
 			return '';
 		}
 		foreach ( URL_ATTRIBUTES as $name ) {
