@@ -155,6 +155,48 @@ function attribute_urls( string $name, string $value ): array {
 }
 
 /**
+ * Normalize semicolon-less HTML numeric entities (such as `&#95game` or
+ * `&#x5fgame`) so `html_entity_decode()` decodes them the way browsers do,
+ * without adding a regex call.
+ *
+ * @param string $text Raw or partially decoded markup.
+ * @return string Text with semicolons added to numeric character references.
+ */
+function normalize_numeric_entities( string $text ): string {
+	$out    = '';
+	$offset = 0;
+	$len    = strlen( $text );
+	while ( $offset < $len ) {
+		$pos = strpos( $text, '&#', $offset );
+		if ( false === $pos ) {
+			$out .= substr( $text, $offset );
+			break;
+		}
+		$out  .= substr( $text, $offset, $pos - $offset );
+		$start = $pos + 2;
+		$hex   = $start < $len && ( 'x' === $text[ $start ] || 'X' === $text[ $start ] );
+		$cur   = $hex ? $start + 1 : $start;
+		$chars = $hex ? '0123456789abcdefABCDEF' : '0123456789';
+		$span  = strspn( $text, $chars, $cur );
+		if ( $span > 0 ) {
+			$digits = substr( $text, $cur, $span );
+			$code   = $hex ? hexdec( $digits ) : (int) $digits;
+			$end    = $cur + $span;
+			if ( $end < $len && ';' === $text[ $end ] ) {
+				++$end;
+			}
+			$out   .= ( $code > 0 && $code <= 0x10FFFF ) ? '&#' . $code . ';' : substr( $text, $pos, $end - $pos );
+			$offset = $end;
+			continue;
+		}
+		$out   .= '&#';
+		$offset = $start;
+	}
+
+	return $out;
+}
+
+/**
  * Take the items out of the plugin's live-query markup, or '' to drop the shelf.
  *
  * Fails closed: an unexpected wrapper, markup after it, any catalog post type
@@ -170,18 +212,7 @@ function query_items( string $html ): string {
 	}
 	$decoded = $html;
 	for ( $i = 0; $i < 3; $i++ ) {
-		$normalized = preg_replace_callback(
-			'/&#(?:x([0-9a-f]+)|(\d+));?/i',
-			static function ( array $found ): string {
-				$code = '' !== $found[1] ? hexdec( $found[1] ) : (int) $found[2];
-				return ( $code > 0 && $code <= 0x10FFFF ) ? '&#' . $code . ';' : $found[0];
-			},
-			$decoded
-		);
-		if ( ! is_string( $normalized ) ) {
-			return '';
-		}
-		$next = rawurldecode( html_entity_decode( $normalized, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		$next = rawurldecode( html_entity_decode( normalize_numeric_entities( $decoded ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 		if ( $next === $decoded ) {
 			break;
 		}
@@ -207,8 +238,11 @@ function query_items( string $html ): string {
 			continue;
 		}
 		$style = (string) $tags->get_attribute( 'style' );
-		if ( '' !== $style && 0 !== preg_match( '/(?:url|image-set)\s*\(|\\\\/i', $style ) ) {
-			return '';
+		if ( '' !== $style ) {
+			$compact_style = str_replace( array( ' ', "\t", "\n", "\r", "\f" ), '', strtolower( $style ) );
+			if ( str_contains( $style, '\\' ) || str_contains( $compact_style, 'url(' ) || str_contains( $compact_style, 'image-set(' ) ) {
+				return '';
+			}
 		}
 		foreach ( URL_ATTRIBUTES as $name ) {
 			$value = $tags->get_attribute( $name );
