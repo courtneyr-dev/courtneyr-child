@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'COURTNEYR_CHILD_VERSION', '0.7.204' );
+define( 'COURTNEYR_CHILD_VERSION', '0.7.205' );
 define( 'COURTNEYR_CHILD_DIR', __DIR__ );
 define( 'COURTNEYR_CHILD_URI', get_stylesheet_directory_uri() );
 
@@ -159,3 +159,4 @@ require_once __DIR__ . '/inc/single-follow.php';
 require_once __DIR__ . '/inc/stream-follow.php';
 require_once __DIR__ . '/inc/plugin-paint.php';
 require_once __DIR__ . '/inc/daymark-marks.php';
+require_once __DIR__ . '/inc/indieblocks-location.php';
