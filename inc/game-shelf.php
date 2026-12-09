@@ -123,7 +123,7 @@ function is_external_url( string $url, array $hosts ): bool {
 	}
 
 	$host = wp_parse_url( $url, PHP_URL_HOST );
-	return is_string( $host ) && '' !== $host && ! in_array( strtolower( $host ), $hosts, true );
+	return is_string( $host ) && '' !== $host && ! in_array( rtrim( strtolower( $host ), '.' ), $hosts, true );
 }
 
 /**
@@ -164,7 +164,15 @@ function query_items( string $html ): string {
 	if ( '' === $html || ! str_starts_with( $html, QUERY_OPEN ) || ! str_ends_with( $html, '</div>' ) ) {
 		return '';
 	}
-	if ( false !== stripos( $html, 'gc_game' ) ) {
+	$decoded = $html;
+	for ( $i = 0; $i < 3; $i++ ) {
+		$next = rawurldecode( html_entity_decode( $decoded, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		if ( $next === $decoded ) {
+			break;
+		}
+		$decoded = $next;
+	}
+	if ( false !== stripos( $html, 'gc_game' ) || false !== stripos( $decoded, 'gc_game' ) ) {
 		return '';
 	}
 
@@ -183,7 +191,8 @@ function query_items( string $html ): string {
 		if ( $tags->is_tag_closer() ) {
 			continue;
 		}
-		if ( false !== stripos( (string) $tags->get_attribute( 'style' ), 'url(' ) ) {
+		$style = (string) $tags->get_attribute( 'style' );
+		if ( '' !== $style && 1 === preg_match( '/(?:url|image-set)\s*\(|\\\\[0-9a-f]/i', $style ) ) {
 			return '';
 		}
 		foreach ( URL_ATTRIBUTES as $name ) {
