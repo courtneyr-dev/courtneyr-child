@@ -116,14 +116,18 @@ function own_hosts(): array {
  * @return bool
  */
 function is_external_url( string $url, array $hosts ): bool {
-	$url    = trim( $url );
+	$url = trim( $url );
+	if ( '' === $url || str_contains( $url, '\\' ) || null !== wp_parse_url( $url, PHP_URL_USER ) || null !== wp_parse_url( $url, PHP_URL_PASS ) ) {
+		return false;
+	}
 	$scheme = wp_parse_url( $url, PHP_URL_SCHEME );
 	if ( ! is_string( $scheme ) || ! in_array( strtolower( $scheme ), array( 'http', 'https' ), true ) ) {
 		return false;
 	}
 
-	$host = wp_parse_url( $url, PHP_URL_HOST );
-	return is_string( $host ) && '' !== $host && ! in_array( strtolower( $host ), $hosts, true );
+	$raw_host = wp_parse_url( $url, PHP_URL_HOST );
+	$host     = is_string( $raw_host ) ? rtrim( strtolower( $raw_host ), '.' ) : '';
+	return '' !== $host && ! in_array( $host, $hosts, true );
 }
 
 /**
@@ -151,6 +155,48 @@ function attribute_urls( string $name, string $value ): array {
 }
 
 /**
+ * Normalize semicolon-less HTML numeric entities (such as `&#95game` or
+ * `&#x5fgame`) so `html_entity_decode()` decodes them the way browsers do,
+ * without adding a regex call.
+ *
+ * @param string $text Raw or partially decoded markup.
+ * @return string Text with semicolons added to numeric character references.
+ */
+function normalize_numeric_entities( string $text ): string {
+	$out    = '';
+	$offset = 0;
+	$len    = strlen( $text );
+	while ( $offset < $len ) {
+		$pos = strpos( $text, '&#', $offset );
+		if ( false === $pos ) {
+			$out .= substr( $text, $offset );
+			break;
+		}
+		$out  .= substr( $text, $offset, $pos - $offset );
+		$start = $pos + 2;
+		$hex   = $start < $len && ( 'x' === $text[ $start ] || 'X' === $text[ $start ] );
+		$cur   = $hex ? $start + 1 : $start;
+		$chars = $hex ? '0123456789abcdefABCDEF' : '0123456789';
+		$span  = strspn( $text, $chars, $cur );
+		if ( $span > 0 ) {
+			$digits = substr( $text, $cur, $span );
+			$code   = $hex ? hexdec( $digits ) : (int) $digits;
+			$end    = $cur + $span;
+			if ( $end < $len && ';' === $text[ $end ] ) {
+				++$end;
+			}
+			$out   .= ( $code > 0 && $code <= 0x10FFFF ) ? '&#' . $code . ';' : substr( $text, $pos, $end - $pos );
+			$offset = $end;
+			continue;
+		}
+		$out   .= '&#';
+		$offset = $start;
+	}
+
+	return $out;
+}
+
+/**
  * Take the items out of the plugin's live-query markup, or '' to drop the shelf.
  *
  * Fails closed: an unexpected wrapper, markup after it, any catalog post type
@@ -164,7 +210,15 @@ function query_items( string $html ): string {
 	if ( '' === $html || ! str_starts_with( $html, QUERY_OPEN ) || ! str_ends_with( $html, '</div>' ) ) {
 		return '';
 	}
-	if ( false !== stripos( $html, 'gc_game' ) ) {
+	$decoded = $html;
+	for ( $i = 0; $i < 3; $i++ ) {
+		$next = rawurldecode( html_entity_decode( normalize_numeric_entities( $decoded ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		if ( $next === $decoded ) {
+			break;
+		}
+		$decoded = $next;
+	}
+	if ( false !== stripos( $html, 'gc_game' ) || false !== stripos( $decoded, 'gc_game' ) ) {
 		return '';
 	}
 
@@ -183,8 +237,12 @@ function query_items( string $html ): string {
 		if ( $tags->is_tag_closer() ) {
 			continue;
 		}
-		if ( false !== stripos( (string) $tags->get_attribute( 'style' ), 'url(' ) ) {
-			return '';
+		$style = (string) $tags->get_attribute( 'style' );
+		if ( '' !== $style ) {
+			$compact_style = str_replace( array( ' ', "\t", "\n", "\r", "\f" ), '', strtolower( $style ) );
+			if ( str_contains( $style, '\\' ) || str_contains( $compact_style, 'url(' ) || str_contains( $compact_style, 'image-set(' ) ) {
+				return '';
+			}
 		}
 		foreach ( URL_ATTRIBUTES as $name ) {
 			$value = $tags->get_attribute( $name );

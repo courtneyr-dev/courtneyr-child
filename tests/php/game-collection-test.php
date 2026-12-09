@@ -469,6 +469,15 @@ namespace {
 			'own host in an inline style'    => cr_query( '<div class="pkiw-collection-item" style="background:url(https://example.test/?post_type=gc&amp;p=1)"><span class="p-name">Harbor Lights</span></div>' ),
 			'own host in xlink:href'         => cr_query( '<div class="pkiw-collection-item"><svg><use xlink:href="https://example.test/icons.svg#meeple"></use></svg></div>' ),
 			'www. copy of the home host'     => cr_query( cr_item( 'Harbor Lights', 'https://www.example.test/harbor/', '1998', '' ) ),
+			'percent-encoded catalog type'   => cr_query( cr_item( 'Harbor Lights', 'https://mirror.example.org/games/gc%5fgame/harbor-lights/', '1998', '' ) ),
+			'entity-encoded catalog type'    => cr_query( '<div class="pkiw-collection-item"><a href="https://mirror.example.org/games/gc&#95;game/harbor/">Harbor Lights</a></div>' ),
+			'semicolon-less numeric entity'  => cr_query( '<div class="pkiw-collection-item"><a href="https://mirror.example.org/games/gc&#95game/harbor/">Harbor Lights</a></div>' ),
+			'CSS image-set in inline style'  => cr_query( '<div class="pkiw-collection-item" style="background-image:image-set(\'https://example.test/a.jpg\' 1x)"><span class="p-name">Harbor Lights</span></div>' ),
+			'CSS hex-escaped url in style'   => cr_query( '<div class="pkiw-collection-item" style="background:\\75 rl(https://example.test/a.jpg)"><span class="p-name">Harbor Lights</span></div>' ),
+			'CSS non-hex backslash in style' => cr_query( '<div class="pkiw-collection-item" style="background:u\\rl(https://example.test/a.jpg)"><span class="p-name">Harbor Lights</span></div>' ),
+			'trailing-dot own host'          => cr_query( cr_item( 'Harbor Lights', 'https://example.test./harbor/', '1998', '' ) ),
+			'dot-only host'                  => cr_query( cr_item( 'Harbor Lights', 'https://./harbor/', '1998', '' ) ),
+			'backslash host confusion'       => cr_query( cr_item( 'Harbor Lights', 'https://example.test\\@mirror.example.org/harbor/', '1998', '' ) ),
 		);
 		foreach ( $planted as $label => $render ) {
 			cr_check( '' === cr_render_shelf( $render, $cabinet, $cblock, $sblock ), 'planted ' . $label . ': the shelf is dropped' );
