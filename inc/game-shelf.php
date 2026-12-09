@@ -172,9 +172,9 @@ function query_items( string $html ): string {
 	for ( $i = 0; $i < 3; $i++ ) {
 		$normalized = preg_replace_callback(
 			'/&#(?:x([0-9a-f]+)|(\d+));?/i',
-			static function ( array $match ): string {
-				$code = '' !== $match[1] ? hexdec( $match[1] ) : (int) $match[2];
-				return ( $code > 0 && $code <= 0x10FFFF ) ? '&#' . $code . ';' : $match[0];
+			static function ( array $found ): string {
+				$code = '' !== $found[1] ? hexdec( $found[1] ) : (int) $found[2];
+				return ( $code > 0 && $code <= 0x10FFFF ) ? '&#' . $code . ';' : $found[0];
 			},
 			$decoded
 		);
