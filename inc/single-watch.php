@@ -300,32 +300,8 @@ function journal_page( string $html, array $block ): string {
 		}
 	}
 
-	// 2. Watch / find it: only stored links, classified by service.
-	$links = array();
-	$url   = trim( (string) ( $attrs['watchUrl'] ?? '' ) );
-	if ( '' !== $url && '' !== (string) wp_parse_url( $url, PHP_URL_HOST ) && in_array( wp_parse_url( $url, PHP_URL_SCHEME ), array( 'http', 'https' ), true ) ) {
-		$links[] = array_merge( array( $url ), classify( $url ) );
-	}
-	$imdb = trim( (string) ( $attrs['imdbId'] ?? '' ) );
-	if ( '' !== $imdb ) {
-		$links[] = array( 'https://www.imdb.com/title/' . rawurlencode( $imdb ), 'IMDb', 'details' );
-	}
-	$tmdb = trim( (string) ( $attrs['tmdbId'] ?? '' ) );
-	if ( '' !== $tmdb ) {
-		$type    = ( 'movie' === ( $attrs['mediaType'] ?? 'movie' ) ) ? 'movie' : 'tv';
-		$links[] = array( 'https://www.themoviedb.org/' . $type . '/' . rawurlencode( $tmdb ), 'TMDb', 'details' );
-	}
-	if ( ! empty( $links ) ) {
-		$row  = '<nav class="pk-sources pk-sources--watch" aria-label="' . esc_attr__( 'Watch or find it', 'courtneyr-child' ) . '">';
-		$row .= '<p class="pk-sources__label">' . esc_html__( 'Watch / find it', 'courtneyr-child' ) . '</p><ul class="pk-sources__list">';
-		foreach ( $links as $link ) {
-			$row .= '<li><a class="pk-sources__link pk-sources__link--' . esc_attr( $link[2] ) . '" href="' . esc_url( $link[0] ) . '" target="_blank" rel="noopener noreferrer">'
-				. esc_html( $link[1] )
-				. '<span class="pk-sr-only"> ' . esc_html__( '(opens in a new tab)', 'courtneyr-child' ) . '</span>'
-				. '<span class="pk-sources__arrow" aria-hidden="true">↗</span></a></li>';
-		}
-		$row .= '</ul></nav>';
-	}
+	// 2. Watch / find it moved to parts/kind-watch.html (the cr-watch-sources
+	// pattern), built from Post Kinds bindings below the post content.
 
 	// The plugin's meta line (watched time) leaves the shell too; the row
 	// and the meta sit on the page under the cassette.
@@ -415,7 +391,7 @@ function journal_page( string $html, array $block ): string {
 	// 4. Under the cassette: the row, the details card, the notes, the
 	//    margin marks, the meta row.
 	$copy  = margin_lines( $s, 'film' );
-	$after = ( isset( $row ) ? $row : '' ) . $plugin_meta . aside( $copy[0], 1 );
+	$after = $plugin_meta . aside( $copy[0], 1 );
 	if ( '' !== $note_html ) {
 		$after .= notes_section( __( 'Notes from this watch', 'courtneyr-child' ), $note_html );
 		$after .= aside( $copy[1], 2, 'cr-hand--orange' );

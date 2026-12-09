@@ -2,13 +2,15 @@
 
 Block child theme of Ollie for courtneyr.dev. Presentation only: the Post Kinds for IndieWeb plugin owns kind data, semantics, bindings, abilities and microformats; this theme never writes post meta or terms.
 
+Courtney's agent-maintained wiki for the courtneyr.dev site (edge cache, bot rules, plugin stack, audit history) lives in her Obsidian vault at `~/no-icloud/2nd Brain/1. Projects/llm-wiki-courtneyr-dev/`, outside the repo. Don't start another one here.
+
 ## WORDPRESS ARCHITECTURE RULE
 
 For WordPress implementation work:
 
 1. Inspect Ollie through Ollie MCP (or read the Ollie source when the MCP is not wired in: `templates/`, `parts/`, `patterns/`, `theme.json`, `functions.php`, `assets/styles/`).
 2. Inspect relevant blocks/APIs through Block MCP (or the local site's REST: `wp/v2/block-types`, `wp/v2/block-patterns/patterns`, `wp/v2/templates`, `wp/v2/template-parts`, `wp-abilities/v1/abilities`).
-3. Reproduce/test the real workflow in WordPress Studio (until a courtneyr.dev Studio site exists, the wp-env instance on `localhost:8892` defined in `~/projects/mood-pin-env/.wp-env.json`, which mounts this checkout).
+3. Reproduce/test the real workflow in WordPress Studio with the `verify-courtneyr-child` skill (`.claude/skills/verify-courtneyr-child/SKILL.md`), which serves a given checkout and proves the site serves it. The wp-env instance on `localhost:8892` (`~/projects/mood-pin-env/.wp-env.json`) mounts `~/projects/staging-courtneyr-dev/themes/courtneyr-child`, a separate copy, not this checkout.
 4. Prefer, in order where appropriate:
    - theme.json/block supports
    - block style

@@ -15,6 +15,15 @@
  * classes through the HTML API and loads one sheet (cr-toc.css) only on
  * pages that render the block.
  *
+ * Courtney chose on 2026-12-01 to collapse a Blog article's contents
+ * behind a disclosure wherever the side rail doesn't show (below 80rem,
+ * tablets included), closed by default and in the core Details block's
+ * look. disclose() puts the entries in a native details element whose
+ * summary holds the heading, so it opens with no script. At 80rem and up
+ * the same markup is the always-open rail: cr-toc.css shows the entries
+ * from first paint, and cr-toc.js sets the open attribute so the state
+ * a screen reader announces matches. One markup serves both widths.
+ *
  * @package CourtneyrChild
  */
 
@@ -26,7 +35,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const HANDLE = 'courtneyr-toc';
+const HANDLE      = 'courtneyr-toc';
+const SCRIPT      = 'courtneyr-toc-rail';
+const YOAST_BLOCK = 'yoast-seo/table-of-contents';
+const TOC_OPEN    = '<!-- cr-blog-toc:open -->';
+const TOC_CLOSE   = '<!-- cr-blog-toc:close -->';
 
 /**
  * Code point ranges that open an emoji in heading text: the pictograph and
@@ -55,10 +68,20 @@ const EMOJI_RANGES = array(
 );
 
 /**
- * Register the table of contents sheet.
+ * Register the table of contents sheet and the rail's script.
  */
 function register_style(): void {
 	wp_register_style( HANDLE, COURTNEYR_CHILD_URI . '/assets/css/cr-toc.css', array(), COURTNEYR_CHILD_VERSION );
+	wp_register_script(
+		SCRIPT,
+		COURTNEYR_CHILD_URI . '/assets/js/cr-toc.js',
+		array(),
+		COURTNEYR_CHILD_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
 }
 add_action( 'init', __NAMESPACE__ . '\\register_style' );
 
@@ -146,12 +169,239 @@ function decorate( string $block_content ): string {
 
 	$emoji = all_start_with_emoji( entry_texts( $block_content ) );
 	$tags  = new \WP_HTML_Tag_Processor( $block_content );
+	$move  = false;
+	$blog  = false;
 	if ( $tags->next_tag() ) {
 		$tags->add_class( 'cr-toc' );
+		$blog = is_blog_entry();
+		if ( $blog ) {
+			$tags->add_class( 'cr-toc--blog' );
+			if ( 'NAV' !== $tags->get_tag() ) {
+				$tags->set_attribute( 'role', 'navigation' );
+			}
+			if ( null === $tags->get_attribute( 'aria-label' ) ) {
+				$tags->set_attribute( 'aria-label', __( 'Table of contents', 'courtneyr-child' ) );
+			}
+			$move = doing_filter( 'the_content' ) && ! $tags->has_class( 'cr-toc--generated' );
+		}
 		if ( $emoji ) {
 			$tags->add_class( 'cr-toc--emoji' );
 		}
 	}
-	return $tags->get_updated_html();
+	$html = $tags->get_updated_html();
+	if ( $blog ) {
+		$html = disclose( $html );
+		wp_enqueue_script( SCRIPT );
+	}
+	return $move ? TOC_OPEN . $html . TOC_CLOSE : $html;
 }
 add_filter( 'render_block_yoast-seo/table-of-contents', __NAMESPACE__ . '\\decorate' );
+
+/**
+ * Put a contents block's entries in a details element whose summary holds
+ * its heading: `<wrapper><h2>…</h2><ul>…</ul></wrapper>` becomes
+ * `<wrapper><details class="cr-toc__details"><summary class="cr-toc__summary"><h2>…</h2></summary><ul>…</ul></details></wrapper>`.
+ * Without a leading h2 the summary reads "Table of contents". Markup that
+ * already holds a details element, or has no wrapper, comes back as is.
+ *
+ * @param string $html Decorated block HTML.
+ * @return string
+ */
+function disclose( string $html ): string {
+	$open_end = strpos( $html, '>' );
+	$close    = strrpos( $html, '</' );
+	if ( false === $open_end || false === $close || $close <= $open_end || false !== stripos( $html, '<details' ) ) {
+		return $html;
+	}
+
+	$inner   = substr( $html, $open_end + 1, $close - $open_end - 1 );
+	$trimmed = ltrim( $inner );
+	$h2_end  = 0 === stripos( $trimmed, '<h2' ) ? stripos( $trimmed, '</h2>' ) : false;
+	if ( false !== $h2_end ) {
+		$heading = substr( $trimmed, 0, $h2_end + 5 );
+		$entries = substr( $trimmed, $h2_end + 5 );
+	} else {
+		$heading = esc_html__( 'Table of contents', 'courtneyr-child' );
+		$entries = $inner;
+	}
+
+	return substr( $html, 0, $open_end + 1 )
+		. '<details class="cr-toc__details"><summary class="cr-toc__summary">' . $heading . '</summary>' . $entries . '</details>'
+		. substr( $html, $close );
+}
+
+/** Whether this is a public Blog article outside the specialty Kind and Stream lanes. */
+function is_blog_entry(): bool {
+	$post = \Courtneyr\Child\SingleNavigation\public_entry();
+	if ( ! $post || 'post' !== $post->post_type || (int) get_the_ID() !== $post->ID ) {
+		return false;
+	}
+
+	$kinds = taxonomy_exists( 'kind' ) ? get_the_terms( $post, 'kind' ) : false;
+	if ( is_wp_error( $kinds ) || ( $kinds && array_diff( wp_list_pluck( $kinds, 'slug' ), array( 'article' ) ) ) ) {
+		return false;
+	}
+
+	if ( 'stream' === get_post_meta( $post->ID, '_pkiw_surface', true ) || '1' === get_post_meta( $post->ID, '_cr_stream_preview', true ) ) {
+		return false;
+	}
+
+	return ! ( class_exists( '\\PKIW\\Post_Type' ) && \PKIW\Post_Type::is_hidden_mode() && '' !== get_post_meta( $post->ID, '_pkiw_imported_from', true ) );
+}
+
+/**
+ * Generate an article's table of contents from its rendered section headings.
+ *
+ * @param string $html Rendered post content.
+ * @return string
+ */
+function add_blog_contents( string $html ): string {
+	if ( ! is_blog_entry() ) {
+		return $html;
+	}
+
+	// A sticky rail has to live in the article flow, outside a short Group.
+	$open  = strpos( $html, TOC_OPEN );
+	$close = false === $open ? false : strpos( $html, TOC_CLOSE, $open + strlen( TOC_OPEN ) );
+	if ( false !== $open && false !== $close ) {
+		$start = $open + strlen( TOC_OPEN );
+		$toc   = substr( $html, $start, $close - $start );
+		$body  = substr( $html, 0, $open ) . substr( $html, $close + strlen( TOC_CLOSE ) );
+		return $toc . str_replace( array( TOC_OPEN, TOC_CLOSE ), '', $body );
+	}
+	if ( has_block( YOAST_BLOCK, get_queried_object_id() ) ) {
+		return $html;
+	}
+
+	$used_ids = array();
+	$tags     = new \WP_HTML_Tag_Processor( $html );
+	while ( $tags->next_tag() ) {
+		if ( $tags->has_class( 'cr-toc' ) ) {
+			return $html;
+		}
+		$id = $tags->get_attribute( 'id' );
+		if ( is_string( $id ) && '' !== $id ) {
+			$used_ids[ $id ] = true;
+		}
+	}
+
+	$headings = \WP_HTML_Processor::create_fragment( $html );
+	if ( ! $headings ) {
+		return $html;
+	}
+	$links  = array();
+	$hidden = null;
+	while ( $headings->next_token() ) {
+		$hidden = hidden_depth( $headings, $hidden );
+		if ( null !== $hidden || $headings->is_tag_closer() || ! in_array( $headings->get_tag(), array( 'H2', 'H3' ), true ) || array_intersect( array( 'NAV', 'ASIDE', 'BLOCKQUOTE' ), $headings->get_breadcrumbs() ) ) {
+			continue;
+		}
+
+		$id  = $headings->get_attribute( 'id' );
+		$tag = $headings->get_tag();
+		if ( ! $headings->set_bookmark( 'toc-heading' ) ) {
+			return $html;
+		}
+		$label = heading_label( $headings );
+		if ( '' === $label ) {
+			$headings->release_bookmark( 'toc-heading' );
+			continue;
+		}
+
+		if ( ! is_string( $id ) || '' === $id ) {
+			$slug = sanitize_title( $label );
+			$base = 'section-' . ( '' !== $slug ? $slug : 'heading' );
+			$id   = $base;
+			for ( $n = 2; isset( $used_ids[ $id ] ); ++$n ) {
+				$id = $base . '-' . $n;
+			}
+			if ( ! $headings->seek( 'toc-heading' ) || ! $headings->set_attribute( 'id', $id ) ) {
+				return $html;
+			}
+			$used_ids[ $id ] = true;
+		}
+		$headings->release_bookmark( 'toc-heading' );
+		$links[ $id ] ??= array( $label, $tag );
+	}
+
+	if ( array() === $links || null !== $headings->get_last_error() ) {
+		return $html;
+	}
+
+	$title = __( 'Table of contents', 'courtneyr-child' );
+	$nav   = '<nav class="cr-toc--generated" aria-label="' . esc_attr( $title ) . '"><h2>' . esc_html( $title ) . '</h2><ul>' . contents_items( $links ) . '</ul></nav>';
+	return decorate( $nav ) . $headings->get_updated_html();
+}
+add_filter( 'the_content', __NAMESPACE__ . '\\add_blog_contents', 95 );
+
+/**
+ * Build the list items for a generated contents: each H3 nests under the H2
+ * before it, in a `div.cr-toc__sub` that cr-toc.css collapses and cr-toc.js
+ * opens for the section being read (a grid row can animate from 0fr to 1fr;
+ * a bare ul can't). An H3 with no H2 before it stays a top-level item. With
+ * no script, or below 80rem, every entry shows.
+ *
+ * @param array<string|int, array{0: string, 1: string}> $items Heading id => array( label, tag name ).
+ * @return string
+ */
+function contents_items( array $items ): string {
+	$html = '';
+	$open = false;
+	$sub  = false;
+	foreach ( $items as $id => $item ) {
+		list( $label, $tag ) = $item;
+
+		$link = '<a href="#' . esc_attr( rawurlencode( (string) $id ) ) . '">' . esc_html( $label ) . '</a>';
+		if ( 'H3' === $tag && $open ) {
+			$html .= ( $sub ? '' : '<div class="cr-toc__sub"><ul>' ) . '<li>' . $link . '</li>';
+			$sub   = true;
+			continue;
+		}
+		$html .= ( $sub ? '</ul></div>' : '' ) . ( $open ? '</li>' : '' ) . '<li>' . $link;
+		$open  = true;
+		$sub   = false;
+	}
+	return $html . ( $sub ? '</ul></div>' : '' ) . ( $open ? '</li>' : '' );
+}
+
+/**
+ * Read a heading label, skipping its decorative and hidden children.
+ *
+ * @param \WP_HTML_Processor $heading Processor positioned on the heading.
+ * @return string
+ */
+function heading_label( \WP_HTML_Processor $heading ): string {
+	$depth  = $heading->get_current_depth();
+	$hidden = null;
+	$label  = '';
+	while ( $heading->next_token() && $heading->get_current_depth() >= $depth ) {
+		$hidden = hidden_depth( $heading, $hidden );
+		if ( null !== $hidden ) {
+			continue;
+		}
+		if ( '#text' === $heading->get_token_type() ) {
+			$label .= $heading->get_modifiable_text();
+		} elseif ( 'BR' === $heading->get_tag() ) {
+			$label .= ' ';
+		}
+	}
+	return trim( $label );
+}
+
+/**
+ * Track the outermost hidden element while walking rendered heading tokens.
+ *
+ * @param \WP_HTML_Processor $tokens Processor at the current token.
+ * @param int|null           $hidden Depth of the current hidden ancestor.
+ * @return int|null
+ */
+function hidden_depth( \WP_HTML_Processor $tokens, ?int $hidden ): ?int {
+	$depth = $tokens->get_current_depth();
+	if ( null !== $hidden && $depth >= $hidden ) {
+		return $hidden;
+	}
+	if ( '#tag' === $tokens->get_token_type() && ! $tokens->is_tag_closer() && $tokens->expects_closer() && ( 'true' === $tokens->get_attribute( 'aria-hidden' ) || null !== $tokens->get_attribute( 'hidden' ) ) ) {
+		return $depth;
+	}
+	return null;
+}

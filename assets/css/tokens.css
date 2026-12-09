@@ -186,9 +186,9 @@
   --cr-archive-badge-ink:  var(--cr-light-gray);
   --cr-archive-badge-edge: var(--cr-russian-violet);
   /* 0.7.46 (R-40): links inside a homepage / accent band. Light: ink (cerulean
-     fails on the blue band); dark: the regular link tokens. */
+     fails on the blue band, which no hover rule covers); dark: link tokens. */
   --cr-band-link: var(--cr-ink);
-  --cr-band-link-hover: var(--cr-ut-orange-dark, #b85f00);
+  --cr-band-link-hover: var(--cr-cerulean);
   --cr-band-link-visited: var(--cr-russian-violet-soft, #3d2f6e);
 
   /* Code */
@@ -210,7 +210,7 @@
   /* Type scale, ratio ~1.25 */
   --cr-text-xs:   0.75rem;
   --cr-text-sm:   0.875rem;
-  --cr-text-base: 1.0625rem;
+  --cr-text-base: 1rem;
   --cr-text-md:   1.125rem;
   --cr-text-lg:   1.25rem;
   --cr-text-xl:   1.5rem;
@@ -836,8 +836,7 @@ hr {
 
 /* Forms */
 button, input, select, textarea { font: inherit; color: inherit; }
-input[type="text"], input[type="email"], input[type="url"], input[type="search"],
-input[type="password"], input[type="number"], input[type="tel"], textarea, select {
+:where(input[type="text"],input[type="email"],input[type="url"],input[type="search"],input[type="password"],input[type="number"],input[type="tel"],textarea,select) {
   background: var(--cr-surface-elevated);
   border: var(--cr-border-thick);
   padding: var(--cr-space-xs) var(--cr-space-sm);
@@ -845,7 +844,7 @@ input[type="password"], input[type="number"], input[type="tel"], textarea, selec
   width: 100%;
   max-width: 30rem;
 }
-input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+:where(input,textarea):where(:focus-visible),select:focus-visible,button:focus-visible {
   outline: 3px solid var(--cr-focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 7px var(--cr-focus-halo);
@@ -1099,7 +1098,7 @@ main, nav, header, footer, article, section, aside, hgroup {
     --cr-link-hover: var(--cr-russian-violet);
     --cr-link-visited: #5a4a8a;
     --cr-band-link: var(--cr-ink);
-    --cr-band-link-hover: var(--cr-ut-orange-dark, #b85f00);
+    --cr-band-link-hover: var(--cr-cerulean);
     --cr-band-link-visited: var(--cr-russian-violet-soft, #3d2f6e);
     --cr-rule: var(--cr-paper-rule);
     --cr-border: rgba(36, 28, 74, 0.12);

@@ -56,7 +56,8 @@ $nav      = '<!-- wp:post-kinds-indieweb/listen-types /-->';
 $inserted = "\t<!-- wp:post-kinds-indieweb/wrapped-strip /-->\n\n\t<!-- wp:template-part {\"slug\":\"zine-export\"} /-->\n\n";
 $baseline = str_replace( array( $inserted, "\n\t" . $nav . "\n" ), array( '', '' ), $shelf );
 
-cr_podcast_template_check( 'dfd5ee53eece3457a138cf5a1e806ac183f4fc1c' === sha1( $baseline ), 'shelf minus the nav line and adjacent blank line matches a6172cd (#229 title lockup)' );
+// Rehashed for bin/neutralize-ollie-spacing.mjs (wave 1), which changed spacing values only.
+cr_podcast_template_check( '6de912f9d5451db529be9902d69ab6d453879848' === sha1( $baseline ), 'shelf minus the nav line and adjacent blank line matches a6172cd (#229 title lockup) after the spacing codemod' );
 cr_podcast_template_check( str_ends_with( $shelf, "\n" ), 'shelf template ends with a newline' );
 cr_podcast_template_check( 1 === substr_count( $shelf, $nav ), 'shelf holds the listen-types block once' );
 $shelf_nav    = strpos( $shelf, $nav );

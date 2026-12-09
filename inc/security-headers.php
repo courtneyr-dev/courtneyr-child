@@ -217,6 +217,10 @@ function send_frontend_headers(): void {
 		$csp['frame-src']  .= ' ' . X_EMBED_HOSTS;
 	}
 
+	if ( \Courtneyr\Child\Presentation\is_presentation_single() ) {
+		$csp['frame-src'] .= ' https://speakerdeck.com/player/';
+	}
+
 	// /embed/ responses exist to be iframed by other sites: no framing
 	// restriction there. Everywhere else, CSP and X-Frame-Options stay
 	// semantically aligned ('self' <=> SAMEORIGIN).

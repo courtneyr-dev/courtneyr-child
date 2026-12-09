@@ -20,6 +20,9 @@ declare( strict_types = 1 );
 
 namespace Courtneyr\Child\SingleRead;
 
+use Courtneyr\Child\ArtifactStyle;
+use Courtneyr\Child\ReadShelf;
+
 use function Courtneyr\Child\Journal\meta_item;
 use function Courtneyr\Child\Journal\meta_row;
 use function Courtneyr\Child\Journal\notes_section;
@@ -44,16 +47,17 @@ const STATUSES = array( 'reading', 'to-read', 'finished', 'abandoned' );
  * @return bool
  */
 function is_read_single(): bool {
-	return \is_singular( 'post' ) && \has_term( 'read', 'kind', \get_queried_object_id() );
+	return \is_singular( 'post' ) && ArtifactStyle\applies( \get_queried_object_id(), ReadShelf\ARTIFACT_STYLE );
 }
 
 /**
  * The read-card block in a post's content.
  *
- * @param \WP_Post $post Post.
+ * @param \WP_Post    $post    Post.
+ * @param string|null $content Content to search; the post's saved content when null.
  * @return array<string, mixed>|null
  */
-function find_read_block( \WP_Post $post ): ?array {
+function find_read_block( \WP_Post $post, ?string $content = null ): ?array {
 	$found = null;
 	$walk  = static function ( array $blocks ) use ( &$walk, &$found ): void {
 		foreach ( $blocks as $block ) {
@@ -69,7 +73,7 @@ function find_read_block( \WP_Post $post ): ?array {
 			}
 		}
 	};
-	$walk( parse_blocks( (string) $post->post_content ) );
+	$walk( parse_blocks( $content ?? (string) $post->post_content ) );
 	return $found;
 }
 
@@ -329,16 +333,21 @@ function sources_row( array $links ): string {
 /**
  * Rating, status and date under the H1.
  *
- * @param string               $html  Rendered block.
- * @param array<string, mixed> $block Parsed block.
+ * @param string               $html     Rendered block.
+ * @param array<string, mixed> $block    Parsed block.
+ * @param \WP_Block            $instance Block instance.
  * @return string
  */
-function add_title_lede( string $html, array $block ): string {
-	if ( 'core/post-title' !== ( $block['blockName'] ?? '' ) || ! is_read_single() ) {
+function add_title_lede( string $html, array $block, \WP_Block $instance ): string {
+	if ( 'core/post-title' !== ( $block['blockName'] ?? '' ) || 1 !== ( $block['attrs']['level'] ?? 2 ) || ! is_read_single() ) {
+		return $html;
+	}
+	$post_id = (int) ( $instance->context['postId'] ?? 0 );
+	if ( \get_queried_object_id() !== $post_id ) {
 		return $html;
 	}
 	$post = \get_post();
-	if ( ! $post instanceof \WP_Post ) {
+	if ( ! $post instanceof \WP_Post || $post->ID !== $post_id ) {
 		return $html;
 	}
 	$read = find_read_block( $post );
@@ -385,7 +394,7 @@ function add_title_lede( string $html, array $block ): string {
 
 	return $html . $out;
 }
-add_filter( 'render_block', __NAMESPACE__ . '\\add_title_lede', 20, 2 );
+add_filter( 'render_block_core/post-title', __NAMESPACE__ . '\\add_title_lede', 20, 3 );
 
 /**
  * The library card.
@@ -446,6 +455,32 @@ function reading_record( array $block, \WP_Post $post ): string {
 	}
 	$out .= '</dl><div class="cr-record-stamp">' . $stamp . '</div></section>';
 	return $out;
+}
+
+/**
+ * The first read card on the page being printed and its reading record.
+ *
+ * The wide column's resolver for reads (inc/single-wide-column.php). The card
+ * is the page's own, not the first in the whole post, so the column and the
+ * journal print the same card. A record means the column is wide.
+ *
+ * @param \WP_Post $post    Post.
+ * @param string   $content The content of the page being printed.
+ * @return array{wide: bool, data: array{block: array<string, mixed>, record: string}}|null Null when the page has no read card.
+ */
+function page_record( \WP_Post $post, string $content ): ?array {
+	$read = find_read_block( $post, $content );
+	if ( null === $read ) {
+		return null;
+	}
+	$record = reading_record( $read, $post );
+	return array(
+		'wide' => '' !== $record,
+		'data' => array(
+			'block'  => $read,
+			'record' => $record,
+		),
+	);
 }
 
 /**
@@ -527,7 +562,10 @@ function journal_page( string $html, array $block ): string {
 	if ( ! $post instanceof \WP_Post ) {
 		return $html;
 	}
-	$read = find_read_block( $post );
+	// The card and record the wide column decided on; elsewhere (no decision) the post's first card, as always.
+	$page = \Courtneyr\Child\SingleWideColumn\data_for( 'read' );
+	$page = isset( $page['block'], $page['record'] ) ? $page : null;
+	$read = is_array( $page ) ? $page['block'] : find_read_block( $post );
 	if ( null === $read || false === strpos( $html, 'k-read' ) ) {
 		return $html;
 	}
@@ -597,6 +635,7 @@ function journal_page( string $html, array $block ): string {
 	$tags = new \WP_HTML_Tag_Processor( $html );
 	if ( $tags->next_tag( array( 'tag_name' => 'article', 'class_name' => 'pk-card' ) ) ) {
 		$tags->add_class( 'cr-book' );
+		$tags->add_class( ReadShelf\ARTIFACT_CLASS );
 		$tags->add_class( 'cr-book--' . $status );
 		$html = $tags->get_updated_html();
 	}
@@ -606,7 +645,7 @@ function journal_page( string $html, array $block ): string {
 	if ( '' !== $note_html ) {
 		$after .= notes_section( __( 'Notes from this read', 'courtneyr-child' ), $note_html );
 	}
-	$after .= reading_record( $read, $post );
+	$after .= is_array( $page ) ? $page['record'] : reading_record( $read, $post );
 	if ( '' !== $kindle ) {
 		$after .= '<section class="cr-read__sample"><h2 class="cr-read__sample-title">' . esc_html__( 'Read a sample', 'courtneyr-child' ) . '</h2>'
 			. $kindle . '</section>';
@@ -615,4 +654,4 @@ function journal_page( string $html, array $block ): string {
 
 	return wrap( $html, $after );
 }
-add_filter( 'render_block', __NAMESPACE__ . '\\journal_page', 20, 2 );
+add_filter( 'render_block_core/post-content', __NAMESPACE__ . '\\journal_page', 20, 2 );

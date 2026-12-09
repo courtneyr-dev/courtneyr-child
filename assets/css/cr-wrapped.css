@@ -1,7 +1,7 @@
 /* Wrapped single, archive strip and Stream collage card. */
 
 .pkiw-wrapped,
-.pkiw-wrapped-strip,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip),
 .cr-wrapped-card {
 	--cr-wrapped-paper: var(--cr-printer-ivory);
 	--cr-wrapped-ink: var(--cr-russian-violet);
@@ -200,7 +200,7 @@
 }
 
 /* The plugin default and bound pattern share this outer strip. */
-.pkiw-wrapped-strip {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) {
 	--cr-wrapped-tear: 0.5rem;
 	position: relative;
 	isolation: isolate;
@@ -215,12 +215,12 @@
 }
 
 /* Room for the tear and shadow, above core's constrained-layout margin reset (0,2,0). */
-:root .pkiw-wrapped-strip.pkiw-wrapped-strip {
+:root :is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) {
 	margin-block: var(--cr-space-xl);
 }
 
 /* Torn paper on both long edges, drawn like the metric tiles' clip-path. The box stays unclipped for its shadow and focus ring. */
-.pkiw-wrapped-strip::after {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip)::after {
 	content: "";
 	position: absolute;
 	z-index: -1;
@@ -260,7 +260,7 @@
 	pointer-events: none;
 }
 
-.pkiw-wrapped-strip::before {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip)::before {
 	content: "";
 	position: absolute;
 	z-index: 2;
@@ -274,8 +274,8 @@
 }
 
 /* stylelint-disable-next-line no-descending-specificity */
-.pkiw-wrapped-strip.pkiw-wrapped-strip > a,
-.pkiw-wrapped-strip.pkiw-wrapped-strip .wp-block-button__link {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) > a,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .wp-block-button__link {
 	display: flex;
 	align-items: center;
 	min-block-size: 44px;
@@ -294,22 +294,22 @@
 	overflow-wrap: anywhere;
 }
 
-.pkiw-wrapped-strip > a::after,
-.pkiw-wrapped-strip .wp-block-button__link::after {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) > a::after,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .wp-block-button__link::after {
 	content: "";
 	position: absolute;
 	z-index: 1;
 	inset: 0;
 }
 
-.pkiw-wrapped-strip > a:hover,
-.pkiw-wrapped-strip .wp-block-button__link:hover {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) > a:hover,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .wp-block-button__link:hover {
 	color: var(--cr-wrapped-link-hover);
 }
 
-.pkiw-wrapped-strip .wp-block-buttons,
-.pkiw-wrapped-strip .wp-block-button,
-.pkiw-wrapped-strip .cr-wrapped-strip {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .wp-block-buttons,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .wp-block-button,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .cr-wrapped-strip {
 	position: static;
 	margin: 0;
 }
@@ -324,8 +324,8 @@
 	overflow-wrap: anywhere;
 }
 
-.pkiw-wrapped-strip:focus-within,
-.pkiw-wrapped-strip:has(a:focus-visible) {
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):focus-within,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):has(a:focus-visible) {
 	outline: 3px solid var(--cr-focus-ring);
 	outline-offset: 4px;
 	box-shadow: 0 0 0 8px var(--cr-focus-halo), var(--cr-shadow-hard-2);
@@ -338,7 +338,7 @@
 	box-shadow: 0 0 0 8px var(--cr-focus-halo);
 }
 
-.pkiw-wrapped-strip a:focus-visible,
+:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) a:focus-visible,
 .cr-wrapped-card a:focus-visible {
 	outline: 3px solid var(--cr-focus-ring);
 	outline-offset: 4px;
@@ -347,8 +347,8 @@
 
 @supports selector(:has(a)) {
 
-	.pkiw-wrapped-strip a:focus-visible,
-	.pkiw-wrapped-strip .wp-block-button .wp-block-button__link:focus-visible,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) a:focus-visible,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .wp-block-button .wp-block-button__link:focus-visible,
 	.cr-wrapped-card a:focus-visible {
 		outline: none;
 		box-shadow: none;
@@ -491,7 +491,7 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.pkiw-wrapped-strip,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip),
 	.cr-stream-page .pk-card.pk-card--stream.cr-wrapped-card {
 		padding: var(--cr-space-lg);
 	}
@@ -540,7 +540,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
 
-	.pkiw-wrapped-strip:hover,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):hover,
 	.cr-wrapped-card:hover {
 		translate: 0 -0.25rem;
 	}
@@ -548,7 +548,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 
-	.pkiw-wrapped-strip,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip),
 	.cr-wrapped-card {
 		transition: none;
 		translate: none;
@@ -597,7 +597,7 @@
 
 	.pkiw-wrapped__metrics > li,
 	.pkiw-wrapped__top > li,
-	.pkiw-wrapped-strip,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip),
 	.cr-stream-page .pk-card.pk-card--stream.cr-wrapped-card {
 		border: 2px solid CanvasText;
 		background: Canvas;
@@ -607,8 +607,8 @@
 	}
 
 	.pkiw-wrapped__metrics > li::before,
-	.pkiw-wrapped-strip::before,
-	.pkiw-wrapped-strip::after,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip)::before,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip)::after,
 	.cr-wrapped-card__paper,
 	.cr-stream-page .pk-card.pk-card--stream.cr-wrapped-card::after {
 		display: none;
@@ -621,8 +621,8 @@
 		color: CanvasText;
 	}
 
-	.pkiw-wrapped-strip:focus-within,
-	.pkiw-wrapped-strip:has(a:focus-visible),
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):focus-within,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip):has(a:focus-visible),
 	.cr-wrapped-card:focus-within,
 	.cr-wrapped-card:has(a:focus-visible) {
 		outline-color: Highlight;
@@ -630,8 +630,8 @@
 	}
 
 	.pkiw-wrapped__top a,
-	.pkiw-wrapped-strip > a,
-	.pkiw-wrapped-strip .wp-block-button__link,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) > a,
+	:is(.pkiw-wrapped-strip, :where(.editor-styles-wrapper) .wp-block-post-kinds-indieweb-wrapped-strip) .wp-block-button__link,
 	.cr-wrapped-card__title a {
 		color: LinkText;
 	}

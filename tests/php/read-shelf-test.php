@@ -8,7 +8,7 @@
 declare( strict_types = 1 );
 
 require __DIR__ . '/read-bootstrap.php';
-require dirname( __DIR__, 2 ) . '/inc/read-shelf.php';
+cr_read_setup_artifacts();
 
 use Courtneyr\Child\ReadShelf as Shelf;
 use PKIW\Grouped_Archive;
@@ -267,8 +267,10 @@ if ( ! in_array( '--html', $argv, true ) ) {
 			$post = cr_shelf_shell_reset();
 			$input = cr_shelf_generic_fixture();
 			cr_read_same( $input, Shelf\shelf_card( $input, array( 'attrs' => array() ), new WP_Block( array( 'postId' => 42 ) ) ), 'style guard' );
+			cr_read_same( array( 'block' => 'post-kinds-indieweb/read-card', 'label' => 'Book', 'kind' => 'read' ), \Courtneyr\Child\ArtifactStyle\styles()['cr-book'], 'Book registration' );
+			$post->ID = 101;
 			$GLOBALS['cr_read_has_term'] = false;
-			cr_read_same( $input, Shelf\shelf_card( $input, cr_shelf_style_block(), new WP_Block( array( 'postId' => 42 ) ) ), 'term guard' );
+			cr_read_same( $input, Shelf\shelf_card( $input, cr_shelf_style_block(), new WP_Block( array( 'postId' => $post->ID ) ) ), 'term guard' );
 
 			$post = cr_shelf_shell_reset();
 			$post->post_title = 'Private notes';
@@ -282,6 +284,7 @@ if ( ! in_array( '--html', $argv, true ) ) {
 			cr_read_contains( 'class="post-password-form"', $out, 'protected password form' );
 			cr_read_not_contains( '<img ', $out, 'protected cover omitted' );
 			cr_read_not_contains( 'cr-shelf-book__cover', $out, 'protected has no cover' );
+			cr_read_same( 1, substr_count( $out, 'is-style-cr-book' ), 'one shelf artifact marker' );
 			cr_read_contains( 'cr-shelf-book--slab', $out, 'protected read lies flat' );
 			cr_read_not_contains( 'Secret book', $out, 'protected book title omitted' );
 
@@ -290,6 +293,28 @@ if ( ! in_array( '--html', $argv, true ) ) {
 			$GLOBALS['cr_read_blocks'] = array( array( 'blockName' => 'core/group', 'innerBlocks' => array( $block ) ) );
 			$out = Shelf\shelf_card( cr_shelf_generic_fixture(), cr_shelf_style_block(), new WP_Block( array( 'postId' => 42 ) ) );
 			cr_read_same( 'Micropub Book Mira Page', cr_shelf_visible_text( $out ), 'Micropub card rebuilt' );
+
+			$post                      = cr_shelf_shell_reset();
+			$read                      = cr_shelf_card_fixture( 'Quiet Atlas', 'Mira Page' );
+			$checkin                   = '<article class="pk-card k-checkin"><h2>Check-in venue</h2></article>';
+			$GLOBALS['cr_read_blocks'] = array(
+				array(
+					'blockName' => 'post-kinds-indieweb/read-card',
+					'attrs'     => array( 'bookTitle' => 'Quiet Atlas', 'authorName' => 'Mira Page' ),
+					'rendered'  => $read,
+				),
+			);
+			foreach ( array( $checkin . $read, $read . $checkin ) as $mixed ) {
+				$out = Shelf\shelf_card( $mixed, cr_shelf_style_block(), new WP_Block( array( 'postId' => $post->ID ) ) );
+				cr_read_same( 1, substr_count( $out, '<article ' ), 'mixed row prints exactly one article' );
+				cr_read_same( 'Quiet Atlas Mira Page', cr_shelf_visible_text( $out ), 'mixed row prints only the Read title and author' );
+			}
+			foreach ( array( '', $read . $checkin ) as $invalid_render ) {
+				$GLOBALS['cr_read_render'] = static fn(): string => $invalid_render;
+				$out = Shelf\shelf_card( $checkin . cr_shelf_generic_fixture(), cr_shelf_style_block(), new WP_Block( array( 'postId' => $post->ID ) ) );
+				cr_read_same( 1, substr_count( $out, '<article ' ), 'an invalid rebuild keeps one Read article' );
+				cr_read_not_contains( 'Check-in venue', $out, 'an invalid rebuild cannot bring the Check-in card back' );
+			}
 
 			$post = cr_shelf_shell_reset();
 			$GLOBALS['cr_read_meta'][42] = array( '_pkiw_read_title' => 'Meta Book', '_pkiw_read_author' => 'Meta Writer', '_pkiw_read_status' => 'reading' );

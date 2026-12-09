@@ -1,0 +1,10 @@
+/**
+ * Size for the source label Social Webmention Importer prints under an imported
+ * comment ("Originally posted on …"). The plugin reads the theme's `small` preset,
+ * 1rem here; the label keeps 0.875rem through the theme's own `sm` token. `.comment`
+ * lifts the rule above the plugin's single-class rule, whichever sheet prints last.
+ */
+
+.comment .swi-source-label {
+	font-size: var(--wp--preset--font-size--sm);
+}

@@ -1,0 +1,31 @@
+{
+	"$comment": "Synthesized faces the published theme uses on purpose. A synthesized bold or italic fails the pair unless its family and style are listed here. Each entry needs a reason, an owner and an expiry, and an expired entry fails every shard.",
+	"entries": [
+		{
+			"family": "Roboto Slab",
+			"style": "italic",
+			"reason": "Roboto Slab ships no italic face; the published theme uses the browser's synthesized oblique on quotes and pull quotes. Courtney to decide whether to keep it, switch those to normal, or add a different italic family.",
+			"owner": "courtneyr-dev",
+			"date": "2026-12-01",
+			"expires": "2027-03-01"
+		},
+		{
+			"family": "Rock Salt",
+			"style": "italic",
+			"where": "the quote post format's text",
+			"reason": "Rock Salt ships only a 400 normal face; the published theme uses the browser's synthesized italic/bold here. Courtney chose 2026-12-01 to keep the current look.",
+			"owner": "courtneyr-dev",
+			"date": "2026-12-01",
+			"expires": "2027-03-01"
+		},
+		{
+			"family": "Rock Salt",
+			"style": "bold",
+			"where": "the cr-display heading style",
+			"reason": "Rock Salt ships only a 400 normal face; the published theme uses the browser's synthesized italic/bold here. Courtney chose 2026-12-01 to keep the current look.",
+			"owner": "courtneyr-dev",
+			"date": "2026-12-01",
+			"expires": "2027-03-01"
+		}
+	]
+}

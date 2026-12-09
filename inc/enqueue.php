@@ -36,20 +36,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Value: the filename inside assets/css/blocks/ (without extension).
  */
 const BLOCK_STYLE_MAP = array(
-	'core/button'    => 'core-button',
-	'core/buttons'   => 'core-buttons',
-	'core/quote'     => 'core-quote',
-	'core/pullquote' => 'core-pullquote',
-	'core/code'      => 'core-code',
-	'core/group'     => 'core-group',
-	'core/columns'   => 'core-columns',
-	'core/image'     => 'core-image',
-	'core/gallery'   => 'core-gallery',
-	'core/separator' => 'core-separator',
-	'core/heading'   => 'core-heading',
-	'core/list'      => 'core-list',
-	'core/table'     => 'core-table',
-	'core/embed'     => 'core-embed',
+	'core/button'                      => 'core-button',
+	'core/buttons'                     => 'core-buttons',
+	'core/quote'                       => 'core-quote',
+	'core/pullquote'                   => 'core-pullquote',
+	'core/code'                        => 'core-code',
+	'core/group'                       => 'core-group',
+	'core/columns'                     => 'core-columns',
+	'core/image'                       => 'core-image',
+	'core/gallery'                     => 'core-gallery',
+	'core/separator'                   => 'core-separator',
+	'core/heading'                     => 'core-heading',
+	'core/list'                        => 'core-list',
+	'core/table'                       => 'core-table',
+	'core/embed'                       => 'core-embed',
+	'courtneyr/key-takeaways'          => 'key-takeaways',
+	'yoast-seo/ai-summarize'           => 'key-takeaways',
+	'post-kinds-indieweb/venue-detail' => 'pkiw-venue-detail',
 );
 
 /**
@@ -74,7 +77,7 @@ const BLOCK_STYLE_MAP = array(
 function header_first_paint_css(): string {
 	$css = <<<'CSS'
 	.site-header > .site-header__inner > .site-header__brand { padding-left: var(--cr-space-md, 1rem); }
-	.site-header__brand .wp-block-site-title { font-family: var(--wp--preset--font-family--secondary, serif); letter-spacing: 0.01em; }
+	.site-header__brand .wp-block-site-title { font-family: var(--wp--preset--font-family--accent); letter-spacing: 0.01em; }
 	.site-header__controls { flex-wrap: nowrap !important; align-items: center; gap: var(--cr-space-sm, 0.75rem); flex-shrink: 0; min-height: 3.95rem; }
 	.cr-theme-cycle { display: none; }
 	.cr-theme-cycle__icon { display: none; line-height: 0; }
@@ -85,13 +88,14 @@ function header_first_paint_css(): string {
 	@media (max-width: 1024px) {
 		.cr-theme-segments { display: none !important; }
 		.cr-theme-cycle { display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; min-block-size: 44px; padding: 0; background: var(--cr-surface-elevated, #fbfaf5); color: var(--cr-glaucous, #5d72a3); border: none; border-radius: 12px; cursor: pointer; }
-		.site-header__search { display: none !important; }
+		:where(.site-header) .site-header__search { display: none !important; }
 		.site-header__nav .wp-block-navigation__responsive-container-open { display: flex !important; }
 		.site-header__nav .wp-block-navigation__responsive-container:not(.is-menu-open) { display: none !important; }
 	}
 	.wp-block-site-title.is-style-cr-wordmark { margin: 0; line-height: 1; }
 	.wp-block-site-title.is-style-cr-wordmark a:any-link { position: relative; display: block; inline-size: 8.6em; padding: 0.1em 0.05em 0.2em; overflow: hidden; font-size: clamp(1.5rem, 1.2rem + 0.8vw, 2rem); line-height: 1; white-space: nowrap; text-indent: 110%; color: var(--cr-ink, #241c4a); text-decoration: none; }
 	.wp-block-site-title.is-style-cr-wordmark a:any-link::before { content: ""; position: absolute; inset: 0; background-color: currentcolor; -webkit-mask: url("{wordmark}") left center / contain no-repeat; mask: url("{wordmark}") left center / contain no-repeat; }
+	@media (forced-colors: active) { .wp-block-site-title.is-style-cr-wordmark a:any-link { inline-size: auto; text-indent: 0; } }
 	.site-header > .site-header__inner { gap: 0; align-items: center; flex-wrap: wrap !important; }
 	.site-header, .wp-block-group:has(> .site-header), .wp-block-group.is-position-sticky, header.is-position-sticky { position: sticky !important; top: calc(0px + var(--wp-admin--admin-bar--position-offset, 0px)) !important; z-index: 50 !important; border-bottom: 1px solid rgba(36, 28, 74, 0.12); box-shadow: 0 4px 12px rgba(36, 28, 74, 0.08); overflow: visible !important; }
 	.wp-block-group.is-position-sticky.has-global-padding { padding-left: 0 !important; padding-right: 0 !important; }
@@ -145,6 +149,15 @@ function enqueue_baseline(): void {
 		COURTNEYR_CHILD_VERSION,
 		'print'
 	);
+
+	foreach ( missing_form_elements() as $sheet ) {
+		wp_enqueue_style(
+			'courtneyr-' . $sheet,
+			COURTNEYR_CHILD_URI . '/assets/css/cr-' . $sheet . '.css',
+			array( 'courtneyr-components' ),
+			COURTNEYR_CHILD_VERSION
+		);
+	}
 
 	// 404 comic layer — only loaded on the Not Found template.
 	if ( is_404() ) {
@@ -236,7 +249,7 @@ function enqueue_baseline(): void {
 				display: flex !important;
 				flex-direction: row !important;
 				flex-wrap: wrap !important;
-				gap: var(--wp--preset--spacing--medium, 1rem);
+				gap: var(--wp--preset--spacing--md);
 				justify-content: center;
 				max-width: 1100px !important;
 				margin-inline: auto !important;
@@ -269,22 +282,22 @@ function enqueue_baseline(): void {
 
 		/* Hero: bump "Join my newsletter…" intro paragraph. */
 		.cr-home-hero .has-border-dark-color {
-			font-size: var(--wp--preset--font-size--medium, 1.25rem);
+			font-size: var(--wp--preset--font-size--lg);
 			line-height: 1.5;
 		}
 
 		/* Newsletter Features left column: bump "Every Saturday…" intro
 		   paragraph + "Looking for personalized guidance?" text-box copy. */
 		.cr-home-features .wp-block-column:first-child p {
-			font-size: var(--wp--preset--font-size--medium, 1.25rem);
+			font-size: var(--wp--preset--font-size--lg);
 			line-height: 1.55;
 		}
 
 		/* Closer ("Start your journey today" CTA): bump "Every Saturday…"
 		   body paragraph. */
-		.cr-home-closer p.has-secondary-color,
+		.cr-home-closer p.has-glaucous-color,
 		.cr-home-closer .wp-block-column:first-child > p {
-			font-size: var(--wp--preset--font-size--medium, 1.25rem);
+			font-size: var(--wp--preset--font-size--lg);
 			line-height: 1.55;
 		}'
 	);
@@ -587,11 +600,123 @@ function add_editor_assets(): void {
 			'assets/css/tokens.css',
 			'assets/css/components.css',
 			'assets/css/cr-post-kinds.css',
+			'assets/css/cr-watch-sources.css',
 			'assets/css/cr-evidence-labels.css',
+			'assets/css/cr-editor-wrapped.css',
+			'assets/css/cr-editor-search.css',
+			'assets/css/cr-editor-quote.css',
 		)
 	);
+	foreach ( missing_form_elements() as $sheet ) {
+		add_editor_style( 'assets/css/cr-' . $sheet . '.css' );
+	}
 }
 add_action( 'after_setup_theme', __NAMESPACE__ . '\\add_editor_assets' );
+
+/**
+ * The fallback sheets for the theme.json form features the Global Styles
+ * engine in use drops. WordPress 7.2 added the label element and the
+ * textInput :focus-visible, :user-invalid and ::placeholder states; 7.1
+ * has neither, and Gutenberg 24.2 (WP_Theme_JSON_Gutenberg, which replaces
+ * core's engine while active) has the label but not the states.
+ *
+ * @param string $engine Theme JSON class to read; defaults to the active engine.
+ * @return string[] Sheet names under assets/css/cr-<name>.css.
+ */
+function missing_form_elements( string $engine = '' ): array {
+	if ( '' === $engine ) {
+		$engine = class_exists( 'WP_Theme_JSON_Gutenberg' ) ? 'WP_Theme_JSON_Gutenberg' : 'WP_Theme_JSON';
+	}
+	$sheets = array();
+	if ( ! isset( $engine::ELEMENTS['label'] ) ) {
+		$sheets[] = 'forms-label-fallback';
+	}
+	if ( ! in_array( '::placeholder', $engine::VALID_ELEMENT_PSEUDO_SELECTORS['textInput'] ?? array(), true ) ) {
+		$sheets[] = 'forms-fallback';
+	}
+	return $sheets;
+}
+
+/**
+ * Ollie 1.6.5's style.css styles input:not([type="submit"]):not([type="radio"])
+ * at 0,2,1, comment-form fields at up to 0,4,1, and input:focus-visible at
+ * 0,1,1. WordPress prints theme.json and saved Global Styles for the Search
+ * block and comment form text fields at :root :where() (0,1,0), so those two
+ * Ollie rules would beat a site owner's edit. Appending OLLIE_FIELD_SCOPE to
+ * each of their selectors drops just those fields; :where() keeps every other
+ * field at the specificity Ollie gave it.
+ */
+const OLLIE_FIELD_SCOPE = ':not(:where(:is(.wp-block-search, .wp-block-post-comments-form) :is(textarea, [type="email"], [type="number"], [type="password"], [type="search"], [type="text"], [type="tel"], [type="url"])))';
+
+/**
+ * Selectors of the Ollie 1.6.5 rules OLLIE_FIELD_SCOPE narrows, one list per
+ * rule, in the order its style.css has them.
+ */
+const OLLIE_FIELD_RULES = array(
+	array(
+		'input:not([type="submit"]):not([type="radio"])',
+		'select',
+		'textarea',
+		'.wp-block-post-comments-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])',
+		'.wp-block-post-comments-form textarea',
+	),
+	array( 'input:focus-visible', 'textarea:focus-visible', 'select:focus-visible' ),
+);
+
+/**
+ * Ollie's stylesheet with OLLIE_FIELD_SCOPE on every selector of the rules in
+ * OLLIE_FIELD_RULES, or null when any of them is not there exactly once.
+ * Whitespace inside and between the selectors, and around the brackets and
+ * operator of an attribute selector, may differ from the list; any other
+ * change to a rule's selectors leaves the stylesheet alone.
+ *
+ * @param string $css Ollie's style.css.
+ */
+function scope_ollie_field_rules( string $css ): ?string {
+	$spacing = array(
+		'\\[' => '\\[\\s*',
+		'\\]' => '\\s*\\]',
+		'\\=' => '\\s*\\=\\s*',
+	);
+	foreach ( array( '~', '\\|', '\\^', '\\$', '\\*' ) as $operator ) {
+		$spacing[ $operator . '\\=' ] = '\\s*' . $operator . '\\=\\s*';
+	}
+	foreach ( OLLIE_FIELD_RULES as $selectors ) {
+		$tokens  = array_map(
+			static fn( string $selector ): string => implode( '\\s+', array_map( static fn( string $part ): string => strtr( preg_quote( $part, '/' ), $spacing ), preg_split( '/\\s+/', $selector ) ) ),
+			$selectors
+		);
+		$pattern = '/(^|\\}|\\*\\/)(\\s*)' . implode( '\\s*,\\s*', $tokens ) . '\\s*\\{/';
+		if ( 1 !== preg_match_all( $pattern, $css ) ) {
+			return null;
+		}
+		$scoped = implode( OLLIE_FIELD_SCOPE . ",\n", $selectors ) . OLLIE_FIELD_SCOPE . ' {';
+		$css    = (string) preg_replace_callback( $pattern, static fn( array $m ): string => $m[1] . $m[2] . $scoped, $css );
+	}
+	return $css;
+}
+
+/**
+ * Serve Ollie's stylesheet inline with its field rules narrowed. When Ollie's
+ * text no longer matches OLLIE_FIELD_RULES, its file loads as before.
+ */
+function enqueue_scoped_ollie_sheet(): void {
+	$style = wp_styles()->query( 'ollie', 'registered' );
+	if ( ! $style ) {
+		return;
+	}
+	$file = get_template_directory() . '/style.css';
+	if ( ! is_readable( $file ) ) {
+		return;
+	}
+	$css = scope_ollie_field_rules( (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local parent theme file.
+	if ( null === $css ) {
+		return;
+	}
+	$style->src = false;
+	wp_add_inline_style( 'ollie', $css );
+}
+add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_scoped_ollie_sheet', 20 );
 
 
 /**
@@ -688,8 +813,9 @@ add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\able_player_transcript_scro
  * Override it on document responses: logged-in users (editing/previewing) get a
  * non-cached, always-fresh page; anonymous visitors get a 10-minute revalidating
  * cache instead of 31 days. Versioned assets (?ver=) stay long-cached untouched.
- * Runs on uncached responses (logged-in, or origin hits); fully taming anonymous
- * CDN-cached hits is still a GoDaddy CDN cache-TTL setting.
+ * Runs on uncached responses (logged-in, or origin hits). `s-maxage` lets the
+ * Pantheon edge keep a page for a day; Pantheon Advanced Page Cache purges it
+ * when its content changes, and browsers still revalidate after 10 minutes.
  */
 function revalidate_page_html(): void {
 	if ( is_admin() || is_feed() || is_robots() ) {
@@ -703,7 +829,9 @@ function revalidate_page_html(): void {
 	}
 
 	$grid_has_password_cookie = ( is_home() || is_archive() || is_search() ) && isset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] );
-	if ( $post_password_set || $grid_has_password_cookie ) {
+	// A logged-out commenter's pending-comment preview (wp_get_unapproved_comment_author_email()).
+	$pending_comment_preview = ! empty( $_GET['unapproved'] ) && ! empty( $_GET['moderation-hash'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only cache decision.
+	if ( $post_password_set || $grid_has_password_cookie || $pending_comment_preview ) {
 		// R-09: a password-protected post must never be shared-cacheable. Gate on
 		// the post HAVING a password, not post_password_required() — that helper
 		// returns false once the visitor's wp-postpass_ cookie is valid, but the
@@ -718,7 +846,7 @@ function revalidate_page_html(): void {
 	} elseif ( is_user_logged_in() ) {
 		header( 'Cache-Control: no-cache, must-revalidate, max-age=0', true );
 	} else {
-		header( 'Cache-Control: public, max-age=600, must-revalidate', true );
+		header( 'Cache-Control: public, max-age=600, s-maxage=86400, must-revalidate', true );
 	}
 }
 add_action( 'send_headers', __NAMESPACE__ . '\\revalidate_page_html', 99 );
@@ -889,35 +1017,152 @@ function enqueue_site_ux(): void {
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_site_ux' );
 
 
-/**
- * Re-skin the wp-admin chrome in the courtneyr.dev palette (v0.5.21).
- *
- * The admin runs on its own CSS and doesn't see tokens.css or
- * components.css. assets/css/admin.css inlines the design tokens as
- * fallbacks and overrides the stable wp-admin selectors (top bar,
- * sidebar, buttons, links, list tables, notices, postboxes).
- *
- * Loaded on every admin page via admin_enqueue_scripts. The block
- * editor canvas is intentionally NOT restyled here — the theme's
- * own CSS handles editor canvas; this stylesheet only touches the
- * admin chrome around it.
+/*
+ * wp-admin dark mode (audit ticket 06, amended 2026-11-30). Dark mode covers
+ * core's admin screens and the admin screens of the plugins this site's owner
+ * builds; every other screen, third-party plugin screens included, stays core's
+ * light admin with nothing from this theme loaded. On an allowlisted screen,
+ * admin-dark.css pairs a background with every ink it sets, on the same element,
+ * and leaves containers' ink alone, so a third-party notice or meta box keeps
+ * core's light paint or its own (the contract is at the top of the sheet).
+ * The block and Site Editor keep core's light chrome; the canvas follows the
+ * stored choice through editor-canvas-theme.js. admin.css still styles only
+ * the front end's admin bar.
  */
-function enqueue_admin_styles(): void {
+
+// Core screens by WP_Screen->base. The editors are left out: their chrome stays light.
+const ADMIN_DARK_CORE_SCREENS = array(
+	'dashboard',
+	'edit',
+	'upload',
+	'edit-tags',
+	'term',
+	'edit-comments',
+	'comment',
+	'themes',
+	'theme-install',
+	'nav-menus',
+	'plugins',
+	'plugin-install',
+	'plugin-editor',
+	'theme-editor',
+	'users',
+	'user',
+	'user-edit',
+	'profile',
+	'tools',
+	'import',
+	'export',
+	'site-health',
+	'export-personal-data',
+	'erase-personal-data',
+	'privacy',
+	'options-general',
+	'options-writing',
+	'options-reading',
+	'options-discussion',
+	'options-media',
+	'options-permalink',
+	'options-privacy',
+	'options-connectors',
+	'update-core',
+);
+
+// Admin page slugs of the owner's plugins: Outpost, Link Extension for XFN, Post Formats
+// for Block Themes, Post Kinds for IndieWeb, RSS Chat Routing, Social Webmention Importer.
+// Exact slugs, so another plugin's page that shares a prefix stays core light.
+const ADMIN_DARK_OWN_PAGES = array(
+	'outpost',
+	'outpost-appearance',
+	'outpost-oauth',
+	'outpost-settings',
+	'outpost-ios-shortcut',
+	'xfn-link-extension',
+	'pfbt-settings',
+	'pfbt-repair-tool',
+	'pfbt-block-templates',
+	'post-kinds-for-indieweb-in-block-themes',
+	'post-kinds-indieweb-apis',
+	'post-kinds-indieweb-import',
+	'post-kinds-indieweb-webhooks',
+	'post-kinds-indieweb-quick-post',
+	'post-kinds-indieweb-syndication',
+	'post-kinds-indieweb-checkins',
+	'rss-chat-routing',
+	'social-webmention-importer',
+);
+
+/**
+ * Whether the current admin screen gets dark mode.
+ */
+function admin_dark_screen(): bool {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || $screen->is_block_editor() ) {
+		return false;
+	}
+	$ok = in_array( $screen->base, ADMIN_DARK_CORE_SCREENS, true );
+	$at = strrpos( (string) $screen->base, '_page_' );
+	if ( ! $ok && false !== $at ) {
+		$ok = in_array( substr( (string) $screen->base, $at + 6 ), ADMIN_DARK_OWN_PAGES, true );
+	}
+	/**
+	 * Filters whether an admin screen gets the theme's dark mode.
+	 *
+	 * @param bool      $ok     True on core screens and the owner's plugin screens.
+	 * @param WP_Screen $screen The current screen.
+	 */
+	return (bool) apply_filters( 'courtneyr_child_admin_dark_screen', $ok, $screen );
+}
+
+/**
+ * Mark an allowlisted screen for admin-dark.css.
+ *
+ * @param string $classes Space-separated body classes.
+ */
+function admin_dark_body_class( string $classes ): string {
+	return admin_dark_screen() ? $classes . ' cr-admin-dark ' : $classes;
+}
+add_filter( 'admin_body_class', __NAMESPACE__ . '\\admin_dark_body_class' );
+
+/**
+ * Resolve the stored choice to data-cr-admin-scheme before first paint, on allowlisted screens.
+ */
+function print_admin_scheme_script(): void {
+	if ( ! admin_dark_screen() ) {
+		return;
+	}
+	$path = COURTNEYR_CHILD_DIR . '/assets/js/admin-scheme.js';
+	if ( ! is_readable( $path ) ) {
+		return;
+	}
+	$contents = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	if ( false === $contents ) {
+		return;
+	}
+	echo '<script id="courtneyr-admin-scheme">' . $contents . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}
+add_action( 'admin_head', __NAMESPACE__ . '\\print_admin_scheme_script', 2 );
+
+/**
+ * Load the dark sheet on allowlisted screens only.
+ */
+function enqueue_admin_dark_mode(): void {
+	if ( ! admin_dark_screen() ) {
+		return;
+	}
 	wp_enqueue_style(
-		'courtneyr-admin',
-		COURTNEYR_CHILD_URI . '/assets/css/admin.css',
+		'courtneyr-admin-dark',
+		COURTNEYR_CHILD_URI . '/assets/css/admin-dark.css',
 		array(),
 		COURTNEYR_CHILD_VERSION
 	);
 }
-add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_styles' );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_dark_mode', 100 );
 
 /**
- * Also load admin.css on the FRONT-END when the admin bar (v0.5.26)
- * is showing (logged-in user viewing the public site). Without this,
- * the WP admin bar at the top of front-end pages renders in default
- * gray/blue and clashes with the courtneyr.dev brand palette. Same
- * stylesheet drives both contexts.
+ * Load admin.css on the front end when the admin bar (v0.5.26) is
+ * showing (logged-in user viewing the public site), so the bar matches
+ * the courtneyr.dev palette. Every rule in it is scoped to #wpadminbar.
  */
 function enqueue_admin_bar_styles_frontend(): void {
 	if ( ! is_admin_bar_showing() ) {
@@ -928,6 +1173,17 @@ function enqueue_admin_bar_styles_frontend(): void {
 		COURTNEYR_CHILD_URI . '/assets/css/admin.css',
 		array(),
 		COURTNEYR_CHILD_VERSION
+	);
+	// Icons-only mode when the bar's links don't fit (header of the file).
+	wp_enqueue_script(
+		'courtneyr-admin-bar-fit',
+		COURTNEYR_CHILD_URI . '/assets/js/admin-bar-fit.js',
+		array(),
+		COURTNEYR_CHILD_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
 	);
 }
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin_bar_styles_frontend' );
@@ -949,6 +1205,20 @@ function stream_body_class( array $classes ): array {
 add_filter( 'body_class', __NAMESPACE__ . '\\stream_body_class' );
 
 /**
+ * The slug of a post's first kind term: the one its `kind-{slug}` body class carries.
+ *
+ * Anything that must agree with that class (the wide column's filter) asks here
+ * instead of matching any of the post's terms.
+ *
+ * @param int $post_id Post ID.
+ * @return string Empty when the post has no kind.
+ */
+function primary_kind_slug( int $post_id ): string {
+	$terms = get_the_terms( $post_id, 'kind' );
+	return $terms && ! is_wp_error( $terms ) ? (string) $terms[0]->slug : '';
+}
+
+/**
  * Adds `kind-{slug}` on singular posts so the single-post kind styling
  * (cr-post-kinds.css) can scope per kind — PKIW's post_class filter never
  * runs here because single.html has no post_class wrapper.
@@ -958,9 +1228,9 @@ add_filter( 'body_class', __NAMESPACE__ . '\\stream_body_class' );
  */
 function kind_body_class( array $classes ): array {
 	if ( is_singular( 'post' ) ) {
-		$terms = get_the_terms( get_queried_object_id(), 'kind' );
-		if ( $terms && ! is_wp_error( $terms ) ) {
-			$classes[] = 'kind-' . $terms[0]->slug;
+		$slug = primary_kind_slug( get_queried_object_id() );
+		if ( '' !== $slug ) {
+			$classes[] = 'kind-' . $slug;
 		}
 	}
 	return $classes;

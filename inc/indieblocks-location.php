@@ -15,7 +15,7 @@
  * integration PHP is the smallest option. It writes no post meta.
  *
  * @package CourtneyrChild
- * @since   0.7.177
+ * @since   0.7.205
  */
 
 defined( 'ABSPATH' ) || exit;

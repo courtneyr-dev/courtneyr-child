@@ -1,5 +1,82 @@
 # Changelog
 
+## 0.7.204
+
+- Let a table set to Wide take the wide size (1100px) on a post. The post content and the Post Kinds wrapper both capped at 720px, so the setting did nothing; the wrappers now widen when a wide table is in the post, and other blocks keep the prose measure.
+- Nest the Blog contents' H3 entries under their H2 and, on the 80rem side rail, open only the section being read. The current entry takes `aria-current="location"`, a bold label and a bar. The rail fades out while a wide block passes under it, and tabbing into it brings it back. Below 80rem, or without script, every entry shows.
+
+## 0.7.203
+
+- Add Settings > Reading choices for Daymark Marks: Daymark or the theme presents a Mark's own page, and Marks join or leave the Stream page and the homepage Stream lane. Singles, kind archives and feeds stay as they are; nothing registers while Daymark is inactive.
+- Give a Mark's page an h-entry root when Post Kinds leaves its microformats to Daymark (it parsed as no entry), and keep a password-protected Mark's reply target and copy links off its page until the password is entered.
+- Under the theme presentation with Post Kinds owning a Mark's microformats, keep the Mark's u-photo, u-video and u-audio, its Bridgy Fed link and a published Check In location, which left with Daymark's mf2 wrapper.
+
+## 0.7.198
+
+- Collapse the Blog contents below 80rem, hide the sticky rail scrollbar, and keep admin bar links reachable when their labels no longer fit.
+
+## 0.7.195
+
+- Keep the Blog contents rail beside the prose column when Post Kinds' wrapper is wider than the prose (articles with evidence labels), and keep the contents in the page flow when the gutter can't hold the rail.
+
+## 0.7.187
+
+- Let the Pantheon edge keep logged-out page HTML for a day (`s-maxage=86400`); browsers still revalidate after 10 minutes.
+- Skip Ollie's WooCommerce pattern cleanup that loaded every pattern file on each request, and remove the same `ollie/woo-*` patterns by name.
+
+## 0.7.186
+
+- Add the Key takeaways block and share its styling with existing Yoast summaries. (#384)
+
+## 0.7.185
+
+- Restore contrast for Blog contents headings, links, and keyboard focus. (#382)
+
+## 0.7.184
+
+- Style quoted Reply sources as torn Periwinkle paper with a Russian Violet speech bubble. (#379)
+- Add Yoast breadcrumbs to public singles and a sticky table of contents to Blog articles. (#380)
+
+## 0.7.183
+
+- Register Pegboard tag for Craft and Catalog clipping for Wish. (#373, #374)
+- Match Jam singles to the folded J-card mockup and keep the source on the nested citation. (#375)
+- Keep Comics credits and shelf titles within their rack bays and register the Bagged comic style. (#376, #377)
+
+## 0.7.182
+
+- Give Reply singles an article layout with a distinct source panel and optional quote. (#370)
+- Keep Sleep duration bars legible in dark mode with JavaScript disabled. (#371)
+
+## 0.7.181
+
+- Group Favorite and Repost single content around their cards. (#363, #364)
+- Match the Sleep dark palette to the approved mockups. (#368)
+- Give untitled Check-in Stream cards a date link. (#366)
+
+## 0.7.180
+
+- Match the Read journal mockup's notes heading, torn edge, and dark-mode shadows. (#362)
+- Register the Book style for Read cards. (#365)
+
+## 0.7.179
+
+- Give untitled Watch shelf links a visible and accessible name. (#356)
+- Keep locked Watch cards on the spine shelf with their visitor-safe title links. (#358)
+- Register the Event ticket style for RSVP cards. (#359)
+
+## 0.7.178
+
+- Keep Read metadata under the main title and render autosaved metadata in previews. (#352)
+- Render one book and one link for mixed Read and Check-in shelf rows. (#353)
+- Match the approved Read archive shelf headings and desktop book stacks. (#354)
+
+## 0.7.177
+
+- Keep default note callout headings on the callout palette in light and dark themes.
+- Give eligible Read singles a wider reading record while keeping the divider and sample text in their existing layout. (#338)
+- Test the layout and stylesheet hooks and cover incomplete reading record data. (#341)
+
 ## 0.7.176
 
 - Keep a Favorite archive card that also carries a check-in on its printer-ivory paper and violet ink in dark mode, and match its unvisited link colours to plain Favorite clippings (cerulean at rest, violet on hover). Mixed visited links stay cerulean off hover; plain visited links keep the global visited colour. Light-mode colours are preserved; forced colours and plain clippings are unchanged. (#332, merged as 3f1f92f)

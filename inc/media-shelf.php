@@ -411,7 +411,33 @@ function cut_all( string $item, array $cuts ): string {
  * @return string
  */
 function spine_only( string $item ): string {
-	return cut_all( $item, array_merge( SINGLE_ONLY, array( array( 'div', 'pk-media' ) ) ) );
+	$item = cut_all( $item, array_merge( SINGLE_ONLY, array( array( 'div', 'pk-media' ) ) ) );
+	$tags = new \WP_HTML_Tag_Processor( $item );
+	if ( ! $tags->next_tag( 'article' ) || ! $tags->has_class( 'pk-card--protected' ) || ! $tags->has_class( 'k-watch' ) ) {
+		return $item;
+	}
+
+	// PKIW already reduced this card to its visitor-safe title link.
+	$tags->add_class( 'cr-vhs' );
+	$tags->add_class( 'cr-vhs--stream' );
+	$tags->add_class( 'cr-media--shelf' );
+	$spine   = $tags->get_updated_html();
+	$article = strpos( $spine, '<article ' );
+	$open    = false === $article ? false : strpos( $spine, '>', $article );
+	$close   = false === $open ? false : strpos( $spine, '</article>', $open );
+	$heading = false === $open ? false : strpos( $spine, '</h3>', $open );
+	if ( false === $close || false === $heading || $heading > $close ) {
+		return $item;
+	}
+
+	$end   = $heading + strlen( '</h3>' );
+	$title = trim( substr( $spine, $open + 1, $end - $open - 1 ) );
+	if ( ! str_starts_with( $title, '<h3 ' ) ) {
+		return $item;
+	}
+	return substr( $spine, 0, $open + 1 )
+		. '<div class="pk-body"><div class="pk-caption">' . $title . '</div></div>'
+		. substr( $spine, $end );
 }
 
 /**
@@ -428,7 +454,7 @@ function spine_only( string $item ): string {
  */
 function name_watch_date( string $item ): string {
 	/* translators: %s: the date the watch was posted, in the site's date format. */
-	return name_with_date( $item, __( 'watched %s', 'courtneyr-child' ) );
+	return name_with_date( $item, __( 'watched %s', 'courtneyr-child' ), __( 'Untitled watch', 'courtneyr-child' ) );
 }
 
 /**
@@ -450,11 +476,12 @@ function name_listen_date( string $item ): string {
  * Put a case's post date in its title link's aria-label. The h3 text stays
  * the cited name, so no value-title span or hidden duplicate text is needed.
  *
- * @param string $item   One rendered <li>.
- * @param string $format Label suffix, %s the date.
+ * @param string $item     One rendered <li>.
+ * @param string $format   Label suffix, %s the date.
+ * @param string $untitled Link text for a case with no rendered title.
  * @return string
  */
-function name_with_date( string $item, string $format ): string {
+function name_with_date( string $item, string $format, string $untitled = '' ): string {
 	$tags = new \WP_HTML_Tag_Processor( $item );
 	if ( ! $tags->next_tag( 'li' ) ) {
 		return $item;
@@ -485,6 +512,10 @@ function name_with_date( string $item, string $format ): string {
 	$shown = substr( $item, $start, $end - $start );
 	$title = html_entity_decode( wp_strip_all_tags( $shown ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	$title = trim( (string) preg_replace( '/\s+/u', ' ', $title ) );
+	if ( '' === $title && '' !== $untitled ) {
+		$title = $untitled;
+		$item  = substr_replace( $item, esc_html( $title ), $start, $end - $start );
+	}
 	$label = $title . ', ' . sprintf( $format, $date );
 	return substr( $item, 0, $anchor + 2 )
 		. ' aria-label="' . esc_attr( $label ) . '"'

@@ -1,0 +1,28 @@
+/* Match the single-post paper around the Wrapped block in the editor canvas. */
+.editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.pkiw-wrapped, .wp-block-post-kinds-indieweb-wrapped-strip) {
+	background-color: var(--cr-printer-ivory);
+	background-image: var(--cr-fiber), var(--cr-halftone);
+	background-size: auto, var(--cr-halftone-size);
+	background-blend-mode: multiply, multiply;
+	background-repeat: repeat, repeat;
+}
+
+:root[data-theme="dark"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.pkiw-wrapped, .wp-block-post-kinds-indieweb-wrapped-strip) {
+	background-color: var(--cr-night-elevated, #251f1c) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+
+	:root:not([data-theme]) .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.pkiw-wrapped, .wp-block-post-kinds-indieweb-wrapped-strip),
+	:root[data-theme="system"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.pkiw-wrapped, .wp-block-post-kinds-indieweb-wrapped-strip) {
+		background-color: var(--cr-night-elevated, #251f1c) !important;
+	}
+}
+
+.is-layout-constrained > .block-editor-block-list__block.wp-block-post-kinds-indieweb-wrapped > div > .pkiw-wrapped {
+	margin-block: 0;
+}
+
+.editor-styles-wrapper .wp-block-post-kinds-indieweb-wrapped-strip .wp-block-paragraph {
+	line-height: var(--cr-leading-normal, 1.55);
+}

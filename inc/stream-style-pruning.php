@@ -325,12 +325,23 @@ add_action( 'template_redirect', __NAMESPACE__ . '\\delay_full_sheets_on_front_p
  */
 const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-photo-frames',
+	// Only when a Watch source row renders (inc/kind-parts.php).
+	'courtneyr-watch-sources',
 	// Only on posts that render the Yoast table of contents (inc/toc.php).
 	'courtneyr-toc',
+	// Only on posts that render a Chat Log block (inc/chatlog.php).
+	'courtneyr-chat',
+	// Only on a single whose content takes the wide column (inc/single-wide-column.php).
+	'courtneyr-wide-column',
+	// Favorite's sheet opens the reading-width cap at first paint.
+	'courtneyr-favorite',
+	// The Repost clipping and header need the wide rules at first paint.
+	'courtneyr-repost',
 	// Only on /stream/ when a web story renders (inc/stream-stories.php).
 	'courtneyr-stream-story',
 	// Zine tables (blocks/core-table.css, 0.7.159): per-block sheet, only where a Table block renders.
 	'courtneyr-block-core-table',
+	'courtneyr-block-pkiw-venue-detail',
 	'courtneyr-photo',
 	'courtneyr-paper',
 	'courtneyr-nav',
@@ -362,6 +373,11 @@ const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-tag',
 	'courtneyr-follow',
 	'courtneyr-xfn',
+	// XFN directory and link tooltip, and SWI comment paint: only where that markup renders.
+	'courtneyr-xfn-links',
+	'courtneyr-xfn-pairs',
+	'courtneyr-swi-linkedin',
+	'courtneyr-swi-label',
 	// On This Day archive, Stream card and purge-enabled singles only.
 	'courtneyr-on-this-day',
 	// Wrapped single, archive strip and Stream card only.
@@ -388,6 +404,7 @@ const RUCSS_INLINE_HANDLES = array(
 	'leaflet',
 	'leaflet-markercluster',
 	'chatlog-block-style',
+	'chatlog-block-style-rtl',
 	'chatlog-conversation-style',
 	'blablablocks-formats-styles',
 );

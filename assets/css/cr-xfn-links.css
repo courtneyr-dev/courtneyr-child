@@ -1,0 +1,145 @@
+/**
+ * Link Extension for XFN: relationship directory, link tooltip and their pills.
+ *
+ * The plugin paints these from the surrounding text color since its
+ * theme-neutral release. This sheet keeps the look courtneyr.dev had
+ * before it: a fixed dark tooltip, pills tinted by relationship family,
+ * and the directory's system type and pixel spacing. Colors are mixed
+ * from palette tokens, so they hold in light and dark like before.
+ */
+
+.wp-block-xfn-relationship-directory {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+.wp-block-xfn-relationship-directory .xfn-directory__search,
+.wp-block-xfn-relationship-directory .xfn-directory__filters {
+	margin-bottom: var(--cr-space-md);
+}
+
+.wp-block-xfn-relationship-directory .xfn-directory__search-input {
+	max-width: 400px;
+}
+
+/* The theme's placeholder color, upright, at full opacity so it keeps 4.77:1 (Ollie's 0.75 gave 2.99:1). */
+.wp-block-xfn-relationship-directory .xfn-directory__search-input::placeholder {
+	color: var(--wp--preset--color--secondary);
+	font-style: normal;
+	opacity: 1;
+}
+
+.wp-block-xfn-relationship-directory .xfn-pills,
+.xfn-tooltip-anchor .xfn-tooltip .xfn-pills {
+	gap: var(--cr-space-xs);
+}
+
+.wp-block-xfn-relationship-directory .xfn-directory__item {
+	gap: var(--cr-space-xs);
+	padding-block: 10px;
+	border-bottom-color: color-mix(in srgb, var(--cr-black) 6%, var(--cr-white));
+}
+
+/* Source label: the block's own text color, set apart by its smaller size. A fixed muted color
+   fails on author-set block colors (1.65:1 to 1.81:1 measured) and the plugin's old gray on ours. */
+.wp-block-xfn-relationship-directory .xfn-directory__meta {
+	font-size: 13px;
+}
+
+/* Author colors: links in a directory with saved text or background colors and no saved link
+   color use the block's text color, so they keep its contrast; the underline marks them. A saved
+   link color (core's wp-elements-* rule, with or without has-link-color) is left to core. */
+:root .wp-block-xfn-relationship-directory:is(.has-text-color, .has-background):not(.has-link-color, [class*="wp-elements-"]) a:not(.xfn-pill) {
+	color: inherit;
+}
+
+/* Pills: color by relationship family, through the plugin's custom properties. */
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) .xfn-pill {
+	--xfn-pill-bg: color-mix(in srgb, var(--cr-black) 6%, var(--cr-white));
+	--xfn-pill-border: color-mix(in srgb, var(--cr-black) 13%, var(--cr-white));
+	--xfn-pill-color: color-mix(in srgb, var(--cr-black) 88%, var(--cr-white));
+}
+
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) :is(.xfn-pill-friend, .xfn-pill-acquaintance, .xfn-pill-contact) {
+	--xfn-pill-bg: color-mix(in srgb, var(--cr-sage) 9%, var(--cr-white));
+	--xfn-pill-border: var(--cr-sage);
+	--xfn-pill-color: color-mix(in srgb, var(--cr-sage) 55%, var(--cr-black));
+}
+
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) .xfn-pill-met {
+	--xfn-pill-bg: color-mix(in srgb, var(--cr-russian-violet-soft) 5%, var(--cr-white));
+	--xfn-pill-border: color-mix(in srgb, var(--cr-russian-violet-soft) 63%, var(--cr-white));
+	--xfn-pill-color: color-mix(in srgb, var(--cr-russian-violet-soft) 90%, var(--cr-white));
+}
+
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) :is(.xfn-pill-co-worker, .xfn-pill-colleague) {
+	--xfn-pill-bg: color-mix(in srgb, var(--cr-coral) 7%, var(--cr-white));
+	--xfn-pill-border: color-mix(in srgb, var(--cr-coral) 88%, var(--cr-black));
+	--xfn-pill-color: color-mix(in srgb, var(--cr-coral) 88%, var(--cr-black));
+}
+
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) :is(.xfn-pill-co-resident, .xfn-pill-neighbor) {
+	--xfn-pill-bg: color-mix(in srgb, var(--cr-selective-yellow) 9%, var(--cr-white));
+	--xfn-pill-border: color-mix(in srgb, var(--cr-selective-yellow) 88%, var(--cr-black));
+	--xfn-pill-color: color-mix(in srgb, var(--cr-selective-yellow) 55%, var(--cr-black));
+}
+
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) :is(.xfn-pill-child, .xfn-pill-parent, .xfn-pill-sibling, .xfn-pill-spouse, .xfn-pill-kin) {
+	--xfn-pill-bg: color-mix(in srgb, var(--cr-ut-orange) 8%, var(--cr-white));
+	--xfn-pill-border: var(--cr-ut-orange);
+	--xfn-pill-color: color-mix(in srgb, var(--cr-ut-orange) 56%, var(--cr-black));
+}
+
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) :is(.xfn-pill-muse, .xfn-pill-crush, .xfn-pill-date, .xfn-pill-sweetheart) {
+	--xfn-pill-bg: color-mix(in srgb, var(--cr-mauve) 10%, var(--cr-white));
+	--xfn-pill-border: var(--cr-mauve);
+	--xfn-pill-color: color-mix(in srgb, var(--cr-mauve) 94%, var(--cr-black));
+}
+
+:is(.wp-block-xfn-relationship-directory, .xfn-tooltip) .xfn-pill-me {
+	--xfn-pill-border: color-mix(in srgb, var(--cr-black) 88%, var(--cr-white));
+}
+
+/* Pills: geometry. */
+.wp-block-xfn-relationship-directory .xfn-pill,
+.xfn-tooltip-anchor .xfn-tooltip .xfn-pill {
+	padding: 3px 8px;
+	border-radius: 2px;
+	font-size: 11px;
+}
+
+.wp-block-xfn-relationship-directory :is(.xfn-pill-child, .xfn-pill-parent, .xfn-pill-sibling, .xfn-pill-spouse, .xfn-pill-kin),
+.xfn-tooltip-anchor .xfn-tooltip :is(.xfn-pill-child, .xfn-pill-parent, .xfn-pill-sibling, .xfn-pill-spouse, .xfn-pill-kin) {
+	font-size: var(--cr-text-xs);
+}
+
+/* Active filter: the family colors stay; bold label and an inset rule mark the state. */
+.wp-block-xfn-relationship-directory .xfn-pill.xfn-pill--active {
+	background: var(--xfn-pill-bg);
+	box-shadow: inset 0 0 0 1px var(--xfn-pill-color), var(--cr-shadow-hard);
+}
+
+/* Filter hover: the gray fill the directory always had; the family text color, 20% darker, keeps 4.5:1 on it. */
+.wp-block-xfn-relationship-directory .xfn-directory__filter-btn.xfn-pill:hover {
+	border-color: var(--xfn-pill-border);
+	background: color-mix(in srgb, var(--cr-black) 12%, var(--cr-white));
+	color: color-mix(in srgb, var(--xfn-pill-color) 80%, var(--cr-black));
+	text-decoration: none;
+}
+
+/* Tooltip: a fixed dark card whose text color follows the link, as before. */
+.xfn-tooltip-anchor .xfn-tooltip {
+	bottom: calc(100% + var(--cr-space-xs));
+	padding: var(--cr-space-xs) var(--cr-space-sm);
+	border: 0;
+	border-radius: var(--cr-space-2xs);
+	background: var(--cr-photocopier-blk);
+	color: inherit;
+}
+
+.xfn-tooltip-anchor .xfn-tooltip__arrow {
+	border-top-color: var(--cr-photocopier-blk);
+}
+
+.xfn-tooltip-anchor .xfn-tooltip .xfn-pill {
+	border-color: color-mix(in srgb, var(--cr-white) 20%, transparent);
+}

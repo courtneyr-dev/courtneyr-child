@@ -8,6 +8,7 @@
 declare( strict_types = 1 );
 
 require __DIR__ . '/read-bootstrap.php';
+cr_read_setup_artifacts();
 
 use function Courtneyr\Child\Journal\card_attrs;
 use function Courtneyr\Child\SingleRead\add_title_lede;
@@ -188,9 +189,11 @@ cr_read_group(
 cr_read_group(
 	'title lede prints one precise rating and calendar date',
 	static function (): void {
-		cr_read_reset();
+		$post                      = cr_read_reset();
 		$GLOBALS['cr_read_blocks'] = array( cr_read_single_block() );
-		$html = add_title_lede( '<h1>Reading now</h1>', array( 'blockName' => 'core/post-title' ) );
+		$title                     = array( 'blockName' => 'core/post-title', 'attrs' => array( 'level' => 1 ) );
+		$current                   = new WP_Block( array( 'postId' => $post->ID ) );
+		$html                      = add_title_lede( '<h1>Reading now</h1>', $title, $current );
 		cr_read_contains( 'cr-read__author', $html, 'public keeps the author element' );
 		cr_read_contains( 'A. Reader', $html, 'public keeps the author text' );
 		cr_read_contains( 'Currently Reading', $html, 'status' );
@@ -203,7 +206,7 @@ cr_read_group(
 		$post = cr_read_reset();
 		$GLOBALS['cr_read_blocks']              = array( cr_read_single_block() );
 		$GLOBALS['cr_read_protected'][ $post->ID ] = true;
-		$html = add_title_lede( '<h1>Reading now</h1>', array( 'blockName' => 'core/post-title' ) );
+		$html = add_title_lede( '<h1>Reading now</h1>', $title, $current );
 		cr_read_not_contains( 'cr-read__author', $html, 'protected drops the author element' );
 		cr_read_not_contains( 'A. Reader', $html, 'protected drops the author text' );
 		cr_read_not_contains( 'cr-journal__rating', $html, 'protected drops the rating' );
@@ -212,10 +215,27 @@ cr_read_group(
 
 		cr_read_reset();
 		$GLOBALS['cr_read_blocks'] = array( cr_read_single_block( array( 'readStatus' => 'nope' ) ) );
-		$html = add_title_lede( '<h1>Reading now</h1>', array( 'blockName' => 'core/post-title' ) );
+		$html = add_title_lede( '<h1>Reading now</h1>', $title, $current );
 		cr_read_contains( 'Other', $html, 'invalid status label' );
 		cr_read_not_contains( 'Currently Reading', $html, 'invalid status is not reading' );
 		cr_read_not_contains( 'cr-read__status-progress', $html, 'invalid status has no progress' );
+	}
+);
+
+cr_read_group(
+	'title lede stays on the queried Read heading',
+	static function (): void {
+		$post                      = cr_read_reset();
+		$GLOBALS['cr_read_blocks'] = array( cr_read_single_block() );
+		$title                     = array( 'blockName' => 'core/post-title', 'attrs' => array( 'level' => 1 ) );
+		$related                   = new WP_Block( array( 'postId' => $post->ID + 1 ) );
+		$current                   = new WP_Block( array( 'postId' => $post->ID ) );
+		$secondary                 = array( 'blockName' => 'core/post-title', 'attrs' => array( 'level' => 2 ) );
+
+		cr_read_same( '<h1>Related book</h1>', add_title_lede( '<h1>Related book</h1>', $title, $related ), 'a different post cannot receive the lede' );
+		cr_read_same( '<h2>Reading now</h2>', add_title_lede( '<h2>Reading now</h2>', $secondary, $current ), 'a secondary title of the current post stays unchanged' );
+		cr_read_same( '<h1>Reading now</h1>', add_title_lede( '<h1>Reading now</h1>', $title, new WP_Block() ), 'a title without post context stays unchanged' );
+		cr_read_contains( 'cr-read__author', add_title_lede( '<h1>Reading now</h1>', $title, $current ), 'the current post H1 still receives the lede' );
 	}
 );
 
@@ -311,6 +331,7 @@ cr_read_group(
 				: array( 'source' => 'cover', 'attachment_id' => 0, 'url' => 'https://media.test/plugin-cover.jpg', 'alt' => 'Plugin alt' );
 			$GLOBALS['cr_read_attachments'][81] = 'https://media.test/featured-first.jpg';
 			$html = journal_page( cr_read_single_card( $with_card_cover ), array( 'blockName' => 'core/post-content' ) );
+			cr_read_same( 1, substr_count( $html, 'is-style-cr-book' ), 'one journal book artifact marker' );
 			cr_read_not_contains( 'Good books', $html, 'first slogan' );
 			cr_read_not_contains( 'Pages over pixels', $html, 'second slogan' );
 			cr_read_not_contains( 'peek inside', $html, 'sample slogan' );
@@ -326,6 +347,45 @@ cr_read_group(
 			$footer = preg_match( '/<footer class="cr-journal__meta">.*?<\/footer>/s', $html, $m ) ? $m[0] : '';
 			cr_read_not_contains( 'Currently Reading', $footer, 'footer status absent' );
 		}
+	}
+);
+
+cr_read_group(
+	'journal page prints the decided record, and its own when the decision lacks a card or record',
+	static function (): void {
+		$post                      = cr_read_reset();
+		$GLOBALS['cr_read_blocks'] = array( cr_read_single_block() );
+		$GLOBALS['cr_wide_data']   = array(
+			'block'  => cr_read_single_block(),
+			'record' => '<section class="cr-test-decided-record"></section>',
+		);
+		$html = journal_page( cr_read_single_card(), array( 'blockName' => 'core/post-content' ) );
+		cr_read_contains( 'cr-test-decided-record', $html, 'decided record printed' );
+
+		$own = '';
+		foreach ( array( array( 'record' => '<section class="cr-test-decided-record"></section>' ), array( 'block' => cr_read_single_block() ), array() ) as $i => $partial ) {
+			$post                      = cr_read_reset();
+			$GLOBALS['cr_read_blocks'] = array( cr_read_single_block() );
+			$GLOBALS['cr_wide_data']   = null;
+			$own                       = journal_page( cr_read_single_card(), array( 'blockName' => 'core/post-content' ) );
+
+			$post                      = cr_read_reset();
+			$GLOBALS['cr_read_blocks'] = array( cr_read_single_block() );
+			$GLOBALS['cr_wide_data']   = $partial;
+			$warned                    = false;
+			set_error_handler(
+				static function () use ( &$warned ): bool {
+					$warned = true;
+					return true;
+				}
+			);
+			$html = journal_page( cr_read_single_card(), array( 'blockName' => 'core/post-content' ) );
+			restore_error_handler();
+			cr_read_assert( ! $warned, "partial decision $i: no PHP warning" );
+			cr_read_same( $own, $html, "partial decision $i: same journal as with no decision" );
+		}
+		cr_read_assert( false !== strpos( $own, 'cr-journal' ), 'the no-decision journal is a journal' );
+		$GLOBALS['cr_wide_data'] = null;
 	}
 );
 

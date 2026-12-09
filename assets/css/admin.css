@@ -1,173 +1,29 @@
 /* =============================================================================
-   courtneyr.dev admin theme — re-skin wp-admin in the site palette.
+   courtneyr.dev admin bar — the toolbar on the front end in the site palette.
 
-   Loaded via inc/enqueue.php on `admin_enqueue_scripts`. Targets the
-   stable WP admin selectors: #wpadminbar (top bar), #adminmenuwrap
-   (sidebar), #wpwrap, .wp-core-ui buttons, links, etc.
+   inc/enqueue.php loads this file on the front end only, when the admin bar
+   shows. wp-admin keeps core's light scheme (audit ticket 06), so every rule
+   here is scoped to #wpadminbar and nothing reaches the page's own forms.
 
-   Color vocabulary mirrors the front-end:
-     - Russian violet (#241c4a) → admin chrome (top bar, sidebar)
-     - Printer ivory (#fbfaf5)  → content surface
-     - UT orange (#fb8500)      → primary CTAs (Save, Publish)
-     - Cerulean (#126782)       → links + secondary accents
-     - Selective yellow (#ffb703) → focus + highlights
+   Color vocabulary mirrors the front end:
+     - Russian violet (#241c4a) → the bar
+     - Printer ivory (#fbfaf5)  → text on the bar
+     - UT orange (#fb8500)      → hovered submenu items
+     - Selective yellow (#ffb703) → current items and the logo on hover
 
-   Tokens are inlined as fallbacks so this file works even if
-   tokens.css isn't loaded in the admin context (which it isn't —
-   tokens.css is front-end-scoped).
+   Tokens are inlined because tokens.css doesn't style the bar's own markup.
    ============================================================================= */
 
-/* ============ Root variables for admin scope ============ */
-:root {
-	--cr-admin-chrome:       #241c4a;
-	--cr-admin-chrome-hover: #3d2f6e;
-	--cr-admin-surface:      #fbfaf5;
-	--cr-admin-surface-alt:  #f3eedc;
-	--cr-admin-ink:          #241c4a;
-	--cr-admin-ink-inverse:  #fbfaf5;
-	--cr-admin-cta:          #fb8500;
-	--cr-admin-cta-hover:    #e07700;
-	--cr-admin-link:         #126782;
-	--cr-admin-link-hover:   #fb8500;
-	--cr-admin-marker:       #ffb703;
-	--cr-admin-border:       #d4cfeb;
-
-	/* v0.5.27: override WP's built-in admin-theme color variables.
-	   These drive default hover/focus/active states across admin
-	   bar sub-menus, button focus rings, link colors, and various
-	   --wp-admin-theme-color descendants. Painting them in our
-	   palette stops the periwinkle/blue defaults bleeding through. */
-	--wp-admin-theme-color:           #fb8500 !important;
-	--wp-admin-theme-color--rgb:      251, 133, 0 !important;
-	--wp-admin-theme-color-darker-10: #e07700 !important;
-	--wp-admin-theme-color-darker-10--rgb: 224, 119, 0 !important;
-	--wp-admin-theme-color-darker-20: #c66800 !important;
-	--wp-admin-theme-color-darker-20--rgb: 198, 104, 0 !important;
-	--wp-admin-border-width-focus:    2px;
-}
-
-/* ============ Dark scheme (0.7.46, issue 17) ============
-   The admin follows the same stored preference as the front end
-   (localStorage "courtneyr-theme", set on <html data-theme> by the
-   no-flash script that inc/enqueue.php now prints in admin_head).
-   Explicit dark, or system + OS dark, flips the surface tokens; the
-   violet chrome, orange CTAs and yellow marker stay. */
-html[data-theme="dark"] {
-	--cr-admin-surface:      #1a1714;
-	--cr-admin-surface-alt:  #251f1c;
-	--cr-admin-ink:          #fbfaf5;
-	--cr-admin-link:         #8ecae6;
-	--cr-admin-link-hover:   #ffb703;
-	--cr-admin-border:       #3d3630;
-	color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) {
-	html:not([data-theme="light"]):not([data-theme="dark"]) {
-		--cr-admin-surface:      #1a1714;
-		--cr-admin-surface-alt:  #251f1c;
-		--cr-admin-ink:          #fbfaf5;
-		--cr-admin-link:         #8ecae6;
-		--cr-admin-link-hover:   #ffb703;
-		--cr-admin-border:       #3d3630;
-		color-scheme: dark;
-	}
-}
-/* Core surfaces that carry their own white/grey: paint them from the tokens
-   so the dark scheme reaches tables, cards, inputs, notices and the editor
-   chrome. Light mode keeps the same tokens, so nothing changes there. */
-#wpcontent,
-#wpfooter,
-.wrap,
-.widefat,
-.widefat thead th,
-.widefat tfoot th,
-.striped > tbody > :nth-child(odd),
-ul.striped > :nth-child(odd),
-.alternate,
-.card,
-.welcome-panel-column,
-.health-check-body,
-.plugin-card,
-.notice,
-.wp-core-ui .notice,
-#screen-meta,
-#screen-options-wrap,
-#contextual-help-wrap,
-.tablenav,
-input[type="text"],
-input[type="search"],
-input[type="url"],
-input[type="email"],
-input[type="number"],
-input[type="tel"],
-input[type="password"],
-textarea,
-select,
-.form-table,
-.interface-interface-skeleton__header,
-.interface-interface-skeleton__sidebar,
-.interface-interface-skeleton__secondary-sidebar,
-.interface-interface-skeleton__footer,
-.edit-post-meta-boxes-area,
-.editor-sidebar,
-.components-panel,
-.components-panel__body {
-	background-color: var(--cr-admin-surface);
-	color: var(--cr-admin-ink);
-}
-.widefat thead th,
-.widefat tfoot th,
-.postbox-header,
-.components-panel__header,
-.interface-interface-skeleton__header,
-.striped > tbody > :nth-child(odd),
-ul.striped > :nth-child(odd),
-.alternate {
-	background-color: var(--cr-admin-surface-alt);
-}
-.widefat,
-.widefat td,
-.widefat th,
-.card,
-.plugin-card,
-.notice,
-.form-table td,
-.form-table th,
-input[type="text"],
-input[type="search"],
-input[type="url"],
-input[type="email"],
-input[type="number"],
-input[type="tel"],
-input[type="password"],
-textarea,
-select,
-.interface-interface-skeleton__header,
-.interface-interface-skeleton__sidebar,
-.components-panel__body {
-	border-color: var(--cr-admin-border);
-}
-.widefat td,
-.widefat th,
-.form-table th,
-.form-table td,
-.wrap p,
-.wrap li,
-.wrap label,
-.postbox .inside,
-.description,
-.components-panel__body,
-.components-base-control__label {
-	color: var(--cr-admin-ink);
-}
-html[data-theme="dark"] .welcome-panel,
-html[data-theme="dark"] #wpbody-content .welcome-panel-content {
-	background-color: var(--cr-admin-surface-alt);
-	color: var(--cr-admin-ink);
-}
 
 /* ============ Top admin bar ============ */
 #wpadminbar {
+	/* Tokens, scoped to the bar so they never reach the page. */
+	--cr-admin-chrome:       #241c4a;
+	--cr-admin-chrome-hover: #3d2f6e;
+	--cr-admin-ink-inverse:  #fbfaf5;
+	--cr-admin-cta:          #fb8500;
+	--cr-admin-marker:       #ffb703;
+	--wp-admin-border-width-focus: 2px;
 	background: var(--cr-admin-chrome) !important;
 	color: var(--cr-admin-ink-inverse);
 }
@@ -191,49 +47,181 @@ html[data-theme="dark"] #wpbody-content .welcome-panel-content {
    (image #165). v0.5.66 painted every <li> dark — got the wrap row
    chrome-colored, but didn't stop the wrap (image #167). This is
    the union of all defenses. */
-#wpadminbar > #wp-toolbar {
-	display: flex;
-	flex-wrap: nowrap;
-	align-items: stretch;
-	background-color: var(--cr-admin-chrome);
-}
+/* Desktop only: at 782px and below core lays the bar out for phones, and
+   the single row pushed My account to 357-500px on a 390px screen, out of
+   view when focused (WCAG 2.4.11). */
+@media screen and (min-width: 783px) {
 
-#wpadminbar > #wp-toolbar > .ab-top-menu,
-#wpadminbar > #wp-toolbar > .ab-top-secondary {
-	display: flex;
-	flex-wrap: nowrap;
-	flex-shrink: 0;
-	align-items: stretch;
-	background-color: var(--cr-admin-chrome);
-}
+	#wpadminbar > #wp-toolbar {
+		display: flex;
+		flex-wrap: nowrap;
+		align-items: stretch;
+		background-color: var(--cr-admin-chrome);
+	}
 
-/* v0.5.68 — push the right-side admin bar items (`.ab-top-secondary`)
-   to the right edge of the bar. WP-default in flex layout sets this
-   on `.ab-top-secondary` directly; v0.5.67 forgot to carry it forward
-   when locking flex-shrink to 0, so secondary items rendered inline
-   with the primary items in DOM order (image #168). */
-#wpadminbar > #wp-toolbar > .ab-top-secondary {
-	margin-inline-start: auto;
-}
+	#wpadminbar > #wp-toolbar > .ab-top-menu,
+	#wpadminbar > #wp-toolbar > .ab-top-secondary {
+		display: flex;
+		flex-wrap: nowrap;
+		flex-shrink: 0;
+		align-items: stretch;
+		background-color: var(--cr-admin-chrome);
+	}
 
-#wpadminbar #wp-toolbar > .ab-top-menu > li,
-#wpadminbar #wp-toolbar > .ab-top-secondary > li {
-	flex-shrink: 0;
-	background-color: var(--cr-admin-chrome);
-}
+	/* v0.5.68 — push the right-side admin bar items (`.ab-top-secondary`)
+	   to the right edge of the bar. WP-default in flex layout sets this
+	   on `.ab-top-secondary` directly; v0.5.67 forgot to carry it forward
+	   when locking flex-shrink to 0, so secondary items rendered inline
+	   with the primary items in DOM order (image #168). */
+	#wpadminbar > #wp-toolbar > .ab-top-secondary {
+		margin-inline-start: auto;
+	}
 
-/* v0.5.68 — Perfmatters showed as "Per" (image #168) because the
-   item's <a> child kept a flex/width/overflow constraint inherited
-   from somewhere — flex-shrink:0 on the parent <li> wasn't enough.
-   Force every item content node to natural width with overflow
-   visible so labels never get clipped. */
-#wpadminbar #wp-toolbar > * > li > .ab-item,
-#wpadminbar #wp-toolbar > * > li > a.ab-item,
-#wpadminbar #wp-toolbar > * > li > .ab-empty-item {
-	flex: 0 0 auto;
-	min-width: max-content;
-	overflow: visible;
-	white-space: nowrap;
+	#wpadminbar #wp-toolbar > .ab-top-menu > li,
+	#wpadminbar #wp-toolbar > .ab-top-secondary > li {
+		flex-shrink: 0;
+		background-color: var(--cr-admin-chrome);
+	}
+
+	/* v0.5.68 — Perfmatters showed as "Per" (image #168) because the
+	   item's <a> child kept a flex/width/overflow constraint inherited
+	   from somewhere — flex-shrink:0 on the parent <li> wasn't enough.
+	   Force every item content node to natural width with overflow
+	   visible so labels never get clipped. */
+	#wpadminbar #wp-toolbar > * > li > .ab-item,
+	#wpadminbar #wp-toolbar > * > li > a.ab-item,
+	#wpadminbar #wp-toolbar > * > li > .ab-empty-item {
+		flex: 0 0 auto;
+		min-width: max-content;
+		overflow: visible;
+		white-space: nowrap;
+	}
+
+	/* A 75-character display name put the focused search at 990-1190px on a
+	   783px screen, out of view (WCAG 2.4.11); tokens.css's ul max-width also
+	   caps this list at 532px. The account is the one item that shrinks:
+	   its name ends in an ellipsis, the full name stays in the markup for
+	   screen readers, and the search never shrinks, so when it widens to
+	   200px on focus the name gives up the room. white-space: pre keeps the
+	   space in WordPress 7.1's "Howdy, ", now a flex item of its own. */
+	#wpadminbar > #wp-toolbar > .ab-top-secondary,
+	#wpadminbar #wp-toolbar > .ab-top-secondary > #wp-admin-bar-my-account {
+		flex-shrink: 1;
+		min-width: 0;
+	}
+
+	#wpadminbar #wp-toolbar > .ab-top-secondary > #wp-admin-bar-my-account > .ab-item {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		overflow: hidden;
+		white-space: pre;
+	}
+
+	#wpadminbar #wp-admin-bar-my-account > .ab-item > .display-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	#wpadminbar #wp-admin-bar-my-account > .ab-item > img {
+		flex-shrink: 0;
+	}
+
+	/* Eight plugin links ran the primary list past the edge: at 783px a
+	   focused link sat at 808-937px or under My account (WCAG 2.4.11). The
+	   list keeps its natural width while it fits; past that each item gives
+	   up width and its label ends in an ellipsis, down to 2.5rem, so every
+	   link stays on screen. The full label stays in the markup. Items keep
+	   core's position: relative, so a submenu opens under its own link. */
+	#wpadminbar > #wp-toolbar > #wp-admin-bar-root-default {
+		flex-shrink: 1;
+		min-width: 0;
+
+		/* tokens.css caps every ul at --cr-measure (720px here), which cut
+		   labels at 1280px with 594px of the bar free (2026-12-01). */
+		max-width: none;
+	}
+
+	#wpadminbar #wp-toolbar > #wp-admin-bar-root-default > li {
+		flex-shrink: 1;
+		min-width: 2.5rem;
+	}
+
+	#wpadminbar #wp-toolbar > #wp-admin-bar-root-default > li > .ab-item {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/* Icons only (Courtney, 2026-12-01): at about 830px the ellipsis cut
+	   her links to "E.", "C...", "Clear..." and "Pe...". When a label would
+	   be cut, assets/js/admin-bar-fit.js adds cr-ab-compact to the bar and
+	   cr-ab-iconic to each item with an icon. That item shows its icon in a
+	   2.5rem box; its label stays in the link, clipped, as the accessible
+	   name. An .ab-label span, or the span.cr-ab-text the script wraps a
+	   bare text label in, takes the visually-hidden clip. Items without an icon
+	   keep their text and the ellipsis above as the last resort, and the
+	   room the icons give back goes to them first. */
+	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic {
+		flex-shrink: 0;
+		min-width: 0;
+	}
+
+	/* admin-bar-fit.js sets this for one synchronous measurement, never a paint. */
+	#wpadminbar.cr-ab-measure #wp-toolbar > #wp-admin-bar-root-default > li {
+		flex-shrink: 0;
+	}
+
+	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic > .ab-item {
+		box-sizing: border-box;
+		inline-size: 2.5rem;
+		min-width: 0;
+		padding-inline: 0.625rem;
+		overflow: hidden;
+		text-overflow: clip;
+		white-space: nowrap;
+	}
+
+	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic > .ab-item > :is(.ab-label, .cr-ab-text) {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	/* The full label as a tooltip on hover and keyboard focus (WCAG 1.4.13).
+	   It hangs from the item, so the pointer can move onto it; Escape adds
+	   cr-ab-tip-off until pointer and focus leave (admin-bar-fit.js). The
+	   alt text after the slash keeps it out of the accessibility tree: the
+	   link already has the label as its name. A submenu opens below it. */
+	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic:is(:hover, :focus-within):not(.cr-ab-tip-off)::after {
+		content: attr(data-cr-ab-tip);
+		content: attr(data-cr-ab-tip) / "";
+		position: absolute;
+		inset-block-start: 100%;
+		inset-inline-start: 0;
+		z-index: 100000;
+		box-sizing: border-box;
+		block-size: 1.75rem;
+		padding: 0 0.5rem;
+		background: var(--cr-admin-chrome);
+		border: 1px solid var(--cr-admin-ink-inverse);
+		color: var(--cr-admin-ink-inverse);
+		font-size: 13px;
+		line-height: 2; /* 26px, inside the 1px borders */
+		white-space: nowrap;
+	}
+
+	#wpadminbar.cr-ab-compact #wp-toolbar > #wp-admin-bar-root-default > li.cr-ab-iconic:is(:hover, :focus-within):not(.cr-ab-tip-off) > .ab-sub-wrapper {
+		margin-block-start: 1.75rem;
+	}
 }
 
 #wpadminbar .ab-label,
@@ -418,7 +406,14 @@ html[data-theme="dark"] #wpbody-content .welcome-panel-content {
 #wpadminbar #adminbarsearch input.adminbar-input {
 	background: var(--cr-admin-chrome-hover) !important;
 	color: var(--cr-admin-ink-inverse) !important;
-	border: 1px solid rgba(251, 250, 245, 0.3) !important;
+	/* Solid ivory: the 30% ivory border measured 2.59:1 on the bar (SC 1.4.11 wants 3:1). */
+	border: 1px solid var(--cr-admin-ink-inverse) !important;
+}
+/* The fill above is !important, so core's focus change never shows; the
+   yellow ring is 8.98:1 on the bar (WCAG 1.4.11). */
+#wpadminbar #adminbarsearch input.adminbar-input:focus {
+	outline: 2px solid var(--cr-admin-marker) !important;
+	outline-offset: 0;
 }
 /* Logo (the wp icon at far left) */
 #wpadminbar #wp-admin-bar-wp-logo > .ab-item .ab-icon:before {
@@ -428,446 +423,9 @@ html[data-theme="dark"] #wpbody-content .welcome-panel-content {
 	color: var(--cr-admin-marker) !important;
 }
 
-/* ============ Sidebar menu (#adminmenu) ============ */
-#adminmenuback,
-#adminmenuwrap,
-#adminmenu,
-#adminmenu .wp-submenu {
-	background: var(--cr-admin-chrome) !important;
-}
-#adminmenu li.wp-menu-separator {
-	background: rgba(251, 250, 245, 0.1) !important;
-	border-color: rgba(251, 250, 245, 0.1) !important;
-}
-#adminmenu a {
-	color: var(--cr-admin-ink-inverse) !important;
-}
-#adminmenu div.wp-menu-image:before,
-#adminmenu .wp-submenu-head {
-	color: var(--cr-admin-ink-inverse) !important;
-}
-#adminmenu li.menu-top:hover,
-#adminmenu li.opensub > a.menu-top,
-#adminmenu li > a.menu-top:focus {
-	background: var(--cr-admin-chrome-hover) !important;
-	color: var(--cr-admin-marker) !important;
-}
-#adminmenu li.menu-top:hover div.wp-menu-image:before,
-#adminmenu li.opensub > a.menu-top div.wp-menu-image:before {
-	color: var(--cr-admin-marker) !important;
-}
-
-/* Active menu item — orange marker accent */
-#adminmenu li.wp-menu-open,
-#adminmenu li.current,
-#adminmenu li a.current,
-#adminmenu li.wp-has-current-submenu > a.menu-top,
-.folded #adminmenu li.current.menu-top,
-.folded #adminmenu li.wp-has-current-submenu {
-	background: var(--cr-admin-cta) !important;
-	color: var(--cr-admin-chrome) !important;
-}
-#adminmenu li.wp-menu-open div.wp-menu-image:before,
-#adminmenu li.current div.wp-menu-image:before,
-#adminmenu li.wp-has-current-submenu div.wp-menu-image:before {
-	color: var(--cr-admin-chrome) !important;
-}
-#adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
-#adminmenu .wp-submenu .wp-submenu-head {
-	background: var(--cr-admin-chrome-hover) !important;
-	color: var(--cr-admin-marker) !important;
-}
-
-/* Submenu items */
-#adminmenu .wp-submenu a {
-	color: rgba(251, 250, 245, 0.85) !important;
-}
-#adminmenu .wp-submenu a:hover,
-#adminmenu .wp-submenu a:focus,
-#adminmenu .wp-submenu li.current a {
-	color: var(--cr-admin-marker) !important;
-	background: transparent !important;
-}
-
-/* v0.5.47: WCAG fix — WP core's default rules paint
-   `.wp-submenu li.current` with `var(--wp-admin-theme-color)`, which
-   we themed to ut-orange (#fb8500). Yellow `--cr-admin-marker`
-   (#ffb703) text on ut-orange bg = ~1.7:1, fails WCAG 1.4.3 by a
-   wide margin (image #132 — "Available Tools" current submenu item).
-   Override the LI bg to dark navy (matches the rest of the submenu
-   surface) so the yellow text reads at ~12:1 against the chrome,
-   AND give the LI an orange left-border accent so the "current"
-   visual cue stays explicit without relying on bg color. */
-#adminmenu .wp-submenu li.current,
-#adminmenu .wp-submenu li.current:hover,
-#adminmenu .wp-submenu li.current:focus,
-#adminmenu .wp-submenu .current,
-#adminmenu .wp-submenu .current:hover,
-#adminmenu .wp-submenu .current:focus {
-	background: var(--cr-admin-chrome) !important;
-	background-color: var(--cr-admin-chrome) !important;
-	border-left: 3px solid var(--cr-admin-cta) !important;
-}
-#adminmenu .wp-submenu li.current a,
-#adminmenu .wp-submenu .current a {
-	color: var(--cr-admin-marker) !important;
-	background: transparent !important;
-	background-color: transparent !important;
-	font-weight: 600;
-}
-
-/* Collapse button at bottom of sidebar */
-#collapse-menu {
-	color: rgba(251, 250, 245, 0.7) !important;
-}
-#collapse-menu:hover {
-	color: var(--cr-admin-marker) !important;
-}
-
-/* ============ Primary content area ============ */
-html.wp-toolbar {
-	background: var(--cr-admin-surface);
-}
-#wpbody-content {
-	color: var(--cr-admin-ink);
-}
-
-/* Headings */
-.wrap h1,
-.wrap h1.wp-heading-inline,
-#wpbody-content h2 {
-	color: var(--cr-admin-ink);
-}
-
-/* ============ Buttons (.wp-core-ui) ============ */
-.wp-core-ui .button-primary {
-	background: var(--cr-admin-cta) !important;
-	border-color: var(--cr-admin-cta) !important;
-	color: var(--cr-admin-chrome) !important;
-	text-shadow: none !important;
-	box-shadow: 2px 2px 0 var(--cr-admin-chrome) !important;
-	font-weight: 700 !important;
-}
-.wp-core-ui .button-primary:hover,
-.wp-core-ui .button-primary:focus,
-.wp-core-ui .button-primary:active {
-	background: var(--cr-admin-cta-hover) !important;
-	border-color: var(--cr-admin-cta-hover) !important;
-	color: var(--cr-admin-chrome) !important;
-	box-shadow: 1px 1px 0 var(--cr-admin-chrome) !important;
-	transform: translate(1px, 1px);
-}
-.wp-core-ui .button-primary:focus {
-	outline: 2px solid var(--cr-admin-marker) !important;
-	outline-offset: 2px;
-}
-
-.wp-core-ui .button,
-.wp-core-ui .button-secondary {
-	background: var(--cr-admin-surface) !important;
-	border-color: var(--cr-admin-chrome) !important;
-	color: var(--cr-admin-chrome) !important;
-}
-.wp-core-ui .button:hover,
-.wp-core-ui .button-secondary:hover {
-	background: var(--cr-admin-surface-alt) !important;
-	border-color: var(--cr-admin-chrome) !important;
-	color: var(--cr-admin-chrome) !important;
-}
-
-/* ============ Links inside content ============ */
-#wpbody-content a:not(.button):not(.button-primary):not(.media-menu-item):not(.row-title):not(.wp-color-result),
-.wrap a:not(.button):not(.button-primary):not(.row-title) {
-	color: var(--cr-admin-link);
-}
-#wpbody-content a:not(.button):not(.button-primary):not(.media-menu-item):hover,
-.wrap a:not(.button):not(.button-primary):hover {
-	color: var(--cr-admin-link-hover);
-}
-
-/* Row titles in list tables — make them prominent */
-.row-title {
-	color: var(--cr-admin-ink) !important;
-	font-weight: 700;
-}
-.row-title:hover {
-	color: var(--cr-admin-link-hover) !important;
-}
-
-/* ============ Notices ============ */
-.notice,
-div.error,
-div.updated {
-	border-left-width: 4px !important;
-	background: var(--cr-admin-surface) !important;
-}
-.notice-success,
-div.updated {
-	border-left-color: var(--cr-admin-cta) !important;
-}
-.notice-info {
-	border-left-color: var(--cr-admin-link) !important;
-}
-.notice-warning {
-	border-left-color: var(--cr-admin-marker) !important;
-}
-.notice-error,
-div.error {
-	border-left-color: #d63240 !important;
-}
-
-/* ============ Form inputs ============ */
-input[type="text"]:focus,
-input[type="email"]:focus,
-input[type="url"]:focus,
-input[type="password"]:focus,
-input[type="search"]:focus,
-input[type="number"]:focus,
-input[type="tel"]:focus,
-textarea:focus,
-select:focus {
-	border-color: var(--cr-admin-link) !important;
-	box-shadow: 0 0 0 1px var(--cr-admin-link) !important;
-	outline: 2px solid transparent !important;
-}
-
-/* ============ List tables ============ */
-.wp-list-table thead th,
-.wp-list-table tfoot th {
-	background: var(--cr-admin-surface-alt) !important;
-	color: var(--cr-admin-ink) !important;
-	font-weight: 700;
-}
-.wp-list-table thead th a,
-.wp-list-table tfoot th a {
-	color: var(--cr-admin-ink) !important;
-}
-.wp-list-table tbody tr:hover,
-.wp-list-table tbody tr:focus-within {
-	background: rgba(251, 183, 3, 0.08) !important;
-}
-
-/* ============ Tabs (nav-tab) ============ */
-.nav-tab-active,
-.nav-tab-active:hover,
-.nav-tab-active:focus {
-	background: var(--cr-admin-surface) !important;
-	border-bottom-color: var(--cr-admin-surface) !important;
-	color: var(--cr-admin-ink) !important;
-	font-weight: 700;
-}
-.nav-tab {
-	background: var(--cr-admin-surface-alt) !important;
-	border-color: var(--cr-admin-border) !important;
-	color: var(--cr-admin-ink) !important;
-}
-.nav-tab:hover,
-.nav-tab:focus {
-	background: var(--cr-admin-surface) !important;
-	color: var(--cr-admin-link-hover) !important;
-}
-
-/* ============ Postbox / metabox ============ */
-.postbox {
-	border-color: var(--cr-admin-border) !important;
-	background: var(--cr-admin-surface) !important;
-}
-.postbox > .postbox-header {
-	border-bottom-color: var(--cr-admin-border) !important;
-	background: var(--cr-admin-surface-alt) !important;
-}
-.postbox .hndle {
-	color: var(--cr-admin-ink) !important;
-}
-
-/* ============ "At a glance" dashboard widget icons ============ */
-#dashboard_right_now li a:before,
-#dashboard_right_now li span:before {
-	color: var(--cr-admin-link) !important;
-}
-
-/* ============ Block editor canvas frame (admin chrome only) ============
-   Don't override the canvas itself — the theme's own styles handle that.
-   Just tint the editor toolbar + sidebar to match the rest of admin. */
-.edit-post-header,
-.editor-header {
-	background: var(--cr-admin-surface) !important;
-	border-bottom: 1px solid var(--cr-admin-border) !important;
-}
-.edit-post-sidebar,
-.editor-sidebar {
-	background: var(--cr-admin-surface) !important;
-}
-
-/* v0.5.28: editor List View — selected row was rendering with WP's
-   periwinkle/cyan default (image #113), unreadable. Force ink-color
-   text on a marker-yellow tint background for the selected row, with
-   chrome-dark text on cta-orange for hover/branch-selected. Block
-   icon also needs explicit color so it doesn't inherit default cyan. */
-.block-editor-list-view-block-contents.is-selected,
-.block-editor-list-view-leaf.is-selected,
-.block-editor-list-view-leaf.is-selected > .block-editor-list-view-block-contents,
-.block-editor-list-view-leaf.is-branch-selected > .block-editor-list-view-block-contents {
-	background: var(--cr-admin-marker) !important;
-	color: var(--cr-admin-chrome) !important;
-}
-.block-editor-list-view-block-contents:hover,
-.block-editor-list-view-leaf:hover > .block-editor-list-view-block-contents {
-	background: var(--cr-admin-cta) !important;
-	color: var(--cr-admin-chrome) !important;
-}
-.block-editor-list-view-block-contents.is-selected svg,
-.block-editor-list-view-block-contents.is-selected .block-editor-block-icon,
-.block-editor-list-view-leaf.is-selected svg,
-.block-editor-list-view-leaf.is-branch-selected svg,
-.block-editor-list-view-block-contents:hover svg {
-	fill: var(--cr-admin-chrome) !important;
-	color: var(--cr-admin-chrome) !important;
-}
-/* Default (non-selected) list view items — readable ink on surface */
-.block-editor-list-view-tree .block-editor-list-view-block-contents {
-	color: var(--cr-admin-ink) !important;
-}
-.block-editor-list-view-tree .block-editor-list-view-block-contents .block-editor-block-icon svg {
-	fill: var(--cr-admin-ink) !important;
-}
-
 /* ============ "Howdy, [user]" greeting + account chrome ============ */
 #wpadminbar #wp-admin-bar-my-account .display-name,
 #wpadminbar #wp-admin-bar-user-info .display-name,
 #wpadminbar #wp-admin-bar-user-info .username {
 	color: var(--cr-admin-ink-inverse) !important;
-}
-
-/* ============ Body class hooks for subtle handle ============ */
-body.wp-admin {
-	color: var(--cr-admin-ink);
-}
-
-/* v0.5.54 — post-publish panel "View Post" button contrast (image #138).
-   The panel's primary button picks up russian-violet bg from
-   --wp-components-color-accent, but its text/icon stayed at the default
-   cerulean-ish link color, ~2.65:1 contrast — fails WCAG AA. Force ivory
-   text + chevron icon to ~17:1 contrast against the navy bg. Scope
-   limited to the post-publish panel so we don't flatten button styling
-   across the rest of the editor. */
-/* v0.6.8 — narrowed. The original selectors matched EVERY button in the
-   publish flow, including the pre-publish checklist's panel toggles
-   ("Visibility: Public", "Publish: Immediately", "Yoast SEO") and the
-   Cancel button, which sit on white — ivory on white is invisible.
-   Ivory belongs only on the buttons that actually have the violet fill. */
-.editor-post-publish-panel .components-button.is-primary,
-.editor-post-publish-panel__postpublish .components-button.is-primary,
-.editor-post-publish-panel__postpublish-buttons .components-button.is-primary {
-	color: var(--cr-printer-ivory, #fbfaf5) !important;
-}
-.editor-post-publish-panel .components-button.is-primary svg,
-.editor-post-publish-panel__postpublish .components-button.is-primary svg,
-.editor-post-publish-panel__postpublish-buttons .components-button.is-primary svg {
-	fill: currentColor !important;
-}
-
-/* Everything else in the publish flow reads as ink on white: panel
-   toggles, Cancel, and any tertiary/link buttons. */
-.editor-post-publish-panel .components-panel__body-toggle,
-.editor-post-publish-panel .components-button:not(.is-primary),
-.editor-post-publish-panel__prepublish .components-button:not(.is-primary),
-.editor-post-publish-panel__prepublish .components-panel__body-title {
-	color: var(--cr-admin-ink, #241c4a) !important;
-}
-.editor-post-publish-panel .components-panel__body-toggle svg,
-.editor-post-publish-panel .components-button:not(.is-primary) svg {
-	fill: currentColor !important;
-}
-/* Section labels in the panel ("What's next?", "POST ADDRESS",
-   "Yoast SEO") and link labels ("Facebook", "X") need to stay
-   in admin-ink for readability against the panel's white bg. */
-.editor-post-publish-panel__postpublish-header,
-.editor-post-publish-panel__postpublish-subheader,
-.editor-post-publish-panel__postpublish label,
-.editor-post-publish-panel__postpublish .post-publish-panel__postpublish-subheader {
-	color: var(--cr-admin-ink, #241c4a) !important;
-}
-
-/* Dark scheme only: plugin notices and the welcome panel columns ship their
-   own white, so they need the stronger hand; screen-meta buttons sit on the
-   chrome and need the ink. */
-html[data-theme="dark"] .welcome-panel-column-container,
-html[data-theme="dark"] .welcome-panel-column,
-html[data-theme="dark"] .notice,
-html[data-theme="dark"] .yoast-notification,
-html[data-theme="dark"] .cmplz-notice,
-html[data-theme="dark"] .updated,
-html[data-theme="dark"] .error,
-html[data-theme="dark"] #screen-meta-links .show-settings,
-html[data-theme="dark"] .postbox .inside,
-html[data-theme="dark"] .components-popover__content,
-html[data-theme="dark"] .components-dropdown-menu__menu {
-	background: var(--cr-admin-surface-alt) !important;
-	color: var(--cr-admin-ink) !important;
-}
-@media (prefers-color-scheme: dark) {
-	html:not([data-theme="light"]):not([data-theme="dark"]) .welcome-panel-column-container,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .welcome-panel-column,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .notice,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .yoast-notification,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .cmplz-notice,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .updated,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .error,
-	html:not([data-theme="light"]):not([data-theme="dark"]) #screen-meta-links .show-settings,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .postbox .inside,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .components-popover__content,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .components-dropdown-menu__menu {
-		background: var(--cr-admin-surface-alt) !important;
-		color: var(--cr-admin-ink) !important;
-	}
-}
-html[data-theme="dark"] .welcome-panel-column h3,
-html[data-theme="dark"] .welcome-panel-column p,
-html[data-theme="dark"] .notice p,
-html[data-theme="dark"] .postbox .inside p,
-html[data-theme="dark"] .postbox .inside li {
-	color: var(--cr-admin-ink) !important;
-}
-
-/* Dark scheme: list-table cells and secondary buttons carry core's own ink
-   at higher specificity; force the tokens there. */
-html[data-theme="dark"] .widefat td,
-html[data-theme="dark"] .widefat th,
-html[data-theme="dark"] .widefat td p,
-html[data-theme="dark"] .widefat .column-date,
-html[data-theme="dark"] .subsubsub,
-html[data-theme="dark"] .tablenav .displaying-num,
-html[data-theme="dark"] .tablenav-pages,
-html[data-theme="dark"] .wp-core-ui .button,
-html[data-theme="dark"] .wp-core-ui .button-secondary,
-html[data-theme="dark"] .wp-core-ui select,
-html[data-theme="dark"] .wp-core-ui input[type="search"] {
-	color: var(--cr-admin-ink) !important;
-}
-html[data-theme="dark"] .wp-core-ui .button,
-html[data-theme="dark"] .wp-core-ui .button-secondary,
-html[data-theme="dark"] .wp-core-ui select {
-	background: var(--cr-admin-surface-alt) !important;
-	border-color: var(--cr-admin-border) !important;
-}
-@media (prefers-color-scheme: dark) {
-	html:not([data-theme="light"]):not([data-theme="dark"]) .widefat td,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .widefat th,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .widefat td p,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .subsubsub,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .tablenav .displaying-num,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .tablenav-pages,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .wp-core-ui .button,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .wp-core-ui .button-secondary,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .wp-core-ui select,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .wp-core-ui input[type="search"] {
-		color: var(--cr-admin-ink) !important;
-	}
-	html:not([data-theme="light"]):not([data-theme="dark"]) .wp-core-ui .button,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .wp-core-ui .button-secondary,
-	html:not([data-theme="light"]):not([data-theme="dark"]) .wp-core-ui select {
-		background: var(--cr-admin-surface-alt) !important;
-		border-color: var(--cr-admin-border) !important;
-	}
 }

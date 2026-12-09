@@ -1,0 +1,746 @@
+{
+	"$comment": "Each entry permits one known editor-vs-front difference. It names both observed values, so a change to either side resurfaces it. An expired entry fails the run until someone reviews it. Fields: id, scope (context | style | pixel | render | quarantine), subject (id or *), key, property or class, editor, front, owner, reason, date, expires. A quarantine entry also names the views and failure kinds it covers (size-mismatch, diff, region, style, context); it never covers a missing root or node, an ambiguous key, a crash or a failed font.",
+	"entries": [
+		{
+			"id": "core-is-dark-theme-body-class",
+			"scope": "context",
+			"subject": "*",
+			"class": "is-dark-theme",
+			"editor": "present",
+			"front": "absent",
+			"owner": "courtneyr-dev",
+			"reason": "Core adds is-dark-theme to the editor iframe body when the canvas background is dark (block-editor useDarkThemeBodyClassName). The front never prints it. Theme CSS must not key on it; core block-library CSS does.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30"
+		},
+		{
+			"id": "core-block-wrapper-position",
+			"scope": "style",
+			"subject": "*",
+			"key": "*",
+			"property": "position",
+			"editor": "relative",
+			"front": "static",
+			"owner": "courtneyr-dev",
+			"reason": "Core block-editor CSS sets .block-editor-block-list__block { position: relative } on every block wrapper so toolbars and drop zones can anchor, and .block-editor-block-list__layout { position: relative } on a block that holds inner blocks, such as Quote. Front blocks keep static. Matches only when the capture shows the cause: with those classes removed, the node computes the front's position. A theme rule that sets position in the editor fails.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30",
+			"cause": "core-wrapper"
+		},
+		{
+			"id": "core-editor-styles-wrapper-body-class",
+			"scope": "context",
+			"subject": "*",
+			"class": "editor-styles-wrapper",
+			"editor": "present",
+			"front": "absent",
+			"owner": "courtneyr-dev",
+			"reason": "Core's editor iframe body class. Theme CSS that also loads on the front names it to scope editor-only rules; the front never prints it.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30"
+		},
+		{
+			"id": "core-post-type-body-class",
+			"scope": "context",
+			"subject": "*",
+			"class": "post-type-post",
+			"editor": "present",
+			"front": "absent",
+			"owner": "courtneyr-dev",
+			"reason": "Core's editor iframe body class for the edited post type. Front CSS names it for editor-only rules; the front prints single-post instead.",
+			"date": "2026-11-30",
+			"expires": "2027-05-30"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-exercise-card-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-exercise-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-01-15"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-exercise-card--cr-race-bib-flicker",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-exercise-card--cr-race-bib",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-01-22"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-craft-card-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-craft-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-01-29"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-craft-card--cr-pegboard-tag-flicker",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-craft-card--cr-pegboard-tag",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-02-05"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-collection-item-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-collection-item",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) and 46436497098 in every view. It moved again between two attempts of CI run 46452211098 (desktop light, desktop dark). In one attempt its editor capture never repeated itself (unstable) at desktop dark. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-02-12"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-checkin-dashboard-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-checkin-dashboard",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-02-19"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-sleep-card-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-sleep-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs, and 46441668190) in desktop dark, desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-02-26"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-checkins-feed-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-checkins-feed",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Lists live check-ins, and its height changed between CI runs at a fixed SHA (Pixel 7 editor 998×992 against a recorded value that matched in pixel7 light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not fail the run. Give the feed fixed fixture data, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-03-05"
+		},
+		{
+			"id": "unavailable-plugin-xfn-blogroll-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-xfn-blogroll",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs, and 46441668190) in desktop dark, desktop light, pixel7 dark; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-03-12"
+		},
+		{
+			"id": "unavailable-plugin-xfn-relationship-badge-flicker",
+			"scope": "unavailable",
+			"subject": "plugin-xfn-relationship-badge",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-03-19"
+		},
+		{
+			"id": "unavailable-style-xfn-blogroll--pills-flicker",
+			"scope": "unavailable",
+			"subject": "style-xfn-blogroll--pills",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light, pixel7 dark, pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-03-26"
+		},
+		{
+			"id": "unavailable-style-xfn-blogroll--plain-flicker",
+			"scope": "unavailable",
+			"subject": "style-xfn-blogroll--plain",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop light, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-01-15"
+		},
+		{
+			"id": "unavailable-style-xfn-relationship-badge--pills-flicker",
+			"scope": "unavailable",
+			"subject": "style-xfn-relationship-badge--pills",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-01-22"
+		},
+		{
+			"id": "unavailable-style-core-gallery--card-deck-swipe-flicker",
+			"scope": "unavailable",
+			"subject": "style-core-gallery--card-deck-swipe",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark. It moved again between two attempts of CI run 46452211098 (desktop light). Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 47.245% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-01-29"
+		},
+		{
+			"id": "unavailable-style-xfn-relationship-badge--plain-flicker",
+			"scope": "unavailable",
+			"subject": "style-xfn-relationship-badge--plain",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, pixel7 dark, pixel7 light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-02-05"
+		},
+		{
+			"id": "unavailable-pattern-cr-home-field-notes-flicker",
+			"scope": "unavailable",
+			"subject": "pattern-cr-home-field-notes",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: size-mismatch differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in desktop dark, desktop light; it moved in more than one view, so it is quarantined in every view. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-02-12"
+		},
+		{
+			"id": "unavailable-style-core-post-terms--term-button-flicker",
+			"scope": "unavailable",
+			"subject": "style-core-post-terms--term-button",
+			"views": [
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: painted-font, size-mismatch, style differed between CI full matrices 46422603580, 46427264060, 46431231641 (and earlier runs) in pixel7 light. Its differences are captured and listed as quarantined but do not gate. Make the render settle deterministically, or give the harness a readiness signal for it, then delete this entry. Its share reached 100% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-02-19"
+		},
+		{
+			"id": "quarantine-style-core-preformatted--preformatted-dark",
+			"scope": "quarantine",
+			"subject": "style-core-preformatted--preformatted-dark",
+			"views": [
+				"pixel7 light"
+			],
+			"kinds": [
+				"diff",
+				"region"
+			],
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: passed in both attempts of CI run 46452211098, then at Pixel 7 light in run 46468750417 the front painted the block’s dark fill (26,23,20) from row 5 while the editor showed 33,26,60 there (2.38% of pixels, a 140.77 CSS px² region). Its differences are captured and listed as quarantined but do not gate. Find why the fill differs between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537. Re-derived 2026-12-01 after #405 (c8b8f5c, Wave 1 tokens) changed the theme: record run 46672891741 measured {\"diff\": {\"maxPct\": 2.699}, \"region\": {\"maxCssPx2\": 143.38, \"within\": {\"x\": 6, \"y\": 1, \"width\": 988, \"height\": 5}}} in every attempt, and the bound is that maximum, inside that box.",
+			"date": "2026-11-30",
+			"expires": "2027-02-26",
+			"bounds": {
+				"diff": {
+					"maxPct": 2.699
+				},
+				"region": {
+					"maxCssPx2": 143.38,
+					"within": {
+						"x": 6,
+						"y": 1,
+						"width": 988,
+						"height": 5
+					}
+				}
+			}
+		},
+		{
+			"id": "quarantine-style-core-quote--comment-card",
+			"scope": "quarantine",
+			"subject": "style-core-quote--comment-card",
+			"views": [
+				"desktop light"
+			],
+			"kinds": [
+				"unstable"
+			],
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: in record run 46515965533 at 77252ea, attempt 1 found the editor capture never repeated itself in 5 tries at desktop light (render unstable), while attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Give the harness a readiness signal for this block or make it settle, then delete this entry.",
+			"date": "2026-11-30",
+			"expires": "2027-03-05",
+			"bounds": {
+				"unstable": {
+					"side": "editor"
+				}
+			}
+		},
+		{
+			"id": "unavailable-style-core-code--dark-code-flicker",
+			"scope": "unavailable",
+			"subject": "style-core-code--dark-code",
+			"views": [
+				"pixel7 light"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: all four attempts of record runs 46515965533 and 46521303368 measured 92.8824% and a 17585.2 CSS px² region at Pixel 7 light, then run 46530747696 measured 92.8832% and a larger region there. Its differences are captured and listed as quarantined but do not gate. Find what moves in the dark code block between runs, then delete this entry. Its share reached 92.8832% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-03-12"
+		},
+		{
+			"id": "quarantine-style-core-image--media-boxed",
+			"scope": "quarantine",
+			"subject": "style-core-image--media-boxed",
+			"views": [
+				"pixel7 light"
+			],
+			"kinds": [
+				"region"
+			],
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: the largest changed region at Pixel 7 light was at most 161.09 CSS px² in all four attempts of record runs 46515965533 and 46521303368, then 254.11 CSS px² in run 46530747696. Its differences are captured and listed as quarantined but do not gate. Find why the boxed image's region moves between runs, then delete this entry. Bounds: each share and area is capped at the largest seen in runs 46515965533 through 46545317537. Re-derived 2026-12-01 after #405 (c8b8f5c, Wave 1 tokens) changed the theme: record run 46672891741 measured {\"region\": {\"maxCssPx2\": 144.69, \"within\": {\"x\": 0, \"y\": 189, \"width\": 997, \"height\": 1}}} in every attempt, and the bound is that maximum, inside that box.",
+			"date": "2026-11-30",
+			"expires": "2027-03-19",
+			"bounds": {
+				"region": {
+					"maxCssPx2": 144.69,
+					"within": {
+						"x": 0,
+						"y": 189,
+						"width": 997,
+						"height": 1
+					}
+				}
+			}
+		},
+		{
+			"id": "quarantine-style-core-gallery--map-pinned-geo",
+			"scope": "quarantine",
+			"subject": "style-core-gallery--map-pinned-geo",
+			"views": [
+				"pixel7 light"
+			],
+			"kinds": [
+				"region"
+			],
+			"bounds": {
+				"region": {
+					"maxCssPx2": 145.56,
+					"within": {
+						"x": 53,
+						"y": 807,
+						"width": 891,
+						"height": 2
+					}
+				}
+			},
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: in record run 46545317537, attempt 1 measured a 128.73 CSS px² changed region at Pixel 7 light and attempt 2 passed that view. Its differences are captured and listed as quarantined but do not gate. Bounds: a region up to the 128.73 CSS px² seen. Find what moves in the map gallery between runs, then delete this entry. Re-derived 2026-12-01 after #405 (c8b8f5c, Wave 1 tokens) changed the theme: record run 46672891741 measured {\"region\": {\"maxCssPx2\": 145.56, \"within\": {\"x\": 53, \"y\": 807, \"width\": 891, \"height\": 2}}} in every attempt, and the bound is that maximum, inside that box.",
+			"date": "2026-11-30",
+			"expires": "2027-03-26"
+		},
+		{
+			"id": "quarantine-style-core-group--cr-tape-desktop-dark-pinned-waiver",
+			"scope": "quarantine",
+			"subject": "style-core-group--cr-tape",
+			"views": [
+				"desktop dark"
+			],
+			"kinds": [
+				"diff",
+				"region",
+				"pinned"
+			],
+			"waiver": {
+				"cap": true,
+				"pinned": true
+			},
+			"bounds": {
+				"diff": {
+					"maxPct": 5.5
+				},
+				"region": {
+					"maxCssPx2": 1032,
+					"bbox": {
+						"x": 2,
+						"y": 130,
+						"width": 517,
+						"height": 3
+					}
+				},
+				"pinned": {
+					"gap": "gap-style-core-group--cr-tape-pixels",
+					"side": "editor",
+					"component": {
+						"x": 573,
+						"y": 1,
+						"width": 77,
+						"height": 1
+					},
+					"maxMeanShift": 12.3,
+					"outside": {
+						"maxDiffPct": 0.0056,
+						"maxCssPx2": 5
+					}
+				}
+			},
+			"owner": "courtneyr-dev",
+			"reason": "Courtney, 2026-12-05 3:35 p.m.: a per-entry waiver bounded to the observed regions. Attempt 1 of Editor parity runs 47465267229 (#427 at 9ceb140), 47537049923 (#420 at 5fdecbe) and 47546228933 (#421 at b9689db) failed this pair at desktop dark; attempt 2 of each passed at the same SHA. Every attempt 1 measured a 5.4044% share (attempt 2: 5.4025%), one region of 1032 CSS px² at {x 2, y 130, 517×3} (all 6 attempts), and a failed pinned check of gap-style-core-group--cr-tape-pixels: the editor pinned component at {x 573, y 1, 77×1} moved by a mean of 12.3, 8.7, -0.9 per channel (limit 4), with 0.0056% and 5 CSS px² of new pixels outside the pins. This lifts the 4% quarantine cap (to 5.5%) and the pinned check for those findings only: any other region, a recolor anywhere else or above 12.3 per channel, the front side, or more new pixels outside the pins still fails, and the gap is still checked on every run.",
+			"followUp": "find why the 77×1 component at y=1 recolors",
+			"date": "2026-12-05",
+			"expires": "2027-01-15"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-comic-card--cr-bagged-comic-flicker",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-comic-card--cr-bagged-comic",
+			"views": [
+				"pixel7 dark"
+			],
+			"kind": "flicker",
+			"owner": "courtneyr-dev",
+			"reason": "Nondeterministic at a fixed SHA: at Pixel 7 dark the root's margin-left and margin-right were 0px in the editor and 46px on the front in all 9 captures of runs 46515965533 through 46553205200, then matched in run 46557813666. Its differences are captured and listed as quarantined but do not gate. The margins move the layout, so the pixels change with them: record run 46561431413 measured 998×562 / 756×1024, 96.3992% and a 108160.87 CSS px² region in both attempts. Its share reached 96.3992% (bar 2%), so no bound can cite the known difference: the render differs wholesale between runs. It is excluded as flicker, reported as excluded and not counted as covered, until the render settles.",
+			"date": "2026-12-01",
+			"expires": "2027-01-15"
+		},
+		{
+			"id": "unavailable-block-term-chips--kind-chip",
+			"scope": "unavailable",
+			"subject": "block-term-chips--kind",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "unpaired",
+			"key": "chip",
+			"editor": 0,
+			"front": 0,
+			"reason": "Key \"chip\" matches 0 nodes in the editor and 0 on the front: the fixture post renders no term chip on either side, so the key has nothing to compare (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-29"
+		},
+		{
+			"id": "unavailable-pattern-cr-home-field-notes",
+			"scope": "unavailable",
+			"subject": "pattern-cr-home-field-notes",
+			"views": [
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "unstable",
+			"key": "root",
+			"side": "front",
+			"count": 5,
+			"reason": "At Pixel 7 the front capture never repeats itself in 5 tries, so there is no capture to compare (CI full matrices 46526173690 and 46535267547, both Pixel 7 views).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-02-05"
+		},
+		{
+			"id": "unavailable-pattern-cr-home-newsletter-reasons",
+			"scope": "unavailable",
+			"subject": "pattern-cr-home-newsletter-reasons",
+			"views": [
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "unstable",
+			"key": "root",
+			"side": "front",
+			"count": 5,
+			"reason": "At Pixel 7 the front capture never repeats itself in 5 tries, so there is no capture to compare (CI full matrices 46526173690 and 46535267547, both Pixel 7 views).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-02-12"
+		},
+		{
+			"id": "unavailable-pattern-cr-stream-item",
+			"scope": "unavailable",
+			"subject": "pattern-cr-stream-item",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "invalid-block",
+			"key": "root",
+			"side": "editor",
+			"count": 1,
+			"reason": "In the editor the canvas never settles for this pattern: a block in it shows a spinner or an invalid-block warning (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-02-19"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-bookmark-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-bookmark-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-02-26"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-event-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-event-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-03-05"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-favorite-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-favorite-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-03-12"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-rsvp-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-rsvp-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-03-19"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-tag-card",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-tag-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-03-26"
+		},
+		{
+			"id": "unavailable-plugin-post-kinds-indieweb-venue-detail",
+			"scope": "unavailable",
+			"subject": "plugin-post-kinds-indieweb-venue-detail",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-01-15"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-bookmark-card--cr-bookmark-index-card",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-bookmark-card--cr-bookmark-index-card",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "subject-missing",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the seeded post printed no .parity-subject group, so there is nothing to compare: the plugin block renders no markup for the fixture post (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-02-12"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-event-card--cr-flyer",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-event-card--cr-flyer",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-02-19"
+		},
+		{
+			"id": "unavailable-style-post-kinds-indieweb-rsvp-card--cr-event-ticket",
+			"scope": "unavailable",
+			"subject": "style-post-kinds-indieweb-rsvp-card--cr-event-ticket",
+			"views": [
+				"desktop dark",
+				"desktop light",
+				"pixel7 dark",
+				"pixel7 light"
+			],
+			"kind": "root-count",
+			"key": "root",
+			"side": "front",
+			"count": 0,
+			"reason": "On the front the subject root has 0 matches inside .parity-subject after 30 s: the block renders without the element the subject keys on (CI full matrices 46526173690 and 46535267547, every view).",
+			"owner": "courtneyr-dev",
+			"date": "2026-11-30",
+			"expires": "2027-02-26"
+		}
+	]
+}

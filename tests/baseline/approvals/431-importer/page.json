@@ -1,0 +1,36 @@
+{
+	"route": "page",
+	"binding": {
+		"base": "8bf1b67699a3f91cfa25e14b678bb2254a450d96",
+		"pr": 431
+	},
+	"approved_by": "Courtney (approved 2026-12-04)",
+	"reviewed": {
+		"run": 47443818167,
+		"base": "7fec4926d6b024fe30c52e0cb90c67445f2829da",
+		"head": "6a3e9e3b877516723b48295d70e7552a36aa0dc4"
+	},
+	"records": [
+		{"route":"page","view":"1280x800/light/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"1280x800/dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"1280x800/system-dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"412x839/light/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"412x839/dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"412x839/system-dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"320x800/light/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"320x800/dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"320x800/system-dark/out","kind":"bytes","fields":["bytes"],"target":"css","before":"511230","after":"511338"},
+		{"route":"page","view":"1280x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"1280x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"1280x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"412x839/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"412x839/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"412x839/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"320x800/light/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"320x800/dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"320x800/system-dark/in","kind":"bytes","fields":["bytes"],"target":"css","before":"608804","after":"608912"},
+		{"route":"page","view":"*/*/out","kind":"head","at":419,"fields":["head"],"target":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0' media='all' />","before":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0' media='all' />","after":""},
+		{"route":"page","view":"*/*/out","kind":"head","at":419,"fields":["head"],"target":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0.473b6349' media='all' />","before":"","after":"<link rel='stylesheet' id='swi-front-css' href='http://127.0.0.1:9400/wp-content/plugins/social-webmention-importer/assets/css/front.css?ver=0.6.0.473b6349' media='all' />"}
+	],
+	"pixels": {}
+}

@@ -21,8 +21,8 @@ $courtneyr_child_series_thesis = wp_kses(
 	)
 );
 ?>
-<!-- wp:group {"metadata":{"name":"Masthead"},"align":"wide","className":"cr-archive__header cr-series-header cr-series-masthead","style":{"spacing":{"blockGap":"var:preset|spacing|small","padding":{"bottom":"var:preset|spacing|medium"}}},"layout":{"type":"constrained"}} -->
-<div class="wp-block-group alignwide cr-archive__header cr-series-header cr-series-masthead" style="padding-bottom:var(--wp--preset--spacing--medium)">
+<!-- wp:group {"metadata":{"name":"Masthead"},"align":"wide","className":"cr-archive__header cr-series-header cr-series-masthead","style":{"spacing":{"blockGap":"unset","padding":{"bottom":"0"}}},"layout":{"type":"constrained"}} -->
+<div class="wp-block-group alignwide cr-archive__header cr-series-header cr-series-masthead" style="padding-bottom:0">
 
 	<!-- wp:courtneyr/archive-identity /-->
 

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin contrast attribution</title>
+<link rel="stylesheet" href="/wp-content/plugins/fixture/fixture.css">
+<link rel="stylesheet" href="/wp-content/themes/courtneyr-child/tests/sweep/selftest/admin-theme-planted.css">
+</head>
+<body class="wp-admin">
+<div id="wpwrap"><div id="wpbody-content">
+	<!-- Sol, PR 407 round 2: A, a theme fill under forced colors; B, theme ink through a plugin variable; C, theme ink under a plugin's fade. -->
+	<div class="box"><button type="button" class="sol-a">Fill the theme paints</button></div>
+	<div class="box sol-b-wrap"><p class="sol-b">Ink the theme sets through a plugin variable</p></div>
+	<div class="box sol-c-fade"><button type="button" class="sol-c">Ink the theme sets under a plugin fade</button></div>
+</div></div>
+</body>
+</html>
