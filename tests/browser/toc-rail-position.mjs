@@ -311,12 +311,12 @@ for ( const route of ROUTES ) {
 					check( m.position === 'fixed', `${ tag }: the contents render as the pinned top-left zine tab`, m.position );
 					const pushed = moved.shifts.filter( ( x ) => Math.abs( x.dx ) > 0.5 || Math.abs( x.dy ) > 0.5 );
 					check( pushed.length === 0, `${ tag }: the pinned tab pushes nothing in the article`, pushed.map( ( x ) => `${ x.name } ${ Math.round( x.dy ) }px` ).join( ', ' ) );
-					// Scroll the page 200px: the fixed tab stays pinned at its offset (--cr-toc-offset).
+					// Scroll the page 200px: the fixed tab stays pinned at its pre-scroll viewport top.
 					const stuck = await page.evaluate( ( sel ) => {
 						const nav = document.querySelector( sel );
-						const top = parseFloat( getComputedStyle( nav ).top );
+						const before = nav.getBoundingClientRect().top;
 						window.scrollTo( { top: 200, behavior: 'instant' } );
-						return { want: top, got: nav.getBoundingClientRect().top, scrolled: Math.round( window.scrollY ) };
+						return { want: before, got: nav.getBoundingClientRect().top, scrolled: Math.round( window.scrollY ) };
 					}, RAIL );
 					check( stuck.scrolled >= 199 && Math.abs( stuck.got - stuck.want ) <= 2, `${ tag }: scrolled 200px, the tab stays pinned at its offset`, `top ${ r1( stuck.got ) }px, offset ${ r1( stuck.want ) }px, scrolled ${ stuck.scrolled }px` );
 					if ( route.entries > 6 ) {

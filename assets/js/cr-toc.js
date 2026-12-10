@@ -10,6 +10,44 @@
 	const wide = window.matchMedia( '(min-width: 80rem)' );
 	const RAIL = '.single-post__content .cr-toc--blog > .cr-toc__details';
 	const NAV = '.single-post__content .cr-toc--blog';
+	const HEADER = '.wp-block-group.is-position-sticky:has(.site-header), header.is-position-sticky, .site-header';
+	let headerObserver = null;
+	let lastOffset = '';
+
+	const syncOffset = () => {
+		const navs = document.querySelectorAll( NAV );
+		const clear = () => {
+			if ( '' !== lastOffset ) {
+				lastOffset = '';
+				for ( const nav of navs ) {
+					nav.style.removeProperty( '--cr-toc-offset' );
+				}
+			}
+		};
+		if ( ! wide.matches ) {
+			clear();
+			return;
+		}
+		const header = document.querySelector( HEADER );
+		if ( ! header ) {
+			clear();
+			return;
+		}
+		const height = header.getBoundingClientRect().height;
+		if ( height <= 0 || height >= 320 ) {
+			clear();
+			return;
+		}
+		// 12px gap clears the sticky header's border and the -1.2deg tab tilt.
+		const offset = `calc(var(--wp-admin--admin-bar--height, 0px) + ${ Math.ceil( height + 12 ) }px)`;
+		if ( offset === lastOffset ) {
+			return;
+		}
+		lastOffset = offset;
+		for ( const nav of navs ) {
+			nav.style.setProperty( '--cr-toc-offset', offset );
+		}
+	};
 
 	const sync = () => {
 		for ( const details of document.querySelectorAll( RAIL ) ) {
@@ -105,9 +143,21 @@
 		}
 		window.removeEventListener( 'scroll', queue );
 		window.removeEventListener( 'resize', queue );
+		window.removeEventListener( 'resize', syncOffset );
+		if ( headerObserver ) {
+			headerObserver.disconnect();
+			headerObserver = null;
+		}
+		syncOffset();
 		if ( wide.matches ) {
 			window.addEventListener( 'scroll', queue, { passive: true } );
 			window.addEventListener( 'resize', queue );
+			window.addEventListener( 'resize', syncOffset );
+			const header = document.querySelector( HEADER );
+			if ( header && typeof ResizeObserver === 'function' ) {
+				headerObserver = new ResizeObserver( syncOffset );
+				headerObserver.observe( header );
+			}
 			spy();
 		}
 	};

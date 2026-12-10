@@ -370,18 +370,12 @@
   .single-post__content .cr-toc.cr-toc--blog:focus-within .cr-toc__summary h2::after {
     content: "";
   }
-}
 
-/* From 80rem (1280px) up to 1319px, a classic 15-17px scrollbar or focused
-   search input still wraps the sticky site header into two rows (~103px,
-   z-index 50; one row returns at 1320px per components.css) after
-   --cr-sticky-header-clearance drops back to 5rem (80px) at 1280px. Keep the
-   fixed zine tab clear of the two-row sticky header without altering
-   components.css on unrelated routes. */
-@media screen and (min-width: 80rem) and (width < 1320px) {
-
-  .single-post__content .cr-toc.cr-toc--blog {
-    --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + 7.5rem);
+  /* Without JavaScript, the unwrapped sticky header grows to ~151px
+     (components.css). Give the fixed zine tab extra clearance when cr-toc.js
+     hasn't attached data-spy and measured the live header height. */
+  .single-post__content .cr-toc.cr-toc--blog:not([data-spy]) {
+    --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + 11rem);
   }
 }
 
