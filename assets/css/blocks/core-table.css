@@ -270,3 +270,28 @@ figure.wp-block-table.alignwide {
 	max-inline-size: none;
 	margin-inline: auto;
 }
+
+/* Full-width table (Courtney, 2026-12-10): a table set to Full spans the
+   viewport width (inset by page spacing so the hard shadow never clips),
+   while keeping sibling wide blocks at 1100px and prose at 720px. */
+.wp-block-post-content:has(figure.wp-block-table.alignfull),
+.wp-block-post-content:has(figure.wp-block-table.alignfull) > .pkiw-singular-entry {
+	inline-size: 100%;
+	max-inline-size: none;
+}
+
+.wp-block-post-content:has(figure.wp-block-table.alignfull) > .pkiw-singular-entry > .e-content > :not(.alignwide):not(.alignfull):not(.alignleft):not(.alignright) {
+	max-inline-size: var(--wp--style--global--content-size, 720px);
+	margin-inline: auto;
+}
+
+.wp-block-post-content:has(figure.wp-block-table.alignfull) > .pkiw-singular-entry > .e-content > .alignwide {
+	max-inline-size: var(--wp--style--global--wide-size, 1100px);
+	margin-inline: auto;
+}
+
+figure.wp-block-table.alignfull {
+	inline-size: min(100%, calc(100vw - 2 * var(--cr-space-md)));
+	max-inline-size: none;
+	margin-inline: auto;
+}
