@@ -213,6 +213,17 @@ for ( const auth of [ 'out', 'in' ] ) {
 	while ( await open() && Date.now() - start < 3000 ) {
 		await page.waitForTimeout( 100 );
 	}
+	// Moving off the rail collapses the hover-expanded card back to the compact
+	// tab; hover the tab and wait for the card to cover (wx, wy) before moving.
+	await page.locator( RAIL ).hover();
+	await page.waitForFunction(
+		( [ sel, px, py ] ) => {
+			const r = document.querySelector( sel )?.getBoundingClientRect();
+			return !! r && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
+		},
+		[ RAIL, wx, wy ],
+		{ timeout: 2000 }
+	);
 	await page.mouse.move( wx, wy );
 	console.log( `     pointer over ${ before } before the move, open admin-bar menus "${ opened }", closed after ${ Date.now() - start } ms` );
 	check( await overRail(), `${ tag }: precondition, the pointer is over the rail before the wheel`, `pointer over ${ await under( wx, wy ) }` );

@@ -72,18 +72,6 @@
   text-decoration: none;
 }
 
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li {
-  padding-inline-start: 0;
-}
-
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li::before {
-  content: none;
-}
-
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul ul {
-  padding-inline-start: var(--cr-space-md);
-}
-
 /* Blog posts: unified zine index (H2-only, monospaced 01/02/03 counters). */
 .cr-toc.cr-toc--blog {
   background-color: var(--cr-surface-elevated);
@@ -113,18 +101,35 @@
   outline-color: currentcolor;
 }
 
+/* Split from .cr-toc__details > ul below to keep stylelint's
+   no-descending-specificity order across .cr-toc--blog and .cr-toc--emoji. */
+.cr-toc.cr-toc--blog > ul {
+  counter-reset: cr-zine-toc;
+}
+
 .cr-toc.cr-toc--blog .cr-toc__sub,
 .cr-toc.cr-toc--blog ul ul {
   display: none;
 }
 
-.cr-toc.cr-toc--blog > .cr-toc__details > ul,
-.cr-toc.cr-toc--blog > ul {
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li {
+  padding-inline-start: 0;
+}
+
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li::before {
+  content: none;
+}
+
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul ul {
+  padding-inline-start: var(--cr-space-md);
+}
+
+.cr-toc.cr-toc--blog > .cr-toc__details > ul {
   counter-reset: cr-zine-toc;
 }
 
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc.cr-toc--blog ul > li,
-.cr-toc.cr-toc--blog ul > li {
+.cr-toc.cr-toc--blog ul > li,
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc.cr-toc--blog ul > li {
   position: relative;
   counter-increment: cr-zine-toc;
   padding-inline-start: var(--cr-space-xl);
@@ -133,8 +138,8 @@
   border-inline-start: 3px solid transparent;
 }
 
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc.cr-toc--blog ul > li::before,
-.cr-toc.cr-toc--blog ul > li::before {
+.cr-toc.cr-toc--blog ul > li::before,
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc.cr-toc--blog ul > li::before {
   content: counter(cr-zine-toc, decimal-leading-zero);
   position: absolute;
   inset-inline-start: var(--cr-space-2xs);
@@ -310,8 +315,8 @@
 
   /* Keep the list in the tab order while collapsed so Tab immediately opens
      the card via :focus-within (WCAG 2.4.11). */
-  .single-post__content .cr-toc.cr-toc--blog > .cr-toc__details > ul,
-  .single-post__content .cr-toc.cr-toc--blog > ul {
+  .single-post__content .cr-toc.cr-toc--blog > ul,
+  .single-post__content .cr-toc.cr-toc--blog > .cr-toc__details > ul {
     max-block-size: 0;
     overflow: hidden;
     opacity: 0;
@@ -333,10 +338,10 @@
     cursor: default;
   }
 
-  .single-post__content .cr-toc.cr-toc--blog:hover > .cr-toc__details > ul,
-  .single-post__content .cr-toc.cr-toc--blog:focus-within > .cr-toc__details > ul,
   .single-post__content .cr-toc.cr-toc--blog:hover > ul,
-  .single-post__content .cr-toc.cr-toc--blog:focus-within > ul {
+  .single-post__content .cr-toc.cr-toc--blog:focus-within > ul,
+  .single-post__content .cr-toc.cr-toc--blog:hover > .cr-toc__details > ul,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within > .cr-toc__details > ul {
     max-block-size: none;
     overflow: visible;
     opacity: 1;
@@ -364,6 +369,19 @@
   .single-post__content .cr-toc.cr-toc--blog:hover .cr-toc__summary h2::after,
   .single-post__content .cr-toc.cr-toc--blog:focus-within .cr-toc__summary h2::after {
     content: "";
+  }
+}
+
+/* From 80rem (1280px) up to 1319px, a classic 15-17px scrollbar or focused
+   search input still wraps the sticky site header into two rows (~103px,
+   z-index 50; one row returns at 1320px per components.css) after
+   --cr-sticky-header-clearance drops back to 5rem (80px) at 1280px. Keep the
+   fixed zine tab clear of the two-row sticky header without altering
+   components.css on unrelated routes. */
+@media screen and (min-width: 80rem) and (width < 1320px) {
+
+  .single-post__content .cr-toc.cr-toc--blog {
+    --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + 7.5rem);
   }
 }
 
