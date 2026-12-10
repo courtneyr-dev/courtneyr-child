@@ -18,20 +18,15 @@
    ============================================================ */
 
 /* Pager row: previous, numbers, next. The block's own layout support
-   (justifyContent: center in each pattern) centers the row. */
+   (justifyContent: center in each pattern) centers the row. Bottom
+   padding keeps the gap inside <main>'s background and immune to core's
+   `:root :where(.is-layout-flow) > :last-child { margin-block-end: 0 }`
+   and margin collapse at the footer seam. */
 .wp-block-query-pagination {
 	gap: var(--cr-space-sm);
 	flex-wrap: wrap;
 	margin-block-start: var(--cr-space-2xl);
-}
-
-/* Every previous/next row keeps the same gap below it, so a band that
-   follows (the lavender "More from the blog", the footer) never touches
-   the chips (Courtney, 2026-11-04). The parent selector outweighs the
-   layout container's `> * { margin-block: 0 }`, which zeroed the old
-   margins on singles. */
-:is(main, .wp-block-group, .wp-block-query) > :is(.cr-post-nav, .wp-block-query-pagination) {
-	margin-block-end: var(--cr-space-xl);
+	padding-block-end: var(--cr-space-xl);
 }
 
 .wp-block-query-pagination .wp-block-query-pagination-numbers {
@@ -75,6 +70,15 @@ main > .cr-post-nav {
 /* No adjacent post on either side: no empty landmark. */
 .cr-post-nav:not(:has(a)) {
 	display: none;
+}
+
+/* Every single-post Previous/Next row keeps the same gap below it, so
+   a band that follows (the lavender "More from the blog", the footer)
+   never touches the chips (Courtney, 2026-11-04). The parent selector
+   outweighs the layout container's `> * { margin-block: 0 }`, which
+   zeroed the old margins on singles. */
+:is(main, .wp-block-group, .wp-block-query) > .cr-post-nav {
+	margin-block-end: var(--cr-space-xl);
 }
 
 /* The chip. */
