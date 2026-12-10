@@ -1,0 +1,4 @@
+/* Clear the card's hard shadow before the opening paragraph on single posts. */
+.single-post__content .wp-block-post-kinds-indieweb-reply-card {
+  margin-block-end: var(--cr-space-lg);
+}

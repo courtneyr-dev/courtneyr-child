@@ -293,7 +293,7 @@ function add_blog_contents( string $html ): string {
 	$hidden = null;
 	while ( $headings->next_token() ) {
 		$hidden = hidden_depth( $headings, $hidden );
-		if ( null !== $hidden || $headings->is_tag_closer() || ! in_array( $headings->get_tag(), array( 'H2', 'H3' ), true ) || array_intersect( array( 'NAV', 'ASIDE', 'BLOCKQUOTE' ), $headings->get_breadcrumbs() ) ) {
+		if ( null !== $hidden || $headings->is_tag_closer() || 'H2' !== $headings->get_tag() || array_intersect( array( 'NAV', 'ASIDE', 'BLOCKQUOTE' ), $headings->get_breadcrumbs() ) ) {
 			continue;
 		}
 

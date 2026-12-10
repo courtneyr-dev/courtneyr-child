@@ -144,14 +144,9 @@ for ( const auth of [ 'out', 'in' ] ) {
 	// 300px tall, so six entries overflow the rail.
 	const page = await newPage( browser, { width: 1280, height: 300, auth } );
 	const tag = `rail 1280x300 ${ auth }`;
-	// Scroll into the article so the rail is stuck to the top of the window.
-	await page.evaluate( ( sel ) => {
-		const el = document.querySelector( sel );
-		if ( el ) {
-			window.scrollTo( 0, el.getBoundingClientRect().top + window.scrollY + 40 );
-		}
-	}, RAIL );
+	await page.evaluate( () => window.scrollTo( 0, 200 ) );
 	await page.waitForTimeout( 200 );
+	await page.locator( RAIL ).hover();
 	const rail = await page.evaluate( ( sel ) => {
 		const el = document.querySelector( sel );
 		if ( ! el ) {
@@ -170,7 +165,7 @@ for ( const auth of [ 'out', 'in' ] ) {
 			links: links.length,
 		};
 	}, RAIL );
-	check( !! rail && rail.position === 'sticky', `${ tag }: the contents render as the sticky rail`, rail && rail.position );
+	check( !! rail && rail.position === 'fixed', `${ tag }: the contents render as the pinned top-left zine tab`, rail && rail.position );
 	if ( ! rail ) {
 		await page.context().close();
 		continue;
@@ -436,7 +431,7 @@ for ( const width of [ 783, 830, 1024 ] ) {
 	}
 }
 
-// Evidence labels use the wide wrapper, so the disclosure opens before a rail fits.
+// Evidence articles share the pinned zine TOC tab at 80rem and up.
 for ( const width of [ 1280, 1659, 1660 ] ) {
 	const page = await newPage( browser, { width, height: 800, route: '/w0-evidence/' } );
 	const rail = page.locator( RAIL );
@@ -447,7 +442,7 @@ for ( const width of [ 1280, 1659, 1660 ] ) {
 	const position = await rail.evaluate( ( node ) => getComputedStyle( node ).position );
 	const tag = `evidence TOC ${ width }px`;
 	check( open, `${ tag }: disclosure is expanded` );
-	check( position === ( width < 1660 ? 'relative' : 'sticky' ), `${ tag }: preserves the approved position`, position );
+	check( position === 'fixed', `${ tag }: renders as the pinned top-left zine tab`, position );
 	check( box && box.x >= 0 && box.x + box.width <= width, `${ tag }: stays inside the viewport` );
 	await page.context().close();
 }
@@ -483,11 +478,12 @@ for ( const width of [ 1280, 1659, 1660 ] ) {
 // ---------- 4. Without the scripts: the rail still shows its entries, the bar keeps links on screen ----------
 {
 	const page = await newPage( browser, { width: 1280, height: 800, js: false } );
+	await page.locator( RAIL ).hover();
 	const shown = await page.evaluate( ( sel ) => {
 		const links = [ ...document.querySelectorAll( `${ sel } a[href^="#"]` ) ];
 		return links.length >= 6 && links.every( ( a ) => a.checkVisibility() );
 	}, RAIL );
-	check( shown, 'rail 1280x800 JavaScript off: every entry renders' );
+	check( shown, 'rail 1280x800 JavaScript off: hovering the tab renders every entry' );
 	await page.context().close();
 }
 {

@@ -1,11 +1,15 @@
-/* Yoast table of contents as a zine sheet (inc/toc.php loads this sheet
-   only where the block renders). The card is a paper sheet with a hard
-   shadow; its heading sits on top as a tape label; entries run on dashed
-   ruled lines and take the marker highlight on hover and focus.
+/* Yoast and generated table of contents as a zine index (inc/toc.php loads
+   this sheet only where the block renders).
 
-   .cr-toc--emoji: every entry opens with an emoji (Merge Conflicts puts
-   one on each H2 and H3), so the ✦ list marker would double it. The
-   marker and its indent drop; the list stays a list for screen readers. */
+   Non-blog pages keep the inline paper sheet with its tape heading.
+   Blog posts (.cr-toc--blog) share one global zine TOC:
+   - H2 headings only (nested sub-lists hidden).
+   - Monospaced 01, 02, 03 counter markers on dashed ruled lines.
+   - Below 80rem: closed disclosure with a masking-tape summary bar that
+     expands inline into a paper index card.
+   - At 80rem and up: pinned top-left tilted masking-tape tab that snaps
+     upright into an opaque numbered zine card on :hover or :focus-within,
+     independent of wide blocks so scrolling never flickers. */
 
 .cr-toc {
   position: relative;
@@ -14,7 +18,7 @@
   background-color: var(--cr-surface-elevated);
   background-image: var(--cr-fiber);
   color: var(--cr-ink);
-  border: 2px solid var(--cr-ink);
+  border: var(--cr-border-thick);
   box-shadow: var(--cr-shadow-hard);
 }
 
@@ -68,8 +72,22 @@
   text-decoration: none;
 }
 
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li {
+  padding-inline-start: 0;
+}
+
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li::before {
+  content: none;
+}
+
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul ul {
+  padding-inline-start: var(--cr-space-md);
+}
+
+/* Blog posts: unified zine index (H2-only, monospaced 01/02/03 counters). */
 .cr-toc.cr-toc--blog {
   background-color: var(--cr-surface-elevated);
+  background-image: var(--cr-fiber);
   color: var(--cr-ink);
 }
 
@@ -95,145 +113,55 @@
   outline-color: currentcolor;
 }
 
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li {
-  padding-inline-start: 0;
+.cr-toc.cr-toc--blog .cr-toc__sub,
+.cr-toc.cr-toc--blog ul ul {
+  display: none;
 }
 
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul > li::before {
-  content: none;
+.cr-toc.cr-toc--blog > .cr-toc__details > ul,
+.cr-toc.cr-toc--blog > ul {
+  counter-reset: cr-zine-toc;
 }
 
-:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc--emoji ul ul {
-  padding-inline-start: var(--cr-space-md);
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc.cr-toc--blog ul > li,
+.cr-toc.cr-toc--blog ul > li {
+  position: relative;
+  counter-increment: cr-zine-toc;
+  padding-inline-start: var(--cr-space-xl);
+  padding-block: var(--cr-space-xs);
+  border-block-end: 1px dashed var(--cr-border-strong);
+  border-inline-start: 3px solid transparent;
 }
 
-/* On an evidence article between the two rail thresholds below (1280px to
-   1659px), the contents stay in the page flow at the prose column's width,
-   not the wide wrapper's (Courtney approved this fallback, 2026-12-01).
-   Narrower screens keep the card as it was. */
-@media screen and (min-width: calc(720px + 2 * (14rem + 2rem + 1rem) + 16px)) and (max-width: calc(1100px + 2 * (14rem + 2rem + 1rem) + 16px - 0.02px)) {
-
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog {
-    max-inline-size: var(--wp--style--global--content-size, 720px);
-    margin-inline: auto;
-  }
+:is(.cr-prose, .wp-block-post-content, .entry-content) .cr-toc.cr-toc--blog ul > li::before,
+.cr-toc.cr-toc--blog ul > li::before {
+  content: counter(cr-zine-toc, decimal-leading-zero);
+  position: absolute;
+  inset-inline-start: var(--cr-space-2xs);
+  inset-block-start: var(--cr-space-xs);
+  font-family: var(--cr-font-mono);
+  font-size: var(--cr-text-xs);
+  font-weight: var(--cr-weight-bold);
+  line-height: var(--cr-leading-normal);
+  letter-spacing: var(--cr-tracking-wide);
+  color: var(--cr-eyebrow-ink);
 }
 
-/* The rail sits in the gutter beside the column it belongs to, wherever
-   the contents' wrapper puts it (Courtney, 2026-12-01). Post Kinds wraps an
-   article in .pkiw-singular-entry. The old offset counted from that
-   wrapper's edge; cr-evidence-labels.css widens the wrapper to the wide
-   size (1100px) when the article holds evidence labels, so on courtneyr.dev
-   the rail started at -166px at 1280px and -38px at 1536px.
-
-   The column is centered in the contents' containing block (.e-content's
-   children and a constrained layout both are), so it starts
-   (100% - column) / 2 in, and the rail ends one gap before that. Its
-   margins add up to zero inline size, so it moves nothing in the flow.
-
-   - Without evidence labels the column is the prose (the content size).
-   - Evidence labels hang in the prose's gutter, inside the wide wrapper, so
-     there the column is the wide size and the rail sits outside it.
-
-   Guard: the rail shows only when the gutter beside its centered column
-   holds the rail, its gap and the root padding, with room for a classic
-   16px scrollbar: column + 2 * (14rem + 2rem + 1rem) + 16px, which is
-   1280px for 720px and 1660px for 1100px at the default 16px root size.
-   Below that the contents stay in the page flow. Change these with
-   --cr-toc-rail, the gap, the root padding or theme.json's sizes. */
-@media screen and (min-width: calc(720px + 2 * (14rem + 2rem + 1rem) + 16px)) {
-
-  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog {
-    --cr-toc-column: var(--wp--style--global--content-size, 720px);
-
-    --cr-toc-rail: 14rem;
-    --cr-toc-gap: var(--cr-space-xl);
-    --cr-toc-column-start: calc((100% - min(100%, var(--cr-toc-column))) / 2);
-    --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + var(--cr-sticky-header-clearance, 5rem));
-
-    float: inline-start;
-    position: sticky;
-    inset-block-start: var(--cr-toc-offset);
-    inline-size: var(--cr-toc-rail);
-    max-block-size: calc(100dvh - var(--cr-toc-offset) - var(--cr-space-lg));
-    margin-block: 0;
-
-    /* The end margin brings the float's margin box to zero width, so the
-       rail takes no room in the flow. */
-    margin-inline: calc(var(--cr-toc-column-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-column-start)) !important;
-    padding: var(--cr-space-sm);
-    overflow-y: auto;
-    scrollbar-width: none;
-    background: var(--cr-surface);
-    border: 0;
-    box-shadow: none;
-    font-size: var(--cr-text-sm);
-    overflow-wrap: anywhere;
-  }
-
-  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog::-webkit-scrollbar {
-    display: none;
-  }
-
-  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog > h2,
-  .single-post__content:not(:has(.cr-evidence)) .cr-toc.cr-toc--blog .cr-toc__summary h2 {
-    position: static;
-    margin: 0 0 var(--cr-space-xs);
-    padding: 0;
-    background: none;
-    color: inherit;
-    box-shadow: none;
-    transform: none;
-  }
+.cr-toc.cr-toc--blog ul > li:last-child {
+  border-block-end: 0;
 }
 
-@media screen and (min-width: calc(1100px + 2 * (14rem + 2rem + 1rem) + 16px)) {
-
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog {
-    --cr-toc-column: var(--wp--style--global--wide-size, 1100px);
-
-    --cr-toc-rail: 14rem;
-    --cr-toc-gap: var(--cr-space-xl);
-    --cr-toc-column-start: calc((100% - min(100%, var(--cr-toc-column))) / 2);
-    --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + var(--cr-sticky-header-clearance, 5rem));
-
-    float: inline-start;
-    position: sticky;
-    inset-block-start: var(--cr-toc-offset);
-    inline-size: var(--cr-toc-rail);
-    max-block-size: calc(100dvh - var(--cr-toc-offset) - var(--cr-space-lg));
-    margin-block: 0;
-
-    /* The end margin brings the float's margin box to zero width, so the
-       rail takes no room in the flow. */
-    margin-inline: calc(var(--cr-toc-column-start) - var(--cr-toc-rail) - var(--cr-toc-gap)) calc(var(--cr-toc-gap) - var(--cr-toc-column-start)) !important;
-    padding: var(--cr-space-sm);
-    overflow-y: auto;
-    scrollbar-width: none;
-    background: var(--cr-surface);
-    border: 0;
-    box-shadow: none;
-    font-size: var(--cr-text-sm);
-    overflow-wrap: anywhere;
-  }
-
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog::-webkit-scrollbar {
-    display: none;
-  }
-
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog > h2,
-  .single-post__content:has(.cr-evidence) .cr-toc.cr-toc--blog .cr-toc__summary h2 {
-    position: static;
-    margin: 0 0 var(--cr-space-xs);
-    padding: 0;
-    background: none;
-    color: inherit;
-    box-shadow: none;
-    transform: none;
-  }
+/* Scroll-spy active marker: bold, thicker underline, and left ink bar so
+   state never rests on color alone. */
+.cr-toc.cr-toc--blog[data-spy] li.is-active {
+  border-inline-start-color: var(--cr-ink);
 }
 
-/* Open the disclosure at the reading breakpoint, independently of rail placement. */
+.cr-toc.cr-toc--blog[data-spy] li.is-active > a {
+  font-weight: var(--cr-weight-bold);
+  text-decoration-thickness: 2px;
+}
+
 .cr-toc--blog > .cr-toc__details {
   margin: 0;
 }
@@ -244,6 +172,7 @@
   box-shadow: 0 0 0 7px var(--cr-focus-halo);
 }
 
+/* Below 80rem: inline collapsible zine disclosure (closed by default). */
 @media screen and (width < 80rem) {
 
   .cr-toc.cr-toc--blog:has(> .cr-toc__details) {
@@ -251,6 +180,27 @@
     background: none;
     border: 0;
     box-shadow: none;
+  }
+
+  .cr-toc.cr-toc--blog > .cr-toc__details {
+    background-color: var(--cr-surface-elevated);
+    background-image: var(--cr-fiber);
+    border: var(--cr-border-thick);
+    border-inline-start: 6px solid var(--cr-marker);
+    box-shadow: var(--cr-shadow-hard);
+  }
+
+  .cr-toc.cr-toc--blog .cr-toc__summary {
+    padding: var(--cr-space-xs) var(--cr-space-sm);
+    background-color: var(--cr-tape);
+    background-image: var(--cr-fiber);
+    color: var(--cr-tape-ink);
+    cursor: pointer;
+    font-family: var(--cr-font-accent);
+    font-size: var(--cr-text-xs);
+    font-weight: var(--cr-weight-extrabold);
+    letter-spacing: var(--cr-tracking-eyebrow);
+    text-transform: uppercase;
   }
 
   .cr-toc.cr-toc--blog .cr-toc__summary h2 {
@@ -264,90 +214,48 @@
     box-shadow: none;
     transform: none;
   }
+
+  .cr-toc.cr-toc--blog > .cr-toc__details[open] > ul {
+    padding: var(--cr-space-xs) var(--cr-space-md) var(--cr-space-sm);
+    border-block-start: 2px dashed var(--cr-border-strong);
+  }
 }
 
-/* Nested sections (inc/toc.php contents_items): an H3 list sits in
-   .cr-toc__sub under its H2. Below 80rem, and without script, every entry
-   shows. */
-.cr-toc__sub {
-  display: block;
-}
-
-/* Rail, 80rem and up: only the section being read stays open, as in the
-   GoDaddy WordPress 7.0 post Courtney pointed to (2026-12-06). cr-toc.js
-   sets data-spy on the nav and moves .is-open and .is-active, so a page
-   without script keeps the full list. The grid row animates 0fr to 1fr;
-   visibility keeps a collapsed list out of the tab order. */
+/* At 80rem and up: pinned top-left tilted masking-tape tab that expands
+   upright into an opaque zine index card on :hover or :focus-within. */
 @media screen and (min-width: 80rem) {
 
-  .cr-toc[data-spy] .cr-toc__sub {
-    display: grid;
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    transition: grid-template-rows 0.22s ease, visibility 0s 0.22s;
-  }
+  .single-post__content .cr-toc.cr-toc--blog {
+    --cr-toc-offset: calc(var(--wp-admin--admin-bar--height, 0px) + var(--cr-sticky-header-clearance, 5rem));
 
-  .cr-toc[data-spy] .cr-toc__sub > ul {
+    position: fixed;
+    inset-block-start: var(--cr-toc-offset);
+    inset-inline-start: var(--cr-space-md);
+    float: none;
+    inline-size: max-content;
+    max-inline-size: calc(100vw - var(--cr-space-xl));
+    max-block-size: calc(100dvh - var(--cr-toc-offset) - var(--cr-space-lg));
+    margin: 0;
+    padding: var(--cr-space-xs) var(--cr-space-sm);
     overflow: hidden;
-    min-block-size: 0;
+    scrollbar-width: none;
+    background-color: var(--cr-tape);
+    background-image: var(--cr-fiber);
+    color: var(--cr-tape-ink);
+    border: var(--cr-border-thick);
+    border-inline-start: 6px solid var(--cr-marker);
+    box-shadow: var(--cr-shadow-hard);
+    transform: rotate(var(--cr-rotate-1));
+    transform-origin: top left;
+    z-index: 40;
+    cursor: pointer;
+    font-size: var(--cr-text-sm);
+    overflow-wrap: anywhere;
   }
 
-  .cr-toc[data-spy] li.is-open > .cr-toc__sub {
-    grid-template-rows: 1fr;
-    visibility: visible;
-    transition: grid-template-rows 0.22s ease, visibility 0s;
+  .single-post__content .cr-toc.cr-toc--blog::-webkit-scrollbar {
+    display: none;
   }
-
-  /* The current entry is bold, underlined thicker, and marked by a bar, so
-     the state doesn't rest on color alone. */
-  .cr-toc[data-spy] li {
-    padding-inline-start: var(--cr-space-xs);
-    border-inline-start: 3px solid transparent;
-  }
-
-  .cr-toc[data-spy] li.is-open {
-    border-inline-start-color: var(--cr-ink);
-  }
-
-  .cr-toc[data-spy] li li {
-    border-inline-start-color: transparent;
-  }
-
-  .cr-toc[data-spy] li li.is-active {
-    border-inline-start-color: var(--cr-ink);
-  }
-
-  .cr-toc[data-spy] li.is-open > a,
-  .cr-toc[data-spy] li.is-active > a {
-    font-weight: var(--cr-weight-bold);
-  }
-
-  .cr-toc[data-spy] li.is-active > a {
-    text-decoration-thickness: 2px;
-  }
-
-  /* A wide block (a wide table) passes under the rail: fade it out until the
-     block has gone by. It stays focusable (no visibility change), so tabbing
-     into it brings it back through :focus-within. */
-  .cr-toc.cr-toc--blog {
-    transition: opacity 0.18s ease;
-  }
-
-  .cr-toc.cr-toc--blog.is-clashing:not(:focus-within) {
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .cr-toc[data-spy] .cr-toc__sub,
-  .cr-toc.cr-toc--blog {
-    transition: none !important;
-  }
-}
-
-@media screen and (min-width: 80rem) {
 
   .single-post__content .cr-toc--blog > .cr-toc__details {
     padding: 0;
@@ -363,12 +271,106 @@
   .single-post__content .cr-toc--blog .cr-toc__summary {
     display: block;
     margin: 0;
-    cursor: default;
+    cursor: inherit;
     pointer-events: none;
     list-style: none;
   }
 
   .single-post__content .cr-toc--blog .cr-toc__summary::-webkit-details-marker {
     display: none;
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog > h2,
+  .single-post__content .cr-toc.cr-toc--blog .cr-toc__summary h2 {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    font-family: var(--cr-font-accent);
+    font-size: var(--cr-text-xs);
+    font-weight: var(--cr-weight-extrabold);
+    letter-spacing: var(--cr-tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--cr-tape-ink);
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog > h2::before,
+  .single-post__content .cr-toc.cr-toc--blog .cr-toc__summary h2::before {
+    content: "\271A  ";
+    font-family: var(--cr-font-mono);
+    color: var(--cr-tape-ink);
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog > h2::after,
+  .single-post__content .cr-toc.cr-toc--blog .cr-toc__summary h2::after {
+    content: " \25BE";
+  }
+
+  /* Keep the list in the tab order while collapsed so Tab immediately opens
+     the card via :focus-within (WCAG 2.4.11). */
+  .single-post__content .cr-toc.cr-toc--blog > .cr-toc__details > ul,
+  .single-post__content .cr-toc.cr-toc--blog > ul {
+    max-block-size: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog:hover,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within {
+    inline-size: 16.5rem;
+    max-inline-size: 16.5rem;
+    padding: var(--cr-space-md) var(--cr-space-md) var(--cr-space-sm);
+    overflow-y: auto;
+    background-color: var(--cr-surface-elevated);
+    background-image: var(--cr-fiber);
+    color: var(--cr-ink);
+    border: var(--cr-border-thick);
+    border-inline-start: 6px solid var(--cr-marker);
+    box-shadow: var(--cr-shadow-hard-2);
+    transform: rotate(0deg);
+    cursor: default;
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog:hover > .cr-toc__details > ul,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within > .cr-toc__details > ul,
+  .single-post__content .cr-toc.cr-toc--blog:hover > ul,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within > ul {
+    max-block-size: none;
+    overflow: visible;
+    opacity: 1;
+    margin-block-start: var(--cr-space-sm);
+    padding-block-start: var(--cr-space-xs);
+    border-block-start: 2px dashed var(--cr-border-strong);
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog:hover > h2,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within > h2,
+  .single-post__content .cr-toc.cr-toc--blog:hover .cr-toc__summary h2,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within .cr-toc__summary h2 {
+    color: var(--cr-ink);
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog:hover > h2::before,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within > h2::before,
+  .single-post__content .cr-toc.cr-toc--blog:hover .cr-toc__summary h2::before,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within .cr-toc__summary h2::before {
+    color: var(--cr-eyebrow-ink);
+  }
+
+  .single-post__content .cr-toc.cr-toc--blog:hover > h2::after,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within > h2::after,
+  .single-post__content .cr-toc.cr-toc--blog:hover .cr-toc__summary h2::after,
+  .single-post__content .cr-toc.cr-toc--blog:focus-within .cr-toc__summary h2::after {
+    content: "";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .single-post__content .cr-toc.cr-toc--blog {
+    transform: none;
+    transition: none;
   }
 }
