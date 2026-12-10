@@ -66,4 +66,5 @@ Measured 2026-10-22/23 (full notes: vault, `1. Projects/Post Kinds for IndieWeb/
 
 - Commits: Emoji-Log, imperative, version in `style.css` and `functions.php` bumped per release.
 - Never push or deploy without an explicit go; deploy repos pin this repo by SHA.
+- Parity baselines: batch visual CSS PRs before dispatching `editor-parity-record.yml` (~59 min per 24-job run) instead of recording after each single tweak.
 - CSS: tokens come from theme.json presets; no new literal colors, tilts or letter-spacing values; artifact styles get their own file in the shape of `assets/css/cr-mood-pin.css`.
