@@ -233,7 +233,7 @@ function cutout_tiles( string $title ): array {
 			'cr-cutout__tile is-p%d is-v%d is-r%d is-e%d',
 			( $seed + $i * 5 ) % CUTOUT_PAPERS,
 			$voice,
-			( ( $seed >> 8 ) + $i + intdiv( $i, 3 ) ) % CUTOUT_TILTS,
+			( ( ( $i + ( ( $seed >> 8 ) & 1 ) ) & 1 ) + ( ( ( ( $seed >> 9 ) + intdiv( $i, 2 ) + intdiv( $i, 5 ) ) & 1 ) * 2 ) ) % CUTOUT_TILTS,
 			( ( $seed >> 12 ) + $i * 2 ) % CUTOUT_EDGES
 		);
 		if ( preg_match( '/^[\p{P}\p{S}]/u', $g ) ) {

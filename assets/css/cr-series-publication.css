@@ -134,12 +134,12 @@
 
 .cr-mc .cr-mc__title .cr-cutout__gap {
 	display: block;
-	block-size: var(--cr-space-xs);
+	block-size: var(--cr-space-sm);
 	word-spacing: 0;
 }
 
 .cr-mc .cr-mc__title .cr-cutout__tiles {
-	padding-block: var(--cr-space-xs);
+	padding-block: var(--cr-space-sm);
 	line-height: 1.3;
 }
 
