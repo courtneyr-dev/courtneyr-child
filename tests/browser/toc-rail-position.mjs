@@ -100,7 +100,7 @@ const GAP = 32; // --cr-space-xl, the gap the rail keeps from the prose.
 // CR_NO_POST_KINDS=1 (the workflow's head-no-post-kinds leg): no Post Kinds wrapper is expected.
 const NO_PK = process.env.CR_NO_POST_KINDS === '1';
 const ROUTES = [
-	{ path: '/w0-evidence/', wide: true, from: 1660, entries: 6, widths: [ 1024, 1280, 1440, 1536, 1600, 1760 ] },
+	{ path: '/w0-evidence/', wide: true, from: 1280, entries: 6, widths: [ 1024, 1280, 1440, 1536, 1600, 1760 ] },
 	{ path: '/w0-long-form/', wide: false, from: 1280, entries: 6, widths: [ 1440, 1600 ] },
 	{ path: '/w0-long-toc/', wide: false, from: 1280, entries: 20, widths: [ 1536 ] },
 ];
@@ -290,8 +290,10 @@ for ( const route of ROUTES ) {
 				// The width at which cr-toc.css and cr-toc.js stop treating the contents as a closed disclosure.
 				const narrow = await page.evaluate( () => ! window.matchMedia( '(min-width: 80rem)' ).matches );
 				if ( ! narrow ) {
+					await page.locator( RAIL ).hover();
 					const hidden = await visibility( page, RAIL );
-					check( hidden.length === 0, `${ tag }: the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
+					check( hidden.length === 0, `${ tag }: expanded on hover, the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
+					await page.mouse.move( Math.min( width - 10, Math.ceil( m.proseRight - 20 ) ), 400 );
 				}
 				// Hide the contents and see what moves: a rail moves nothing, the fallback gives back its room.
 				const moved = await page.evaluate( ( sel ) => {
@@ -306,31 +308,29 @@ for ( const route of ROUTES ) {
 					return { height, shifts: blocks.map( ( b, i ) => ( { name: `${ b.tagName.toLowerCase() }.${ [ ...b.classList ].slice( 0, 2 ).join( '.' ) }`, dx: after[ i ][ 0 ] - before[ i ][ 0 ], dy: after[ i ][ 1 ] - before[ i ][ 1 ] } ) ) };
 				}, RAIL );
 				if ( width >= route.from ) {
-					check( m.position === 'sticky', `${ tag }: the contents render as the sticky rail`, m.position );
-					check( m.right <= m.columnLeft - GAP + 0.5, `${ tag }: the rail ends a gap before the prose and its gutter content`, detail );
+					check( m.position === 'fixed', `${ tag }: the contents render as the pinned top-left zine tab`, m.position );
 					const pushed = moved.shifts.filter( ( x ) => Math.abs( x.dx ) > 0.5 || Math.abs( x.dy ) > 0.5 );
-					check( pushed.length === 0, `${ tag }: the rail pushes nothing in the article`, pushed.map( ( x ) => `${ x.name } ${ Math.round( x.dy ) }px` ).join( ', ' ) );
-					// Scroll the page 200px past the point where the rail must start to stick: it holds at its
-					// offset (--cr-toc-offset, resolved by the browser as top). Fails closed if the page can't
-					// scroll that far.
+					check( pushed.length === 0, `${ tag }: the pinned tab pushes nothing in the article`, pushed.map( ( x ) => `${ x.name } ${ Math.round( x.dy ) }px` ).join( ', ' ) );
+					// Scroll the page 200px: the fixed tab stays pinned at its pre-scroll viewport top.
 					const stuck = await page.evaluate( ( sel ) => {
 						const nav = document.querySelector( sel );
-						const top = parseFloat( getComputedStyle( nav ).top );
-						const want = nav.getBoundingClientRect().top + window.scrollY - top + 200;
-						window.scrollTo( { top: want, behavior: 'instant' } ); // the theme scrolls smoothly; read after a real jump
-						return { want: top, got: nav.getBoundingClientRect().top, asked: Math.round( want ), scrolled: Math.round( window.scrollY ), overflow: nav.scrollHeight > nav.clientHeight + 1 };
+						const before = nav.getBoundingClientRect().top;
+						window.scrollTo( { top: 200, behavior: 'instant' } );
+						return { want: before, got: nav.getBoundingClientRect().top, scrolled: Math.round( window.scrollY ) };
 					}, RAIL );
-					check( stuck.scrolled >= stuck.asked - 1 && Math.abs( stuck.got - stuck.want ) <= 1, `${ tag }: scrolled 200px past the stick point, the rail holds at its offset`, `top ${ r1( stuck.got ) }px, offset ${ r1( stuck.want ) }px, scrolled ${ stuck.scrolled } of ${ stuck.asked }px` );
+					check( stuck.scrolled >= 199 && Math.abs( stuck.got - stuck.want ) <= 2, `${ tag }: scrolled 200px, the tab stays pinned at its offset`, `top ${ r1( stuck.got ) }px, offset ${ r1( stuck.want ) }px, scrolled ${ stuck.scrolled }px` );
 					if ( route.entries > 6 ) {
-						check( stuck.overflow, `${ tag }: ${ route.entries } entries overflow the rail, which scrolls inside itself` );
+						await page.locator( RAIL ).hover();
+						const overflow = await page.evaluate( ( sel ) => {
+							const nav = document.querySelector( sel );
+							return nav.scrollHeight > nav.clientHeight + 1;
+						}, RAIL );
+						check( overflow, `${ tag }: ${ route.entries } entries overflow the expanded card, which scrolls inside itself` );
 					}
 				} else {
-					check( m.position !== 'sticky' && m.float === 'none', `${ tag }: the gutter can't hold the rail, so the contents stay in the page flow`, `${ m.position } float ${ m.float }` );
+					check( m.position !== 'fixed' && m.float === 'none', `${ tag }: under 80rem the contents stay in the page flow`, `${ m.position } float ${ m.float }` );
 					const next = moved.shifts[ 0 ];
 					check( !! next && next.dy < -( moved.height * 0.9 ), `${ tag }: the contents take their room in the flow: hiding them moves the next block up by their height`, next ? `${ next.name } ${ Math.round( next.dy ) }px, contents ${ Math.round( moved.height ) }px` : 'no next block' );
-					if ( width >= 1280 && route.wide ) {
-						check( Math.abs( m.left - m.proseLeft ) <= 0.5 && Math.abs( m.right - m.proseRight ) <= 0.5, `${ tag }: in the flow the contents take the prose column's width exactly`, `${ detail }, width ${ r1( m.right - m.left ) } of ${ r1( m.proseWidth ) }px` );
-					}
 				}
 				if ( narrow ) {
 					// Closed by default, so the entries are hidden as designed and the summary shows the heading.

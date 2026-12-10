@@ -53,6 +53,7 @@ const BLOCK_STYLE_MAP = array(
 	'courtneyr/key-takeaways'          => 'key-takeaways',
 	'yoast-seo/ai-summarize'           => 'key-takeaways',
 	'post-kinds-indieweb/venue-detail' => 'pkiw-venue-detail',
+	'post-kinds-indieweb/reply-card'   => 'pkiw-reply-card',
 );
 
 /**

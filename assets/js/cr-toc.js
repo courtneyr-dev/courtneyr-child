@@ -1,23 +1,53 @@
 /**
- * Blog contents rail (inc/toc.php). The entries sit in a details element
- * that stays closed below 80rem. At 80rem and up the same element is the
- * sticky side rail, which is always open: cr-toc.css shows the entries
- * from first paint, and this file sets the open attribute so the state a
- * screen reader announces matches, reopens the rail if something closes
- * it, and takes its summary out of the tab order (it toggles nothing
- * there). Crossing back under 80rem closes it again.
- *
- * Scroll-spy (2026-12-06): when the contents nest H3 entries under H2
- * entries (div.cr-toc__sub), the rail at 80rem and up opens only the
- * section being read. The current entry takes .is-active and
- * aria-current="location"; its H2 item takes .is-open. data-spy on the nav
- * is what cr-toc.css keys on, so a page without script keeps the full list.
- * The rail also takes .is-clashing while a wide block overlaps it, and
- * cr-toc.css fades it out until the block passes.
+ * Blog contents zine tab (inc/toc.php). Below 80rem the entries sit in a
+ * closed details disclosure. At 80rem and up the same element is the pinned
+ * top-left zine tab that expands on :hover or :focus-within: this script
+ * keeps details.open synced for assistive tech, takes the summary out of
+ * the tab order at 80rem+, marks the current H2 with .is-active and
+ * aria-current="location", and lets Escape dismiss keyboard focus.
  */
 ( () => {
 	const wide = window.matchMedia( '(min-width: 80rem)' );
 	const RAIL = '.single-post__content .cr-toc--blog > .cr-toc__details';
+	const NAV = '.single-post__content .cr-toc--blog';
+	const HEADER = '.wp-block-group.is-position-sticky:has(.site-header), header.is-position-sticky, .site-header';
+	let headerObserver = null;
+	let lastOffset = '';
+
+	const syncOffset = () => {
+		const navs = document.querySelectorAll( NAV );
+		const clear = () => {
+			if ( '' !== lastOffset ) {
+				lastOffset = '';
+				for ( const nav of navs ) {
+					nav.style.removeProperty( '--cr-toc-offset' );
+				}
+			}
+		};
+		if ( ! wide.matches ) {
+			clear();
+			return;
+		}
+		const header = document.querySelector( HEADER );
+		if ( ! header ) {
+			clear();
+			return;
+		}
+		const height = header.getBoundingClientRect().height;
+		if ( height <= 0 || height >= 320 ) {
+			clear();
+			return;
+		}
+		// 12px gap clears the sticky header's border and the -1.2deg tab tilt.
+		const offset = `calc(var(--wp-admin--admin-bar--height, 0px) + ${ Math.ceil( height + 12 ) }px)`;
+		if ( offset === lastOffset ) {
+			return;
+		}
+		lastOffset = offset;
+		for ( const nav of navs ) {
+			nav.style.setProperty( '--cr-toc-offset', offset );
+		}
+	};
 
 	const sync = () => {
 		for ( const details of document.querySelectorAll( RAIL ) ) {
@@ -46,7 +76,17 @@
 		true
 	);
 
-	const NAV = '.single-post__content .cr-toc--blog';
+	// WCAG 1.4.13: Escape dismisses the focus-expanded desktop TOC card.
+	document.addEventListener( 'keydown', ( event ) => {
+		if ( ! wide.matches || 'Escape' !== event.key ) {
+			return;
+		}
+		const active = document.activeElement;
+		if ( active instanceof HTMLElement && active.closest( NAV ) ) {
+			active.blur();
+		}
+	} );
+
 	let ticking = false;
 
 	const spy = () => {
@@ -54,7 +94,7 @@
 		const line = Math.round( window.innerHeight * 0.28 );
 		for ( const nav of document.querySelectorAll( NAV ) ) {
 			const entries = [];
-			for ( const link of nav.querySelectorAll( 'li > a[href^="#"]' ) ) {
+			for ( const link of nav.querySelectorAll( ':scope > details > ul > li > a[href^="#"], :scope > ul > li > a[href^="#"]' ) ) {
 				let id = '';
 				try {
 					id = decodeURIComponent( link.getAttribute( 'href' ).slice( 1 ) );
@@ -63,7 +103,7 @@
 				}
 				const heading = document.getElementById( id );
 				if ( heading ) {
-					entries.push( { heading, link, item: link.parentElement, parent: link.parentElement.parentElement.closest( 'li' ) } );
+					entries.push( { heading, link, item: link.parentElement } );
 				}
 			}
 			if ( ! entries.length ) {
@@ -78,26 +118,11 @@
 				active = entry;
 			}
 			for ( const entry of entries ) {
-				entry.item.classList.remove( 'is-active', 'is-open' );
+				entry.item.classList.remove( 'is-active' );
 				entry.link.removeAttribute( 'aria-current' );
 			}
 			active.item.classList.add( 'is-active' );
 			active.link.setAttribute( 'aria-current', 'location' );
-			( active.parent || active.item ).classList.add( 'is-open' );
-
-			const rail = nav.getBoundingClientRect();
-			let clash = false;
-			for ( const block of document.querySelectorAll( '.single-post__content .alignwide' ) ) {
-				if ( nav.contains( block ) ) {
-					continue;
-				}
-				const box = block.getBoundingClientRect();
-				if ( box.left < rail.right && box.right > rail.left && box.top < rail.bottom && box.bottom > rail.top ) {
-					clash = true;
-					break;
-				}
-			}
-			nav.classList.toggle( 'is-clashing', clash );
 		}
 	};
 
@@ -110,10 +135,7 @@
 
 	const watch = () => {
 		for ( const nav of document.querySelectorAll( NAV ) ) {
-			if ( ! wide.matches ) {
-				nav.classList.remove( 'is-clashing' );
-			}
-			if ( wide.matches && nav.querySelector( '.cr-toc__sub' ) ) {
+			if ( wide.matches ) {
 				nav.setAttribute( 'data-spy', '' );
 			} else {
 				nav.removeAttribute( 'data-spy' );
@@ -121,9 +143,21 @@
 		}
 		window.removeEventListener( 'scroll', queue );
 		window.removeEventListener( 'resize', queue );
+		window.removeEventListener( 'resize', syncOffset );
+		if ( headerObserver ) {
+			headerObserver.disconnect();
+			headerObserver = null;
+		}
+		syncOffset();
 		if ( wide.matches ) {
 			window.addEventListener( 'scroll', queue, { passive: true } );
 			window.addEventListener( 'resize', queue );
+			window.addEventListener( 'resize', syncOffset );
+			const header = document.querySelector( HEADER );
+			if ( header && typeof ResizeObserver === 'function' ) {
+				headerObserver = new ResizeObserver( syncOffset );
+				headerObserver.observe( header );
+			}
 			spy();
 		}
 	};
