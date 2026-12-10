@@ -126,14 +126,17 @@
 
 .cr-cutout__tile.is-v3.is-punct { --cr-cutout-scale: 0.58; }
 
-/* Four alternating ransom-note leans (.cr-cutout). */
-.cr-cutout__tile.is-r0 { --cr-cutout-tilt: var(--cr-cutout-rotate-0); }
+/* Four alternating ransom-note leans (.cr-cutout): odd tiles lean left,
+   even tiles lean right; is-r1/is-r2 take the stronger lean so the
+   rotation class and odd/even parity combine into a 6-step alternating
+   cadence across all four angles. */
+.cr-cutout__tile:nth-child(odd) { --cr-cutout-tilt: var(--cr-cutout-rotate-0); }
 
-.cr-cutout__tile.is-r1 { --cr-cutout-tilt: var(--cr-cutout-rotate-1); }
+.cr-cutout__tile:nth-child(even) { --cr-cutout-tilt: var(--cr-cutout-rotate-1); }
 
-.cr-cutout__tile.is-r2 { --cr-cutout-tilt: var(--cr-cutout-rotate-2); }
+.cr-cutout__tile:nth-child(odd):is(.is-r1, .is-r2) { --cr-cutout-tilt: var(--cr-cutout-rotate-2); }
 
-.cr-cutout__tile.is-r3 { --cr-cutout-tilt: var(--cr-cutout-rotate-3); }
+.cr-cutout__tile:nth-child(even):is(.is-r1, .is-r2) { --cr-cutout-tilt: var(--cr-cutout-rotate-3); }
 
 /* Five torn edges, paired with baseline bounce, scrap proportions, and
    z-index tucking so adjacent tiles sit like hand-pasted cutouts. */
