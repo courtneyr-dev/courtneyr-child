@@ -592,6 +592,14 @@ function enqueue_styles(): void {
 			COURTNEYR_CHILD_VERSION
 		);
 	}
+	if ( is_admin() || is_tax( TAX, 'wp-release-audit-method' ) ) {
+		wp_enqueue_style(
+			'courtneyr-series-release-audit',
+			COURTNEYR_CHILD_URI . '/assets/css/cr-series-release-audit.css',
+			array( 'courtneyr-series' ),
+			COURTNEYR_CHILD_VERSION
+		);
+	}
 }
 add_action( 'enqueue_block_assets', __NAMESPACE__ . '\\enqueue_styles' );
 

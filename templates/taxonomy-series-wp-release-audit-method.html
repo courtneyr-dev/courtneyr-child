@@ -1,0 +1,153 @@
+<!-- wp:group {"className":"is-position-sticky","layout":{"type":"constrained"}} -->
+<div class="wp-block-group is-position-sticky">
+<!-- wp:template-part {"slug":"header","tagName":"header"} /-->
+</div>
+<!-- /wp:group -->
+
+<!-- wp:group {"tagName":"main","metadata":{"name":"Series Archive"},"align":"full","className":"cr-archive cr-blog cr-series cr-series--collage cr-mc cr-ra-pub","style":{"spacing":{"padding":{"top":"0","bottom":"0"},"margin":{"top":"0","bottom":"0"}}},"layout":{"type":"constrained"}} -->
+<main class="wp-block-group alignfull cr-archive cr-blog cr-series cr-series--collage cr-mc cr-ra-pub" style="margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0">
+
+<!-- wp:group {"align":"wide","className":"cr-mc__hero","layout":{"type":"default"}} -->
+<div class="wp-block-group alignwide cr-mc__hero">
+	<!-- wp:group {"className":"cr-mc__masthead","layout":{"type":"default"}} -->
+	<div class="wp-block-group cr-mc__masthead">
+		<!-- wp:paragraph {"className":"cr-mc__eyebrow"} -->
+		<p class="cr-mc__eyebrow">Series</p>
+		<!-- /wp:paragraph -->
+		<!-- wp:query-title {"type":"archive","showPrefix":false,"className":"cr-archive__title cr-mc__title"} /-->
+		<!-- wp:group {"className":"cr-mc__stamps","layout":{"type":"default"}} -->
+		<div class="wp-block-group cr-mc__stamps">
+			<!-- wp:paragraph {"className":"cr-mc__fieldguide"} -->
+			<p class="cr-mc__fieldguide">Testing WordPress releases</p>
+			<!-- /wp:paragraph -->
+			<!-- wp:image {"id":41766,"className":"cr-mc__coda"} -->
+			<figure class="wp-block-image cr-mc__coda"><img src="https://courtneyr.dev/wp-content/uploads/2026/12/wp-release-audit-patch-v2.png" alt="Show what you tested." class="wp-image-41766"/></figure>
+			<!-- /wp:image -->
+		</div>
+		<!-- /wp:group -->
+	</div>
+	<!-- /wp:group -->
+	<!-- wp:image {"id":41763,"className":"cr-mc__hero-art"} -->
+	<figure class="wp-block-image cr-mc__hero-art"><img src="https://courtneyr.dev/wp-content/uploads/2026/12/wp-release-audit-hero-art.png" alt="" class="wp-image-41763"/></figure>
+	<!-- /wp:image -->
+	<!-- wp:group {"className":"cr-mc__thesis","layout":{"type":"default"}} -->
+	<div class="wp-block-group cr-mc__thesis">
+		<!-- wp:paragraph -->
+		<p><strong>Test a WordPress release</strong> before updating live sites,<br><strong>run checks that catch real upgrade breaks</strong>,<br>and <strong>report where your test stops</strong>.</p>
+		<!-- /wp:paragraph -->
+	</div>
+	<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+
+<!-- wp:group {"align":"wide","className":"cr-mc__annotation-wrap","layout":{"type":"default"}} -->
+<div class="wp-block-group alignwide cr-mc__annotation-wrap">
+	<!-- wp:paragraph {"className":"cr-mc__annotation"} -->
+	<p class="cr-mc__annotation">Real upgrades, tested on safe copies.</p>
+	<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+
+<!-- wp:group {"tagName":"aside","align":"wide","className":"cr-mc__methods","ariaLabel":"Public repository for this series","layout":{"type":"default"}} -->
+<aside class="wp-block-group alignwide cr-mc__methods" aria-label="Public repository for this series">
+	<!-- wp:image {"id":41764,"className":"cr-mc__notebook"} -->
+	<figure class="wp-block-image cr-mc__notebook"><img src="https://courtneyr.dev/wp-content/uploads/2026/12/wp-release-audit-notebook.png" alt="" class="wp-image-41764"/></figure>
+	<!-- /wp:image -->
+	<!-- wp:group {"className":"cr-mc__methods-copy","layout":{"type":"default"}} -->
+	<div class="wp-block-group cr-mc__methods-copy">
+		<!-- wp:paragraph {"className":"cr-mc__eyebrow"} -->
+		<p class="cr-mc__eyebrow">Public repo</p>
+		<!-- /wp:paragraph -->
+		<!-- wp:heading -->
+		<h2 class="wp-block-heading">Test scripts and source notes</h2>
+		<!-- /wp:heading -->
+		<!-- wp:paragraph -->
+		<p>Every post links to wp-release-audit-method on GitHub, where I keep the environment check scripts, role playbooks, and WordPress source notes.</p>
+		<!-- /wp:paragraph -->
+	</div>
+	<!-- /wp:group -->
+	<!-- wp:group {"className":"cr-mc__methods-action","layout":{"type":"default"}} -->
+	<div class="wp-block-group cr-mc__methods-action">
+		<!-- wp:paragraph {"className":"cr-ra-repo-cta"} -->
+		<p class="cr-ra-repo-cta"><a href="https://github.com/courtneyr-dev/wp-release-audit-method">Browse the GitHub repo</a></p>
+		<!-- /wp:paragraph -->
+		<!-- wp:html -->
+		<p class="cr-ra-rss-cta"><a href="https://courtneyr.dev/series/wp-release-audit-method/feed/" rel="alternate" type="application/rss+xml"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>Subscribe to this series via RSS</a></p>
+		<!-- /wp:html -->
+		<!-- wp:paragraph {"className":"cr-mc__method-note"} -->
+		<p class="cr-mc__method-note">Environment checks, upgrade receipts, role playbooks, and WordPress source links.</p>
+		<!-- /wp:paragraph -->
+	</div>
+	<!-- /wp:group -->
+</aside>
+<!-- /wp:group -->
+
+<!-- wp:html -->
+<div class="alignwide cr-ra-arc" role="region" aria-label="Series arc overview">
+	<div class="cr-ra-arc__card">
+		<div class="cr-ra-arc__kicker">Parts 1 to 3</div>
+		<div class="cr-ra-arc__title">Start with one check</div>
+		<div class="cr-ra-arc__body">Test a client update on a site copy and write down what you skipped. Then pick the role you control and catch tests that pass by accident.</div>
+	</div>
+	<div class="cr-ra-arc__card">
+		<div class="cr-ra-arc__kicker">Parts 4 to 6</div>
+		<div class="cr-ra-arc__title">Local sites and plugins</div>
+		<div class="cr-ra-arc__body">Pick the smallest test setup that can answer your question. Test an actual upgrade, then check your plugin or theme before bumping Tested up to.</div>
+	</div>
+	<div class="cr-ra-arc__card">
+		<div class="cr-ra-arc__kicker">Parts 7 to 9</div>
+		<div class="cr-ra-arc__title">Agencies and hosts</div>
+		<div class="cr-ra-arc__body">Count every site you could not update in your totals. Probe a small sample before touching a fleet, and state what host PHPUnit runs can and cannot prove.</div>
+	</div>
+	<div class="cr-ra-arc__card">
+		<div class="cr-ra-arc__kicker">Parts 10 to 12</div>
+		<div class="cr-ra-arc__title">Writing and upkeep</div>
+		<div class="cr-ra-arc__body">Match your report to what the test showed. Keep AI helpers grounded in WordPress docs, and feed new release lessons back into the repo.</div>
+	</div>
+</div>
+<!-- /wp:html -->
+
+<!-- wp:separator {"align":"wide","className":"is-style-cr-marker-bar cr-series-rule"} -->
+<hr class="wp-block-separator alignwide has-alpha-channel-opacity is-style-cr-marker-bar cr-series-rule"/>
+<!-- /wp:separator -->
+
+<!-- wp:query {"queryId":92,"query":{"perPage":12,"pages":0,"offset":0,"postType":"post","order":"asc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":true,"excludeCurrent":null},"align":"wide","className":"cr-series-query"} -->
+<div class="wp-block-query alignwide cr-series-query"><!-- wp:post-template {"className":"cr-series-list"} -->
+<!-- wp:group {"tagName":"article","className":"card cr-series-card","layout":{"type":"default"}} -->
+<article class="wp-block-group card cr-series-card"><!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"courtneyr/series-part","args":{"key":"numeral"}}}},"className":"cr-series-card__num"} -->
+<p class="cr-series-card__num"></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:group {"className":"card__body cr-series-card__body","layout":{"type":"default"}} -->
+<div class="wp-block-group card__body cr-series-card__body"><!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"courtneyr/series-part","args":{"key":"part"}}}},"className":"screen-reader-text cr-series-card__part"} -->
+<p class="screen-reader-text cr-series-card__part"></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:group {"className":"card__meta-row cr-series-card__meta","layout":{"type":"flex","flexWrap":"wrap"}} -->
+<div class="wp-block-group card__meta-row cr-series-card__meta"><!-- wp:post-date {"format":"M j, Y","metadata":{"bindings":{"datetime":{"source":"core/post-data","args":{"field":"date"}}}},"className":"card__meta cr-dt-published","fontSize":"xs"} /-->
+
+<!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"courtneyr/series-part","args":{"key":"read"}}}},"className":"card__meta cr-series-card__read","fontSize":"xs"} -->
+<p class="card__meta cr-series-card__read has-xs-font-size"></p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:group -->
+
+<!-- wp:post-title {"level":3,"isLink":true,"className":"card__title p-name cr-u-url","style":{"typography":{"lineHeight":"1.2"}},"fontFamily":"accent"} /-->
+
+<!-- wp:post-excerpt {"showMoreOnNewLine":false,"excerptLength":30,"className":"card__excerpt"} /--></div>
+<!-- /wp:group -->
+
+<!-- wp:post-featured-image {"sizeSlug":"medium_large","className":"cr-series-card__media"} /--></article>
+<!-- /wp:group -->
+<!-- /wp:post-template -->
+
+<!-- wp:query-pagination {"paginationArrow":"arrow","className":"cr-series-pagination","layout":{"type":"flex","justifyContent":"center"}} -->
+<!-- wp:query-pagination-previous {"label":"Earlier parts"} /-->
+<!-- wp:query-pagination-numbers /-->
+<!-- wp:query-pagination-next {"label":"Later parts"} /-->
+<!-- /wp:query-pagination --></div>
+<!-- /wp:query -->
+
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->
