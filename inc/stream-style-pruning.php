@@ -369,6 +369,7 @@ const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-series-front',
 	'courtneyr-series-publication',
 	'courtneyr-mc-seasons',
+	'courtneyr-series-release-audit',
 	'courtneyr-evidence-labels',
 	'courtneyr-rsvp',
 	'courtneyr-tag',
