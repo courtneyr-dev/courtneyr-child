@@ -9,6 +9,7 @@ const require = createRequire( import.meta.url );
 const brownies = '/2026/08/15/espresso-brownies/';
 const soup = '/2026/08/14/tomato-basil-soup/';
 const carrot = '/2026/08/05/carrot-cake/';
+const disjoint = process.env.CR_RECIPE_MATRIX_DISJOINT_PATH;
 const recipe = '.wprm-recipe-template-cr-binder';
 const matrixRoot = '.pkiw-recipe-matrix';
 const scrollRegion = '.pkiw-recipe-matrix__scroll';
@@ -85,16 +86,37 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 			const matrix = page.locator( recipe ).locator( matrixRoot );
 			const table = matrix.getByRole( 'table', { name: 'Ingredients and recipe stages' } );
 			await expect( table ).toBeVisible( { timeout: 2000 } );
-			await expect( table.locator( 'thead th[scope="col"]' ) ).toHaveCount( 6 );
+			await expect( table.locator( 'thead th[scope="col"]' ) ).toHaveText( [
+				'Ingredients', 'Step 3', 'Step 4', 'Step 5', 'Step 6', 'Step 7',
+			] );
 			await expect( table.locator( 'tbody th[scope="row"]' ) ).toHaveCount( 9 );
 			await expect( table.locator( 'td[colspan="6"]' ) ).toHaveCount( 2 );
 			expect( await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => cell.rowSpan ) ) ).toEqual( [ 1, 4, 5, 9, 9 ] );
+			const headerLinks = await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => {
+				const table = cell.closest( 'table' );
+				const step = table.tHead.rows[ 0 ].cells[ Number( cell.dataset.stage ) ];
+				const ingredients = Array.from( table.tBodies[ 0 ].rows )
+					.slice( cell.parentElement.sectionRowIndex, cell.parentElement.sectionRowIndex + cell.rowSpan )
+					.map( ( row ) => row.querySelector( 'th[scope="row"]' )?.id );
+				return {
+					actual: cell.headers.split( /\s+/ ),
+					expected: [ step.id, ...ingredients ],
+				};
+			} ) );
+			for ( const { actual, expected } of headerLinks ) {
+				expect( expected ).not.toContain( '' );
+				expect( expected ).not.toContain( undefined );
+				expect( actual ).toEqual( expected );
+			}
 			await expect( page.locator( '#courtneyr-recipe-matrix-css' ) ).toHaveCount( 1 );
-			await expectSelected( layoutOption( matrix, 'Matrix' ), true );
+			const toolbar = matrix.getByRole( 'radiogroup', { name: 'Recipe layout' } );
+			await expect( toolbar.getByRole( 'radio', { name: 'Matrix', exact: true } ) ).toBeChecked();
+			await expect( toolbar.getByRole( 'radio', { name: 'Classic list', exact: true } ) ).not.toBeChecked();
+			await expect( toolbar.locator( '[aria-pressed]' ) ).toHaveCount( 0 );
 			await matrix.locator( '.pkiw-recipe-matrix__heading' ).scrollIntoViewIfNeeded();
 			await checkPage( page, errors, mode );
 
-			if ( mode === 'light' || width === 1440 || width === 375 ) {
+			if ( mode === 'light' || width === 1440 || width === 375 || ( width === 720 && mode === 'dark' ) ) {
 				await capture( page, page.locator( '.cr-binder-recipe__matrix' ), `espresso-brownies-${ width }-${ mode }.png` );
 			}
 			if ( width <= 375 ) {
@@ -109,7 +131,7 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 }
 
 for ( const theme of [ 'system', null ] ) {
-	test( `the OS dark scheme colors the matrix with ${ theme || 'no data-theme attribute' }`, async ( { page } ) => {
+	test( `the OS dark scheme keeps binder paper with ${ theme || 'no data-theme attribute' }`, async ( { page } ) => {
 		const errors = await openRecipe( page, brownies, 375, 'dark', theme );
 		if ( theme ) {
 			await expect( page.locator( 'html' ) ).toHaveAttribute( 'data-theme', theme );
@@ -117,17 +139,31 @@ for ( const theme of [ 'system', null ] ) {
 			await page.locator( 'html' ).evaluate( ( html ) => html.removeAttribute( 'data-theme' ) );
 		}
 		const region = page.locator( recipe ).locator( scrollRegion );
-		await expect( region ).toHaveCSS( 'background-color', 'rgb(26, 23, 20)' );
-		await expect( page.locator( recipe ).locator( '.pkiw-recipe-matrix__verb' ).first() ).toHaveCSS( 'color', 'rgb(251, 250, 245)' );
+		await expect( region ).toHaveCSS( 'background-color', 'rgb(251, 250, 245)' );
+		await expect( page.locator( recipe ).locator( '.pkiw-recipe-matrix__verb' ).first() ).toHaveCSS( 'color', 'rgb(36, 28, 74)' );
 		await region.scrollIntoViewIfNeeded();
 		await checkPage( page, errors, 'dark' );
 	} );
 }
 
-for ( const mode of [ 'light', 'dark', 'forced' ] ) {
-	test( `stage edges meet non-text contrast in ${ mode }`, async ( { page } ) => {
-		await openRecipe( page, brownies, 1440, mode );
+for ( const [ mode, theme ] of [ [ 'light', 'light' ], [ 'dark', 'dark' ], [ 'dark', 'system' ], [ 'dark', null ], [ 'forced', 'light' ] ] ) {
+	test( `matrix contrast and stage edges in ${ mode } with ${ theme || 'no data-theme attribute' }`, async ( { page } ) => {
+		await openRecipe( page, brownies, 1440, mode, theme );
+		const html = page.locator( 'html' );
+		if ( theme === null ) {
+			await html.evaluate( ( el ) => el.removeAttribute( 'data-theme' ) );
+		} else {
+			await expect( html ).toHaveAttribute( 'data-theme', theme );
+		}
 		const frame = page.locator( `${ recipe } ${ scrollRegion }` );
+		await frame.focus();
+		await expect( frame ).toHaveCSS( 'outline-style', 'solid' );
+		if ( mode !== 'forced' ) {
+			await expect( frame ).toHaveCSS( 'background-color', 'rgb(251, 250, 245)' );
+			await expect( frame ).toHaveCSS( 'color', 'rgb(36, 28, 74)' );
+			await expect( page.getByRole( 'radio', { name: 'Matrix', exact: true } ) ).toHaveCSS( 'background-color', 'rgb(36, 28, 74)' );
+			await expect( page.getByRole( 'radio', { name: 'Classic list', exact: true } ) ).toHaveCSS( 'background-color', 'rgb(251, 250, 245)' );
+		}
 		const edges = await frame.locator( '.pkiw-recipe-matrix__step' ).evaluateAll( ( cells ) => {
 			const canvas = document.createElement( 'canvas' ).getContext( '2d' );
 			const pixel = ( ...layers ) => {
@@ -161,7 +197,12 @@ for ( const mode of [ 'light', 'dark', 'forced' ] ) {
 					? surface
 					: luminance( pixel( framePaint.getPropertyValue( '--page-paper' ).trim() ) );
 
-				return [
+				const ink = luminance( pixel( framePaint.backgroundColor, paint.backgroundColor, paint.color ) );
+				const detail = cell.querySelector( '.pkiw-recipe-matrix__detail' );
+				const muted = detail ? luminance( pixel( framePaint.backgroundColor, paint.backgroundColor, getComputedStyle( detail ).color ) ) : ink;
+				const focusSurface = luminance( pixel( framePaint.backgroundColor, framePaint.outlineColor ) );
+				const focusFill = luminance( pixel( framePaint.backgroundColor, paint.backgroundColor, framePaint.outlineColor ) );
+				const sides = [
 					[ 'Top', middleX, Math.round( box.top - bounds.top ), 0, 1 ],
 					[ 'Right', Math.round( box.right - bounds.left ), middleY, 1, 0 ],
 					[ 'Bottom', middleX, Math.round( box.bottom - bounds.top ), 0, 1 ],
@@ -179,11 +220,24 @@ for ( const mode of [ 'light', 'dark', 'forced' ] ) {
 						rgb,
 					};
 				} );
+				return {
+					sides,
+					ink: contrast( ink, fill ),
+					muted: contrast( muted, fill ),
+					focus: contrast( focusFill, fill ),
+					focusSurface: contrast( focusSurface, surface ),
+				};
 			} );
 		} );
 		expect( edges ).toHaveLength( 5 );
 		const scan = decodePng( await frame.screenshot( { style: '.site-header, .cr-reading-progress { visibility: hidden !important; }' } ) );
-		for ( const side of edges.flat() ) {
+		for ( const stage of edges ) {
+			expect( stage.ink ).toBeGreaterThanOrEqual( 4.5 );
+			expect( stage.muted ).toBeGreaterThanOrEqual( 4.5 );
+			expect( stage.focusSurface ).toBeGreaterThanOrEqual( 3 );
+			expect( stage.focus ).toBeGreaterThanOrEqual( 3 );
+		}
+		for ( const side of edges.flatMap( ( stage ) => stage.sides ) ) {
 			expect( side.width ).toBe( '1px' );
 			expect( side.style ).toBe( 'solid' );
 			expect( side.surface ).toBeGreaterThanOrEqual( 3 );
@@ -198,8 +252,8 @@ for ( const mode of [ 'light', 'dark', 'forced' ] ) {
 			} );
 			expect( visible, `the stage edge paints near ${ side.points[ 2 ].join( ', ' ) }` ).toBe( true );
 		}
-		const weakest = ( background ) => Math.min( ...edges.flat().map( ( side ) => side[ background ] ) ).toFixed( 2 );
-		console.log( `${ mode }: weakest stage edge ${ weakest( 'surface' ) }:1 against the table surface, ${ weakest( 'paper' ) }:1 against binder paper, ${ weakest( 'fill' ) }:1 against a tint` );
+		const weakest = ( background ) => Math.min( ...edges.flatMap( ( stage ) => stage.sides ).map( ( side ) => side[ background ] ) ).toFixed( 2 );
+		console.log( `${ mode } / ${ theme }: weakest stage edge ${ weakest( 'surface' ) }:1 against the table surface, ${ weakest( 'paper' ) }:1 against binder paper, ${ weakest( 'fill' ) }:1 against a tint` );
 	} );
 }
 
@@ -281,16 +335,35 @@ for ( const width of [ 1440, 375 ] ) {
 	} );
 }
 
+test( 'a recipe with disjoint associations keeps the classic binder columns', async ( { page } ) => {
+	test.skip( ! disjoint, 'Set CR_RECIPE_MATRIX_DISJOINT_PATH to a local recipe post whose matrix model returns disjoint_sequence' );
+	const errors = await openRecipe( page, disjoint, 1440 );
+	const card = page.locator( recipe );
+	const columns = card.locator( '.cr-binder-recipe__columns > .cr-binder-recipe__column' );
+	await expect( card.locator( matrixRoot ) ).toHaveCount( 0 );
+	await expect( page.locator( '#courtneyr-recipe-matrix-css, #pkiw-recipe-matrix-css' ) ).toHaveCount( 0 );
+	await expect( columns ).toHaveCount( 2 );
+	await expect( columns.nth( 0 ).getByRole( 'heading', { name: 'Ingredients', exact: true } ) ).toBeVisible();
+	await expect( columns.nth( 1 ).getByRole( 'heading', { name: 'Instructions', exact: true } ) ).toBeVisible();
+	expect( ( await columns.nth( 0 ).boundingBox() ).x ).toBeLessThan( ( await columns.nth( 1 ).boundingBox() ).x );
+	await checkPage( page, errors );
+} );
+
 test.describe( 'with JavaScript disabled', () => {
 	test.use( { javaScriptEnabled: false } );
 
 	test( 'Espresso Brownies exposes the original list and its section targets', async ( { page } ) => {
-		await openRecipe( page, brownies, 375 );
+		await openRecipe( page, brownies, 1440 );
 		const card = page.locator( recipe );
 		await expect( card.getByRole( 'table' ) ).toHaveCount( 0 );
+		await expect( card.getByRole( 'radiogroup' ) ).toHaveCount( 0 );
+		await expect( page.locator( 'main .single-post__header a.wprm-recipe-print' ) ).toBeVisible();
 		for ( const heading of [ 'Ingredients', 'Equipment', 'Instructions' ] ) {
 			await expect( card.getByRole( 'heading', { name: heading, exact: true } ) ).toBeVisible();
+			const link = card.getByRole( 'link', { name: heading, exact: true } );
+			await expect( page.locator( await link.getAttribute( 'href' ) ) ).toBeVisible();
 		}
+		await capture( page, card, 'espresso-brownies-1440-no-js.png' );
 	} );
 } );
 
@@ -302,6 +375,7 @@ test( 'Carrot Cake uses its two named groups and keeps recipe metadata', async (
 	await expect( page.locator( 'main .h-recipe' ).first() ).toBeVisible();
 	const schemas = await page.locator( 'script[type="application/ld+json"]' ).allTextContents();
 	expect( schemas.some( ( schema ) => schema.includes( '"Recipe"' ) && schema.includes( '"recipeInstructions"' ) ) ).toBe( true );
+	await capture( page, page.locator( '.cr-binder-recipe__matrix' ), 'carrot-cake-1440-light.png' );
 } );
 
 test( 'browser print shows recipe content and WPRM print still uses its own route', async ( { page, request } ) => {
