@@ -370,6 +370,7 @@ namespace Courtneyr\Child\Series\Tests {
 	};
 	check( $hooked( 'render_block_core/post-template', 'group_parts' ), 'group_parts wraps the post template in season sections' );
 	check( $hooked( 'render_block_core/paragraph', 'hide_part_numeral' ), 'hide_part_numeral hides the big numeral from screen readers' );
+	check( $hooked( 'render_block_core/image', 'mark_series_art_decorative' ), 'mark_series_art_decorative hides the empty-alt series art from assistive tech' );
 
 	// Rows: numeral first, the "Part 3" label visually hidden, part titles one level under the season h2.
 	check( strpos( $body_pattern, '"key":"numeral"' ) < strpos( $body_pattern, 'card__body' ), 'the numeral leads each row' );
@@ -694,7 +695,7 @@ namespace Courtneyr\Child\Series\Tests {
 		array( 'id' => 8102, 'html' => '<li class="wp-block-post post-8102">c</li>' ),
 	);
 	$grouped = \Courtneyr\Child\Series\render_part_groups( $mc, $rows, ' class="x"' );
-	check( false !== strpos( $grouped, '<p class="cr-tape cr-series-season__tape">Season 1</p><h2 class="cr-series-season__title" id="cr-series-group-8000">What open source is</h2>' ) && false === strpos( $grouped, 'is-untitled' ), 'the parts list heads Season 1 with its name, not a hidden "Parts"' );
+	check( false !== strpos( $grouped, '<span class="cr-tape cr-series-season__tape">Season 1</span><h2 class="cr-series-season__title" id="cr-series-group-8000">What open source is</h2>' ) && false === strpos( $grouped, 'is-untitled' ), 'the parts list heads Season 1 with its name, not a hidden "Parts"' );
 
 	// Alongside the main series: a companion category with no published arc, an extras category with none.
 	$alongside = render_publication_companion( $mc );

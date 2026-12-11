@@ -59,11 +59,12 @@
 /* The three questions: the series' motif, marked the way season titles are. */
 .cr-series-thesis__text strong {
 	font-weight: var(--cr-weight-black);
-	text-decoration: underline;
-	text-decoration-color: var(--cr-marker);
-	text-decoration-thickness: 0.14em;
-	text-underline-offset: 0.18em;
-	text-decoration-skip-ink: none;
+	background-image: linear-gradient(var(--cr-marker), var(--cr-marker));
+	background-repeat: no-repeat;
+	background-position: 0 100%;
+	background-size: 100% 0.14em;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
 }
 
 .cr-series-thesis__coda {
@@ -240,13 +241,11 @@
 
 .cr-series-methods__list li { margin: 0 0 var(--cr-space-3xs); }
 
-.cr-series-methods__link,
-.cr-series-methods__pending { font-weight: var(--cr-weight-bold); }
-
-.cr-series-methods__pending { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cr-space-xs) var(--cr-space-sm); }
+.cr-series-methods__pending { font-weight: var(--cr-weight-bold); display: flex; flex-wrap: wrap; align-items: center; gap: var(--cr-space-xs) var(--cr-space-sm); }
 
 .cr-series-methods__link a {
 	color: inherit;
+	font-weight: var(--cr-weight-bold);
 	text-decoration: underline;
 	text-decoration-thickness: 3px;
 	text-decoration-color: var(--cr-marker);

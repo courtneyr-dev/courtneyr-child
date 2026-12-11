@@ -151,7 +151,7 @@ function render_part_groups( \WP_Term $term, array $rows, string $list_attrs ): 
 		if ( ! $season && '' !== $first_name['name'] ) {
 			// Season 1: the parts filed on the landing, named by the theme (landing_season()).
 			/* translators: %d: season number. */
-			$head  = '<p class="cr-tape cr-series-season__tape">' . esc_html( sprintf( __( 'Season %d', 'courtneyr-child' ), 1 ) ) . '</p>';
+			$head  = '<span class="cr-tape cr-series-season__tape">' . esc_html( sprintf( __( 'Season %d', 'courtneyr-child' ), 1 ) ) . '</span>';
 			$title = ( parts( $c['landing']->term_id )[0]['id'] ?? 0 ) === $group['rows'][0]['id']
 				? $first_name['name']
 				/* translators: %s: season name. */
@@ -165,7 +165,7 @@ function render_part_groups( \WP_Term $term, array $rows, string $list_attrs ): 
 				/* translators: %s: season name. */
 				: sprintf( __( '%s (continued)', 'courtneyr-child' ), $season->name );
 			/* translators: %d: season number. */
-			$head  = '<p class="cr-tape cr-series-season__tape">' . esc_html( sprintf( __( 'Season %d', 'courtneyr-child' ), season_number( $season ) ) ) . '</p>';
+			$head  = '<span class="cr-tape cr-series-season__tape">' . esc_html( sprintf( __( 'Season %d', 'courtneyr-child' ), season_number( $season ) ) ) . '</span>';
 			$head .= sprintf( '<h2 class="cr-series-season__title" id="%s"><a href="%s">%s</a></h2>', esc_attr( $id ), esc_url( (string) get_term_link( $season ) ), esc_html( $title ) );
 			$desc  = trim( wp_strip_all_tags( term_description( $season ) ) );
 			$head .= '' !== $desc ? '<p class="cr-series-season__desc">' . esc_html( $desc ) . '</p>' : '';

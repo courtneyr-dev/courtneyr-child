@@ -614,3 +614,28 @@ function post_format_list_link_names( string $content, array $block ): string {
 	);
 }
 add_filter( 'render_block_core/categories', __NAMESPACE__ . '\\post_format_list_link_names', 10, 2 );
+
+/**
+ * The Stream page's "A year ago today" card sits in the entry list beside
+ * the h2 story and post cards, but Post Kinds heads it with an h3, so the
+ * outline goes h1 to h3 (Accessibility Checker incorrect_heading_order).
+ * Post Kinds reads `headingLevel` (2 to 4, default 3) from the block's
+ * attributes, so default it to 2 on the Stream page unless the editor chose
+ * a level.
+ *
+ * @param array $parsed_block Parsed block.
+ * @return array
+ */
+function stream_on_this_day_heading_level( array $parsed_block ): array {
+	if (
+		'post-kinds-indieweb/on-this-day' !== ( $parsed_block['blockName'] ?? '' )
+		|| isset( $parsed_block['attrs']['headingLevel'] )
+		|| 'stream' !== ( $parsed_block['attrs']['context'] ?? 'stream' )
+		|| ! is_page( 'stream' )
+	) {
+		return $parsed_block;
+	}
+	$parsed_block['attrs']['headingLevel'] = 2;
+	return $parsed_block;
+}
+add_filter( 'render_block_data', __NAMESPACE__ . '\\stream_on_this_day_heading_level' );

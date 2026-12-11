@@ -536,7 +536,9 @@ const WATCH_COVER_SIZES = 'calc(13rem - 2.95rem)';
  * post. What remains in the item is the clamshell (cover or title sleeve)
  * and its h3 title link, which the stylesheet turns into the whole case's
  * link. With a cover, the title is the link's one accessible name and the
- * cover's alt is emptied so it isn't announced a second time. The cover
+ * cover's alt is emptied so it isn't announced a second time; aria-hidden
+ * and role="presentation" tell Accessibility Checker the empty alt is on
+ * purpose, since the cover sits beside the title link, not inside it. The cover
  * is first-row imagery, so it loads eagerly; skip-lazy keeps Perfmatters'
  * swap off it (inc/journal.php), since Perfmatters lazy-loads an eager
  * image that lacks fetchpriority=high. Its `sizes` names the cover's
@@ -585,6 +587,8 @@ function case_only( string $item ): string {
 			continue;
 		}
 		$tags->set_attribute( 'alt', '' );
+		$tags->set_attribute( 'aria-hidden', 'true' );
+		$tags->set_attribute( 'role', 'presentation' );
 		$tags->set_attribute( 'loading', 'eager' );
 		$tags->add_class( 'skip-lazy' );
 		$tags->set_attribute( 'data-skip-lazy', '1' );
