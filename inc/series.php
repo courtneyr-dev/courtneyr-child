@@ -801,7 +801,9 @@ add_filter( 'render_block_core/group', __NAMESPACE__ . '\\skip_front_matter_when
 
 /**
  * The big numeral on an archive row repeats the visually hidden "Part 3"
- * label, so screen readers hear the label once and skip the numeral.
+ * label, so screen readers hear the label once and skip the numeral. It
+ * prints as a span: a two-digit paragraph in a large bold face reads as a
+ * heading to Accessibility Checker.
  *
  * @param string $content Rendered paragraph.
  * @param array  $block   Parsed block.
@@ -812,11 +814,14 @@ function hide_part_numeral( string $content, array $block ): string {
 		return $content;
 	}
 	$processor = new \WP_HTML_Tag_Processor( $content );
-	if ( $processor->next_tag( 'p' ) ) {
-		$processor->set_attribute( 'aria-hidden', 'true' );
-		$processor->set_attribute( 'role', 'presentation' );
+	if ( ! $processor->next_tag( 'p' ) ) {
+		return $content;
 	}
-	return $processor->get_updated_html();
+	$processor->set_attribute( 'aria-hidden', 'true' );
+	$processor->set_attribute( 'role', 'presentation' );
+	$html  = $processor->get_updated_html();
+	$close = strrpos( $html, '</p>' );
+	return false === $close ? $html : substr_replace( substr_replace( $html, '</span>', $close, 4 ), '<span', (int) strpos( $html, '<p' ), 2 );
 }
 add_filter( 'render_block_core/paragraph', __NAMESPACE__ . '\\hide_part_numeral', 10, 2 );
 
