@@ -370,6 +370,7 @@ namespace Courtneyr\Child\Series\Tests {
 	};
 	check( $hooked( 'render_block_core/post-template', 'group_parts' ), 'group_parts wraps the post template in season sections' );
 	check( $hooked( 'render_block_core/paragraph', 'hide_part_numeral' ), 'hide_part_numeral hides the big numeral from screen readers' );
+	check( $hooked( 'render_block_core/image', 'mark_series_art_decorative' ), 'mark_series_art_decorative hides the empty-alt series art from assistive tech' );
 
 	// Rows: numeral first, the "Part 3" label visually hidden, part titles one level under the season h2.
 	check( strpos( $body_pattern, '"key":"numeral"' ) < strpos( $body_pattern, 'card__body' ), 'the numeral leads each row' );

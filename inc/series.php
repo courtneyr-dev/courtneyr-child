@@ -1032,3 +1032,27 @@ function publication_image_attributes( string $content, array $block ): string {
 	return $image->get_updated_html();
 }
 add_filter( 'render_block_core/image', __NAMESPACE__ . '\\publication_image_attributes', 10, 2 );
+
+/**
+ * Mark the series pages' empty-alt illustrations as decorative. Their
+ * meaning is in the text beside them, and Accessibility Checker accepts
+ * alt="" only with aria-hidden or role="presentation" on the image. The
+ * coda patch keeps its alt text. Runs after core/image has validated its
+ * editable saved markup, so the stored block stays valid.
+ *
+ * @param string $content Rendered image block.
+ * @param array  $block   Parsed image block.
+ */
+function mark_series_art_decorative( string $content, array $block ): string {
+	$decorative = array( 'cr-mc__hero-art', 'cr-mc__notebook', 'cr-mc__megaphone', 'cr-mc__books', 'cr-mc__signpost' );
+	if ( ! is_tax( TAX ) || ! array_intersect( $decorative, explode( ' ', (string) ( $block['attrs']['className'] ?? '' ) ) ) ) {
+		return $content;
+	}
+	$image = new \WP_HTML_Tag_Processor( $content );
+	if ( $image->next_tag( 'img' ) && '' === $image->get_attribute( 'alt' ) ) {
+		$image->set_attribute( 'aria-hidden', 'true' );
+		$image->set_attribute( 'role', 'presentation' );
+	}
+	return $image->get_updated_html();
+}
+add_filter( 'render_block_core/image', __NAMESPACE__ . '\\mark_series_art_decorative', 10, 2 );
