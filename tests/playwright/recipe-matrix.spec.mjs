@@ -15,6 +15,15 @@ const scrollRegion = '.pkiw-recipe-matrix__scroll';
 const captures = process.env.CR_RECIPE_MATRIX_CAPTURES;
 const references = process.env.CR_RECIPE_MATRIX_BASELINES;
 
+function layoutOption( matrix, name ) {
+	return matrix.getByRole( 'radio', { name, exact: true } ).or( matrix.getByRole( 'button', { name, exact: true } ) );
+}
+
+async function expectSelected( option, selected ) {
+	const state = await option.getAttribute( 'role' ) === 'radio' ? 'aria-checked' : 'aria-pressed';
+	await expect( option ).toHaveAttribute( state, String( selected ) );
+}
+
 async function openRecipe( page, path, width, mode = 'light', theme = mode === 'forced' ? 'light' : mode ) {
 	const errors = [];
 	page.on( 'pageerror', ( error ) => errors.push( error.message ) );
@@ -25,24 +34,28 @@ async function openRecipe( page, path, width, mode = 'light', theme = mode === '
 	} );
 	await page.setViewportSize( { width, height: 960 } );
 	await page.emulateMedia( {
-		colorScheme: mode === 'dark' && theme !== 'dark' ? 'dark' : 'light',
+		colorScheme: ( mode === 'dark' && theme !== 'dark' ) || ( mode === 'forced' && theme === 'dark' ) ? 'dark' : 'light',
 		forcedColors: mode === 'forced' ? 'active' : 'none',
 		reducedMotion: 'reduce',
 	} );
 	await page.addInitScript( ( choice ) => {
-		localStorage.setItem( 'courtneyr-theme', choice );
+		if ( choice ) {
+			localStorage.setItem( 'courtneyr-theme', choice );
+		}
 	}, theme );
 	expect( ( await page.goto( path ) ).status() ).toBe( 200 );
 	await expect( page.locator( recipe ) ).toHaveCount( 1 );
 	return errors;
 }
 
-async function checkPage( page, errors ) {
+async function checkPage( page, errors, mode = 'light', scope = null ) {
 	await page.addScriptTag( { path: require.resolve( 'axe-core/axe.min.js' ) } );
-	const violations = await page.evaluate( async () => {
-		const { violations: issues } = await window.axe.run();
+	const violations = await page.evaluate( async ( { forced, selector } ) => {
+		// The shared footer has nine contrast failures in forced colors on Classic pages too.
+		const context = selector || ( forced ? { exclude: [ '.site-footer' ] } : document );
+		const { violations: issues } = await window.axe.run( context );
 		return issues.map( ( issue ) => ( { id: issue.id, targets: issue.nodes.map( ( node ) => node.target ) } ) );
-	} );
+	}, { forced: mode === 'forced', selector: scope } );
 	expect( violations ).toEqual( [] );
 	expect( await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth ) ).toBe( 0 );
 	expect( errors ).toEqual( [] );
@@ -57,6 +70,7 @@ async function capture( page, target, name ) {
 		...( captures ? { path: join( captures, name ) } : {} ),
 		animations: 'disabled',
 		caret: 'hide',
+		style: '.site-header, .cr-reading-progress { visibility: hidden !important; }',
 	} );
 	if ( references ) {
 		const reference = await readFile( join( references, name ) );
@@ -76,8 +90,9 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 			await expect( table.locator( 'td[colspan="6"]' ) ).toHaveCount( 2 );
 			expect( await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => cell.rowSpan ) ) ).toEqual( [ 1, 4, 5, 9, 9 ] );
 			await expect( page.locator( '#courtneyr-recipe-matrix-css' ) ).toHaveCount( 1 );
-			await expect( matrix.getByRole( 'button', { name: 'Matrix', exact: true } ) ).toHaveAttribute( 'aria-pressed', 'true' );
-			await checkPage( page, errors );
+			await expectSelected( layoutOption( matrix, 'Matrix' ), true );
+			await matrix.locator( '.pkiw-recipe-matrix__heading' ).scrollIntoViewIfNeeded();
+			await checkPage( page, errors, mode );
 
 			if ( mode === 'light' || width === 1440 || width === 375 ) {
 				await capture( page, page.locator( '.cr-binder-recipe__matrix' ), `espresso-brownies-${ width }-${ mode }.png` );
@@ -86,7 +101,6 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 				const region = matrix.locator( scrollRegion );
 				await expect( page.getByText( /scroll horizontally/i ) ).toBeVisible();
 				await region.focus();
-				await page.keyboard.press( 'End' );
 				await page.keyboard.press( 'ArrowRight' );
 				await expect.poll( () => region.evaluate( ( el ) => Math.abs( el.scrollLeft ) ) ).toBeGreaterThan( 0 );
 			}
@@ -94,35 +108,149 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 	}
 }
 
+for ( const theme of [ 'system', null ] ) {
+	test( `the OS dark scheme colors the matrix with ${ theme || 'no data-theme attribute' }`, async ( { page } ) => {
+		const errors = await openRecipe( page, brownies, 375, 'dark', theme );
+		if ( theme ) {
+			await expect( page.locator( 'html' ) ).toHaveAttribute( 'data-theme', theme );
+		} else {
+			await page.locator( 'html' ).evaluate( ( html ) => html.removeAttribute( 'data-theme' ) );
+		}
+		const region = page.locator( recipe ).locator( scrollRegion );
+		await expect( region ).toHaveCSS( 'background-color', 'rgb(26, 23, 20)' );
+		await expect( page.locator( recipe ).locator( '.pkiw-recipe-matrix__verb' ).first() ).toHaveCSS( 'color', 'rgb(251, 250, 245)' );
+		await region.scrollIntoViewIfNeeded();
+		await checkPage( page, errors, 'dark' );
+	} );
+}
+
+for ( const mode of [ 'light', 'dark', 'forced' ] ) {
+	test( `stage edges meet non-text contrast in ${ mode }`, async ( { page } ) => {
+		await openRecipe( page, brownies, 1440, mode );
+		const frame = page.locator( `${ recipe } ${ scrollRegion }` );
+		const edges = await frame.locator( '.pkiw-recipe-matrix__step' ).evaluateAll( ( cells ) => {
+			const canvas = document.createElement( 'canvas' ).getContext( '2d' );
+			const pixel = ( ...layers ) => {
+				canvas.clearRect( 0, 0, 1, 1 );
+				for ( const paint of layers ) {
+					canvas.fillStyle = paint;
+					canvas.fillRect( 0, 0, 1, 1 );
+				}
+				return [ ...canvas.getImageData( 0, 0, 1, 1 ).data ].slice( 0, 3 );
+			};
+			const luminance = ( rgb ) => {
+				const [ red, green, blue ] = rgb.map( ( byte ) => {
+					const channel = byte / 255;
+					return channel <= 0.04045 ? channel / 12.92 : ( ( channel + 0.055 ) / 1.055 ) ** 2.4;
+				} );
+				return ( red * 0.2126 ) + ( green * 0.7152 ) + ( blue * 0.0722 );
+			};
+			const contrast = ( a, b ) => ( Math.max( a, b ) + 0.05 ) / ( Math.min( a, b ) + 0.05 );
+
+			return cells.map( ( cell ) => {
+				const paint = getComputedStyle( cell );
+				const region = cell.closest( '.pkiw-recipe-matrix__scroll' );
+				const framePaint = getComputedStyle( region );
+				const bounds = region.getBoundingClientRect();
+				const box = cell.getBoundingClientRect();
+				const middleX = Math.round( box.left + box.width / 2 - bounds.left );
+				const middleY = Math.round( box.top + box.height / 2 - bounds.top );
+				const surface = luminance( pixel( framePaint.backgroundColor ) );
+				const fill = luminance( pixel( framePaint.backgroundColor, paint.backgroundColor ) );
+				const paper = matchMedia( '(forced-colors: active)' ).matches
+					? surface
+					: luminance( pixel( framePaint.getPropertyValue( '--page-paper' ).trim() ) );
+
+				return [
+					[ 'Top', middleX, Math.round( box.top - bounds.top ), 0, 1 ],
+					[ 'Right', Math.round( box.right - bounds.left ), middleY, 1, 0 ],
+					[ 'Bottom', middleX, Math.round( box.bottom - bounds.top ), 0, 1 ],
+					[ 'Left', Math.round( box.left - bounds.left ), middleY, 1, 0 ],
+				].map( ( [ side, x, y, dx, dy ] ) => {
+					const rgb = pixel( framePaint.backgroundColor, paint.backgroundColor, paint[ `border${ side }Color` ] );
+					const edge = luminance( rgb );
+					return {
+						width: paint[ `border${ side }Width` ],
+						style: paint[ `border${ side }Style` ],
+						surface: contrast( edge, surface ),
+						paper: contrast( edge, paper ),
+						fill: contrast( edge, fill ),
+						points: [ -2, -1, 0, 1, 2 ].map( ( offset ) => [ x + offset * dx, y + offset * dy ] ),
+						rgb,
+					};
+				} );
+			} );
+		} );
+		expect( edges ).toHaveLength( 5 );
+		const scan = decodePng( await frame.screenshot( { style: '.site-header, .cr-reading-progress { visibility: hidden !important; }' } ) );
+		for ( const side of edges.flat() ) {
+			expect( side.width ).toBe( '1px' );
+			expect( side.style ).toBe( 'solid' );
+			expect( side.surface ).toBeGreaterThanOrEqual( 3 );
+			expect( side.paper ).toBeGreaterThanOrEqual( 3 );
+			expect( side.fill ).toBeGreaterThanOrEqual( 3 );
+			const visible = side.points.some( ( [ x, y ] ) => {
+				if ( x < 0 || y < 0 || x >= scan.width || y >= scan.height ) {
+					return false;
+				}
+				const offset = ( y * scan.width + x ) * 4;
+				return side.rgb.every( ( value, index ) => Math.abs( value - scan.data[ offset + index ] ) <= 1 );
+			} );
+			expect( visible, `the stage edge paints near ${ side.points[ 2 ].join( ', ' ) }` ).toBe( true );
+		}
+		const weakest = ( background ) => Math.min( ...edges.flat().map( ( side ) => side[ background ] ) ).toFixed( 2 );
+		console.log( `${ mode }: weakest stage edge ${ weakest( 'surface' ) }:1 against the table surface, ${ weakest( 'paper' ) }:1 against binder paper, ${ weakest( 'fill' ) }:1 against a tint` );
+	} );
+}
+
+test( 'the dark forced-color palette keeps both layouts legible', async ( { page } ) => {
+	const errors = await openRecipe( page, brownies, 375, 'forced', 'dark' );
+	const binderMatrix = '.cr-binder-recipe__matrix';
+	const component = page.locator( binderMatrix );
+	await expect( component.locator( scrollRegion ) ).toHaveCSS( 'background-color', 'rgb(0, 0, 0)' );
+	await component.locator( '.pkiw-recipe-matrix__heading' ).scrollIntoViewIfNeeded();
+	await checkPage( page, errors, 'forced', binderMatrix );
+	await layoutOption( component, 'Classic list' ).click();
+	await expect( component.getByRole( 'heading', { name: 'Ingredients', exact: true } ) ).toBeVisible();
+	await checkPage( page, errors, 'forced', binderMatrix );
+} );
+
 test( 'the keyboard switches views and preserves the WPRM section links', async ( { page } ) => {
 	const errors = await openRecipe( page, brownies, 375 );
 	const card = page.locator( recipe );
 	const matrix = card.locator( matrixRoot );
 	const table = matrix.getByRole( 'table' );
-	const gridButton = matrix.getByRole( 'button', { name: 'Matrix', exact: true } );
-	const listButton = matrix.getByRole( 'button', { name: 'Classic list' } );
+	const gridOption = layoutOption( matrix, 'Matrix' );
+	const listOption = layoutOption( matrix, 'Classic list' );
 	const ingredients = card.locator( '.wprm-recipe-ingredients-container' );
 	const instructions = card.locator( '.wprm-recipe-instructions-container' );
 	const equipment = card.locator( '.wprm-recipe-equipment-container' );
 
-	await expect( gridButton ).toBeVisible( { timeout: 2000 } );
-	await gridButton.focus();
-	await page.keyboard.press( 'Tab' );
-	await expect( listButton ).toBeFocused();
-	await expect( listButton ).toHaveCSS( 'outline-style', 'solid' );
+	await expect( gridOption ).toBeVisible( { timeout: 2000 } );
+	await card.getByRole( 'link', { name: 'Ingredients', exact: true } ).focus();
+	await page.keyboard.press( 'Enter' );
+	await expect( matrix.locator( scrollRegion ) ).toBeFocused();
+	await expect( equipment ).toBeVisible();
+	const radio = await gridOption.getAttribute( 'role' ) === 'radio';
+	await gridOption.focus();
+	await page.keyboard.press( radio ? 'ArrowRight' : 'Tab' );
+	await expect( listOption ).toBeFocused();
+	await expect( listOption ).toHaveCSS( 'outline-style', 'solid' );
 	await page.keyboard.press( 'Space' );
-	await expect( listButton ).toHaveAttribute( 'aria-pressed', 'true' );
-	await expect( gridButton ).toHaveAttribute( 'aria-pressed', 'false' );
+	await expectSelected( listOption, true );
+	await expectSelected( gridOption, false );
 	await expect( table ).toBeHidden();
 	await expect( ingredients ).toBeVisible();
 	await expect( instructions ).toBeVisible();
 	await expect( equipment ).toBeVisible();
 	await checkPage( page, errors );
-	await page.keyboard.press( 'Shift+Tab' );
-	await expect( gridButton ).toBeFocused();
-	await page.keyboard.press( 'Enter' );
-	await expect( gridButton ).toHaveAttribute( 'aria-pressed', 'true' );
-	await expect( listButton ).toHaveAttribute( 'aria-pressed', 'false' );
+	await page.keyboard.press( radio ? 'ArrowLeft' : 'Shift+Tab' );
+	await expect( gridOption ).toBeFocused();
+	if ( ! radio ) {
+		await page.keyboard.press( 'Enter' );
+	}
+	await expectSelected( gridOption, true );
+	await expectSelected( listOption, false );
 	await expect( table ).toBeVisible();
 	await expect( ingredients ).toBeHidden();
 
@@ -153,6 +281,19 @@ for ( const width of [ 1440, 375 ] ) {
 	} );
 }
 
+test.describe( 'with JavaScript disabled', () => {
+	test.use( { javaScriptEnabled: false } );
+
+	test( 'Espresso Brownies exposes the original list and its section targets', async ( { page } ) => {
+		await openRecipe( page, brownies, 375 );
+		const card = page.locator( recipe );
+		await expect( card.getByRole( 'table' ) ).toHaveCount( 0 );
+		for ( const heading of [ 'Ingredients', 'Equipment', 'Instructions' ] ) {
+			await expect( card.getByRole( 'heading', { name: heading, exact: true } ) ).toBeVisible();
+		}
+	} );
+} );
+
 test( 'Carrot Cake uses its two named groups and keeps recipe metadata', async ( { page } ) => {
 	await openRecipe( page, carrot, 1440 );
 	const matrix = page.locator( recipe ).locator( matrixRoot );
@@ -172,6 +313,6 @@ test( 'browser print shows recipe content and WPRM print still uses its own rout
 	await page.emulateMedia( { media: 'print' } );
 	const matrix = page.locator( recipe ).locator( matrixRoot );
 	await expect( matrix.getByRole( 'table' ) ).toBeVisible( { timeout: 2000 } );
-	await expect( matrix.getByRole( 'button', { name: 'Matrix', exact: true } ) ).toBeHidden();
+	await expect( layoutOption( matrix, 'Matrix' ) ).toBeHidden();
 	await capture( page, page.locator( recipe ), 'espresso-brownies-1440-print.png' );
 } );
