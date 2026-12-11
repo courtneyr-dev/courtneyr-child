@@ -59,11 +59,12 @@
 /* The three questions: the series' motif, marked the way season titles are. */
 .cr-series-thesis__text strong {
 	font-weight: var(--cr-weight-black);
-	text-decoration: underline;
-	text-decoration-color: var(--cr-marker);
-	text-decoration-thickness: 0.14em;
-	text-underline-offset: 0.18em;
-	text-decoration-skip-ink: none;
+	background-image: linear-gradient(var(--cr-marker), var(--cr-marker));
+	background-repeat: no-repeat;
+	background-position: 0 100%;
+	background-size: 100% 0.14em;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
 }
 
 .cr-series-thesis__coda {
