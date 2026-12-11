@@ -201,7 +201,7 @@ function signature_html( \WP_Post $post ): string {
 	if ( '' === $name ) {
 		return '';
 	}
-	return '<p class="cr-letter__signature">' . esc_html( $name ) . '</p>';
+	return '<div class="cr-letter__signature">' . esc_html( $name ) . '</div>';
 }
 
 /** Marker the header filter leaves where the letter sheet opens. */

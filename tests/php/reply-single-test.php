@@ -78,7 +78,7 @@ cr_reply_group(
 		$GLOBALS['cr_reply_single'] = true;
 		$GLOBALS['cr_reply_authors'][ $post->post_author ] = 'Courtney Author';
 		$html = SingleReply\sheet( '<div class="entry-content e-content"><p>Body text.</p></div>', array() );
-		cr_reply_contains( '<div class="cr-letter-sheet"><div class="entry-content e-content"><p>Body text.</p></div><p class="cr-letter__signature">Courtney Author</p></div>' . SingleReply\LETTER_CLOSE, $html, 'body, signature, then the letter close marker' );
+		cr_reply_contains( '<div class="cr-letter-sheet"><div class="entry-content e-content"><p>Body text.</p></div><div class="cr-letter__signature">Courtney Author</div></div>' . SingleReply\LETTER_CLOSE, $html, 'body, signature, then the letter close marker' );
 		cr_reply_not_contains( 'p-author', SingleReply\signature_html( $post ), 'signature no p-author' );
 		cr_reply_not_contains( 'h-card', SingleReply\signature_html( $post ), 'signature no h-card' );
 		cr_reply_not_contains( '<a', SingleReply\signature_html( $post ), 'signature no link' );

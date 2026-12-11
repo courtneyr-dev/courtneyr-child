@@ -255,9 +255,9 @@ function order( \WP_Post $post, string $kind, array $parts ): string {
 	$label  = $term instanceof \WP_Term ? $term->name : ( $is_eat ? __( 'Eat', 'courtneyr-child' ) : __( 'Drink', 'courtneyr-child' ) );
 	$link   = $term instanceof \WP_Term ? get_term_link( $term ) : '';
 
-	$head  = '<p class="cr-order__kind">';
+	$head  = '<div class="cr-order__kind">';
 	$head .= is_string( $link ) && '' !== $link ? '<a class="cr-order__kind-link" href="' . esc_url( $link ) . '">' . esc_html( $label ) . '</a>' : esc_html( $label );
-	$head .= '</p>';
+	$head .= '</div>';
 	// One title: the post's, as the page's h1. It is also the food's name when the card says the same.
 	$head .= '<h1 class="cr-order__title' . ( $same ? ' p-name' : '' ) . '">' . esc_html( html_entity_decode( $title, ENT_QUOTES ) ) . '</h1>';
 
