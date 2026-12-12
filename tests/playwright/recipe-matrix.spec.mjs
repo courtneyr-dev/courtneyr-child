@@ -188,8 +188,15 @@ for ( const [ mode, theme ] of [ [ 'light', 'light' ], [ 'dark', 'dark' ], [ 'da
 			const ink = mode === 'dark' ? 'rgb(251, 250, 245)' : 'rgb(36, 28, 74)';
 			await expect( frame ).toHaveCSS( 'background-color', surface );
 			await expect( frame ).toHaveCSS( 'color', ink );
-			await expect( page.getByRole( 'radio', { name: 'Matrix', exact: true } ) ).toHaveCSS( 'background-color', ink );
-			await expect( page.getByRole( 'radio', { name: 'Classic list', exact: true } ) ).toHaveCSS( 'background-color', surface );
+			// The switch sits on the binder sheet, so it keeps the sheet's colors in every theme.
+			const sheetInk = 'rgb(36, 28, 74)';
+			const sheetPaper = 'rgb(251, 250, 245)';
+			const selected = page.getByRole( 'radio', { name: 'Matrix', exact: true } );
+			const other = page.getByRole( 'radio', { name: 'Classic list', exact: true } );
+			await expect( selected ).toHaveCSS( 'background-color', sheetInk );
+			await expect( selected ).toHaveCSS( 'color', sheetPaper );
+			await expect( other ).toHaveCSS( 'background-color', sheetPaper );
+			await expect( other ).toHaveCSS( 'color', sheetInk );
 		}
 		const edges = await frame.locator( '.pkiw-recipe-matrix__step' ).evaluateAll( ( cells ) => {
 			const canvas = document.createElement( 'canvas' ).getContext( '2d' );
