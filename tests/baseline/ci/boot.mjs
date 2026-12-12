@@ -256,6 +256,7 @@ const blueprint = {
 		// updater and no cron keep the site at the pinned build for the whole run.
 		{ step: 'defineWpConfigConsts', consts: { AUTOMATIC_UPDATER_DISABLED: true, WP_AUTO_UPDATE_CORE: false, DISABLE_WP_CRON: true } },
 		{ step: 'activateTheme', themeFolderName: 'courtneyr-child' },
+		{ step: 'activatePlugin', pluginPath: 'wp-recipe-maker/wp-recipe-maker.php' },
 		...Object.entries( LOCK.repos ).filter( ( [ n, r ] ) => n !== skipRepo && r.mount.includes( '/plugins/' ) ).map( ( [ , r ] ) => r ).map( ( r ) => ( { step: 'activatePlugin', pluginPath: `${ path.basename( r.mount ) }/${ r.header }` } ) ),
 		{ step: 'setSiteOptions', options: { permalink_structure: '/%postname%/', blogname: 'courtneyr-child baseline' } },
 		...( seedFile ? [] : [ { step: 'importWxr', file: { resource: 'vfs', path: '/wordpress/baseline-wxr.xml' } } ] ),
@@ -273,6 +274,7 @@ const cli = [ 'server', `--port=${ port }`, `--php=${ LOCK.php }`, `--wp=${ LOCK
 	...( seedFile ? [] : [ `--mount=${ wxr }:/wordpress/baseline-wxr.xml` ] ),
 	...( captureDir ? [ `--mount=${ path.resolve( captureDir ) }:/mnt/storybook-capture` ] : [] ),
 	...( muPlugin ? [ `--mount=${ muPlugin }:/wordpress/wp-content/mu-plugins/${ path.basename( muPlugin ) }` ] : [] ),
+	`--mount=${ process.env.RUNNER_TEMP }/wp-recipe-maker:/wordpress/wp-content/plugins/wp-recipe-maker`,
 	...mounts ];
 const log = fs.openSync( path.join( work, 'boot.log' ), 'w' );
 const started = Date.now();
