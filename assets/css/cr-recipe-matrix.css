@@ -120,7 +120,7 @@
 }
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > :is(.pkiw-recipe-matrix__ingredient, [data-ingredient-guide]) {
-	border-block-start: 1px solid var(--pkiw-recipe-matrix-hairline);
+	border-block-start: 1px solid var(--pkiw-recipe-matrix-edge);
 }
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__step {
