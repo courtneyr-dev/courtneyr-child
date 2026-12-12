@@ -62,6 +62,13 @@
 	font-size: 13px;
 }
 
+/* The editor lacks the single post's surrounding color band. */
+.editor-styles-wrapper.single-post .single-post__content .xfn-directory__link {
+	--cr-link: var(--cr-band-link);
+	--cr-link-hover: var(--cr-band-link-hover);
+	--cr-link-visited: var(--cr-band-link-visited);
+}
+
 /* Author colors: links in a directory with saved text or background colors and no saved link
    color use the block's text color, so they keep its contrast; the underline marks them. A saved
    link color (core's wp-elements-* rule, with or without has-link-color) is left to core. */
