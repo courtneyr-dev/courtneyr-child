@@ -221,6 +221,10 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		const pixel = editor.empty || front.empty
 			? { pass: false, failures: [ { kind: 'empty-capture', editor: box( editor.probe ), front: box( front.probe ) } ], reasons: [ 'nothing to compare: an empty root' ] }
 			: comparePixels( { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( front.png ), masks: front.masks, backdrop: front.probe.backdrop }, { dpr } );
+		if ( editor.originSample && front.originSample ) {
+			const sample = comparePixels( { png: readPng( editor.originSample ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( front.originSample ), masks: front.masks, backdrop: front.probe.backdrop }, { dpr } );
+			console.log( 'Directory phase comparison', view, JSON.stringify( { original: pixel.diffPct, sample: sample.diffPct, region: sample.largestRegion, reasons: sample.reasons } ) );
+		}
 		r.pixel = { compared: ! ( editor.empty || front.empty ), diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, reasons: pixel.reasons };
 		for ( const d of diffs ) {
 			const entry = allowed( allow, subject.id, d, view );

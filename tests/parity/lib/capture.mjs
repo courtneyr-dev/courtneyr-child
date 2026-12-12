@@ -557,35 +557,27 @@ export async function stable( frame, locate, args, dpr, side ) {
 		const empty = ! probe.box.width || ! probe.box.height;
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
+			let originSample;
 			if ( args.root === '.wp-block-xfn-relationship-directory' ) {
-				const layout = await frame.evaluate( () => {
-					const root = document.querySelector( '[data-parity-key="root"]' );
-					const styles = [];
-					function collect( rules ) {
-						for ( const rule of rules ) {
-							if ( rule.selectorText && /margin|padding|line-height|gap|height|position|color/.test( rule.style?.cssText ) ) styles.push( rule );
-							if ( rule.cssRules ) collect( rule.cssRules );
-						}
-					}
-					for ( const sheet of document.styleSheets ) {
-						try { collect( sheet.cssRules ); } catch ( error ) { if ( error.name !== 'SecurityError' ) throw error; }
-					}
-					return [ root, ...root.querySelectorAll( '[class*="xfn-directory__"]' ) ].map( node => {
-						const css = getComputedStyle( node );
-						const rect = node.getBoundingClientRect();
-						const matches = styles.filter( rule => node.matches( rule.selectorText ) );
-						return { name: node.className, y: rect.top - root.getBoundingClientRect().top, height: rect.height, margin: css.margin, padding: css.padding, lineHeight: css.lineHeight, color: css.color, rules: matches.map( rule => ( {
-							selector: rule.selectorText,
-							style: Object.fromEntries( [ ...rule.style ].filter( key => /^(margin|padding|gap|line-height|height|color|position|border-width)/.test( key ) ).map( key => [ key, rule.style.getPropertyValue( key ) ] ) ),
-						} ) ).filter( rule => Object.keys( rule.style ).length ) };
-					} );
-				} );
-				for ( const { rules, ...box } of layout ) {
-					console.log( 'XFN layout', side, JSON.stringify( box ) );
-					for ( const rule of rules ) console.log( 'XFN rule', side, box.name, JSON.stringify( rule ) );
+				const target = locate();
+				const original = await target.getAttribute( 'style' );
+				const before = await target.boundingBox();
+				try {
+					await target.evaluate( ( node, top ) => {
+						node.style.position = 'relative';
+						node.style.top = top + 'px';
+					}, Math.round( before.y / 8 ) * 8 - before.y );
+					const after = await target.boundingBox();
+					originSample = await target.screenshot( screenshotOptions );
+					console.log( 'Directory origin', side, JSON.stringify( { dpr, before, after } ) );
+				} finally {
+					await target.evaluate( ( node, style ) => {
+						if ( style === null ) node.removeAttribute( 'style' );
+						else node.setAttribute( 'style', style );
+					}, original );
 				}
 			}
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
+			return { originSample, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
 		}
 		prev = { sig, png };
 	}
