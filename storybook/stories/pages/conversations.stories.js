@@ -4,9 +4,11 @@ import { fixtureStory, overviewStory } from '../lib/fixture.js';
 async function checkConversation( { canvasElement, parameters } ) {
 	if ( parameters.overview ) return;
 	if ( parameters.fixture === 'conversations/page-chat' ) {
-		for ( const display of [ 'bubbles', 'irc' ] ) {
+		for ( const [ display, name ] of [ [ 'bubbles', 'Chat conversation' ], [ 'irc', 'Chat conversation 2' ] ] ) {
 			const logs = canvasElement.querySelectorAll( '.chatlog--' + display );
 			await expect( logs ).toHaveLength( 1 );
+			await expect( logs[ 0 ] ).toHaveAttribute( 'role', 'region' );
+			await expect( logs[ 0 ] ).toHaveAccessibleName( name );
 			const messages = logs[ 0 ].querySelectorAll( '.chatlog-message .chatlog-body' );
 			await expect( messages ).toHaveLength( 2 );
 			await expect( messages[ 0 ] ).toHaveTextContent( 'When do we meet?' );
