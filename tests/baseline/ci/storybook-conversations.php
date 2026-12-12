@@ -29,7 +29,7 @@ foreach ( $pages as $slug => $title ) {
 			'post_name'      => 'w0-' . $slug,
 			'post_date'      => '2026-11-27 08:30:00',
 			'post_status'    => 'publish',
-			'post_content'   => 'chat' === $slug ? $chat : '<!-- wp:paragraph --><p>Where should we meet?</p><!-- /wp:paragraph -->',
+			'post_content'   => 'chat' === $slug ? wp_slash( $chat ) : '<!-- wp:paragraph --><p>Where should we meet?</p><!-- /wp:paragraph -->',
 			'comment_status' => 'open',
 		),
 		true
@@ -38,6 +38,21 @@ foreach ( $pages as $slug => $title ) {
 		throw new RuntimeException( $post_id->get_error_message() );
 	}
 	if ( 'chat' === $slug ) {
+		$blocks = array_values(
+			array_filter(
+				parse_blocks( get_post_field( 'post_content', $post_id, 'raw' ) ),
+				static fn( $block ) => 'chatlog/conversation' === $block['blockName']
+			)
+		);
+		if ( 2 !== count( $blocks ) || ! WP_Block_Type_Registry::get_instance()->is_registered( 'chatlog/conversation' ) ) {
+			throw new RuntimeException( 'The seed needs two registered Chat Log blocks.' );
+		}
+		foreach ( array( 'bubbles', 'irc' ) as $index => $display ) {
+			$attrs = $blocks[ $index ]['attrs'];
+			if ( $transcript !== ( $attrs['rawTranscript'] ?? null ) || $display !== ( $attrs['displayStyle'] ?? null ) ) {
+				throw new RuntimeException( 'Saving the Chat Log changed its transcript or display.' );
+			}
+		}
 		set_post_format( $post_id, 'chat' );
 		continue;
 	}
