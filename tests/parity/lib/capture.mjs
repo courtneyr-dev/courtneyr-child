@@ -3,6 +3,7 @@
 // images decoded, fonts loaded, nodes keyed
 // by the subject's selectors, and a capture repeated until two in a row are identical.
 import { chromium, devices } from 'playwright';
+import { readPng } from './pixels.mjs';
 import { PROPS } from './compare.mjs';
 import { ADMIN } from './environment.mjs';
 
@@ -579,7 +580,25 @@ export async function stable( frame, locate, args, dpr, side ) {
 					}
 					if ( side === 'front' ) await isolateArticleCornerStar( page );
 					originSample = await target.screenshot( screenshotOptions );
-					console.log( 'Directory frame sample', side, JSON.stringify( await target.boundingBox() ) );
+					const field = target.locator( '.xfn-directory__search-input' );
+					const box = await field.boundingBox();
+					const paint = await field.evaluate( ( el ) => {
+						const css = getComputedStyle( el );
+						return { border: css.borderTop, background: css.backgroundColor, shadow: css.boxShadow, transform: css.transform, scale: window.visualViewport.scale, scroll: window.scrollY };
+					} );
+					const viewport = readPng( await page.screenshot( screenshotOptions ) );
+					const element = readPng( originSample );
+					function rows( image, x, y, start ) {
+						const colors = [];
+						for ( let offset = start; offset < 8; offset++ ) {
+							const i = 4 * ( ( y + offset ) * image.width + x );
+							colors.push( image.data.toString( 'hex', i, i + 3 ) );
+						}
+						return colors;
+					}
+					const x = Math.round( box.x * dpr ) + 80;
+					const y = Math.round( box.y * dpr );
+					console.log( 'Directory border', side, JSON.stringify( { box, paint, dpr, x, y, viewport: rows( viewport, x, y, -3 ), element: rows( element, 80, 0, 0 ) } ) );
 				} finally {
 					for ( const { node, style } of restore ) {
 						await node.evaluate( ( el, value ) => {
