@@ -33,44 +33,37 @@ permissions:
   contents: read
 
 env:
-  WP_VERSION: '7.1.4'
-  WP_SHA1: b552c39cd95d89895b4e7a55af53a03687aff4f6
+  WP_VERSION: '7.2'
+  WP_SHA1: 9f3496c6e1d8f6a7d7fe14fffaf9d67af2cb8e17
   MF2_VERSION: '0.5.0'
   SQLITE_VERSION: '3.1.3'
   SQLITE_SHA256: f6ce35e8419d0b9326221a907627d905e25c2a5ba2afc86492811f14c851efe0
   OLLIE_VERSION: '1.6.5'
   OLLIE_SHA256: 66a050e5225ba3a43806a148adc3079c366b46cfc8396c8a6e44742f8958ddc7
-  WEBMENTION_VERSION: '5.12.0'
-  WEBMENTION_SHA256: e0581e98605e23c5c5c3d116114e2c8faf7ec6b79e1b64e7164a6b3cb7075797
+  WEBMENTION_VERSION: '5.11.0'
+  WEBMENTION_SHA256: 770018862aca5507c019d1e74710df6e1a672641d1ee04195acb188578653241
   # Outpost's Requires Plugins. Its .wp-env.json takes the latest of each;
-  # here they are pinned to the releases current on 2026-12-06.
-  INDIEAUTH_VERSION: '5.1.0'
-  INDIEAUTH_SHA256: 9f012693001996e2ed4e9f62b6bd1b30c04f3d70f2cb1da77002b66673f51e41
+  # use the versions in the site manifest at da157b16.
+  INDIEAUTH_VERSION: '5.0.0'
+  INDIEAUTH_SHA256: 761743edd586becee53b855ddf5a9c2916bdf040ac4ec10697240a49ffeb25a9
   MICROPUB_VERSION: '2.5.4'
   MICROPUB_SHA256: ebdfbb831cbb5c57d3cf9132e849f2898c1bc838aac2c42c27efe1a8db3b84f4
   WP_CLI_VERSION: '2.12.0'
   # Daymark 0.23.0 (jeffpaul/daymark).
   DAYMARK_SHA: 2391a7629bee47dba82aab73b530e0ec03e444a0
-  # Post Kinds for IndieWeb #641.
-  PKIW_SHA: 88ce44a59c80cd767f8de630e5652f5b8dbe370b
-  # Post Formats for Block Themes #113.
-  PFBT_SHA: ea7f770e1b2ef2e095a91ad706b9734919e6b6a9
+  PKIW_SHA: bc7811ef3e91a15fc048edb33d2918e046c0c0d2
+  PFBT_SHA: 50fc92f5863f2efb4c889420b2b800318c055ca4
   # RSS Chat, the parent RSS Chat Routing's own CI tests against.
   RSS_CHAT_SHA: 6c8bf89b8b9b6b0c240753fc2faa0d4cb1b7cdc8
-  # RSS Chat Routing #31.
-  RSS_CHAT_ROUTING_SHA: 7794ee6eb94d127053c985ecd18991a1d662ea2e
-  # Link Extension for XFN #81.
-  XFN_SHA: bde9bfc92765c6d8cbbfbed67b8796a4497f5289
-  # Outpost #385, which includes #386.
-  OUTPOST_SHA: c16c25c02c9eb61c3d61d2effc96e6c5c222b048
-  # Social Webmention Importer main, which includes #25 and #26.
-  SWI_SHA: 1c0bded627b06fc76f2a25b488ee0cb1013097fb
-  # courtneyr-child main, which includes #443.
-  THEME_SHA: abfbf86b7476bd907a413dcd57d865ce0378c19f
+  RSS_CHAT_ROUTING_SHA: 64696f66712c57c4e8db859fc44f58c226e7b4b4
+  XFN_SHA: f214d3f7bede5b38fd495bd615530a7a061c4881
+  OUTPOST_SHA: 9571ba1d0a0f45d2078c7f823e63d26dff7204f9
+  SWI_SHA: 060e356e8f28fd9e53a64276adb68d70dc8c6242
+  THEME_SHA: 0321e17a161dd50d8e99a65609cd3effbba49f50
 
 jobs:
   daymark-coinstall:
-    name: Daymark co-install (Daymark 0.23.0, WP 7.1.4, PHP 8.5)
+    name: Daymark co-install (Daymark 0.23.0, WP 7.2, PHP 8.5)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
