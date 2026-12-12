@@ -560,21 +560,33 @@ export async function stable( frame, locate, args, dpr, side ) {
 			let originSample;
 			if ( args.root === '.wp-block-xfn-relationship-directory' ) {
 				const target = locate();
-				const original = await target.getAttribute( 'style' );
-				const before = await target.boundingBox();
+				const page = target.page();
+				const nodes = side === 'editor' ? [ page.locator( CANVAS ), target ] : [ target ];
+				const restore = [];
 				try {
-					await target.evaluate( ( node, top ) => {
-						node.style.position = 'relative';
-						node.style.top = top + 'px';
-					}, Math.round( before.y / 8 ) * 8 - before.y );
-					const after = await target.boundingBox();
+					for ( const node of nodes ) {
+						const style = await node.getAttribute( 'style' );
+						restore.unshift( { node, style } );
+						const rect = await node.evaluate( ( el ) => {
+							const before = el.getBoundingClientRect().top;
+							const css = getComputedStyle( el );
+							const top = css.position === 'static' ? 0 : parseFloat( css.top ) || 0;
+							if ( css.position === 'static' ) el.style.position = 'relative';
+							el.style.top = ( top + Math.ceil( before / 8 ) * 8 - before ) + 'px';
+							return { before, after: el.getBoundingClientRect().top, scroll: window.scrollY };
+						} );
+						console.log( 'Directory local coordinates', side, JSON.stringify( rect ) );
+					}
+					if ( side === 'front' ) await isolateArticleCornerStar( page );
 					originSample = await target.screenshot( screenshotOptions );
-					console.log( 'Directory origin', side, JSON.stringify( { dpr, before, after } ) );
+					console.log( 'Directory frame sample', side, JSON.stringify( await target.boundingBox() ) );
 				} finally {
-					await target.evaluate( ( node, style ) => {
-						if ( style === null ) node.removeAttribute( 'style' );
-						else node.setAttribute( 'style', style );
-					}, original );
+					for ( const { node, style } of restore ) {
+						await node.evaluate( ( el, value ) => {
+							if ( value === null ) el.removeAttribute( 'style' );
+							else el.setAttribute( 'style', value );
+						}, style );
+					}
 				}
 			}
 			return { originSample, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
