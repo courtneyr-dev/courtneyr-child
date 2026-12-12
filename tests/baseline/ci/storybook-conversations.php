@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+wp_set_current_user( 1 );
+
 $transcript = "[09:00:00] Robin: When do we meet?\n[09:01:00] Sam: On Saturday after lunch. Bring a notebook so we can write down the questions from the group.";
 $chat       = '';
 foreach ( array( 'bubbles', 'irc' ) as $display ) {
@@ -29,6 +31,7 @@ foreach ( $pages as $slug => $title ) {
 			'post_name'      => 'w0-' . $slug,
 			'post_date'      => '2026-11-27 08:30:00',
 			'post_status'    => 'publish',
+			'post_author'    => 1,
 			'post_content'   => 'chat' === $slug ? wp_slash( $chat ) : '<!-- wp:paragraph --><p>Where should we meet?</p><!-- /wp:paragraph -->',
 			'comment_status' => 'open',
 		),
@@ -54,6 +57,12 @@ foreach ( $pages as $slug => $title ) {
 			}
 		}
 		set_post_format( $post_id, 'chat' );
+		$rendered = do_blocks( get_post_field( 'post_content', $post_id, 'raw' ) );
+		foreach ( array( 'bubbles', 'irc' ) as $display ) {
+			if ( 1 !== substr_count( $rendered, 'chatlog--' . $display ) ) {
+				throw new RuntimeException( 'The Chat Log renderer did not return the ' . $display . ' layout.' );
+			}
+		}
 		continue;
 	}
 	$replies = array(

@@ -84,6 +84,12 @@ add_action( 'send_headers', static function (): void {
 	const captured = [];
 	for ( const fixture of environment.fixtures ) {
 		const result = await captureFixture( session, fixture, forbidden, path.join( directory, 'raw' ) );
+		if ( environment.name === 'conversations' ) {
+			console.log( fixture.id, result.census.template, Object.keys( result.census.rendered ), {
+				classes: result.doc.match( /\b(?:chatlog|swi|wp-block-post-content|wp-block-comment)[a-z0-9_-]*/g ),
+				title: result.doc.includes( 'Chat Log in bubbles and IRC' ),
+			} );
+		}
 		if ( fixture.id === 'page-chat' ) {
 			for ( const display of [ 'bubbles', 'irc' ] ) {
 				assert.equal( result.doc.split( 'chatlog--' + display ).length, 2, display );
