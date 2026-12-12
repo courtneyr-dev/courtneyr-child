@@ -36,7 +36,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
           npx playwright install --with-deps chromium
-          npm run captures -- --project=1280-light --workers=1 --grep 'Espresso Brownies at'
+          npm run captures -- --project=1280-light --workers=1 --grep 'Espresso Brownies at|the scroll hint follows|the OS dark scheme'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
