@@ -557,7 +557,27 @@ export async function stable( frame, locate, args, dpr, side ) {
 		const empty = ! probe.box.width || ! probe.box.height;
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
+			let originSample;
+			if ( args.root === '.wp-block-xfn-relationship-directory' ) {
+				const target = locate();
+				const original = await target.getAttribute( 'style' );
+				const before = await target.boundingBox();
+				try {
+					await target.evaluate( ( node, top ) => {
+						node.style.position = 'relative';
+						node.style.top = top + 'px';
+					}, Math.round( before.y / 8 ) * 8 - before.y );
+					const after = await target.boundingBox();
+					originSample = await target.screenshot( screenshotOptions );
+					console.log( 'Directory origin', side, JSON.stringify( { dpr, before, after } ) );
+				} finally {
+					await target.evaluate( ( node, style ) => {
+						if ( style === null ) node.removeAttribute( 'style' );
+						else node.setAttribute( 'style', style );
+					}, original );
+				}
+			}
+			return { originSample, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
 		}
 		prev = { sig, png };
 	}
