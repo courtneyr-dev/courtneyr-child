@@ -225,6 +225,14 @@ add_filter( 'pre_get_avatar_data', function ( $args ) {
 } );
 MU
 );
+${ captureDir ? `
+$mounted_capture = '/mnt/storybook-capture';
+foreach ( array( 'cr-hosted-identity.php', 'cr-hosted-capture.php' ) as $file ) {
+	if ( ! copy( $mounted_capture . '/' . $file, WPMU_PLUGIN_DIR . '/' . $file ) ) {
+		throw new RuntimeException( 'Could not install the hosted capture harness.' );
+	}
+}
+` : '' }
 ${ seedFile ? "require '/wordpress/baseline-tool/custom-seed.php';" : `
 require '/wordpress/baseline-tool/ci/seed.php';
 $swi_ids = get_option( 'cr_baseline_swi_comments' );
