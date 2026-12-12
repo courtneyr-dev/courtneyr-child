@@ -1,0 +1,61 @@
+name: Brownie binder on WordPress
+on:
+  push:
+    branches: [test/recipe-binder-contrast-dec12]
+permissions:
+  contents: read
+jobs:
+  binder:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: faint-control
+            theme: a536da0a46051207f6c03b63e4a17b484d281463
+            plugin: f1ab3d899437c557b8fd799beecb94e3a4085465
+          - variant: contrast-candidate
+            theme: 6404f4a7f2014b37ab1c28e47ad70d62b3a5b033
+            plugin: 94a151a8cc7dbc1d0fd1b636c75fb23ad8159fa7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.theme }}
+          path: proof-theme
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Boot the theme with Post Kinds and WP Recipe Maker
+        run: |
+          mkdir -p "$RUNNER_TEMP/theme" "$RUNNER_TEMP/work"
+          git -C proof-theme archive HEAD | tar -x -C "$RUNNER_TEMP/theme"
+          curl -fsSL --retry 3 https://downloads.wordpress.org/plugin/wp-recipe-maker.10.9.2.zip -o "$RUNNER_TEMP/wprm.zip"
+          echo "0580ff9bf451c039b4f2e2cccf6fd28f1fab0cd8b6528debb02062634a8afa76  $RUNNER_TEMP/wprm.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/wprm.zip" -d "$RUNNER_TEMP"
+          openssl rand -hex 16 > "$RUNNER_TEMP/work/pass"
+          echo "::add-mask::$(cat "$RUNNER_TEMP/work/pass")"
+          jq '.repos |= {ollie, "post-kinds": .["post-kinds"]} | .repos["post-kinds"].sha="${{ matrix.plugin }}"' tests/baseline/ci/lock.json > "$RUNNER_TEMP/binder-lock.json"
+          npm ci --prefix tests/baseline/ci
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass" --lock "$RUNNER_TEMP/binder-lock.json" --seed-file tests/baseline/ci/binder-proof.php
+          jq '{wordpress,php,plugins}' "$RUNNER_TEMP/work/provenance.json"
+      - name: Exercise each width and color mode
+        env:
+          CR_BASE_URL: http://127.0.0.1:9400
+          CR_SPEC: recipe-matrix.spec.mjs
+          CR_RECIPE_MATRIX_CAPTURES: tests/output/binder
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+          npx playwright install --with-deps chromium
+          npm run captures -- --project=1280-light --workers=1 --grep 'Espresso Brownies at|the scroll hint follows|the OS dark scheme'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: binder-proof-${{ matrix.variant }}
+          path: |
+            tests/output/binder/*.png
+            tests/output/test-results/**/error-context.md
