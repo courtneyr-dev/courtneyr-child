@@ -600,17 +600,27 @@ export async function stable( frame, locate, args, dpr, side ) {
 					const y = Math.round( box.y * dpr );
 					console.log( 'Directory border', side, JSON.stringify( { box, paint, dpr, x, y, viewport: rows( viewport, x, y, -3 ), element: rows( element, 80, 0, 0 ) } ) );
 					if ( dpr > 1 ) {
-						restore.unshift( { node: field, style: await field.getAttribute( 'style' ) } );
-						const initial = await target.evaluate( ( el ) => parseFloat( el.style.top ) );
-						for ( const top of [ 256, 344 ] ) {
-							await target.evaluate( ( el, shift ) => { el.style.top = shift + 'px'; }, initial + top - box.y );
-							for ( const shadow of [ 'none', 'rgba(0,0,0,0.02) 0px 1px 2px, rgba(0,0,0,0.04) 0px 0.5px 1px' ] ) {
-								await field.evaluate( ( el, value ) => el.style.setProperty( 'box-shadow', value, 'important' ), shadow );
-								const rect = await field.boundingBox();
-								const plane = readPng( await page.screenshot( screenshotOptions ) );
-								const pixels = rows( plane, Math.round( rect.x * dpr ) + 80, Math.round( rect.y * dpr ), -3 );
-								console.log( 'Directory control', side, JSON.stringify( { top, y: rect.y, shadow, pixels } ) );
-							}
+						const saved = await field.getAttribute( 'style' );
+						restore.unshift( { node: field, style: saved } );
+						for ( const [ label, css ] of Object.entries( {
+							original: {},
+							layer: { 'will-change': 'transform' },
+							square: { 'border-radius': '0' },
+							flat: { 'appearance': 'none' },
+							clip: { 'background-clip': 'padding-box' },
+							outline: { 'border-color': 'transparent', outline: '1px solid ' + paint.border.split( 'solid ' )[ 1 ], 'outline-offset': '-1px' },
+						} ) ) {
+							const style = await field.evaluate( ( el, { saved, css } ) => {
+								if ( saved === null ) el.removeAttribute( 'style' );
+								else el.setAttribute( 'style', saved );
+								for ( const [ prop, value ] of Object.entries( css ) ) el.style.setProperty( prop, value, 'important' );
+								const c = getComputedStyle( el );
+								return { layer: c.willChange, radius: c.borderRadius, appearance: c.appearance, clip: c.backgroundClip, outline: c.outline, color: c.borderColor };
+							}, { saved, css } );
+							const rect = await field.boundingBox();
+							if ( JSON.stringify( rect ) !== JSON.stringify( box ) ) throw new Error( 'Field moved during ' + label );
+							const plane = readPng( await page.screenshot( screenshotOptions ) );
+							console.log( 'Directory paint control', side, JSON.stringify( { label, style, pixels: rows( plane, x, y, -3 ) } ) );
 						}
 					}
 				} finally {
