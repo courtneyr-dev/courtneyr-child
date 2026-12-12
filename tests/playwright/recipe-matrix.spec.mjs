@@ -305,6 +305,57 @@ test( 'the dark forced-color palette keeps both layouts legible', async ( { page
 	await checkPage( page, errors, 'forced', binderMatrix );
 } );
 
+test( 'the selected view switch opts out of forced-color adjustment so Chrome paints no backplate over its label', async ( { page } ) => {
+	await openRecipe( page, brownies, 1440, 'forced' );
+	const component = page.locator( '.cr-binder-recipe__matrix' );
+	const selected = layoutOption( component, 'Matrix' );
+	await expect( selected ).toHaveCSS( 'forced-color-adjust', 'none' );
+	await expect( layoutOption( component, 'Classic list' ) ).toHaveCSS( 'forced-color-adjust', 'none' );
+	const colors = await selected.evaluate( ( el ) => {
+		const paint = getComputedStyle( el );
+		return [ paint.color, paint.backgroundColor ];
+	} );
+	expect( colors[ 0 ] ).not.toBe( colors[ 1 ] );
+} );
+
+for ( const mode of [ 'light', 'dark' ] ) {
+	test( `each stage box carries its own visible tonal fill in ${ mode }`, async ( { page } ) => {
+		await openRecipe( page, brownies, 1440, mode );
+		const frame = page.locator( `${ recipe } ${ scrollRegion }` );
+		await expect( frame.locator( '.pkiw-recipe-matrix__step' ).first() ).toBeVisible();
+		const fills = await frame.locator( '.pkiw-recipe-matrix__step' ).evaluateAll( ( cells ) => {
+			const canvas = document.createElement( 'canvas' ).getContext( '2d' );
+			const pixel = ( ...layers ) => {
+				canvas.clearRect( 0, 0, 1, 1 );
+				for ( const paint of layers ) {
+					canvas.fillStyle = paint;
+					canvas.fillRect( 0, 0, 1, 1 );
+				}
+				return [ ...canvas.getImageData( 0, 0, 1, 1 ).data ].slice( 0, 3 );
+			};
+			const luminance = ( rgb ) => {
+				const [ red, green, blue ] = rgb.map( ( byte ) => {
+					const channel = byte / 255;
+					return channel <= 0.04045 ? channel / 12.92 : ( ( channel + 0.055 ) / 1.055 ) ** 2.4;
+				} );
+				return ( red * 0.2126 ) + ( green * 0.7152 ) + ( blue * 0.0722 );
+			};
+			const contrast = ( a, b ) => ( Math.max( a, b ) + 0.05 ) / ( Math.min( a, b ) + 0.05 );
+			return cells.map( ( cell ) => {
+				const region = getComputedStyle( cell.closest( '.pkiw-recipe-matrix__scroll' ) );
+				const surface = pixel( region.backgroundColor );
+				const fill = pixel( region.backgroundColor, getComputedStyle( cell ).backgroundColor );
+				return { vsSurface: contrast( luminance( fill ), luminance( surface ) ), rgb: fill.join( ',' ) };
+			} );
+		} );
+		console.log( `${ mode }: stage fills against the table surface ${ fills.map( ( fill ) => fill.vsSurface.toFixed( 2 ) ).join( ', ' ) }` );
+		for ( const fill of fills ) {
+			expect( fill.vsSurface, `fill ${ fill.rgb } needs a visible tone against the surface` ).toBeGreaterThanOrEqual( 1.15 );
+		}
+		expect( new Set( fills.map( ( fill ) => fill.rgb ) ).size, 'the stage columns use different fills' ).toBeGreaterThan( 2 );
+	} );
+}
+
 test( 'the keyboard switches views and preserves the WPRM section links', async ( { page } ) => {
 	const errors = await openRecipe( page, brownies, 375 );
 	const card = page.locator( recipe );
