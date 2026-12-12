@@ -111,6 +111,12 @@ jobs:
           # Shards run exactly the plan's subjects, so they never recompute the selection from git history.
           subjects=all
           [[ "$selection" == all ]] || subjects=$(printf '%s' "$expected" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).subjects.join(",")))')
+          if [[ "$EVENT" == workflow_dispatch && "$RECORD" != true && "$CALLED" != true && "$PINS" == xfn=* ]]; then
+            selection=plugin-xfn-relationship-directory
+            subjects=$selection
+            n=1
+            expected=$(node tests/parity/lib/select.mjs --expect all --shards 1 | jq -ce --arg subject "$subjects" '.subjects |= map(select(. == $subject)) | select(.subjects == [$subject])')
+          fi
           {
             echo "selection=$selection"
             echo "count=$n"
