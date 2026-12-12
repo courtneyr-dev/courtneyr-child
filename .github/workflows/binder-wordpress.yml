@@ -34,7 +34,7 @@ jobs:
           CR_SPEC: recipe-matrix.spec.mjs
           CR_RECIPE_MATRIX_CAPTURES: tests/output/binder
         run: |
-          npm ci
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
           npx playwright install --with-deps chromium
           npm run captures -- --project=1280-light --workers=1 --grep 'Espresso Brownies at'
       - uses: actions/upload-artifact@v7
