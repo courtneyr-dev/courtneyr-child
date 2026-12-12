@@ -559,6 +559,7 @@ export async function stable( frame, locate, args, dpr, side ) {
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
 			let originSample;
+			const canvasSamples = [];
 			if ( args.root === '.wp-block-xfn-relationship-directory' ) {
 				const target = locate();
 				const page = target.page();
@@ -599,28 +600,45 @@ export async function stable( frame, locate, args, dpr, side ) {
 					const x = Math.round( box.x * dpr ) + 80;
 					const y = Math.round( box.y * dpr );
 					console.log( 'Directory border', side, JSON.stringify( { box, paint, dpr, x, y, viewport: rows( viewport, x, y, -3 ), element: rows( element, 80, 0, 0 ) } ) );
-					if ( dpr > 1 ) {
-						const saved = await field.getAttribute( 'style' );
-						restore.unshift( { node: field, style: saved } );
-						for ( const [ label, css ] of Object.entries( {
-							original: {},
-							layer: { 'will-change': 'transform' },
-							square: { 'border-radius': '0' },
-							flat: { 'appearance': 'none' },
-							clip: { 'background-clip': 'padding-box' },
-							outline: { 'border-color': 'transparent', outline: '1px solid ' + paint.border.split( 'solid ' )[ 1 ], 'outline-offset': '-1px' },
-						} ) ) {
-							const style = await field.evaluate( ( el, { saved, css } ) => {
-								if ( saved === null ) el.removeAttribute( 'style' );
-								else el.setAttribute( 'style', saved );
-								for ( const [ prop, value ] of Object.entries( css ) ) el.style.setProperty( prop, value, 'important' );
-								const c = getComputedStyle( el );
-								return { layer: c.willChange, radius: c.borderRadius, appearance: c.appearance, clip: c.backgroundClip, outline: c.outline, color: c.borderColor };
-							}, { saved, css } );
-							const rect = await field.boundingBox();
-							if ( JSON.stringify( rect ) !== JSON.stringify( box ) ) throw new Error( 'Field moved during ' + label );
-							const plane = readPng( await page.screenshot( screenshotOptions ) );
-							console.log( 'Directory paint control', side, JSON.stringify( { label, style, pixels: rows( plane, x, y, -3 ) } ) );
+					if ( dpr > 1 && side === 'editor' ) {
+						const canvas = nodes[ 0 ];
+						const shift = await canvas.evaluate( el => parseFloat( el.style.top ) );
+						const parents = await canvas.evaluate( el => {
+							const list = [];
+							for ( let p = el.parentElement; p; p = p.parentElement ) {
+								const css = getComputedStyle( p );
+								list.push( { cls: p.className, y: p.getBoundingClientRect().y, position: css.position, overflow: css.overflow, transform: css.transform } );
+							}
+							return list;
+						} );
+						console.log( 'Directory parents', shift, JSON.stringify( parents ) );
+						await canvas.evaluate( ( el, value ) => el.style.top = value + 'px', shift - 2 );
+						let node = canvas;
+						for ( const [ i, parent ] of parents.entries() ) {
+							node = node.locator( '..' );
+							if ( parent.y === 0 ) continue;
+							const saved = await node.getAttribute( 'style' );
+							try {
+								await node.evaluate( el => {
+									const css = getComputedStyle( el );
+									const top = css.position === 'static' ? 0 : parseFloat( css.top ) || 0;
+									if ( css.position === 'static' ) el.style.position = 'relative';
+									el.style.top = ( top + 2 ) + 'px';
+								} );
+								const rect = await field.boundingBox();
+								if ( JSON.stringify( rect ) !== JSON.stringify( box ) ) {
+									console.log( 'Directory shifted field', i, JSON.stringify( rect ) );
+									continue;
+								}
+								const plane = readPng( await page.screenshot( screenshotOptions ) );
+								console.log( 'Directory ancestor', i, JSON.stringify( { parent, rect, pixels: rows( plane, x, y, -3 ) } ) );
+								canvasSamples.push( { i, png: await target.screenshot( screenshotOptions ) } );
+							} finally {
+								await node.evaluate( ( el, value ) => {
+									if ( value === null ) el.removeAttribute( 'style' );
+									else el.setAttribute( 'style', value );
+								}, saved );
+							}
 						}
 					}
 				} finally {
@@ -632,7 +650,7 @@ export async function stable( frame, locate, args, dpr, side ) {
 					}
 				}
 			}
-			return { originSample, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
+			return { canvasSamples, originSample, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
 		}
 		prev = { sig, png };
 	}
