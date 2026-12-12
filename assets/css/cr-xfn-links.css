@@ -23,6 +23,7 @@
 	border: 1px solid var(--cr-ink-muted);
 	border-radius: var(--cr-radius-xs);
 	background-color: var(--cr-surface-elevated);
+
 	/* Use this field’s surface, even inside a light callout in dark mode. */
 	color: var(--cr-ink) !important;
 }
@@ -39,10 +40,20 @@
 	gap: var(--cr-space-xs);
 }
 
-.wp-block-xfn-relationship-directory .xfn-directory__item {
+/* Keep the editor's first and last list-item resets out of directory rows. */
+.wp-block-xfn-relationship-directory .xfn-directory__item,
+.editor-styles-wrapper .wp-block-xfn-relationship-directory .xfn-directory__list > .xfn-directory__item {
 	gap: var(--cr-space-xs);
 	padding-block: 10px;
 	border-bottom-color: color-mix(in srgb, var(--cr-black) 6%, var(--cr-white));
+}
+
+.editor-styles-wrapper .wp-block-xfn-relationship-directory .xfn-tooltip-anchor {
+	position: relative;
+}
+
+.editor-styles-wrapper .wp-block-xfn-relationship-directory .xfn-directory__empty {
+	line-height: inherit;
 }
 
 /* Source label: the block's own text color, set apart by its smaller size. A fixed muted color
