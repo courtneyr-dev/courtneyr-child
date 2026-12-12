@@ -17,7 +17,7 @@ foreach ( array(
 	'Beat in eggs and vanilla. Fold in flour and salt.' => range( 0, 8 ),
 	'Bake and cool.' => range( 0, 8 ),
 ) as $text => $ids ) {
-	$steps[] = array( 'uid' => count( $steps ), 'type' => 'instruction', 'text' => $text, 'name' => '', 'ingredients' => $ids );
+	$steps[] = array( 'uid' => count( $steps ), 'type' => 'instruction', 'text' => $text, 'name' => explode( ' ', $text, 2 )[0], 'ingredients' => $ids );
 }
 update_post_meta( $recipe, 'wprm_ingredients', array( array( 'name' => '', 'ingredients' => $items ) ) );
 update_post_meta( $recipe, 'wprm_instructions', array( array( 'name' => '', 'instructions' => $steps ) ) );
