@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test';
+import { chromium } from '../../parity/node_modules/playwright/index.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({channel:'chrome'});
