@@ -43,14 +43,14 @@
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle {
 	border-color: var(--page-ink, var(--pkiw-recipe-matrix-muted));
-	background: var(--pkiw-recipe-matrix-surface);
-	color: var(--pkiw-recipe-matrix-ink);
+	background: var(--page-paper, var(--cr-surface));
+	color: var(--page-ink, var(--cr-ink));
 	box-shadow: none;
 }
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle:is([aria-pressed="true"], [aria-checked="true"]) {
-	background: var(--pkiw-recipe-matrix-ink);
-	color: var(--pkiw-recipe-matrix-surface);
+	background: var(--page-ink, var(--cr-ink));
+	color: var(--page-paper, var(--cr-surface));
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
 }
@@ -199,6 +199,13 @@
 
 	.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle {
 		border-color: ButtonText;
+		background: var(--pkiw-recipe-matrix-surface);
+		color: var(--pkiw-recipe-matrix-ink);
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle:is([aria-pressed="true"], [aria-checked="true"]) {
+		background: var(--pkiw-recipe-matrix-ink);
+		color: var(--pkiw-recipe-matrix-surface);
 	}
 
 }
