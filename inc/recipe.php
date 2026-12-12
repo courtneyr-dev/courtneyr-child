@@ -402,14 +402,17 @@ function enhance_binder_layout(): void {
 
 				hint.id = matrix.querySelector('.pkiw-recipe-matrix__panel').id + '-scroll-hint';
 				region.before(hint);
-				const observer = new ResizeObserver(() => {
-					hint.hidden = region.scrollWidth <= region.clientWidth;
-					if (hint.hidden) {
-						region.removeAttribute('aria-describedby');
-					} else {
+				const syncScrollHint = () => {
+					const overflows = region.scrollWidth > region.clientWidth;
+					hint.hidden = !overflows;
+					if (overflows) {
 						region.setAttribute('aria-describedby', hint.id);
+					} else {
+						region.removeAttribute('aria-describedby');
 					}
-				});
+				};
+				syncScrollHint();
+				const observer = new ResizeObserver(syncScrollHint);
 				observer.observe(region);
 				observer.observe(region.querySelector('table'));
 
