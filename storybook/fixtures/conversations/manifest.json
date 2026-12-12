@@ -2,7 +2,7 @@
 	"schema": 1,
 	"environment": "conversations",
 	"source": {
-		"commit": "66331cfdd9238659756861333b70049999a25e87",
+		"commit": "9a74ed9de73bded369610a2659f2856eee195fc3",
 		"treeHash": "1aaef5b45970bda0a601d128fefa9f705e76e6af60d19920fa46585c53e3c042",
 		"themeVersion": "0.7.211"
 	},
@@ -40,9 +40,9 @@
 		},
 		"plugins": {
 			"post-formats-for-block-themes": {
-				"version": "1.1.12",
+				"version": "1.2.0",
 				"git": {
-					"head": "cfc07a220eab13285bf2f9f5143d21c0e8e4740b",
+					"head": "e902513537a7f3ec0967a29c6befebedcc437aa9",
 					"dirty": false
 				}
 			},
@@ -63,7 +63,7 @@
 		},
 		"content": {
 			"posts": 4,
-			"fingerprint": "7befe713d366508dec175d79b81ce3f7074dddd195176b704493e5bf52722766"
+			"fingerprint": "75f37e22e60e636c82a90d37a74cdf61ab4a5b1a488b8c70547274e3d92a486f"
 		}
 	},
 	"rules": [
@@ -80,8 +80,8 @@
 			"route": "/w0-chat/",
 			"request": {},
 			"doc": {
-				"sha256": "88acd649f8c1b83ee661dc9f7d65b7a4c6650590401bf48060e5bda16bc0d0bf",
-				"bytes": 173417
+				"sha256": "03e568973ff309f0157d47d4cee1b37c83841365e0b66e92800bdce06fe8738d",
+				"bytes": 173219
 			},
 			"component": null,
 			"census": {
@@ -131,7 +131,7 @@
 			"notes": "",
 			"normalized": {
 				"scripts": 12,
-				"origin": 84,
+				"origin": 83,
 				"origin-encoded": 2,
 				"origin-host": 1
 			}
