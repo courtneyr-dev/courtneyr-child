@@ -139,6 +139,22 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 	}
 }
 
+test( 'the scroll hint follows viewport changes without ResizeObserver', async ( { page } ) => {
+	await page.addInitScript( () => {
+		window.ResizeObserver = undefined;
+	} );
+	await openRecipe( page, brownies, 375 );
+	const matrix = page.locator( recipe ).locator( matrixRoot );
+	const hint = matrix.locator( '.cr-binder-recipe__matrix-hint' );
+	const region = matrix.locator( scrollRegion );
+	await expect( hint ).toBeVisible();
+	await expect( region ).toHaveAttribute( 'aria-describedby', await hint.getAttribute( 'id' ) );
+
+	await page.setViewportSize( { width: 1440, height: 960 } );
+	await expect( hint ).toBeHidden();
+	await expect( matrix.locator( scrollRegion + '[aria-describedby]' ) ).toHaveCount( 0 );
+} );
+
 for ( const theme of [ 'system', null ] ) {
 	test( `the OS dark scheme darkens the matrix with ${ theme || 'no data-theme attribute' }`, async ( { page } ) => {
 		const errors = await openRecipe( page, brownies, 375, 'dark', theme );
