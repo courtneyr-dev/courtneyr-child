@@ -140,7 +140,7 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 }
 
 for ( const theme of [ 'system', null ] ) {
-	test( `the OS dark scheme keeps binder paper with ${ theme || 'no data-theme attribute' }`, async ( { page } ) => {
+	test( `the OS dark scheme darkens the matrix with ${ theme || 'no data-theme attribute' }`, async ( { page } ) => {
 		const errors = await openRecipe( page, brownies, 375, 'dark', theme );
 		if ( theme ) {
 			await expect( page.locator( 'html' ) ).toHaveAttribute( 'data-theme', theme );
@@ -148,8 +148,8 @@ for ( const theme of [ 'system', null ] ) {
 			await page.locator( 'html' ).evaluate( ( html ) => html.removeAttribute( 'data-theme' ) );
 		}
 		const region = page.locator( recipe ).locator( scrollRegion );
-		await expect( region ).toHaveCSS( 'background-color', 'rgb(251, 250, 245)' );
-		await expect( page.locator( recipe ).locator( '.pkiw-recipe-matrix__verb' ).first() ).toHaveCSS( 'color', 'rgb(36, 28, 74)' );
+		await expect( region ).toHaveCSS( 'background-color', 'rgb(26, 23, 20)' );
+		await expect( page.locator( recipe ).locator( '.pkiw-recipe-matrix__verb' ).first() ).toHaveCSS( 'color', 'rgb(251, 250, 245)' );
 		await region.scrollIntoViewIfNeeded();
 		await checkPage( page, errors, 'dark' );
 	} );
@@ -168,10 +168,12 @@ for ( const [ mode, theme ] of [ [ 'light', 'light' ], [ 'dark', 'dark' ], [ 'da
 		await frame.focus();
 		await expect( frame ).toHaveCSS( 'outline-style', 'solid' );
 		if ( mode !== 'forced' ) {
-			await expect( frame ).toHaveCSS( 'background-color', 'rgb(251, 250, 245)' );
-			await expect( frame ).toHaveCSS( 'color', 'rgb(36, 28, 74)' );
-			await expect( page.getByRole( 'radio', { name: 'Matrix', exact: true } ) ).toHaveCSS( 'background-color', 'rgb(36, 28, 74)' );
-			await expect( page.getByRole( 'radio', { name: 'Classic list', exact: true } ) ).toHaveCSS( 'background-color', 'rgb(251, 250, 245)' );
+			const surface = mode === 'dark' ? 'rgb(26, 23, 20)' : 'rgb(251, 250, 245)';
+			const ink = mode === 'dark' ? 'rgb(251, 250, 245)' : 'rgb(36, 28, 74)';
+			await expect( frame ).toHaveCSS( 'background-color', surface );
+			await expect( frame ).toHaveCSS( 'color', ink );
+			await expect( page.getByRole( 'radio', { name: 'Matrix', exact: true } ) ).toHaveCSS( 'background-color', ink );
+			await expect( page.getByRole( 'radio', { name: 'Classic list', exact: true } ) ).toHaveCSS( 'background-color', surface );
 		}
 		const edges = await frame.locator( '.pkiw-recipe-matrix__step' ).evaluateAll( ( cells ) => {
 			const canvas = document.createElement( 'canvas' ).getContext( '2d' );
@@ -233,6 +235,7 @@ for ( const [ mode, theme ] of [ [ 'light', 'light' ], [ 'dark', 'dark' ], [ 'da
 					sides,
 					ink: contrast( ink, fill ),
 					muted: contrast( muted, fill ),
+					frameInk: contrast( luminance( pixel( framePaint.backgroundColor, framePaint.color ) ), surface ),
 					focus: contrast( focusFill, fill ),
 					focusSurface: contrast( focusSurface, surface ),
 				};
@@ -241,6 +244,7 @@ for ( const [ mode, theme ] of [ [ 'light', 'light' ], [ 'dark', 'dark' ], [ 'da
 		expect( edges ).toHaveLength( 5 );
 		const scan = decodePng( await frame.screenshot( { style: '.site-header, .cr-reading-progress { visibility: hidden !important; }' } ) );
 		for ( const stage of edges ) {
+			expect( stage.frameInk ).toBeGreaterThanOrEqual( 4.5 );
 			expect( stage.ink ).toBeGreaterThanOrEqual( 4.5 );
 			expect( stage.muted ).toBeGreaterThanOrEqual( 4.5 );
 			expect( stage.focusSurface ).toBeGreaterThanOrEqual( 3 );
