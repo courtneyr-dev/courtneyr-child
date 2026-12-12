@@ -92,6 +92,19 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 			await expect( table.locator( 'tbody th[scope="row"]' ) ).toHaveCount( 9 );
 			await expect( table.locator( 'td[colspan="6"]' ) ).toHaveCount( 2 );
 			expect( await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => cell.rowSpan ) ) ).toEqual( [ 1, 4, 5, 9, 9 ] );
+			const guides = await table.locator( 'tbody th[scope="row"]' ).evaluateAll( ( rows ) => rows.map( ( row ) => {
+				const first = row.closest( 'table' ).querySelector( `td[data-stage][headers~="${ row.id }"]` );
+				const guide = row.nextElementSibling;
+				const ingredient = row.getBoundingClientRect();
+				const target = first.getBoundingClientRect().left;
+				if ( ingredient.right === target ) return true;
+				return guide?.hasAttribute( 'data-ingredient-guide' ) &&
+					guide.getBoundingClientRect().left === ingredient.right &&
+					guide.getBoundingClientRect().right === target &&
+					getComputedStyle( guide ).borderTop === getComputedStyle( row ).borderTop &&
+					getComputedStyle( guide ).borderTopWidth === '1px';
+			} ) );
+			expect( guides ).toEqual( Array( 9 ).fill( true ) );
 			const headerLinks = await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => {
 				const table = cell.closest( 'table' );
 				const step = table.tHead.rows[ 0 ].cells[ Number( cell.dataset.stage ) ];
