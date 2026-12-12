@@ -599,6 +599,20 @@ export async function stable( frame, locate, args, dpr, side ) {
 					const x = Math.round( box.x * dpr ) + 80;
 					const y = Math.round( box.y * dpr );
 					console.log( 'Directory border', side, JSON.stringify( { box, paint, dpr, x, y, viewport: rows( viewport, x, y, -3 ), element: rows( element, 80, 0, 0 ) } ) );
+					if ( dpr > 1 ) {
+						restore.unshift( { node: field, style: await field.getAttribute( 'style' ) } );
+						const initial = await target.evaluate( ( el ) => parseFloat( el.style.top ) );
+						for ( const top of [ 256, 344 ] ) {
+							await target.evaluate( ( el, shift ) => { el.style.top = shift + 'px'; }, initial + top - box.y );
+							for ( const shadow of [ 'none', 'rgba(0,0,0,0.02) 0px 1px 2px, rgba(0,0,0,0.04) 0px 0.5px 1px' ] ) {
+								await field.evaluate( ( el, value ) => el.style.setProperty( 'box-shadow', value, 'important' ), shadow );
+								const rect = await field.boundingBox();
+								const plane = readPng( await page.screenshot( screenshotOptions ) );
+								const pixels = rows( plane, Math.round( rect.x * dpr ) + 80, Math.round( rect.y * dpr ), -3 );
+								console.log( 'Directory control', side, JSON.stringify( { top, y: rect.y, shadow, pixels } ) );
+							}
+						}
+					}
 				} finally {
 					for ( const { node, style } of restore ) {
 						await node.evaluate( ( el, value ) => {
