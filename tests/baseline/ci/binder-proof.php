@@ -13,8 +13,8 @@ foreach ( array(
 	'Line the pan.' => array(),
 	'Melt butter.' => array( 0 ),
 	'Stir in cocoa, espresso and chocolate.' => range( 0, 3 ),
-	'Beat sugar, eggs and vanilla. Fold in flour and salt.' => range( 4, 8 ),
-	'Combine the mixtures.' => range( 0, 8 ),
+	'Stir sugar into the chocolate mixture.' => range( 0, 4 ),
+	'Beat in eggs and vanilla. Fold in flour and salt.' => range( 0, 8 ),
 	'Bake and cool.' => range( 0, 8 ),
 ) as $text => $ids ) {
 	$steps[] = array( 'uid' => count( $steps ), 'type' => 'instruction', 'text' => $text, 'name' => '', 'ingredients' => $ids );
