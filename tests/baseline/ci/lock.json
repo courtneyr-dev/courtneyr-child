@@ -23,7 +23,7 @@
 		},
 		"post-formats": {
 			"repo": "courtneyr-dev/post-formats-for-block-themes",
-			"sha": "cfc07a220eab13285bf2f9f5143d21c0e8e4740b",
+			"sha": "e902513537a7f3ec0967a29c6befebedcc437aa9",
 			"mount": "/wordpress/wp-content/plugins/post-formats-for-block-themes",
 			"header": "post-formats-for-block-themes.php"
 		},
