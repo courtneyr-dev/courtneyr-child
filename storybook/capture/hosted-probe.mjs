@@ -50,7 +50,7 @@ add_action( 'send_headers', static function (): void {
 	];
 	assert.ok( provenanceFile && themeArchive, 'The hosted probe needs WordPress provenance and the exported theme.' );
 	const runtime = JSON.parse( fs.readFileSync( provenanceFile, 'utf8' ) );
-	const environment = environmentNamed( 't269' );
+	const environment = environmentNamed( process.env.STORYBOOK_ENV || 't269' );
 	const checkout = process.cwd();
 	const before = ( await siteGet( session, '/', 'site' ) ).body;
 	const facts = JSON.parse( before );
@@ -61,23 +61,42 @@ add_action( 'send_headers', static function (): void {
 	assert.equal( facts.wordpress, runtime.wordpress );
 	assert.equal( facts.php, runtime.php );
 	assert.equal( facts.parent.version, runtime.parent );
-	const [ postKinds ] = facts.plugins;
-	assert.equal( facts.plugins.length, 1 );
-	assert.equal( postKinds.slug, 'post-kinds-for-indieweb-in-block-themes' );
-	assert.equal( postKinds.version, runtime.plugins[ `${ postKinds.slug }/${ postKinds.slug }.php` ] );
+	const expected = environment.name === 't269' ? [ 'post-kinds-for-indieweb-in-block-themes' ] : environment.plugins;
+	assert.deepEqual( facts.plugins.map( ( plugin ) => plugin.slug ).sort(), expected );
+	const lock = JSON.parse( fs.readFileSync( 'tests/baseline/ci/lock.json', 'utf8' ) );
+	const plugins = {};
+	for ( const { slug, version } of facts.plugins ) {
+		const [ name, spec ] = Object.entries( lock.repos ).find( ( [ , repo ] ) => repo.mount.endsWith( '/plugins/' + slug ) );
+		assert.equal( version, runtime.plugins[ `${ slug }/${ spec.header }` ] );
+		assert.equal( runtime.pins.repos[ name ], spec.sha );
+		plugins[ slug ] = packageState( version, spec.sha );
+	}
 	const siteFacts = {
 		name: 'Hosted WordPress Playground',
 		seed: 'hosted synthetic Storybook seed',
 		wordpress: facts.wordpress,
 		php: facts.php,
 		parentTheme: { slug: facts.parent.slug, ...packageState( facts.parent.version, runtime.pins.repos.ollie ) },
-		plugins: { [ postKinds.slug ]: packageState( postKinds.version, runtime.pins.repos[ 'post-kinds' ] ) },
+		plugins,
 		content: facts.content,
 	};
 	const patterns = patternFiles( checkout );
 	const captured = [];
 	for ( const fixture of environment.fixtures ) {
 		const result = await captureFixture( session, fixture, forbidden, path.join( directory, 'raw' ) );
+		if ( fixture.id === 'page-chat' ) {
+			for ( const display of [ 'bubbles', 'irc' ] ) {
+				assert.equal( result.doc.split( 'chatlog--' + display ).length, 2, display );
+			}
+			assert.equal( result.doc.split( 'When do we meet?' ).length, 3 );
+		}
+		if ( fixture.id.startsWith( 'page-social-' ) ) {
+			const mixed = fixture.id === 'page-social-replies';
+			assert.equal( result.doc.split( 'swi-provider-linkedin' ).length - 1, mixed ? 1 : 0 );
+			assert.equal( result.doc.split( 'swi-provider-x' ).length - 1, 1 );
+			assert.equal( result.doc.split( 'swi-source-label' ).length - 1, mixed ? 2 : 1 );
+			assert.equal( result.doc.includes( 'Pat Plain' ), mixed );
+		}
 		if ( fixture.id.startsWith( 'page-toc-' ) ) {
 			const contents = result.doc.match( /<nav\b[^>]*\bcr-toc--generated\b[^>]*>[\s\S]*?<\/nav>/ )?.[ 0 ];
 			assert.ok( contents, `${ fixture.id } must render the WordPress table of contents.` );

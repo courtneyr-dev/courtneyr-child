@@ -5,6 +5,17 @@ const PAGE = '/sample-page/';
 const READ_ARCHIVE = '/kind/read/';
 
 export const environments = {
+	conversations: {
+		site: 'courtneyr-conversations',
+		seed: 'storybook-conversations',
+		plugins: [ 'post-formats-for-block-themes', 'webmention', 'social-webmention-importer' ],
+		maxBytes: 768 * 1024,
+		fixtures: [
+			{ id: 'page-chat', route: '/w0-chat/' },
+			{ id: 'page-social-replies', route: '/w0-social-replies/' },
+			{ id: 'page-social-x-only', route: '/w0-social-x-only/' },
+		],
+	},
 	t269: {
 		site: 'courtneyr-verify',
 		seed: 'courtneyr-x-t269',
