@@ -40,14 +40,6 @@ $GLOBALS['co'] = array(
  * cause. Only that detail is a finding; any other failure of the check fails.
  */
 const CO_FINDINGS = array(
-	'privacy.locked-copies.outpost' => array(
-		'observed' => '2 copy links',
-		'cause'    => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
-	),
-	'privacy.locked-copies.daymark' => array(
-		'observed' => '2 copy links',
-		'cause'    => "Known pre-existing P3 recorded on TASK-OUTPOST-RECEIPTS: plugins print copy links after a password form. Here Outpost's hidden list carries both copies of a password-protected Mark.",
-	),
 	'swi.p2-approve'              => array(
 		'observed' => '[200,"2 on the page"]',
 		'cause'    => "Known P2 from importer #25 (w8 acceptance report, upstream note daymark-import-response-existing-reply.md): Daymark's import_response does not see the importer's comment, so approving Daymark's held copy shows the reply twice.",
