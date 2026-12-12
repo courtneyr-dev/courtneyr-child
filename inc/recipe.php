@@ -411,10 +411,14 @@ function enhance_binder_layout(): void {
 						region.removeAttribute('aria-describedby');
 					}
 				};
-				syncScrollHint();
-				const observer = new ResizeObserver(syncScrollHint);
-				observer.observe(region);
-				observer.observe(region.querySelector('table'));
+				if (typeof ResizeObserver === 'function') {
+					const observer = new ResizeObserver(syncScrollHint);
+					observer.observe(region);
+					observer.observe(region.querySelector('table'));
+				} else {
+					syncScrollHint();
+					window.addEventListener('resize', syncScrollHint);
+				}
 
 				if (equipment) {
 					const placeEquipment = () => {
