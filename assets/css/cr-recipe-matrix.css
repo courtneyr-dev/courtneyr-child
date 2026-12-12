@@ -117,6 +117,9 @@
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__ingredient {
 	min-inline-size: 11rem;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > :is(.pkiw-recipe-matrix__ingredient, [data-ingredient-guide]) {
 	border-block-start: 1px solid var(--pkiw-recipe-matrix-hairline);
 }
 
@@ -147,7 +150,7 @@
 	background: var(--pkiw-recipe-matrix-stage-1);
 }
 
-.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr:first-child > :is(.pkiw-recipe-matrix__ingredient, .pkiw-recipe-matrix__prep-cell, .pkiw-recipe-matrix__group-cell) {
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr:first-child > :is(.pkiw-recipe-matrix__ingredient, [data-ingredient-guide], .pkiw-recipe-matrix__prep-cell, .pkiw-recipe-matrix__group-cell) {
 	border-block-start: 0;
 }
 
