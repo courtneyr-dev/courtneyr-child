@@ -1,18 +1,34 @@
+/* The matrix follows the page theme even when the surrounding binder sheet stays light. */
 .cr-binder-recipe__matrix {
-	--cr-binder-matrix-tape: #f3e5b8;
-	--pkiw-recipe-matrix-surface: var(--page-paper);
-	--pkiw-recipe-matrix-ink: var(--page-ink);
-	--pkiw-recipe-matrix-muted: color-mix(in srgb, var(--page-ink) 79%, var(--page-paper));
-	--pkiw-recipe-matrix-hairline: color-mix(in srgb, var(--page-ink) 16%, transparent);
-	--pkiw-recipe-matrix-edge: color-mix(in srgb, var(--page-ink) 60%, var(--page-paper));
-	--pkiw-recipe-matrix-focus: color-mix(in srgb, var(--page-ink) 65%, var(--page-paper));
-	--pkiw-recipe-matrix-stage-1: color-mix(in srgb, var(--cr-binder-matrix-tape) 20%, var(--page-paper));
-	--pkiw-recipe-matrix-stage-2: color-mix(in srgb, var(--cr-binder-matrix-tape) 36%, var(--page-paper));
-	--pkiw-recipe-matrix-stage-3: color-mix(in srgb, var(--cr-periwinkle) 12%, var(--page-paper));
-	--pkiw-recipe-matrix-stage-4: color-mix(in srgb, var(--cr-periwinkle) 19%, var(--page-paper));
-	--pkiw-recipe-matrix-stage-5: color-mix(in srgb, var(--cr-periwinkle) 26%, var(--page-paper));
+	--pkiw-recipe-matrix-surface: var(--cr-surface);
+	--pkiw-recipe-matrix-ink: var(--cr-ink);
+	--pkiw-recipe-matrix-muted: light-dark(
+		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 79%, var(--pkiw-recipe-matrix-surface)),
+		var(--cr-ink-soft)
+	);
+	--pkiw-recipe-matrix-hairline: color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 16%, transparent);
+	--pkiw-recipe-matrix-edge: light-dark(
+		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 60%, var(--pkiw-recipe-matrix-surface)),
+		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 53%, var(--pkiw-recipe-matrix-surface))
+	);
+	--pkiw-recipe-matrix-focus: light-dark(
+		color-mix(in srgb, var(--cr-russian-violet) 65%, var(--cr-printer-ivory)),
+		color-mix(in srgb, var(--cr-russian-violet) 49%, var(--cr-printer-ivory))
+	);
+	--pkiw-recipe-matrix-stage-1: color-mix(in srgb, var(--cr-tape) 20%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-2: color-mix(in srgb, var(--cr-tape) 36%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-3: color-mix(in srgb, var(--cr-periwinkle) 12%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-4: color-mix(in srgb, var(--cr-periwinkle) 19%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-5: color-mix(in srgb, var(--cr-periwinkle) 26%, var(--pkiw-recipe-matrix-surface));
 
 	min-inline-size: 0;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+
+	:root:not([data-theme]) .cr-binder-recipe__matrix {
+		color-scheme: dark;
+	}
 }
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix__heading {
@@ -45,7 +61,7 @@
 	box-shadow: 0 0 0 2px var(--page-paper, var(--cr-surface));
 }
 
-.cr-binder-recipe__matrix .pkiw-recipe-matrix__scroll {
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__scroll {
 	border-color: var(--pkiw-recipe-matrix-hairline);
 	background: var(--pkiw-recipe-matrix-surface);
 	color: var(--pkiw-recipe-matrix-ink);
@@ -139,6 +155,10 @@
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix__detail {
 	margin-block-start: 0.25rem;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__matching-note {
+	color: color-mix(in srgb, var(--page-ink) 79%, var(--page-paper));
 }
 
 .cr-binder-recipe__matrix .pkiw-recipe-matrix__finishing-notes,
