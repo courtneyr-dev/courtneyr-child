@@ -93,7 +93,10 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 			await expect( table.locator( 'td[colspan="6"]' ) ).toHaveCount( 2 );
 			expect( await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => cell.rowSpan ) ) ).toEqual( [ 1, 4, 5, 9, 9 ] );
 			const guides = await table.locator( 'tbody th[scope="row"]' ).evaluateAll( ( rows ) => rows.map( ( row ) => {
-				const first = row.closest( 'table' ).querySelector( `td[data-stage][headers~="${ row.id }"]` );
+				// A later stage may span this row from a cell higher in the table.
+				const stages = row.closest( 'table' ).querySelectorAll( `td[data-stage][headers~="${ row.id }"]` );
+				const [ first ] = Array.from( stages ).sort( ( a, b ) => Number( a.dataset.stage ) - Number( b.dataset.stage ) );
+				if ( ! first ) return false;
 				const guide = row.nextElementSibling;
 				const ingredient = row.getBoundingClientRect();
 				const target = first.getBoundingClientRect().left;
