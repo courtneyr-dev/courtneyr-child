@@ -2,7 +2,7 @@
 	"schema": 1,
 	"environment": "t269",
 	"source": {
-		"commit": "0321e17a161dd50d8e99a65609cd3effbba49f50",
+		"commit": "66331cfdd9238659756861333b70049999a25e87",
 		"treeHash": "1aaef5b45970bda0a601d128fefa9f705e76e6af60d19920fa46585c53e3c042",
 		"themeVersion": "0.7.211"
 	},
@@ -23,7 +23,7 @@
 			"wprm-templates": "4e476bc07afa218cdf66d68d6d05f90ffcdf7c279637e1f513661d2214b7e306"
 		},
 		"recipe": "7958b75cb06413b3d923ad532a0c019ef3f9911bd10053f1e29e89002171bc4f",
-		"engine": "ead79f1baec9a36c753cb22d21b8b7c644f773c5"
+		"engine": "64ebd0dbbcdebff31d99997465ab710618031d01"
 	},
 	"site": {
 		"name": "Hosted WordPress Playground",
@@ -49,7 +49,7 @@
 		},
 		"content": {
 			"posts": 9,
-			"fingerprint": "5fdcf0d2bd51234e3457786fb334de00baea78d03bee5f2ffba33328dfee3abb"
+			"fingerprint": "94e8d9c25a2b6fd056ba2c927529fca8acd359155641af96ebe62fe71e58e7bb"
 		}
 	},
 	"rules": [
