@@ -349,6 +349,8 @@ const RUCSS_INLINE_HANDLES = array(
 	'courtneyr-mood-pin',
 	'courtneyr-comic',
 	'courtneyr-comic-strip',
+	'courtneyr-recipe-matrix',
+	'pkiw-recipe-matrix',
 	'courtneyr-media-shelf',
 	'courtneyr-gallery-zine',
 	'courtneyr-ticket',

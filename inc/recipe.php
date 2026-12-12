@@ -322,6 +322,122 @@ function recipe_plugin_settings( $settings ) {
 add_filter( 'wprm_settings', __NAMESPACE__ . '\\recipe_plugin_settings' );
 
 /**
+ * Keep the binder columns when the recipe or its print template needs the list.
+ *
+ * @param array<string, string>|string $atts    Unused shortcode attributes.
+ * @param string|null                  $content Original WPRM binder columns.
+ * @return string
+ */
+function binder_layout( array|string $atts, ?string $content = null ): string {
+	$content = $content ?? '';
+	$context = '\WPRM_Template_Shortcodes::get_recipe_context';
+	if ( ! is_callable( $context ) || ! function_exists( '\PKIW\render_recipe_matrix' ) ) {
+		return do_shortcode( $content );
+	}
+
+	list( $recipe_id, , $for_print ) = $context();
+	if ( ! $recipe_id || $for_print ) {
+		return do_shortcode( $content );
+	}
+
+	$section_title = static function ( array $model ): array {
+		$model['recipe_name'] = __( 'Ingredients and instructions', 'courtneyr-child' );
+		return $model;
+	};
+
+	add_filter( 'pkiw_recipe_matrix_model', $section_title );
+	try {
+		$layout = \PKIW\render_recipe_matrix( (int) $recipe_id, array( 'classic_content' => $content ) );
+	} finally {
+		remove_filter( 'pkiw_recipe_matrix_model', $section_title );
+	}
+
+	$tags = new \WP_HTML_Tag_Processor( $layout );
+	if ( ! $tags->next_tag( array( 'class_name' => 'pkiw-recipe-matrix' ) ) ) {
+		return $layout;
+	}
+
+	if ( $tags->next_tag( array( 'class_name' => 'pkiw-recipe-matrix__classic' ) ) ) {
+		$tags->remove_attribute( 'hidden' );
+	}
+
+	wp_enqueue_style(
+		'courtneyr-recipe-matrix',
+		COURTNEYR_CHILD_URI . '/assets/css/cr-recipe-matrix.css',
+		array( 'pkiw-recipe-matrix' ),
+		COURTNEYR_CHILD_VERSION
+	);
+	enhance_binder_layout();
+
+	return '<div class="cr-binder-recipe__matrix">' . $tags->get_updated_html()
+		. '<p class="cr-binder-recipe__matrix-hint" hidden>'
+		. esc_html__( 'Scroll horizontally to see more stages.', 'courtneyr-child' )
+		. '</p></div>';
+}
+
+/**
+ * Keep one WPRM equipment section in the active layout and flag scrollable tables.
+ */
+function enhance_binder_layout(): void {
+	static $added = false;
+	if ( $added ) {
+		return;
+	}
+
+	$added = wp_add_inline_script(
+		'pkiw-recipe-matrix',
+		<<<'JS'
+		(() => {
+			for (const layout of document.querySelectorAll('.cr-binder-recipe__matrix')) {
+				const matrix = layout.querySelector('.pkiw-recipe-matrix');
+				const toolbar = matrix.querySelector('.pkiw-recipe-matrix__toolbar');
+				if (!toolbar || toolbar.hidden) {
+					continue;
+				}
+				matrix.querySelector('.pkiw-recipe-matrix__classic').hidden = matrix.dataset.activeView === 'matrix';
+				const region = matrix.querySelector('.pkiw-recipe-matrix__scroll');
+				const hint = layout.querySelector('.cr-binder-recipe__matrix-hint');
+				const equipment = matrix.querySelector('.wprm-recipe-equipment-container');
+				const column = equipment?.parentElement;
+
+				hint.id = matrix.querySelector('.pkiw-recipe-matrix__panel').id + '-scroll-hint';
+				region.before(hint);
+				const syncScrollHint = () => {
+					const overflows = region.scrollWidth > region.clientWidth;
+					hint.hidden = !overflows;
+					if (overflows) {
+						region.setAttribute('aria-describedby', hint.id);
+					} else {
+						region.removeAttribute('aria-describedby');
+					}
+				};
+				if (typeof ResizeObserver === 'function') {
+					const observer = new ResizeObserver(syncScrollHint);
+					observer.observe(region);
+					observer.observe(region.querySelector('table'));
+				} else {
+					syncScrollHint();
+					window.addEventListener('resize', syncScrollHint);
+				}
+
+				if (equipment) {
+					const placeEquipment = () => {
+						const destination = matrix.dataset.activeView === 'matrix' ? matrix : column;
+						if (equipment.parentElement !== destination) {
+							destination.append(equipment);
+						}
+					};
+					new MutationObserver(placeEquipment).observe(matrix, { attributeFilter: ['data-active-view'] });
+					placeEquipment();
+				}
+			}
+		})();
+		JS
+	);
+}
+add_shortcode( 'cr-binder-recipe-layout', __NAMESPACE__ . '\binder_layout' );
+
+/**
  * The recipe a WP Recipe Maker print URL names, or 0.
  *
  * Reads the URL the way the plugin's print_page() does: the print slug,

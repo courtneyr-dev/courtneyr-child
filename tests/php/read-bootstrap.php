@@ -63,6 +63,10 @@ namespace {
 		$GLOBALS['cr_read_filters'][] = array( $hook, $callback, $priority, $accepted_args );
 	}
 
+	function add_shortcode( $tag, $callback ): void {
+		$GLOBALS['cr_read_shortcodes'][ $tag ] = $callback;
+	}
+
 	function register_block_style( $block_name, $args ): void {
 	}
 

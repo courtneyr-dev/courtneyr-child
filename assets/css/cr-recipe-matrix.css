@@ -1,0 +1,258 @@
+/* The matrix follows the page theme even when the surrounding binder sheet stays light. */
+.cr-binder-recipe__matrix {
+	--pkiw-recipe-matrix-surface: var(--cr-surface);
+	--pkiw-recipe-matrix-ink: var(--cr-ink);
+	--pkiw-recipe-matrix-muted: light-dark(
+		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 79%, var(--pkiw-recipe-matrix-surface)),
+		var(--cr-ink-soft)
+	);
+	--pkiw-recipe-matrix-hairline: color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 16%, transparent);
+	--pkiw-recipe-matrix-edge: light-dark(
+		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 60%, var(--pkiw-recipe-matrix-surface)),
+		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 53%, var(--pkiw-recipe-matrix-surface))
+	);
+	--pkiw-recipe-matrix-focus: light-dark(
+		color-mix(in srgb, var(--cr-russian-violet) 65%, var(--cr-printer-ivory)),
+		color-mix(in srgb, var(--cr-russian-violet) 49%, var(--cr-printer-ivory))
+	);
+	--pkiw-recipe-matrix-stage-1: color-mix(in srgb, var(--cr-tape) 20%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-2: color-mix(in srgb, var(--cr-tape) 36%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-3: color-mix(in srgb, var(--cr-periwinkle) 12%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-4: color-mix(in srgb, var(--cr-periwinkle) 19%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-5: color-mix(in srgb, var(--cr-periwinkle) 26%, var(--pkiw-recipe-matrix-surface));
+
+	min-inline-size: 0;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+
+	:root:not([data-theme="light"]) .cr-binder-recipe__matrix {
+		color-scheme: dark;
+	}
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__heading {
+	color: var(--page-ink, var(--cr-ink));
+	font-family: var(--cr-font-accent);
+	font-size: var(--cr-text-2xl);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__header {
+	align-items: center;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle {
+	border-color: var(--page-ink, var(--pkiw-recipe-matrix-muted));
+	background: var(--page-paper, var(--cr-surface));
+	color: var(--page-ink, var(--cr-ink));
+	box-shadow: none;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle:is([aria-pressed="true"], [aria-checked="true"]) {
+	background: var(--page-ink, var(--cr-ink));
+	color: var(--page-paper, var(--cr-surface));
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.cr-binder-recipe__matrix :is(.pkiw-recipe-matrix__toggle, .pkiw-recipe-matrix__scroll):focus-visible {
+	outline: 3px solid var(--pkiw-recipe-matrix-focus);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px var(--page-paper, var(--cr-surface));
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__scroll {
+	border-color: var(--pkiw-recipe-matrix-hairline);
+	background: var(--pkiw-recipe-matrix-surface);
+	color: var(--pkiw-recipe-matrix-ink);
+	scrollbar-color: var(--pkiw-recipe-matrix-muted) var(--pkiw-recipe-matrix-surface);
+}
+
+.cr-binder-recipe__matrix-hint {
+	margin: 0 0 0.5rem;
+	color: var(--page-ink, var(--cr-ink));
+	font-size: var(--cr-text-sm);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__table {
+	margin: 0;
+	border-collapse: collapse;
+	background: transparent;
+	font-family: var(--cr-font-body);
+	font-size: var(--cr-text-base, 1rem);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr {
+	background: transparent;
+}
+
+/* The shared prose table rules color cells in dark mode with !important. */
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > :is(th, td) {
+	padding: 0.65rem 0.85rem;
+	border: 0;
+	background: transparent;
+	color: var(--pkiw-recipe-matrix-ink) !important;
+	font-family: inherit;
+	vertical-align: middle;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__spacer {
+	padding: 0;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__ingredient {
+	min-inline-size: 11rem;
+	border-block-start: 1px solid var(--pkiw-recipe-matrix-hairline);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__step {
+	min-inline-size: 6.65rem;
+	border: 1px solid var(--pkiw-recipe-matrix-edge);
+	background: var(--pkiw-recipe-matrix-stage-5);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__step--col-1 {
+	background: var(--pkiw-recipe-matrix-stage-1);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__step--col-2 {
+	background: var(--pkiw-recipe-matrix-stage-2);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__step--col-3 {
+	background: var(--pkiw-recipe-matrix-stage-3);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__step--col-4 {
+	background: var(--pkiw-recipe-matrix-stage-4);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > :is(.pkiw-recipe-matrix__prep-cell, .pkiw-recipe-matrix__group-cell) {
+	border-block-start: 1px solid var(--pkiw-recipe-matrix-hairline);
+	background: var(--pkiw-recipe-matrix-stage-1);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr:first-child > :is(.pkiw-recipe-matrix__ingredient, .pkiw-recipe-matrix__prep-cell, .pkiw-recipe-matrix__group-cell) {
+	border-block-start: 0;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table :is(p, li, h2, h3, span, div) {
+	color: inherit;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table :is(.pkiw-recipe-matrix__detail, .pkiw-recipe-matrix__notes, .pkiw-recipe-matrix__converted) {
+	color: var(--pkiw-recipe-matrix-muted);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__scroll a {
+	color: var(--pkiw-recipe-matrix-ink);
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__converted {
+	display: inline-block;
+	max-inline-size: 100%;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__detail {
+	margin-block-start: 0.25rem;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__matching-note {
+	color: color-mix(in srgb, var(--page-ink) 79%, var(--page-paper));
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix__finishing-notes,
+.cr-binder-recipe__matrix .pkiw-recipe-matrix > .wprm-recipe-equipment-container {
+	margin-block-start: 1rem;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix:has(.pkiw-recipe-matrix__toolbar[hidden]) > :is(.pkiw-recipe-matrix__header, .pkiw-recipe-matrix__panel) {
+	display: none;
+}
+
+.cr-binder-recipe__matrix .pkiw-recipe-matrix[data-active-view="matrix"]:has(.pkiw-recipe-matrix__toolbar:not([hidden])) > .pkiw-recipe-matrix__classic {
+	display: none;
+}
+
+@media (forced-colors: active) {
+
+	.cr-binder-recipe__matrix {
+		--pkiw-recipe-matrix-surface: Canvas;
+		--pkiw-recipe-matrix-ink: CanvasText;
+		--pkiw-recipe-matrix-muted: CanvasText;
+		--pkiw-recipe-matrix-hairline: CanvasText;
+		--pkiw-recipe-matrix-edge: CanvasText;
+		--pkiw-recipe-matrix-focus: Highlight;
+		--pkiw-recipe-matrix-stage-1: Canvas;
+		--pkiw-recipe-matrix-stage-2: Canvas;
+		--pkiw-recipe-matrix-stage-3: Canvas;
+		--pkiw-recipe-matrix-stage-4: Canvas;
+		--pkiw-recipe-matrix-stage-5: Canvas;
+
+		forced-color-adjust: auto;
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix :is(.pkiw-recipe-matrix__heading, .cr-binder-recipe__matrix-hint),
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix > :is(.pkiw-recipe-matrix__classic, .wprm-recipe-equipment-container) :is(.wprm-recipe-header, h2, h3, p, li, span, div) {
+		color: var(--pkiw-recipe-matrix-ink);
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle {
+		border-color: ButtonText;
+		background: var(--pkiw-recipe-matrix-surface);
+		color: var(--pkiw-recipe-matrix-ink);
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle:is([aria-pressed="true"], [aria-checked="true"]) {
+		background: var(--pkiw-recipe-matrix-ink);
+		color: var(--pkiw-recipe-matrix-surface);
+	}
+
+}
+
+@media print {
+
+	.cr-binder-recipe__matrix {
+		--pkiw-recipe-matrix-surface: var(--cr-white);
+		--pkiw-recipe-matrix-ink: var(--cr-russian-violet);
+		--pkiw-recipe-matrix-muted: var(--cr-russian-violet);
+		--pkiw-recipe-matrix-hairline: color-mix(in srgb, var(--cr-russian-violet) 16%, transparent);
+		--pkiw-recipe-matrix-edge: color-mix(in srgb, var(--cr-russian-violet) 57%, var(--cr-white));
+		--pkiw-recipe-matrix-stage-1: var(--cr-white);
+		--pkiw-recipe-matrix-stage-2: var(--cr-white);
+		--pkiw-recipe-matrix-stage-3: var(--cr-white);
+		--pkiw-recipe-matrix-stage-4: var(--cr-white);
+		--pkiw-recipe-matrix-stage-5: var(--cr-white);
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix__header {
+		break-after: avoid;
+	}
+
+	.cr-binder-recipe__matrix-hint {
+		display: none;
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix__scroll {
+		overflow: visible;
+		break-inside: avoid;
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix__table {
+		table-layout: auto;
+		font-size: var(--cr-text-sm);
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > :is(th, td):not(.pkiw-recipe-matrix__spacer) {
+		padding: 0.28rem 0.45rem;
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__ingredient {
+		min-inline-size: 0;
+		inline-size: 28%;
+	}
+
+	.cr-binder-recipe__matrix .pkiw-recipe-matrix .pkiw-recipe-matrix__table tbody > tr > .pkiw-recipe-matrix__step {
+		min-inline-size: min(4.5rem, 10vw);
+	}
+}
