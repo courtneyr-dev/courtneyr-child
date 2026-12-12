@@ -121,10 +121,19 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 			}
 			if ( width <= 375 ) {
 				const region = matrix.locator( scrollRegion );
-				await expect( page.getByText( /scroll horizontally/i ) ).toBeVisible();
+				const hint = matrix.locator( '.cr-binder-recipe__matrix-hint' );
+				await expect.poll( () => region.evaluate( ( el ) => el.scrollWidth - el.clientWidth ) ).toBeGreaterThan( 0 );
+				await expect( hint ).toBeVisible();
+				await expect( hint ).toHaveAttribute( 'id', /-scroll-hint$/ );
+				await expect( region ).toHaveAttribute( 'aria-describedby', await hint.getAttribute( 'id' ) );
 				await region.focus();
 				await page.keyboard.press( 'ArrowRight' );
 				await expect.poll( () => region.evaluate( ( el ) => Math.abs( el.scrollLeft ) ) ).toBeGreaterThan( 0 );
+
+				await page.setViewportSize( { width: 1440, height: 960 } );
+				await expect.poll( () => region.evaluate( ( el ) => el.scrollWidth - el.clientWidth ) ).toBe( 0 );
+				await expect( hint ).toBeHidden();
+				await expect( matrix.locator( scrollRegion + '[aria-describedby]' ) ).toHaveCount( 0 );
 			}
 		} );
 	}
