@@ -24,6 +24,7 @@ $pages = array(
 	'social-replies' => 'Replies from LinkedIn, X and this site',
 	'social-x-only'  => 'A reply from X',
 );
+$routes = array();
 foreach ( $pages as $slug => $title ) {
 	$post_id = wp_insert_post(
 		array(
@@ -40,6 +41,7 @@ foreach ( $pages as $slug => $title ) {
 	if ( is_wp_error( $post_id ) ) {
 		throw new RuntimeException( $post_id->get_error_message() );
 	}
+	$routes[ '/w0-' . $slug . '/' ] = $post_id;
 	if ( 'chat' === $slug ) {
 		$blocks = array_values(
 			array_filter(
@@ -93,5 +95,13 @@ foreach ( $pages as $slug => $title ) {
 			add_comment_meta( $comment_id, '_swi_import_mode', 'social-linkback' );
 			add_comment_meta( $comment_id, '_swi_original_source_url', $source );
 		}
+	}
+}
+
+update_option( 'permalink_structure', '/%postname%/' );
+flush_rewrite_rules( false );
+foreach ( $routes as $route => $expected_id ) {
+	if ( url_to_postid( home_url( $route ) ) !== $expected_id ) {
+		throw new RuntimeException( 'Unexpected Storybook route for ' . $route );
 	}
 }
