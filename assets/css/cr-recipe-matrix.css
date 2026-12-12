@@ -8,18 +8,33 @@
 	);
 	--pkiw-recipe-matrix-hairline: color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 16%, transparent);
 	--pkiw-recipe-matrix-edge: light-dark(
-		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 60%, var(--pkiw-recipe-matrix-surface)),
+		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 68%, var(--pkiw-recipe-matrix-surface)),
 		color-mix(in srgb, var(--pkiw-recipe-matrix-ink) 53%, var(--pkiw-recipe-matrix-surface))
 	);
 	--pkiw-recipe-matrix-focus: light-dark(
 		color-mix(in srgb, var(--cr-russian-violet) 65%, var(--cr-printer-ivory)),
 		color-mix(in srgb, var(--cr-russian-violet) 49%, var(--cr-printer-ivory))
 	);
-	--pkiw-recipe-matrix-stage-1: color-mix(in srgb, var(--cr-tape) 20%, var(--pkiw-recipe-matrix-surface));
-	--pkiw-recipe-matrix-stage-2: color-mix(in srgb, var(--cr-tape) 36%, var(--pkiw-recipe-matrix-surface));
-	--pkiw-recipe-matrix-stage-3: color-mix(in srgb, var(--cr-periwinkle) 12%, var(--pkiw-recipe-matrix-surface));
-	--pkiw-recipe-matrix-stage-4: color-mix(in srgb, var(--cr-periwinkle) 19%, var(--pkiw-recipe-matrix-surface));
-	--pkiw-recipe-matrix-stage-5: color-mix(in srgb, var(--cr-periwinkle) 26%, var(--pkiw-recipe-matrix-surface));
+	--pkiw-recipe-matrix-stage-1: light-dark(
+		color-mix(in srgb, var(--cr-tape) 94%, var(--pkiw-recipe-matrix-ink)),
+		color-mix(in srgb, var(--cr-tape) 34%, var(--pkiw-recipe-matrix-surface))
+	);
+	--pkiw-recipe-matrix-stage-2: light-dark(
+		color-mix(in srgb, var(--cr-tape) 88%, var(--pkiw-recipe-matrix-ink)),
+		color-mix(in srgb, var(--cr-tape) 44%, var(--pkiw-recipe-matrix-surface))
+	);
+	--pkiw-recipe-matrix-stage-3: light-dark(
+		color-mix(in srgb, var(--cr-periwinkle) 28%, var(--pkiw-recipe-matrix-surface)),
+		color-mix(in srgb, var(--cr-periwinkle) 12%, var(--pkiw-recipe-matrix-surface))
+	);
+	--pkiw-recipe-matrix-stage-4: light-dark(
+		color-mix(in srgb, var(--cr-periwinkle) 34%, var(--pkiw-recipe-matrix-surface)),
+		color-mix(in srgb, var(--cr-periwinkle) 19%, var(--pkiw-recipe-matrix-surface))
+	);
+	--pkiw-recipe-matrix-stage-5: light-dark(
+		color-mix(in srgb, var(--cr-periwinkle) 44%, var(--pkiw-recipe-matrix-surface)),
+		color-mix(in srgb, var(--cr-periwinkle) 26%, var(--pkiw-recipe-matrix-surface))
+	);
 
 	min-inline-size: 0;
 }
@@ -197,10 +212,12 @@
 		color: var(--pkiw-recipe-matrix-ink);
 	}
 
+	/* Chrome paints a Canvas-colored text backplate behind forced-adjusted labels, which hid the selected label. */
 	.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle {
 		border-color: ButtonText;
 		background: var(--pkiw-recipe-matrix-surface);
 		color: var(--pkiw-recipe-matrix-ink);
+		forced-color-adjust: none;
 	}
 
 	.cr-binder-recipe__matrix .pkiw-recipe-matrix__toggle:is([aria-pressed="true"], [aria-checked="true"]) {
