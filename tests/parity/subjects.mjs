@@ -166,6 +166,7 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],
 		...( name === 'xfn/relationship-directory' ? {
+			isolateArticleCornerStar: true,
 			markup: [
 				'<!-- wp:xfn/relationship-directory /-->',
 				'<!-- wp:html --><p><a href="https://people.example.test/parity-friend" rel="friend">Parity friend</a></p><!-- /wp:html -->',
