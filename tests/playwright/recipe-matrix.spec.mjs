@@ -79,6 +79,32 @@ async function capture( page, target, name ) {
 	}
 }
 
+function measurePaint( cells, property ) {
+	const canvas = document.createElement( 'canvas' ).getContext( '2d' );
+	const pixel = ( ...layers ) => {
+		canvas.clearRect( 0, 0, 1, 1 );
+		for ( const paint of layers ) {
+			canvas.fillStyle = paint;
+			canvas.fillRect( 0, 0, 1, 1 );
+		}
+		return [ ...canvas.getImageData( 0, 0, 1, 1 ).data ].slice( 0, 3 );
+	};
+	const luminance = ( rgb ) => {
+		const [ red, green, blue ] = rgb.map( ( byte ) => {
+			const channel = byte / 255;
+			return channel <= 0.04045 ? channel / 12.92 : ( ( channel + 0.055 ) / 1.055 ) ** 2.4;
+		} );
+		return ( red * 0.2126 ) + ( green * 0.7152 ) + ( blue * 0.0722 );
+	};
+	const contrast = ( a, b ) => ( Math.max( a, b ) + 0.05 ) / ( Math.min( a, b ) + 0.05 );
+	return cells.map( ( cell ) => {
+		const region = getComputedStyle( cell.closest( '.pkiw-recipe-matrix__scroll' ) );
+		const surface = pixel( region.backgroundColor );
+		const fill = pixel( region.backgroundColor, getComputedStyle( cell )[ property ] );
+		return { vsSurface: contrast( luminance( fill ), luminance( surface ) ), rgb: fill.join( ',' ) };
+	} );
+}
+
 for ( const width of [ 1440, 720, 375, 320 ] ) {
 	for ( const mode of [ 'light', 'dark', 'forced' ] ) {
 		test( `Espresso Brownies at ${ width }px in ${ mode }`, async ( { page } ) => {
@@ -92,6 +118,27 @@ for ( const width of [ 1440, 720, 375, 320 ] ) {
 			await expect( table.locator( 'tbody th[scope="row"]' ) ).toHaveCount( 9 );
 			await expect( table.locator( 'td[colspan="6"]' ) ).toHaveCount( 2 );
 			expect( await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => cell.rowSpan ) ) ).toEqual( [ 1, 4, 5, 9, 9 ] );
+			const guides = await table.locator( 'tbody th[scope="row"]' ).evaluateAll( ( rows ) => rows.map( ( row ) => {
+				// A later stage may span this row from a cell higher in the table.
+				const stages = row.closest( 'table' ).querySelectorAll( `td[data-stage][headers~="${ row.id }"]` );
+				const [ first ] = Array.from( stages ).sort( ( a, b ) => Number( a.dataset.stage ) - Number( b.dataset.stage ) );
+				if ( ! first ) return false;
+				const guide = row.nextElementSibling;
+				const ingredient = row.getBoundingClientRect();
+				const target = first.getBoundingClientRect().left;
+				if ( ingredient.right === target ) return true;
+				return guide?.hasAttribute( 'data-ingredient-guide' ) &&
+					guide.getBoundingClientRect().left === ingredient.right &&
+					guide.getBoundingClientRect().right === target &&
+					getComputedStyle( guide ).borderTop === getComputedStyle( row ).borderTop &&
+					getComputedStyle( guide ).borderTopWidth === '1px';
+			} ) );
+			expect( guides ).toEqual( Array( 9 ).fill( true ) );
+			const rules = await table.locator( '[data-ingredient-guide]' ).evaluateAll( measurePaint, 'borderTopColor' );
+			expect( rules.length ).toBeGreaterThan( 0 );
+			for ( const rule of rules ) {
+				expect( rule.vsSurface, `ingredient guide ${ rule.rgb } against the table surface` ).toBeGreaterThanOrEqual( 3 );
+			}
 			const headerLinks = await table.locator( 'td[data-stage]' ).evaluateAll( ( cells ) => cells.map( ( cell ) => {
 				const table = cell.closest( 'table' );
 				const step = table.tHead.rows[ 0 ].cells[ Number( cell.dataset.stage ) ];
@@ -323,31 +370,7 @@ for ( const mode of [ 'light', 'dark' ] ) {
 		await openRecipe( page, brownies, 1440, mode );
 		const frame = page.locator( `${ recipe } ${ scrollRegion }` );
 		await expect( frame.locator( '.pkiw-recipe-matrix__step' ).first() ).toBeVisible();
-		const fills = await frame.locator( '.pkiw-recipe-matrix__step' ).evaluateAll( ( cells ) => {
-			const canvas = document.createElement( 'canvas' ).getContext( '2d' );
-			const pixel = ( ...layers ) => {
-				canvas.clearRect( 0, 0, 1, 1 );
-				for ( const paint of layers ) {
-					canvas.fillStyle = paint;
-					canvas.fillRect( 0, 0, 1, 1 );
-				}
-				return [ ...canvas.getImageData( 0, 0, 1, 1 ).data ].slice( 0, 3 );
-			};
-			const luminance = ( rgb ) => {
-				const [ red, green, blue ] = rgb.map( ( byte ) => {
-					const channel = byte / 255;
-					return channel <= 0.04045 ? channel / 12.92 : ( ( channel + 0.055 ) / 1.055 ) ** 2.4;
-				} );
-				return ( red * 0.2126 ) + ( green * 0.7152 ) + ( blue * 0.0722 );
-			};
-			const contrast = ( a, b ) => ( Math.max( a, b ) + 0.05 ) / ( Math.min( a, b ) + 0.05 );
-			return cells.map( ( cell ) => {
-				const region = getComputedStyle( cell.closest( '.pkiw-recipe-matrix__scroll' ) );
-				const surface = pixel( region.backgroundColor );
-				const fill = pixel( region.backgroundColor, getComputedStyle( cell ).backgroundColor );
-				return { vsSurface: contrast( luminance( fill ), luminance( surface ) ), rgb: fill.join( ',' ) };
-			} );
-		} );
+		const fills = await frame.locator( '.pkiw-recipe-matrix__step' ).evaluateAll( measurePaint, 'backgroundColor' );
 		console.log( `${ mode }: stage fills against the table surface ${ fills.map( ( fill ) => fill.vsSurface.toFixed( 2 ) ).join( ', ' ) }` );
 		for ( const fill of fills ) {
 			expect( fill.vsSurface, `fill ${ fill.rgb } needs a visible tone against the surface` ).toBeGreaterThanOrEqual( 1.15 );
