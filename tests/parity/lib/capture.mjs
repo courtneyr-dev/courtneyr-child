@@ -583,7 +583,28 @@ export async function stable( frame, locate, args, dpr, side ) {
 		const empty = ! probe.box.width || ! probe.box.height;
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
+			let fault, restored;
+			if ( side === 'editor' && args.root === '.wp-block-xfn-relationship-directory' ) {
+				const input = locate().locator( '.xfn-directory__search-input' );
+				const color = () => input.evaluate( el => getComputedStyle( el ).borderTopColor );
+				const before = await color();
+				const rule = await input.evaluateHandle( el => {
+					const style = el.ownerDocument.createElement( 'style' );
+					style.textContent = '[data-parity-key="root"] .xfn-directory__search-input { border-top-color: #00ff00 !important; }';
+					el.ownerDocument.head.appendChild( style );
+					return style;
+				} );
+				try {
+					if ( await color() !== 'rgb(0, 255, 0)' ) throw new Error( 'Border was not applied' );
+					fault = await locate().screenshot( screenshotOptions );
+				} finally {
+					await rule.evaluate( el => el.remove() );
+					await rule.dispose();
+				}
+				if ( await color() !== before ) throw new Error( 'Border was not restored' );
+				restored = await locate().screenshot( screenshotOptions );
+			}
+			return { fault, restored, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
 		}
 		prev = { sig, png };
 	}

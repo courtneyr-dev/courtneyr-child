@@ -221,6 +221,33 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		const pixel = editor.empty || front.empty
 			? { pass: false, failures: [ { kind: 'empty-capture', editor: box( editor.probe ), front: box( front.probe ) } ], reasons: [ 'nothing to compare: an empty root' ] }
 			: comparePixels( { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( front.png ), masks: front.masks, backdrop: front.probe.backdrop }, { dpr } );
+		if ( subject.id === 'plugin-xfn-relationship-directory' ) {
+			const changed = comparePixels( { png: readPng( editor.fault ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { dpr } );
+			console.log( 'Directory border control', view, JSON.stringify( { real: pixel.diffPct, fault: changed.diffPct, reasons: changed.reasons } ) );
+			const original = readPng( editor.png );
+			const restored = readPng( editor.restored );
+			const delta = comparePixels( { png: restored, masks: editor.masks, backdrop: editor.probe.backdrop }, { png: original, masks: editor.masks, backdrop: editor.probe.backdrop }, { dpr } );
+			console.log( 'Directory restoration', view, JSON.stringify( { real: pixel.reasons, diff: delta.diffPct, size: delta.size, largest: delta.largestRegion } ) );
+			const sameSize = original.width === restored.width && original.height === restored.height;
+			const samePixels = sameSize && original.data.equals( restored.data );
+			console.log( 'Directory exact restoration', view, { samePixels, sameFile: editor.png.equals( editor.restored ) } );
+			if ( ! samePixels ) {
+				const rows = {};
+				let changedCount = 0, maxChannel = 0;
+				for ( let k = 0; k < original.data.length; k += 4 ) {
+					const diff = Math.max( ...[ 0, 1, 2, 3 ].map( c => Math.abs( original.data[ k + c ] - restored.data[ k + c ] ) ) );
+					if ( ! diff ) continue;
+					const y = Math.floor( k / 4 / original.width );
+					rows[ y ] = ( rows[ y ] || 0 ) + 1;
+					maxChannel = Math.max( maxChannel, diff );
+					changedCount++;
+				}
+				console.log( 'Exact difference', view, JSON.stringify( { changedCount, maxChannel, rows } ) );
+				const offset = original.data.findIndex( ( value, i ) => value !== restored.data[ i ] );
+				throw new Error( 'Directory restoration failed at RGBA byte ' + offset );
+			}
+			if ( changed.pass || ! changed.failures.length ) throw new Error( 'Missed the changed directory border' );
+		}
 		r.pixel = { compared: ! ( editor.empty || front.empty ), diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, reasons: pixel.reasons };
 		for ( const d of diffs ) {
 			const entry = allowed( allow, subject.id, d, view );
