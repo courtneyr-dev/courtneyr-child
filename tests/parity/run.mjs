@@ -221,6 +221,11 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		const pixel = editor.empty || front.empty
 			? { pass: false, failures: [ { kind: 'empty-capture', editor: box( editor.probe ), front: box( front.probe ) } ], reasons: [ 'nothing to compare: an empty root' ] }
 			: comparePixels( { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( front.png ), masks: front.masks, backdrop: front.probe.backdrop }, { dpr } );
+		if ( subject.id === 'plugin-xfn-relationship-directory' ) {
+			const changed = comparePixels( { png: readPng( editor.fault ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { dpr } );
+			console.log( 'Directory border control', view, JSON.stringify( { real: pixel.diffPct, fault: changed.diffPct, reasons: changed.reasons } ) );
+			if ( changed.pass || ! changed.failures.length ) throw new Error( 'Missed the changed directory border' );
+		}
 		r.pixel = { compared: ! ( editor.empty || front.empty ), diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, reasons: pixel.reasons };
 		for ( const d of diffs ) {
 			const entry = allowed( allow, subject.id, d, view );

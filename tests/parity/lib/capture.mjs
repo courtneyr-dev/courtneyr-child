@@ -517,22 +517,31 @@ export async function stable( frame, locate, args, dpr, side ) {
 		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
-	if ( args.root === '.wp-block-xfn-relationship-directory' ) {
+	const directory = args.root === '.wp-block-xfn-relationship-directory';
+	if ( directory ) {
 		const target = locate();
-		const nodes = side === 'editor' ? [ target.page().locator( '.interface-interface-skeleton__body' ).filter( { has: target.page().locator( CANVAS ) } ), target ] : [ target ];
-		for ( const node of nodes ) {
-			const coordinates = await node.evaluate( ( el ) => {
-				const before = el.getBoundingClientRect();
-				const css = getComputedStyle( el );
-				const top = css.position === 'static' ? 0 : parseFloat( css.top ) || 0;
-				if ( css.position === 'static' ) el.style.position = 'relative';
-				el.style.top = ( top + Math.ceil( before.y / 8 ) * 8 - before.y ) + 'px';
-				const after = el.getBoundingClientRect();
-				if ( after.y % 8 || before.x !== after.x || before.width !== after.width || before.height !== after.height ) throw new Error( 'Directory alignment changed geometry' );
-				return [ before.y, after.y ];
+		const before = await frame.evaluate( stampAndProbe, args );
+		if ( side === 'editor' ) {
+			await target.page().locator( CANVAS ).evaluate( ( canvas ) => {
+				const body = canvas.closest( '.interface-interface-skeleton__body' );
+				if ( ! body || getComputedStyle( body ).position !== 'relative' ) throw new Error( 'Expected the editor layout body' );
+				const y = canvas.getBoundingClientRect().y;
+				body.style.top = ( ( parseFloat( getComputedStyle( body ).top ) || 0 ) + Math.ceil( y / 8 ) * 8 - y ) + 'px';
+				if ( canvas.getBoundingClientRect().y % 8 ) throw new Error( 'Editor frame is off grid' );
 			} );
-			console.log( 'Directory grid', side, coordinates );
 		}
+		await target.evaluate( ( root ) => {
+			const group = root.parentElement.closest( '.parity-subject' );
+			const y = root.getBoundingClientRect().y;
+			const style = getComputedStyle( group );
+			if ( style.position === 'static' ) group.style.position = 'relative';
+			group.style.top = ( ( parseFloat( style.top ) || 0 ) + Math.ceil( y / 8 ) * 8 - y ) + 'px';
+		} );
+		const after = await frame.evaluate( stampAndProbe, args );
+		if ( after.box.y % 8 || [ 'x', 'width', 'height' ].some( k => before.box[ k ] !== after.box[ k ] ) || JSON.stringify( before.nodes ) !== JSON.stringify( after.nodes ) ) {
+			throw new Error( 'Wrapper alignment altered measured directory styles or dimensions' );
+		}
+		console.log( 'Unchanged directory styles', side, before.box.y, after.box.y, after.nodes.root.styles.position );
 	}
 	const glyphArgs = { ...args, glyphOnly: true };
 	let prev = null;
@@ -574,7 +583,19 @@ export async function stable( frame, locate, args, dpr, side ) {
 		const empty = ! probe.box.width || ! probe.box.height;
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			return { probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
+			let fault;
+			if ( directory && side === 'editor' ) {
+				const input = locate().locator( '.xfn-directory__search-input' );
+				const style = await input.getAttribute( 'style' );
+				try {
+					await input.evaluate( el => el.style.setProperty( 'border-top-color', '#00ff00', 'important' ) );
+					fault = await locate().screenshot( screenshotOptions );
+				} finally {
+					await input.evaluate( ( el, old ) => old === null ? el.removeAttribute( 'style' ) : el.setAttribute( 'style', old ), style );
+				}
+				if ( ! png.equals( await locate().screenshot( screenshotOptions ) ) ) throw new Error( 'Directory restoration failed' );
+			}
+			return { fault, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
 		}
 		prev = { sig, png };
 	}
