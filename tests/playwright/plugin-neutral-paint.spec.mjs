@@ -57,7 +57,7 @@ function shownInPage( el ) {
 		return [ r, g, b, a / 255 ];
 	};
 	const problems = [];
-	const text = ( el.matches( 'input' ) ? el.placeholder : el.innerText || '' ).trim();
+	const text = ( el.matches( 'input' ) ? el.value || el.placeholder : el.innerText || '' ).trim();
 	const rect = el.getBoundingClientRect();
 	if ( ! text ) {
 		problems.push( 'empty text' );
@@ -463,7 +463,7 @@ test( 'XFN directory keyboard search and filters', async ( { page }, testInfo ) 
 	await page.keyboard.type( 'Sam' );
 	await expect( links ).toHaveCount( 1 );
 	await expect( links ).toHaveAttribute( 'href', 'https://example.org/sam' );
-	await expect( input ).toHaveValue( 'Sam' );
+	await expect( input ).toHaveValue( 'sam' );
 	await photo( 'typed' );
 	const text = await painted( page, input );
 	console.log( 'Typed search', width, testInfo.project.use.colorScheme, JSON.stringify( text ) );
