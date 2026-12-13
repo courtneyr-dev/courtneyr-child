@@ -3,8 +3,8 @@
 	line-height: inherit;
 }
 
-/* Match the single-post paper behind a Post Formats quote in the editor canvas. */
-.editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote) {
+/* Match the single-post paper behind a Post Formats quote or relationship directory in the editor canvas. */
+.editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote, .wp-block-xfn-relationship-directory) {
 	background-color: var(--cr-printer-ivory);
 	background-image: var(--cr-fiber), var(--cr-halftone);
 	background-size: auto, var(--cr-halftone-size);
@@ -12,14 +12,14 @@
 	background-repeat: repeat, repeat;
 }
 
-:root[data-theme="dark"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote) {
+:root[data-theme="dark"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote, .wp-block-xfn-relationship-directory) {
 	background-color: var(--cr-night-elevated, #251f1c) !important;
 }
 
 @media (prefers-color-scheme: dark) {
 
-	:root:not([data-theme]) .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote),
-	:root[data-theme="system"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote) {
+	:root:not([data-theme]) .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote, .wp-block-xfn-relationship-directory),
+	:root[data-theme="system"] .editor-styles-wrapper.single-post .single-post__content:not(.has-background):has(.wp-block-quote.is-style-pfbt-quote, .wp-block-xfn-relationship-directory) {
 		background-color: var(--cr-night-elevated, #251f1c) !important;
 	}
 }

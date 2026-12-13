@@ -17,13 +17,20 @@
 	margin-bottom: var(--cr-space-md);
 }
 
-.wp-block-xfn-relationship-directory .xfn-directory__search-input {
+.wp-block-xfn-relationship-directory .xfn-directory__search .xfn-directory__search-input {
 	max-width: 400px;
+	padding: var(--cr-space-xs) var(--cr-space-md);
+	border: 1px solid var(--cr-ink-muted);
+	border-radius: var(--cr-radius-xs);
+	background-color: var(--cr-surface-elevated);
+
+	/* Use this field’s surface, even inside a light callout in dark mode. */
+	color: var(--cr-ink) !important;
 }
 
-/* The theme's placeholder color, upright, at full opacity so it keeps 4.77:1 (Ollie's 0.75 gave 2.99:1). */
+/* Both the field and its placeholder use the theme's current light or dark roles. */
 .wp-block-xfn-relationship-directory .xfn-directory__search-input::placeholder {
-	color: var(--wp--preset--color--secondary);
+	color: var(--cr-ink-muted);
 	font-style: normal;
 	opacity: 1;
 }
@@ -33,16 +40,33 @@
 	gap: var(--cr-space-xs);
 }
 
-.wp-block-xfn-relationship-directory .xfn-directory__item {
+/* Keep the editor's first and last list-item resets out of directory rows. */
+.wp-block-xfn-relationship-directory .xfn-directory__item,
+.editor-styles-wrapper .wp-block-xfn-relationship-directory .xfn-directory__list > .xfn-directory__item {
 	gap: var(--cr-space-xs);
 	padding-block: 10px;
 	border-bottom-color: color-mix(in srgb, var(--cr-black) 6%, var(--cr-white));
+}
+
+.editor-styles-wrapper .wp-block-xfn-relationship-directory .xfn-tooltip-anchor {
+	position: relative;
+}
+
+.editor-styles-wrapper .wp-block-xfn-relationship-directory .xfn-directory__empty {
+	line-height: inherit;
 }
 
 /* Source label: the block's own text color, set apart by its smaller size. A fixed muted color
    fails on author-set block colors (1.65:1 to 1.81:1 measured) and the plugin's old gray on ours. */
 .wp-block-xfn-relationship-directory .xfn-directory__meta {
 	font-size: 13px;
+}
+
+/* The editor lacks the single post's surrounding color band. */
+.editor-styles-wrapper.single-post .single-post__content .xfn-directory__link {
+	--cr-link: var(--cr-band-link);
+	--cr-link-hover: var(--cr-band-link-hover);
+	--cr-link-visited: var(--cr-band-link-visited);
 }
 
 /* Author colors: links in a directory with saved text or background colors and no saved link
