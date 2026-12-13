@@ -1,0 +1,57 @@
+name: XFN directory on WordPress
+on:
+  push:
+    branches: [test/xfn-published-dec12]
+permissions:
+  contents: read
+jobs:
+  directory:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: base
+            theme: 0321e17a161dd50d8e99a65609cd3effbba49f50
+            plugin: 3b1d4e5812e6bf02ed093812e34a2628614d219f
+          - variant: candidate
+            theme: 171e6ca0b76d6baae665874f89af5591c23e39cb
+            plugin: cf92d2fcdbdc6107302322a60d0f5d371348fa29
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.theme }}
+          path: proof-theme
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Boot the theme with Link Extension for XFN
+        run: |
+          mkdir -p "$RUNNER_TEMP/theme" "$RUNNER_TEMP/work"
+          git -C proof-theme archive HEAD | tar -x -C "$RUNNER_TEMP/theme"
+          openssl rand -hex 16 > "$RUNNER_TEMP/work/pass"
+          echo "::add-mask::$(cat "$RUNNER_TEMP/work/pass")"
+          jq '.repos |= {ollie, xfn} | .repos.xfn.sha="${{ matrix.plugin }}"' tests/baseline/ci/lock.json > "$RUNNER_TEMP/directory-lock.json"
+          npm ci --prefix tests/baseline/ci
+          node tests/baseline/ci/boot.mjs --theme "$RUNNER_TEMP/theme" --work "$RUNNER_TEMP/work" --port 9400 --admin-pass-file "$RUNNER_TEMP/work/pass" --lock "$RUNNER_TEMP/directory-lock.json" --seed-file tests/baseline/ci/directory-proof.php
+          jq '{wordpress,php,plugins}' "$RUNNER_TEMP/work/provenance.json"
+      - name: Exercise each width and color mode
+        env:
+          CR_BASE_URL: http://127.0.0.1:9400
+          CR_SPEC: plugin-neutral-paint.spec.mjs
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.2
+          npx playwright install --with-deps chromium
+          npm run captures -- --workers=1 --grep 'XFN directory'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: directory-proof-${{ matrix.variant }}
+          path: |
+            tests/output/directory/*.png
+            tests/output/test-results/**/error-context.md

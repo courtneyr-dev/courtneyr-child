@@ -439,3 +439,40 @@ test.describe( 'saved block colors', () => {
 		expect( failures, 'palette background pairs under 4.5:1' ).toEqual( [] );
 	} );
 } );
+
+test( 'XFN directory keyboard search and filters', async ( { page }, testInfo ) => {
+	await open( page, testInfo, SINGLE );
+	await page.setViewportSize( { width: testInfo.project.name.startsWith( '390' ) ? 320 : 1280, height: 800 } );
+	const directory = page.locator( '.wp-block-xfn-relationship-directory' );
+	const input = directory.locator( 'input[type=search]' );
+	const all = directory.locator( '.xfn-directory__filter-btn' ).first();
+	const friend = directory.locator( 'button.xfn-pill-friend' );
+	const links = directory.locator( '.xfn-directory__link:visible' );
+	await expect( links ).toHaveCount( 2 );
+	for ( let i = 0; i < 80 && ! await input.evaluate( el => el === document.activeElement ); i++ ) {
+		await page.keyboard.press( 'Tab' );
+	}
+	await expect( input ).toBeFocused();
+	await expect( all ).toHaveAttribute( 'aria-pressed', 'true' );
+	expect( await directory.evaluate( el => el.scrollWidth - el.clientWidth ) ).toBeLessThanOrEqual( 1 );
+	await directory.screenshot( { path: 'tests/output/directory/' + testInfo.project.name + '.png' } );
+	await page.keyboard.type( 'Sam' );
+	await expect( links ).toHaveCount( 1 );
+	await expect( links ).toHaveAttribute( 'href', 'https://example.org/sam' );
+	await page.keyboard.press( 'Control+a' );
+	await page.keyboard.press( 'Backspace' );
+	await expect( links ).toHaveCount( 2 );
+	await page.keyboard.press( 'Tab' );
+	await expect( all ).toBeFocused();
+	await page.keyboard.press( 'Tab' );
+	await expect( friend ).toBeFocused();
+	await page.keyboard.press( 'Enter' );
+	await expect( friend ).toHaveAttribute( 'aria-pressed', 'true' );
+	await expect( links ).toHaveCount( 1 );
+	await expect( links ).toHaveAttribute( 'href', 'https://example.org/alex' );
+	await page.keyboard.press( 'Shift+Tab' );
+	await expect( all ).toBeFocused();
+	await page.keyboard.press( 'Space' );
+	await expect( links ).toHaveCount( 2 );
+	await expect( all ).toHaveAttribute( 'aria-pressed', 'true' );
+} );
