@@ -601,7 +601,12 @@ export async function stable( frame, locate, args, dpr, side ) {
 					await trace( 'fault' );
 					fault = await locate().screenshot( screenshotOptions );
 				} finally {
-					await input.evaluate( ( el, old ) => old === null ? el.removeAttribute( 'style' ) : el.setAttribute( 'style', old ), style );
+					await input.evaluate( ( el, old ) => {
+						el.style.setProperty( 'display', 'none', 'important' );
+						el.getBoundingClientRect();
+						if ( old === null ) el.removeAttribute( 'style' );
+						else el.setAttribute( 'style', old );
+					}, style );
 				}
 				await trace( 'restored' );
 				restored = await locate().screenshot( screenshotOptions );
