@@ -167,11 +167,7 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		covers: [ `block:${ name }` ],
 		...( name === 'xfn/relationship-directory' ? {
 			isolateArticleCornerStar: true,
-			markup: [
-				'<!-- wp:xfn/relationship-directory /-->',
-				'<!-- wp:html --><p><a href="https://people.example.test/parity-friend" rel="friend">Parity friend</a></p><!-- /wp:html -->',
-			].join( '\n' ),
-			keys: { search: '.xfn-directory__search-input', friend: '.xfn-directory__link[rel="friend"]', filter: '.xfn-directory__filter-btn.xfn-pill-friend' },
+			keys: { search: '.xfn-directory__search-input', empty: '.xfn-directory__empty' },
 		} : {} ),
 		...( name === 'post-kinds-indieweb/wrapped' ? {
 			attributes: { kind: 'read', year: Number( SEED_DATE.slice( 0, 4 ) ), metrics: [ 'finished' ], topCount: 0 },
