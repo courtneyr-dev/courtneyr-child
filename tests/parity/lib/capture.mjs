@@ -583,19 +583,34 @@ export async function stable( frame, locate, args, dpr, side ) {
 		const empty = ! probe.box.width || ! probe.box.height;
 		const sig = JSON.stringify( probe.nodes ) + JSON.stringify( probe.masks );
 		if ( prev && prev.sig === sig && prev.png.equals( png ) ) {
-			let fault;
+			let fault, restored;
 			if ( directory && side === 'editor' ) {
 				const input = locate().locator( '.xfn-directory__search-input' );
 				const style = await input.getAttribute( 'style' );
+				const trace = async phase => console.log( 'Directory snapshot', phase, JSON.stringify( await input.evaluate( el => ( {
+					border: getComputedStyle( el ).borderTopColor,
+					box: el.getBoundingClientRect().toJSON(),
+					style: el.getAttribute( 'style' ),
+					focus: el.matches( ':focus' ),
+					hover: el.matches( ':hover' ),
+					font: document.fonts.status,
+				} ) ) ) );
+				await trace( 'before' );
 				try {
 					await input.evaluate( el => el.style.setProperty( 'border-top-color', '#00ff00', 'important' ) );
+					await trace( 'fault' );
 					fault = await locate().screenshot( screenshotOptions );
 				} finally {
 					await input.evaluate( ( el, old ) => old === null ? el.removeAttribute( 'style' ) : el.setAttribute( 'style', old ), style );
 				}
-				if ( ! png.equals( await locate().screenshot( screenshotOptions ) ) ) throw new Error( 'Directory restoration failed' );
+				await trace( 'restored' );
+				restored = await locate().screenshot( screenshotOptions );
+				if ( ! png.equals( restored ) ) {
+					await new Promise( resolve => setTimeout( resolve, 500 ) );
+					console.log( 'Directory delayed match', png.equals( await locate().screenshot( screenshotOptions ) ) );
+				}
 			}
-			return { fault, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
+			return { fault, restored, probe, png, empty, masks: scaled( probe.masks, dpr ), attempts: attempt, fontFailures: [ ...fontFailures ].sort(), fontUndeclared: [ ...fontUndeclared ].sort(), fontSynthesized: [ ...fontSynthesized ].sort(), cssImages: [ ...cssImages ].sort() };
 		}
 		prev = { sig, png };
 	}

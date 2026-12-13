@@ -224,6 +224,11 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 		if ( subject.id === 'plugin-xfn-relationship-directory' ) {
 			const changed = comparePixels( { png: readPng( editor.fault ), masks: editor.masks, backdrop: editor.probe.backdrop }, { png: readPng( editor.png ), masks: editor.masks, backdrop: editor.probe.backdrop }, { dpr } );
 			console.log( 'Directory border control', view, JSON.stringify( { real: pixel.diffPct, fault: changed.diffPct, reasons: changed.reasons } ) );
+			const original = readPng( editor.png );
+			const restored = readPng( editor.restored );
+			const delta = comparePixels( { png: restored, masks: editor.masks, backdrop: editor.probe.backdrop }, { png: original, masks: editor.masks, backdrop: editor.probe.backdrop }, { dpr } );
+			console.log( 'Directory restoration', view, JSON.stringify( { real: pixel.reasons, diff: delta.diffPct, size: delta.size, largest: delta.largestRegion } ) );
+			if ( ! editor.png.equals( editor.restored ) ) throw new Error( 'Directory restoration failed' );
 			if ( changed.pass || ! changed.failures.length ) throw new Error( 'Missed the changed directory border' );
 		}
 		r.pixel = { compared: ! ( editor.empty || front.empty ), diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, reasons: pixel.reasons };
