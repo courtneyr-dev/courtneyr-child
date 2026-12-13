@@ -517,6 +517,32 @@ export async function stable( frame, locate, args, dpr, side ) {
 		}
 		await new Promise( ( r ) => setTimeout( r, 250 ) );
 	}
+	// Pixel 7 paints eight CSS pixels as 21 device pixels. Start both directory
+	// captures on a device pixel boundary without styling the compared nodes.
+	if ( args.root === '.wp-block-xfn-relationship-directory' ) {
+		const target = locate();
+		const before = await frame.evaluate( stampAndProbe, args );
+		if ( side === 'editor' ) {
+			await target.page().locator( CANVAS ).evaluate( ( canvas ) => {
+				const body = canvas.closest( '.interface-interface-skeleton__body' );
+				if ( ! body || getComputedStyle( body ).position !== 'relative' ) throw new Error( 'Expected the editor layout body' );
+				const y = canvas.getBoundingClientRect().y;
+				body.style.top = ( ( parseFloat( getComputedStyle( body ).top ) || 0 ) + Math.ceil( y / 8 ) * 8 - y ) + 'px';
+				if ( canvas.getBoundingClientRect().y % 8 ) throw new Error( 'Editor frame is off grid' );
+			} );
+		}
+		await target.evaluate( ( root ) => {
+			const group = root.parentElement.closest( '.parity-subject' );
+			const y = root.getBoundingClientRect().y;
+			const style = getComputedStyle( group );
+			if ( style.position === 'static' ) group.style.position = 'relative';
+			group.style.top = ( ( parseFloat( style.top ) || 0 ) + Math.ceil( y / 8 ) * 8 - y ) + 'px';
+		} );
+		const after = await frame.evaluate( stampAndProbe, args );
+		if ( after.box.y % 8 || [ 'x', 'width', 'height' ].some( k => before.box[ k ] !== after.box[ k ] ) || JSON.stringify( before.nodes ) !== JSON.stringify( after.nodes ) ) {
+			throw new Error( 'Wrapper alignment altered measured directory styles or dimensions' );
+		}
+	}
 	const glyphArgs = { ...args, glyphOnly: true };
 	let prev = null;
 	let glyphInvalidated = false;
