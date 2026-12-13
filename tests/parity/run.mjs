@@ -228,7 +228,13 @@ async function comparePair( browser, url, state, subject, viewport, scheme, allo
 			const restored = readPng( editor.restored );
 			const delta = comparePixels( { png: restored, masks: editor.masks, backdrop: editor.probe.backdrop }, { png: original, masks: editor.masks, backdrop: editor.probe.backdrop }, { dpr } );
 			console.log( 'Directory restoration', view, JSON.stringify( { real: pixel.reasons, diff: delta.diffPct, size: delta.size, largest: delta.largestRegion } ) );
-			if ( ! editor.png.equals( editor.restored ) ) throw new Error( 'Directory restoration failed' );
+			const sameSize = original.width === restored.width && original.height === restored.height;
+			const samePixels = sameSize && original.data.equals( restored.data );
+			console.log( 'Directory exact restoration', view, { samePixels, sameFile: editor.png.equals( editor.restored ) } );
+			if ( ! samePixels ) {
+				const offset = original.data.findIndex( ( value, i ) => value !== restored.data[ i ] );
+				throw new Error( 'Directory restoration failed at RGBA byte ' + offset );
+			}
 			if ( changed.pass || ! changed.failures.length ) throw new Error( 'Missed the changed directory border' );
 		}
 		r.pixel = { compared: ! ( editor.empty || front.empty ), diffPct: pixel.diffPct, shift: pixel.shift, maskedPct: pixel.maskedPct, largestRegion: pixel.largestRegion, size: pixel.size, reasons: pixel.reasons };
