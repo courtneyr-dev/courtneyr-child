@@ -449,16 +449,26 @@ test( 'XFN directory keyboard search and filters', async ( { page }, testInfo ) 
 	const friend = directory.locator( 'button.xfn-pill-friend' );
 	const links = directory.locator( '.xfn-directory__link:visible' );
 	await expect( links ).toHaveCount( 2 );
+	const width = page.viewportSize().width;
+	const photo = state => directory.screenshot( { path: 'tests/output/directory/' + width + '-' + testInfo.project.use.colorScheme + '-' + state + '.png', caret: 'hide', animations: 'disabled' } );
+	await expect( input ).not.toBeFocused();
+	await photo( 'empty' );
 	for ( let i = 0; i < 80 && ! await input.evaluate( el => el === document.activeElement ); i++ ) {
 		await page.keyboard.press( 'Tab' );
 	}
 	await expect( input ).toBeFocused();
 	await expect( all ).toHaveAttribute( 'aria-pressed', 'true' );
 	expect( await directory.evaluate( el => el.scrollWidth - el.clientWidth ) ).toBeLessThanOrEqual( 1 );
-	await directory.screenshot( { path: 'tests/output/directory/' + testInfo.project.name + '.png' } );
+	await photo( 'focus' );
 	await page.keyboard.type( 'Sam' );
 	await expect( links ).toHaveCount( 1 );
 	await expect( links ).toHaveAttribute( 'href', 'https://example.org/sam' );
+	await expect( input ).toHaveValue( 'Sam' );
+	await photo( 'typed' );
+	const text = await painted( page, input );
+	console.log( 'Typed search', width, testInfo.project.use.colorScheme, JSON.stringify( text ) );
+	expect( text.problems ).toEqual( [] );
+	expect( text.ratio ).toBeGreaterThanOrEqual( 4.5 );
 	await page.keyboard.press( 'Control+a' );
 	await page.keyboard.press( 'Backspace' );
 	await expect( links ).toHaveCount( 2 );

@@ -14,7 +14,7 @@ jobs:
             theme: 0321e17a161dd50d8e99a65609cd3effbba49f50
             plugin: 3b1d4e5812e6bf02ed093812e34a2628614d219f
           - variant: candidate
-            theme: 171e6ca0b76d6baae665874f89af5591c23e39cb
+            theme: d054444e1c665372196e26ae74be8329b20910c5
             plugin: cf92d2fcdbdc6107302322a60d0f5d371348fa29
     runs-on: ubuntu-24.04
     timeout-minutes: 30
