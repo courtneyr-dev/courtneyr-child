@@ -73,6 +73,55 @@
 		if ( img.complete && img.naturalWidth === 0 && ! img.classList.contains( 'perfmatters-lazy' ) ) dropFailedCover( img );
 	} );
 
+	function landmarkTopic( block ) {
+		const intro = block.previousElementSibling;
+		if ( block.matches( 'figure' ) && intro && intro.matches( 'p' ) ) {
+			const link = intro.querySelector( 'a[href*="youtube.com/watch"][title]' );
+			if ( link ) return link.title;
+			const text = intro.innerText.trim();
+			if ( text.length <= 90 && text.endsWith( ':' ) ) return text.slice( 0, -1 );
+		}
+
+		for ( let el = intro; el; el = el.previousElementSibling ) {
+			if ( ! el.matches( 'h2, h3, h4, h5, h6' ) ) continue;
+			const heading = el.cloneNode( true );
+			heading.querySelectorAll( '[aria-hidden="true"]' ).forEach( node => node.remove() );
+			return heading.textContent.trim();
+		}
+		return '';
+	}
+
+	const originalLabels = new WeakMap();
+	function distinguishRegions( selector ) {
+		const regions = document.querySelectorAll( '.wp-block-post-content ' + selector );
+		if ( regions.length < 2 ) return;
+
+		regions.forEach( ( region, index ) => {
+			const label = originalLabels.get( region ) || region.getAttribute( 'aria-label' );
+			if ( ! label || region.hasAttribute( 'aria-labelledby' ) ) return;
+			originalLabels.set( region, label );
+			const block = region.closest( 'figure, .wp-block-chatlog-conversation, .wp-block-embed' ) || region.closest( '.able' ) || region;
+			const topic = landmarkTopic( block );
+			region.setAttribute( 'aria-label', label + ' ' + ( index + 1 ) + ( topic ? ' — ' + topic : '' ) );
+		} );
+	}
+
+	distinguishRegions( '.chatlog[role="region"]' );
+
+	const player = '.able-player.able-video[role="region"]';
+	const media = document.querySelectorAll( '.wp-block-post-content video[data-able-player], .wp-block-post-content ' + player );
+	const videos = new Set( Array.from( media, node => node.closest( '.able' ) || node ) );
+	if ( videos.size > 1 ) {
+		const observer = new MutationObserver( updatePlayers );
+		function updatePlayers() {
+			const count = document.querySelectorAll( '.wp-block-post-content ' + player ).length;
+			if ( count === videos.size ) observer.disconnect();
+			if ( count > 1 ) distinguishRegions( player );
+		}
+		videos.forEach( video => observer.observe( video.closest( '.wp-block-post-content' ), { childList: true, subtree: true } ) );
+		updatePlayers();
+	}
+
 	// Complianz close button — Space key activation
 	document.addEventListener( 'keydown', function ( e ) {
 		if ( e.key !== ' ' && e.key !== 'Spacebar' ) return;
