@@ -1,0 +1,66 @@
+.wp-block-post-colophon-block-colophon .pcb-row--disclosure .pcb-term {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	font-weight: 700;
+}
+
+.wp-block-post-colophon-block-colophon {
+	--pcb-column-ink: #241c4a;
+	--pcb-column-text: #fbfaf5;
+	--pcb-column-accent: #ffdc85;
+	overflow-wrap: anywhere;
+}
+
+.wp-block-post-colophon-block-colophon:is(.is-style-imprint-note, :not([class*="is-style-"]):has(> .pcb-list > .pcb-row--disclosure:only-child)) {
+	border-radius: 0;
+	border-block: 2px solid currentcolor;
+	border-inline: 0;
+	background-color: transparent;
+}
+
+.wp-block-post-colophon-block-colophon:not([class*="is-style-"]) > .pcb-list > .pcb-row--disclosure:only-child {
+	display: block;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-note .pcb-term,
+.wp-block-post-colophon-block-colophon:not([class*="is-style-"]) > .pcb-list > .pcb-row--disclosure:only-child > .pcb-term {
+	width: fit-content;
+	max-width: 100%;
+	font: 700 1.22em/1.4 var(--cr-font-display, "Roboto Slab", serif);
+	margin-block-end: 0.55em;
+	padding-inline: 0.25em;
+	background: #ffdc85;
+	color: #241c4a;
+}
+
+.wp-block-post-colophon-block-colophon.is-style-imprint-note .pcb-term::before,
+.wp-block-post-colophon-block-colophon:not([class*="is-style-"]) > .pcb-list > .pcb-row--disclosure:only-child > .pcb-term::before {
+	content: "";
+	display: inline-block;
+	width: 1.2em;
+	height: 1.2em;
+	vertical-align: middle;
+	margin-inline-end: 0.35em;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg stroke='%23241c4a' stroke-width='3' fill='%23ffb703'%3E%3Cpath fill='none' d='M8 6v28M32 6C32 24 8 14 8 34'/%3E%3Ccircle cx='8' cy='6' r='4'/%3E%3Ccircle cx='8' cy='34' r='4'/%3E%3Ccircle cx='32' cy='6' r='4'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.wp-block-post-colophon-block-colophon:not([class*="is-style-"]):has(> .pcb-list > .pcb-row--disclosure + .pcb-row--disclosure),
+.wp-block-post-colophon-block-colophon.is-style-imprint-credits {
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+.wp-block-post-colophon-block-colophon:not([class*="is-style-"]) > .pcb-list > .pcb-row--disclosure:not(:only-child),
+.wp-block-post-colophon-block-colophon.is-style-imprint-credits .pcb-row {
+	border-block-start: 1px solid var(--pcb-border-color);
+	padding-block: 0.8em;
+}
+
+@media print, (forced-colors: active) {
+
+	.wp-block-post-colophon-block-colophon .pcb-term::before {
+		background-image: none !important;
+		width: 0 !important;
+	}
+}

@@ -51,6 +51,7 @@ const BLOCK_STYLE_MAP = array(
 	'core/table'                       => 'core-table',
 	'core/embed'                       => 'core-embed',
 	'courtneyr/key-takeaways'          => 'key-takeaways',
+	'post-colophon-block/colophon'     => 'trail-imprint',
 	'yoast-seo/ai-summarize'           => 'key-takeaways',
 	'post-kinds-indieweb/venue-detail' => 'pkiw-venue-detail',
 	'post-kinds-indieweb/reply-card'   => 'pkiw-reply-card',
