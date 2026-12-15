@@ -45,7 +45,7 @@ env:
   # Outpost's Requires Plugins. Its .wp-env.json takes the latest of each;
   # here they are pinned to the releases current on 2026-12-06.
   INDIEAUTH_VERSION: '5.1.0'
-  INDIEAUTH_SHA256: 9f012693001996e2ed4e9f62b6bd1b30c04f3d70f2cb1da77002b66673f51e41
+  INDIEAUTH_SHA256: 0acc22939ee52e3e6a9fa17a92d5b455de447888fc6d72d349b61a8610e1ab5a
   MICROPUB_VERSION: '2.5.4'
   MICROPUB_SHA256: ebdfbb831cbb5c57d3cf9132e849f2898c1bc838aac2c42c27efe1a8db3b84f4
   WP_CLI_VERSION: '2.12.0'
