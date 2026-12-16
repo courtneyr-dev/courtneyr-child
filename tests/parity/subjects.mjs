@@ -165,6 +165,7 @@ for ( const [ name, ex ] of Object.entries( pluginBlocks ) ) {
 		root: `.${ blockClass( name ) }`,
 		sources: [ `inc/**`, 'assets/css/cr-post-kinds.css', 'assets/css/cr-*.css' ],
 		covers: [ `block:${ name }` ],
+		...( name === 'xfn/relationship-directory' ? { isolateArticleCornerStar: true } : {} ),
 		...( name === 'post-kinds-indieweb/wrapped' ? {
 			attributes: { kind: 'read', year: Number( SEED_DATE.slice( 0, 4 ) ), metrics: [ 'finished' ], topCount: 0 },
 			postKind: '',
