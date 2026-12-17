@@ -42,6 +42,20 @@ namespace {
 		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
 	}
 
+	/** Stub sanitize_title() matching WordPress's percent-encoding of UTF-8 bytes. */
+	function sanitize_title( $title ) {
+		$title = strtolower( trim( (string) $title ) );
+		$title = preg_replace_callback(
+			'/[^\x20-\x7e]/',
+			static function ( $m ) {
+				return strtolower( rawurlencode( $m[0] ) );
+			},
+			$title
+		);
+		$title = preg_replace( '/[^a-z0-9%_-]+/', '-', $title );
+		return trim( (string) preg_replace( '/-+/', '-', $title ), '-' );
+	}
+
 	require dirname( __DIR__, 2 ) . '/inc/toc.php';
 }
 
@@ -50,6 +64,7 @@ namespace Courtneyr\Child\Toc\Tests {
 	use function Courtneyr\Child\Toc\all_start_with_emoji;
 	use function Courtneyr\Child\Toc\contents_items;
 	use function Courtneyr\Child\Toc\disclose;
+	use function Courtneyr\Child\Toc\heading_id;
 	use function Courtneyr\Child\Toc\starts_with_emoji;
 
 	$failures = 0;
@@ -135,6 +150,16 @@ namespace Courtneyr\Child\Toc\Tests {
 		1 === substr_count( contents_items( array( 'a' => array( 'A', 'H2' ), 'a1' => array( 'A1', 'H3' ) ) ), '</li></ul></div></li>' ),
 		'the last section closes its sub list and its item'
 	);
+
+	// Emoji headings: generated ids stay clean ASCII so contents_items() never double-encodes % into %25.
+	$emoji_id = heading_id( '🎙️ Episode details' );
+	check( 'section-episode-details' === $emoji_id, 'leading emoji is stripped from generated heading id' );
+	check(
+		'<li><a href="#section-episode-details">🎙️ Episode details</a></li>' === contents_items( array( $emoji_id => array( '🎙️ Episode details', 'H2' ) ) ),
+		'emoji heading TOC link matches its id without double-encoding'
+	);
+	check( 'section-heading' === heading_id( '🎙️' ), 'emoji-only heading falls back to section-heading' );
+	check( 'section-plain-heading' === heading_id( 'Plain heading' ), 'plain ASCII heading keeps its slug' );
 
 	check( isset( $GLOBALS['cr_hooks']['render_block_yoast-seo/table-of-contents'] ), 'render filter registered' );
 	check( isset( $GLOBALS['cr_hooks']['init'] ), 'style registered on init' );
