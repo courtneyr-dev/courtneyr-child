@@ -290,6 +290,8 @@ for ( const route of ROUTES ) {
 				// The width at which cr-toc.css and cr-toc.js stop treating the contents as a closed disclosure.
 				const narrow = await page.evaluate( () => ! window.matchMedia( '(min-width: 80rem)' ).matches );
 				if ( ! narrow ) {
+					await page.mouse.move( Math.min( width - 10, Math.ceil( m.proseRight - 20 ) ), 400 );
+					await page.evaluate( () => document.querySelectorAll( '#wpadminbar .hover' ).forEach( ( el ) => el.classList.remove( 'hover' ) ) );
 					await page.locator( RAIL ).hover();
 					const hidden = await visibility( page, RAIL );
 					check( hidden.length === 0, `${ tag }: expanded on hover, the heading and every entry are visible: not hidden, clipped, faded, transparent or covered`, hidden.join( '; ' ) );
