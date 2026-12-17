@@ -347,9 +347,20 @@ add_filter( 'the_content', __NAMESPACE__ . '\\add_blog_contents', 95 );
  */
 function heading_id( string $label ): string {
 	$slug = sanitize_title( $label );
-	$slug = (string) preg_replace( '/%[0-9a-f]{2}/i', '', $slug );
-	$slug = trim( (string) preg_replace( '/-+/', '-', $slug ), '-' );
-	return 'section-' . ( '' !== $slug ? $slug : 'heading' );
+	$out  = '';
+	$len  = strlen( $slug );
+	for ( $i = 0; $i < $len; ++$i ) {
+		if ( '%' === $slug[ $i ] && $i + 2 < $len && ctype_xdigit( substr( $slug, $i + 1, 2 ) ) ) {
+			$i += 2;
+			continue;
+		}
+		if ( '-' === $slug[ $i ] && ( '' === $out || '-' === substr( $out, -1 ) ) ) {
+			continue;
+		}
+		$out .= $slug[ $i ];
+	}
+	$out = rtrim( $out, '-' );
+	return 'section-' . ( '' !== $out ? $out : 'heading' );
 }
 
 /**
