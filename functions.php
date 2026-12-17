@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'COURTNEYR_CHILD_VERSION', '0.7.213' );
+define( 'COURTNEYR_CHILD_VERSION', '0.7.214' );
 define( 'COURTNEYR_CHILD_DIR', __DIR__ );
 define( 'COURTNEYR_CHILD_URI', get_stylesheet_directory_uri() );
 
@@ -41,6 +41,7 @@ require_once __DIR__ . '/inc/outpost-appearance.php';
 require_once __DIR__ . '/inc/theme-json-overrides.php';
 require_once __DIR__ . '/inc/social-services.php';
 require_once __DIR__ . '/inc/a11y-output.php';
+require_once __DIR__ . '/inc/trail-imprint.php';
 require_once __DIR__ . '/inc/post-kinds.php';
 require_once __DIR__ . '/inc/mood-motifs.php';
 require_once __DIR__ . '/inc/mood-pin.php';
