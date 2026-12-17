@@ -309,8 +309,7 @@ function add_blog_contents( string $html ): string {
 		}
 
 		if ( ! is_string( $id ) || '' === $id ) {
-			$slug = sanitize_title( $label );
-			$base = 'section-' . ( '' !== $slug ? $slug : 'heading' );
+			$base = heading_id( $label );
 			$id   = $base;
 			for ( $n = 2; isset( $used_ids[ $id ] ); ++$n ) {
 				$id = $base . '-' . $n;
@@ -333,6 +332,36 @@ function add_blog_contents( string $html ): string {
 	return decorate( $nav ) . $headings->get_updated_html();
 }
 add_filter( 'the_content', __NAMESPACE__ . '\\add_blog_contents', 95 );
+
+/**
+ * Build an ASCII section anchor id from a heading's text.
+ *
+ * WordPress's `sanitize_title()` percent-encodes non-ASCII bytes (such as
+ * leading emoji), which `rawurlencode()` in `contents_items()` would then
+ * double-encode (`%f0` to `%25f0`) and break in-page anchor matching.
+ * Stripping percent-encoded octets after `sanitize_title()` preserves
+ * transliterated accents and yields clean ASCII fragment identifiers.
+ *
+ * @param string $label Visible heading text.
+ * @return string Anchor id base without deduplication suffix.
+ */
+function heading_id( string $label ): string {
+	$slug = sanitize_title( $label );
+	$out  = '';
+	$len  = strlen( $slug );
+	for ( $i = 0; $i < $len; ++$i ) {
+		if ( '%' === $slug[ $i ] && $i + 2 < $len && ctype_xdigit( substr( $slug, $i + 1, 2 ) ) ) {
+			$i += 2;
+			continue;
+		}
+		if ( '-' === $slug[ $i ] && ( '' === $out || '-' === substr( $out, -1 ) ) ) {
+			continue;
+		}
+		$out .= $slug[ $i ];
+	}
+	$out = rtrim( $out, '-' );
+	return 'section-' . ( '' !== $out ? $out : 'heading' );
+}
 
 /**
  * Build the list items for a generated contents: each H3 nests under the H2
