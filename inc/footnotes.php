@@ -3,7 +3,7 @@
  * Footnotes: render the core Footnotes block inside a closed details
  * element, so a post's notes take one line until the reader opens them.
  *
- * Courtney asked on 2026-11-02 for every post's footnotes to sit in a
+ * Courtney asked on 2026-11-02 for ordinary footnotes to sit in a
  * details block, in a smaller font. A render filter does it sitewide
  * without editing each post. The wrapper reuses core's Details block
  * classes (wp-block-details), and the font size lives in components.css.
@@ -42,13 +42,21 @@ function register_script(): void {
 add_action( 'init', __NAMESPACE__ . '\\register_script' );
 
 /**
- * Wrap the rendered Footnotes block in a closed details element.
+ * Collapse ordinary footnotes but leave explicit sidenotes available for layout.
  *
  * @param string $block_content Rendered block HTML.
  * @return string
  */
 function wrap( string $block_content ): string {
 	if ( '' === trim( $block_content ) ) {
+		return $block_content;
+	}
+
+	$tags = new \WP_HTML_Tag_Processor( $block_content );
+	if ( $tags->next_tag( 'OL' )
+		&& '1' === $tags->get_attribute( 'data-msid-footnotes' )
+		&& in_array( $tags->get_attribute( 'data-msid-author-placement' ), array( 'inline-end', 'inline-start' ), true )
+	) {
 		return $block_content;
 	}
 
