@@ -9,7 +9,8 @@
 # "Editor parity" is the one check to require. It fails unless every shard ran and passed.
 # - Pull requests and pushes to main: every subject when any file that can affect a render changed
 #   (tests/parity/lib/select.mjs), otherwise the smoke set. No paths filter, so the check always reports.
-# - Nightly and on demand: every subject.
+# - Nightly (editor-parity-nightly.yml, unless this commit already passed every shard) and on demand: every
+#   subject.
 # - workflow_call: a plugin repository's pull request passes its candidate SHA in `pins`
 #   (post-kinds=<sha>, post-formats=<sha> or xfn=<sha>) and gets every subject against that SHA.
 #
@@ -28,8 +29,6 @@ on:
   pull_request:
   push:
     branches: [ main ]
-  schedule:
-    - cron: '23 7 * * *'
   workflow_dispatch:
     inputs:
       pins:

@@ -1,0 +1,53 @@
+# Nightly editor-to-front parity on main, for every subject.
+#
+# The run's inputs are pinned (tests/parity/parity.lock.json and package-lock.json), so a commit that already
+# passed all 8 shards in its push run isn't tested again the next night. Mondays always run, to catch a change in
+# the runner image. A commit whose push run failed, was cancelled or ran only the smoke set runs every night,
+# and so does any night the lookup fails.
+
+name: Editor parity nightly
+
+on:
+  schedule:
+    - cron: '23 7 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Has this commit passed every shard?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          run=true
+          if [ "$(date -u +%u)" != 1 ]; then
+            ids=$(gh api "repos/$REPO/actions/workflows/editor-parity.yml/runs?head_sha=$SHA&event=push&status=success&per_page=20" --jq '.workflow_runs[].id') || ids=
+            for id in $ids; do
+              passed=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | select((.name | test("Editor parity shard [0-9]+$")) and .conclusion == "success")] | length') || passed=0
+              if [ "$passed" -ge 8 ]; then
+                echo "Run $id passed $passed shards on $SHA; skipping tonight." | tee -a "$GITHUB_STEP_SUMMARY"
+                run=false
+                break
+              fi
+            done
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  parity:
+    name: nightly
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.run != 'false' }}
+    uses: ./.github/workflows/editor-parity.yml
+    with:
+      pins: ''
