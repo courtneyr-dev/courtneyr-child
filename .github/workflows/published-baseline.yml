@@ -55,6 +55,7 @@ jobs:
       main: ${{ steps.refs.outputs.main }}
       candidate: ${{ steps.refs.outputs.candidate }}
       shards: ${{ steps.refs.outputs.shards }}
+      selftest: ${{ steps.selftest.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,12 +78,23 @@ jobs:
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
           echo "main $main${INPUT_BASE:+ (base input $INPUT_BASE)}, candidate $candidate, shards $shards"
+      # The self-test boots no WordPress and reads only the tool and one font, so a pull request that
+      # leaves both alone gets the same result as main. A failed diff runs it.
+      - id: selftest
+        env:
+          MAIN: ${{ steps.refs.outputs.main }}
+          CANDIDATE: ${{ steps.refs.outputs.candidate }}
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet "$MAIN...$CANDIDATE" -- tests/baseline assets/fonts/barlow-400.woff2 .github/workflows/published-baseline.yml; then run=false; fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
 
   # The tool's own checks (tests/baseline/selftest.mjs): a local fixture server, no WordPress.
   # The "9ec3942" leg runs the same cases against the tool as merged in #415, so each case added
   # since is shown failing there; it reports and never fails the run.
   selftest:
-    if: github.event_name != 'push'
+    needs: plan
+    if: github.event_name != 'push' && needs.plan.outputs.selftest == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
