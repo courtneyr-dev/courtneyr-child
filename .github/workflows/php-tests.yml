@@ -30,12 +30,12 @@ jobs:
     name: PHP unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           path: theme
           fetch-depth: 0
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           repository: courtneyr-dev/post-kinds-for-indieweb
           ref: develop
@@ -150,7 +150,7 @@ jobs:
       php: ${{ steps.read.outputs.php }}
       wp: ${{ steps.read.outputs.wp }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Read Requires PHP and Requires at least from style.css
@@ -179,13 +179,13 @@ jobs:
       MIN_WP: ${{ needs.minimums.outputs.wp }}
       WP_VERSION: ${{ needs.minimums.outputs.wp }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           path: theme
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           repository: courtneyr-dev/post-kinds-for-indieweb
           ref: develop
