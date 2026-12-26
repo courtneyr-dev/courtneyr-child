@@ -17,8 +17,6 @@ permissions:
   contents: read
 
 env:
-  WP_VERSION: '7.1.4'
-  WP_SHA1: b552c39cd95d89895b4e7a55af53a03687aff4f6
   # The version post-kinds-for-indieweb's composer.lock pins.
   MF2_VERSION: '0.5.0'
   SQLITE_VERSION: '3.1.3'
@@ -55,6 +53,14 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/mf2"
           composer require --working-dir="$RUNNER_TEMP/mf2" --no-interaction --no-progress "mf2/mf2:$MF2_VERSION"
+
+      - name: Find the current WordPress release and its published SHA-1
+        run: |
+          v="$(curl -fsSL https://api.wordpress.org/core/version-check/1.7/ | jq -r '[.offers[] | select(.response == "upgrade")][0].current')"
+          [[ "$v" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
+          sha1="$(curl -fsSL "https://wordpress.org/wordpress-$v.zip.sha1")"
+          [[ "$sha1" =~ ^[0-9a-f]{40}$ ]]
+          { echo "WP_VERSION=$v"; echo "WP_SHA1=$sha1"; } >> "$GITHUB_ENV"
 
       - name: WordPress ${{ env.WP_VERSION }} core, checked against its published SHA-1
         run: |
