@@ -37,7 +37,7 @@ foreach ( array( 'post-kinds-indieweb/wrapped-strip', 'group', 'buttons', 'butto
 $core   = getenv( 'WP_CORE_DIR' ) ?: (string) getenv( 'HOME' ) . '/.wp-tests/wordpress';
 $parser = $core . '/wp-includes/class-wp-block-parser.php';
 if ( is_file( $parser ) ) {
-	foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php' ) as $parser_file ) {
+	foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'html-api/class-wp-html-span.php', 'class-wp-block-processor.php', 'class-wp-block-parser.php' ) as $parser_file ) {
 		require_once $core . '/wp-includes/' . $parser_file;
 	}
 	$valid_blocks = static function ( array $blocks ) use ( &$valid_blocks ): bool {

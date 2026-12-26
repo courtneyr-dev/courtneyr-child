@@ -6,7 +6,7 @@ namespace {
 	define( 'COURTNEYR_CHILD_URI', 'https://theme.test' );
 	define( 'COURTNEYR_CHILD_VERSION', 'test' );
 	$core = getenv( 'CR_WP_CORE' ) ?: getenv( 'HOME' ) . '/.wp-tests/wordpress';
-	foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php', 'blocks.php', 'plugin.php' ) as $file ) {
+	foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'html-api/class-wp-html-span.php', 'class-wp-block-processor.php', 'class-wp-block-parser.php', 'blocks.php', 'plugin.php' ) as $file ) {
 		require_once $core . '/wp-includes/' . $file;
 	}
 

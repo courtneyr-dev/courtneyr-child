@@ -249,7 +249,7 @@ check_case(
 		if ( ! file_exists( $parser ) ) {
 			return true;
 		}
-		foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php' ) as $parser_file ) {
+		foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'html-api/class-wp-html-span.php', 'class-wp-block-processor.php', 'class-wp-block-parser.php' ) as $parser_file ) {
 			require_once $core . '/wp-includes/' . $parser_file;
 		}
 		foreach ( array( '/templates/taxonomy-kind-photo.html', '/patterns/cr-photo-contact-sheet-loop.php' ) as $relative ) {
