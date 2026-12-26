@@ -201,7 +201,7 @@ jobs:
       - name: Stop Playground
         if: always()
         run: for f in "$RUNNER_TEMP"/work-*/server.pid; do kill "$(cat "$f")" 2>/dev/null || true; done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/captures
@@ -242,12 +242,12 @@ jobs:
             fs.writeFileSync(path.join(root, 'captures', build, 'manifest.json'), JSON.stringify({ ...first, runs }, null, 2));
           }
           JS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: published-capture-${{ needs.plan.outputs.candidate }}
           path: ${{ runner.temp }}/captures/candidate
           retention-days: 30
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: published-control-${{ needs.plan.outputs.main }}
           path: ${{ runner.temp }}/captures/main
@@ -287,7 +287,7 @@ jobs:
           code=${PIPESTATUS[0]}
           { echo '### Pixel plants'; echo '```'; cat "$RUNNER_TEMP/plants.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $code
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: published-diff-${{ needs.plan.outputs.candidate }}
