@@ -223,6 +223,7 @@ namespace {
 			$GLOBALS['cr_chk_failures'][] = $name . ': ' . $error->getMessage();
 		}
 		echo ( $before === count( $GLOBALS['cr_chk_failures'] ) ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	/** Record an assertion. */

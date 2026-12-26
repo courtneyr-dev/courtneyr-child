@@ -31,6 +31,7 @@ function cr_jam_css_group( string $name, callable $checks ): void {
 		$failures[] = $name . ': ' . $error->getMessage();
 	}
 	echo ( $before === count( $failures ) ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+	require __DIR__ . '/count-check.php';
 }
 
 cr_jam_css_group(

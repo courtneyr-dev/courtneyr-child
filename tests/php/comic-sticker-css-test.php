@@ -25,6 +25,7 @@ function cr_comic_css_group( string $name, callable $checks ): void {
 	$checks();
 	$ok = $before === count( $failures );
 	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+	require __DIR__ . '/count-check.php';
 }
 
 function cr_comic_css_rule( string $css, string $selector ): string {

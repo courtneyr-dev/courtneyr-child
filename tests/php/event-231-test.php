@@ -238,6 +238,7 @@ namespace {
 			$GLOBALS['cr_event_failures'][] = $name . ': ' . $error->getMessage();
 		}
 		echo ( $before === count( $GLOBALS['cr_event_failures'] ) ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	function cr_event_assert( bool $condition, string $message ): void {

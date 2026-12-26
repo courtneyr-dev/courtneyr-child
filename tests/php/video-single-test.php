@@ -108,6 +108,7 @@ namespace {
 			$GLOBALS['cr_single_failures'][] = $name . ' threw ' . $error->getMessage();
 		}
 		echo count( $GLOBALS['cr_single_failures'] ) === $before ? 'PASS ' : 'FAIL ', $name, "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	function cr_single_done(): void {

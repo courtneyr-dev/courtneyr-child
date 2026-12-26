@@ -48,6 +48,7 @@ function check_artifact_style( bool $condition, string $message ): void {
 		exit( 1 );
 	}
 	echo 'PASS ', $message, PHP_EOL;
+	require __DIR__ . '/count-check.php';
 }
 
 require dirname( __DIR__, 2 ) . '/inc/artifact-style.php';

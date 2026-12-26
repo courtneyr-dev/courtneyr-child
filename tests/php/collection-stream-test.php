@@ -44,6 +44,7 @@ $failed = 0;
 function cr_collection_stream_check( bool $condition, string $message ): void {
 	global $failed;
 	echo ( $condition ? 'ok   ' : 'FAIL ' ) . $message . "\n";
+	require __DIR__ . '/count-check.php';
 	$failed += $condition ? 0 : 1;
 }
 function cr_collection_visible_text( string $html ): string {

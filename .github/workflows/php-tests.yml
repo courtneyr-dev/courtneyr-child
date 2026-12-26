@@ -107,34 +107,7 @@ jobs:
         run: |
           export CR_WP_CORE="$RUNNER_TEMP/wordpress" WP_CORE_DIR="$RUNNER_TEMP/wordpress"
           export MF2_AUTOLOAD="$RUNNER_TEMP/mf2/vendor/autoload.php" MF2_PARSER_FILE="$RUNNER_TEMP/mf2/vendor/mf2/mf2/Mf2/Parser.php"
-          # A passing check prints a line starting "ok" or "PASS". A file that
-          # prints neither ran no checks, so it fails like a skip.
-          failed=0
-          total=0
-          checks=0
-          for test in tests/php/*-test.php; do
-            total=$((total + 1))
-            status=0
-            output=$(php "$test" 2>&1) || status=$?
-            passed=$(printf '%s\n' "$output" | grep -cE '^(ok|PASS)([^[:alnum:]_]|$)' || true)
-            checks=$((checks + passed))
-            if [ "$status" -ne 0 ]; then
-              echo "::error file=$test::exited $status"
-              printf '%s\n' "$output"
-              failed=$((failed + 1))
-            elif printf '%s\n' "$output" | grep -q '^SKIP'; then
-              echo "::error file=$test::skipped a check"
-              printf '%s\n' "$output" | grep '^SKIP'
-              failed=$((failed + 1))
-            elif [ "$passed" -eq 0 ]; then
-              echo "::error file=$test::reported no passing checks (no line starting ok or PASS)"
-              printf '%s\n' "$output"
-              failed=$((failed + 1))
-            fi
-            echo "$test: $passed passed"
-          done
-          echo "$total test files, $checks passing checks, $failed failed, skipped or empty"
-          [ "$total" -gt 0 ] && [ "$checks" -gt 0 ] && [ "$failed" -eq 0 ]
+          bash tests/php/run.sh
 
       - name: tests/js/long-form-editor.test.mjs
         working-directory: theme
@@ -268,31 +241,4 @@ jobs:
         run: |
           export CR_WP_CORE="$RUNNER_TEMP/wordpress" WP_CORE_DIR="$RUNNER_TEMP/wordpress"
           export MF2_AUTOLOAD="$RUNNER_TEMP/mf2/vendor/autoload.php" MF2_PARSER_FILE="$RUNNER_TEMP/mf2/vendor/mf2/mf2/Mf2/Parser.php"
-          # A passing check prints a line starting "ok" or "PASS". A file that
-          # prints neither ran no checks, so it fails like a skip.
-          failed=0
-          total=0
-          checks=0
-          for test in tests/php/*-test.php; do
-            total=$((total + 1))
-            status=0
-            output=$(php "$test" 2>&1) || status=$?
-            passed=$(printf '%s\n' "$output" | grep -cE '^(ok|PASS)([^[:alnum:]_]|$)' || true)
-            checks=$((checks + passed))
-            if [ "$status" -ne 0 ]; then
-              echo "::error file=$test::exited $status"
-              printf '%s\n' "$output"
-              failed=$((failed + 1))
-            elif printf '%s\n' "$output" | grep -q '^SKIP'; then
-              echo "::error file=$test::skipped a check"
-              printf '%s\n' "$output" | grep '^SKIP'
-              failed=$((failed + 1))
-            elif [ "$passed" -eq 0 ]; then
-              echo "::error file=$test::reported no passing checks (no line starting ok or PASS)"
-              printf '%s\n' "$output"
-              failed=$((failed + 1))
-            fi
-            echo "$test: $passed passed"
-          done
-          echo "$total test files, $checks passing checks, $failed failed, skipped or empty"
-          [ "$total" -gt 0 ] && [ "$checks" -gt 0 ] && [ "$failed" -eq 0 ]
+          bash tests/php/run.sh

@@ -245,6 +245,7 @@ namespace {
 		}
 		$ok = $before === count( $GLOBALS['cr_review_failures'] );
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	/** Record an assertion. */

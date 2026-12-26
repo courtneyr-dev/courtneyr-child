@@ -46,6 +46,7 @@ function cr_contact_group( string $name, callable $checks ): void {
 	$checks();
 	$ok = $before === count( $GLOBALS['cr_contact_failures'] );
 	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+	require __DIR__ . '/count-check.php';
 }
 
 function cr_contact_assert( bool $ok, string $message ): void {

@@ -85,6 +85,7 @@ namespace {
 	/** Report one check. */
 	function t233_check( string $label, bool $ok ): void {
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $label . "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			++$GLOBALS['t233_failures'];
 		}

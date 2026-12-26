@@ -187,3 +187,4 @@ if ( $GLOBALS['cr_event_failures'] ) {
 }
 
 echo "PASS N7 Event flyer style contracts\n";
+require __DIR__ . '/count-check.php';

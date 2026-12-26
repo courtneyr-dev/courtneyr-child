@@ -28,6 +28,7 @@ $failures  = array();
 function check( bool $ok, string $name ): void {
 	global $failures;
 	echo $ok ? 'PASS ' : 'FAIL ', $name, "\n";
+	require __DIR__ . '/count-check.php';
 	if ( ! $ok ) {
 		$failures[] = $name;
 	}

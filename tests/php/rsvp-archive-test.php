@@ -132,6 +132,7 @@ namespace {
 			$GLOBALS['cr_rsvp_failures'][] = $name . ': ' . $error->getMessage();
 		}
 		echo ( $before === count( $GLOBALS['cr_rsvp_failures'] ) ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	function cr_rsvp_assert( bool $ok, string $message ): void {

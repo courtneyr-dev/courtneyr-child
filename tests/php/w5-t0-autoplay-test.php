@@ -140,6 +140,7 @@ namespace Courtneyr\Child\W5T0AutoplayTests {
 	function check( bool $ok, string $message ): void {
 		global $failures;
 		echo ( $ok ? 'ok   ' : 'FAIL ' ), $message, "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			$failures[] = $message;
 		}

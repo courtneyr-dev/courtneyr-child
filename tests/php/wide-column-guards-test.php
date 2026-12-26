@@ -157,6 +157,7 @@ namespace {
 	function check( string $name, bool $ok ): void {
 		global $fail;
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 		$fail += $ok ? 0 : 1;
 	}
 

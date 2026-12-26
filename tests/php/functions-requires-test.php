@@ -19,6 +19,7 @@ foreach ( glob( $root . '/inc/*.php' ) as $file ) {
 	$name = basename( $file );
 	$ok   = str_contains( $functions, "require_once __DIR__ . '/inc/{$name}';" );
 	echo ( $ok ? 'ok   ' : 'FAIL ' ) . "functions.php requires inc/{$name}\n";
+	require __DIR__ . '/count-check.php';
 	$failed += $ok ? 0 : 1;
 }
 

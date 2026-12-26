@@ -351,6 +351,7 @@ namespace Courtneyr\Child\PlayVideo\Mf2Tests {
 			$name = $name . ' (' . $error->getMessage() . ')';
 		}
 		echo $ok ? 'PASS ' : 'FAIL ', $name, "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			$failures[] = $name;
 		}

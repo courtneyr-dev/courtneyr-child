@@ -271,6 +271,7 @@ namespace {
 		$checks();
 		$ok = $before === count( $GLOBALS['cr_reply_failures'] );
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	function cr_reply_assert( bool $ok, string $message ): void {

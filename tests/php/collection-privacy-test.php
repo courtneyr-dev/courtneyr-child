@@ -119,6 +119,7 @@ namespace {
 	function cr_collection_privacy_check( bool $condition, string $message ): void {
 		global $failed;
 		echo ( $condition ? 'ok   ' : 'FAIL ' ) . $message . "\n";
+		require __DIR__ . '/count-check.php';
 		$failed += $condition ? 0 : 1;
 	}
 

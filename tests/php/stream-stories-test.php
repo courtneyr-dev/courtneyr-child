@@ -52,6 +52,7 @@ namespace Courtneyr\Child\StreamStories\Tests {
 	function check( bool $ok, string $label ): void {
 		global $failures;
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $label . PHP_EOL;
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			++$failures;
 		}

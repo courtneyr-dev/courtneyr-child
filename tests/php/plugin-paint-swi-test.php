@@ -56,6 +56,7 @@ namespace {
 	$fails = 0;
 	$check = function ( bool $ok, string $label ) use ( &$fails ): void {
 		echo $ok ? 'PASS ' : 'FAIL ', $label, "\n";
+		require __DIR__ . '/count-check.php';
 		$fails += $ok ? 0 : 1;
 	};
 	$swi = fn( array $handles ) => array_values( array_filter( $handles, fn( $h ) => str_starts_with( $h, 'courtneyr-swi-' ) ) );

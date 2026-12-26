@@ -56,3 +56,4 @@ if ( $expected !== $GLOBALS['bookmark_artifact_registration'] ||
 }
 
 echo "PASS Bookmark style registration and second-kind membership\n";
+require __DIR__ . '/count-check.php';

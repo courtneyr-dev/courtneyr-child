@@ -16,6 +16,7 @@ function cr_theme_group( string $name, callable $checks ): void {
 	$checks();
 	$ok = $before === count( $failures );
 	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+	require __DIR__ . '/count-check.php';
 }
 
 function cr_theme_assert( bool $ok, string $message ): void {

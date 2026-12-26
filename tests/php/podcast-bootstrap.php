@@ -195,6 +195,7 @@ namespace {
 
 	function cr_podcast_check( bool $ok, string $label ): void {
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $label . "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			$GLOBALS['cr_podcast_failures'][] = $label;
 		}
