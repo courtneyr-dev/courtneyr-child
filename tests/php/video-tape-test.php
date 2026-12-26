@@ -142,6 +142,7 @@ namespace {
 			$GLOBALS['cr_video_failures'][] = $name . ' threw ' . $error->getMessage();
 		}
 		echo count( $GLOBALS['cr_video_failures'] ) === $before ? 'PASS ' : 'FAIL ', $name, "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	/** Finish the test process. */

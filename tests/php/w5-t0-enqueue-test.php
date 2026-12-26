@@ -71,6 +71,7 @@ namespace Courtneyr\Child\W5T0EnqueueTests {
 
 	function check( bool $ok, string $message ): void {
 		echo ( $ok ? 'ok   ' : 'FAIL ' ), $message, "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			$GLOBALS['cr_failures'][] = $message;
 		}

@@ -191,6 +191,7 @@ namespace {
 			$name .= ' (' . $e->getMessage() . ')';
 		}
 		echo $ok ? 'PASS ' : 'FAIL ', $name, "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			$GLOBALS['cr_q_fail'][] = $name;
 		}

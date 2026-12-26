@@ -12,6 +12,7 @@ $failures = array();
 function cr_podcast_template_check( bool $ok, string $label ): void {
 	global $failures;
 	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $label . "\n";
+	require __DIR__ . '/count-check.php';
 	if ( ! $ok ) {
 		$failures[] = $label;
 	}

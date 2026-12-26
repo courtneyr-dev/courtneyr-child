@@ -324,6 +324,7 @@ namespace {
 		if ( $ok ) {
 			++$GLOBALS['cr_passed'];
 			echo 'ok   ' . $label . "\n";
+			require __DIR__ . '/count-check.php';
 			return;
 		}
 		++$GLOBALS['cr_failed'];

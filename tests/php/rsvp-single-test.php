@@ -101,6 +101,7 @@ namespace {
 		$before = count( $GLOBALS['cr_rsvp_single_failures'] );
 		try { $test(); } catch ( \Throwable $error ) { $GLOBALS['cr_rsvp_single_failures'][] = $name . ': ' . $error->getMessage(); }
 		echo ( $before === count( $GLOBALS['cr_rsvp_single_failures'] ) ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	/** Return the unique microformat class tokens in one fragment. */

@@ -450,6 +450,7 @@ namespace {
 			$GLOBALS['cr_rp_failures'][] = $name . ' threw ' . $error->getMessage();
 		}
 		echo count( $GLOBALS['cr_rp_failures'] ) === $before ? 'PASS ' : 'FAIL ', $name, "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	/** Record a failed assertion. */

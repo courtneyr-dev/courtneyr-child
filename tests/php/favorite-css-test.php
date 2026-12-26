@@ -17,6 +17,7 @@ function cr_fav_css_check( bool $ok, string $label ): void {
 	global $count, $fails;
 	++$count;
 	echo $ok ? 'PASS ' : 'FAIL ', $label, "\n";
+	require __DIR__ . '/count-check.php';
 	if ( ! $ok ) {
 		$fails[] = $label;
 	}

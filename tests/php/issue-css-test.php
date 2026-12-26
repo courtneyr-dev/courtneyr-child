@@ -32,6 +32,7 @@ function cr_issue_css_check( string $name, callable $test ): void {
 		$name .= ' (' . $error->getMessage() . ')';
 	}
 	echo $ok ? 'PASS ' : 'FAIL ', $name, "\n";
+	require __DIR__ . '/count-check.php';
 	if ( ! $ok ) {
 		$failures[] = $name;
 	}

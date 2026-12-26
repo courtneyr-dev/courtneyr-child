@@ -279,6 +279,7 @@ namespace Courtneyr\Child\Series\Tests {
 	function check( bool $ok, string $label ): void {
 		global $failures;
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $label . "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			++$failures;
 		}

@@ -37,6 +37,7 @@ $failed = 0;
 function cr_collection_render_check( bool $condition, string $message ): void {
 	global $failed;
 	echo ( $condition ? 'ok ' : 'not ok ' ) . $message . "\n";
+	require __DIR__ . '/count-check.php';
 	$failed += $condition ? 0 : 1;
 }
 

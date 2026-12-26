@@ -16,6 +16,7 @@ function cr_video_css_check( bool $condition, string $label ): void {
 	global $failures, $checks;
 	++$checks;
 	echo $condition ? 'PASS ' : 'FAIL ', $label, "\n";
+	require __DIR__ . '/count-check.php';
 	if ( ! $condition ) {
 		$failures[] = $label;
 	}

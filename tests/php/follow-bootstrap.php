@@ -211,6 +211,7 @@ namespace {
 			$GLOBALS['cr_follow_failures'][] = $name . ': ' . $error->getMessage();
 		}
 		echo ( $before === count( $GLOBALS['cr_follow_failures'] ) ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	function cr_follow_assert( bool $ok, string $message ): void {

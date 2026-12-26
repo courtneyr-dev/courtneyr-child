@@ -179,6 +179,7 @@ namespace {
 			$GLOBALS['cr_fav_failures'][] = $name . ' threw ' . $error->getMessage();
 		}
 		echo count( $GLOBALS['cr_fav_failures'] ) === $before ? 'PASS ' : 'FAIL ', $name, "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	/** Print the summary and exit non-zero on failure. */

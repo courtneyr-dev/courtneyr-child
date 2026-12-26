@@ -42,6 +42,7 @@ namespace {
 			throw new RuntimeException( $label );
 		}
 		echo "PASS $label\n";
+		require __DIR__ . '/count-check.php';
 	}
 }
 

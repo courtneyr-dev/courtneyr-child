@@ -56,3 +56,4 @@ if ( ( $GLOBALS['mood_artifact_registration'] ?? null ) !== $expected ||
 }
 
 echo "PASS Mood style registration and second-kind membership\n";
+require __DIR__ . '/count-check.php';

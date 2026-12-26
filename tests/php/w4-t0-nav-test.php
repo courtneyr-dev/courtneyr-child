@@ -161,6 +161,7 @@ namespace Courtneyr\Child\W4T0NavTests {
 	function check( bool $ok, string $message ): void {
 		global $failures;
 		echo ( $ok ? 'PASS ' : 'FAIL ' ), $message, "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			$failures[] = $message;
 		}

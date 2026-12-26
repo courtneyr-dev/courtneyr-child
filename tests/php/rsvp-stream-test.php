@@ -63,6 +63,7 @@ namespace {
 		$before = count( $GLOBALS['cr_rsvp_stream_failures'] );
 		try { $test(); } catch ( \Throwable $error ) { $GLOBALS['cr_rsvp_stream_failures'][] = $name . ': ' . $error->getMessage(); }
 		echo ( $before === count( $GLOBALS['cr_rsvp_stream_failures'] ) ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	$core = getenv( 'CR_WP_CORE' ) ?: (string) getenv( 'HOME' ) . '/.wp-tests/wordpress';

@@ -280,6 +280,7 @@ namespace {
 		$checks();
 		$ok = $before === count( $GLOBALS['cr_read_failures'] );
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	function cr_read_assert( bool $ok, string $message ): void {

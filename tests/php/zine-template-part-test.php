@@ -191,6 +191,7 @@ namespace {
 
 	function cr_zine_check( bool $ok, string $message ): void {
 		echo $ok ? 'ok   ' : 'FAIL ', $message, "\n";
+		require __DIR__ . '/count-check.php';
 		if ( ! $ok ) {
 			$GLOBALS['cr_zine_failures'][] = $message;
 		}

@@ -274,6 +274,7 @@ namespace {
 		}
 		$ok = $before === count( $GLOBALS['cr_photo_failures'] );
 		echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+		require __DIR__ . '/count-check.php';
 	}
 
 	/** Record an assertion. */

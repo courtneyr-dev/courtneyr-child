@@ -116,4 +116,5 @@ namespace {
 		exit( 1 );
 	}
 	echo "ok   private block attributes never cross the facts boundary\nall passed\n";
+	require __DIR__ . '/count-check.php';
 }
