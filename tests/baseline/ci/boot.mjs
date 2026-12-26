@@ -173,12 +173,34 @@ for ( const [ name, spec ] of Object.entries( LOCK.repos ).filter( ( [ n ] ) => 
 	mounts.push( `--mount=${ dir }:${ spec.mount }` );
 }
 
+// Three tries, 2 s then 4 s apart, for a bad status or a network error. An error page must never be
+// saved as the file: its hash would read as a wrong pin.
+const download = async ( url ) => {
+	const tries = 3;
+	for ( let n = 1; ; n++ ) {
+		let problem;
+		try {
+			const res = await fetch( url );
+			if ( res.ok ) {
+				return Buffer.from( await res.arrayBuffer() );
+			}
+			problem = `HTTP ${ res.status }`;
+		} catch ( e ) {
+			problem = `network error (${ e.cause?.code || e.cause?.message || e.message })`;
+		}
+		if ( n === tries ) {
+			throw new Error( `${ url }: ${ problem } after ${ tries } tries` );
+		}
+		console.error( `${ url }: ${ problem }, try ${ n } of ${ tries }` );
+		await new Promise( ( ok ) => setTimeout( ok, n * 2000 ) );
+	}
+};
+
 // The WXR at its pinned commit, checked against its recorded hash.
 const wxr = path.join( work, 'wxr.xml' );
 if ( ! seedFile ) {
 	if ( ! fs.existsSync( wxr ) ) {
-		const res = await fetch( `https://raw.githubusercontent.com/${ LOCK.wxr.repo }/${ LOCK.wxr.sha }/${ LOCK.wxr.path }` );
-		fs.writeFileSync( wxr, Buffer.from( await res.arrayBuffer() ) );
+		fs.writeFileSync( wxr, await download( `https://raw.githubusercontent.com/${ LOCK.wxr.repo }/${ LOCK.wxr.sha }/${ LOCK.wxr.path }` ) );
 	}
 	const hash = crypto.createHash( 'sha256' ).update( fs.readFileSync( wxr ) ).digest( 'hex' );
 	if ( hash !== LOCK.wxr.sha256 ) {
