@@ -275,6 +275,7 @@ namespace {
 	}
 	require_once $core . '/wp-includes/class-wp-block-parser-block.php';
 	require_once $core . '/wp-includes/class-wp-block-parser-frame.php';
+	require_once $core . '/wp-includes/class-wp-block-processor.php';
 	require_once $core . '/wp-includes/class-wp-block-parser.php';
 
 	function parse_blocks( string $content ): array {

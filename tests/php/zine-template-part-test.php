@@ -263,7 +263,7 @@ namespace {
 	}
 
 	$core = getenv( 'WP_CORE_DIR' ) ?: (string) getenv( 'HOME' ) . '/.wp-tests/wordpress';
-	foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php' ) as $parser_file ) {
+	foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'html-api/class-wp-html-span.php', 'class-wp-block-processor.php', 'class-wp-block-parser.php' ) as $parser_file ) {
 		$parser_path = $core . '/wp-includes/' . $parser_file;
 		if ( ! is_file( $parser_path ) ) {
 			cr_zine_check( false, 'WordPress core block parser is available: ' . $parser_path );

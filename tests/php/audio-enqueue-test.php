@@ -186,7 +186,7 @@ namespace Courtneyr\Child\AudioEnqueueTests {
 	$core   = getenv( 'WP_CORE_DIR' ) ?: (string) getenv( 'HOME' ) . '/.wp-tests/wordpress';
 	$parser = $core . '/wp-includes/class-wp-block-parser.php';
 	if ( is_file( $parser ) ) {
-		foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php' ) as $file ) {
+		foreach ( array( 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'html-api/class-wp-html-span.php', 'class-wp-block-processor.php', 'class-wp-block-parser.php' ) as $file ) {
 			require_once $core . '/wp-includes/' . $file;
 		}
 		check( valid_blocks( ( new \WP_Block_Parser() )->parse( $template ) ), 'the real block parser accepts the audio template' );

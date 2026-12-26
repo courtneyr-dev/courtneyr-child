@@ -255,6 +255,7 @@ namespace {
 	require_once $core . '/wp-includes/kses.php';
 	require_once $core . '/wp-includes/class-wp-block-parser-block.php';
 	require_once $core . '/wp-includes/class-wp-block-parser-frame.php';
+	require_once $core . '/wp-includes/class-wp-block-processor.php';
 	require_once $core . '/wp-includes/class-wp-block-parser.php';
 	foreach ( array( 'class-wp-html-span.php', 'class-wp-html-text-replacement.php', 'class-wp-html-decoder.php', 'class-wp-html-attribute-token.php', 'class-wp-html-tag-processor.php' ) as $file ) {
 		require_once $api . '/' . $file;
