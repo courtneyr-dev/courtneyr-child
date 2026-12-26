@@ -5,7 +5,7 @@
  * PHP 8.4+ parses with Dom\HTMLDocument and answers with its own
  * querySelectorAll. Older PHP (the theme's minimum is 8.2) parses with
  * libxml's DOMDocument and answers through DOMXPath. The XPath side covers
- * only the selectors the tests use: type and class selectors, `[attr]`,
+ * only the selectors the tests use: type, class and ID selectors, `[attr]`,
  * `:last-child`, the descendant combinator, and comma lists. Anything else
  * throws, so a new selector can't quietly match nothing on one PHP.
  *
@@ -74,13 +74,15 @@ function cr_html_xpath( string $selector, string $axis ): string {
 		$steps = preg_split( '/\s+/', trim( $complex ) );
 		$path  = '';
 		foreach ( $steps as $i => $compound ) {
-			if ( ! preg_match( '/^([a-z][a-z0-9-]*|\*)?((?:\.[A-Za-z0-9_-]+|\[[a-z-]+\]|:last-child)*)$/', $compound, $m ) || '' === $compound ) {
+			if ( ! preg_match( '/^([a-z][a-z0-9-]*|\*)?((?:[.#][A-Za-z0-9_-]+|\[[a-z-]+\]|:last-child)*)$/', $compound, $m ) || '' === $compound ) {
 				throw new \InvalidArgumentException( "cr_html_xpath: unsupported selector \"$selector\"" );
 			}
 			$test = '' !== $m[1] ? $m[1] : '*';
-			preg_match_all( '/\.([A-Za-z0-9_-]+)|\[([a-z-]+)\]|(:last-child)/', $m[2], $parts, PREG_SET_ORDER );
+			preg_match_all( '/\.([A-Za-z0-9_-]+)|\[([a-z-]+)\]|(:last-child)|#([A-Za-z0-9_-]+)/', $m[2], $parts, PREG_SET_ORDER );
 			foreach ( $parts as $part ) {
-				if ( isset( $part[3] ) && '' !== $part[3] ) {
+				if ( isset( $part[4] ) ) {
+					$test .= "[@id='" . $part[4] . "']";
+				} elseif ( isset( $part[3] ) && '' !== $part[3] ) {
 					$test .= '[not(following-sibling::*)]';
 				} elseif ( isset( $part[2] ) && '' !== $part[2] ) {
 					$test .= '[@' . $part[2] . ']';
