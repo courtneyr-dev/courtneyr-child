@@ -61,7 +61,7 @@ function kind_slugs(): array {
 		}
 		$slugs[] = $slug;
 	}
-	return array_values( $slugs );
+	return $slugs;
 }
 
 /**

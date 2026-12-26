@@ -429,7 +429,7 @@ function shelf_card( string $html, array $block, $instance ): string {
 		$title = (string) \PKIW\untitled_name( $post );
 	}
 	if ( '' === $title ) {
-		$title = (string) ( $post->post_name ?? '' );
+		$title = $post->post_name;
 	}
 	$author = trim( (string) ( $a['authorName'] ?? '' ) );
 

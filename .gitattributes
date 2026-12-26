@@ -16,6 +16,7 @@
 /composer.lock export-ignore
 /package-lock.json export-ignore
 /phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
 /stylelint.config.mjs export-ignore
 /callouts-test-post.png export-ignore
 /v0.*.png export-ignore

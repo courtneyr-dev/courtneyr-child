@@ -402,8 +402,8 @@ function kind_label( \WP_Post $post ): string {
 		return (string) \PKIW\get_kind_label( \PKIW\stream_card_kind_label( $post ), 'comics', 'stream-card' );
 	}
 	$term = function_exists( 'get_term_by' ) ? \get_term_by( 'slug', 'comics', 'kind' ) : false;
-	return is_object( $term ) && isset( $term->name ) && '' !== trim( (string) $term->name )
-		? (string) $term->name
+	return $term instanceof \WP_Term && '' !== trim( $term->name )
+		? $term->name
 		: __( 'Comics', 'courtneyr-child' );
 }
 

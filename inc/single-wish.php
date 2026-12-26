@@ -115,7 +115,7 @@ function featured_repeats( bool $repeats, $post ): bool {
 		return $repeats;
 	}
 	$facts   = Wish\facts( $post->ID );
-	$picture = is_array( $facts ) && is_array( $facts['picture'] ?? null ) ? $facts['picture'] : array();
+	$picture = is_array( $facts['picture'] ?? null ) ? $facts['picture'] : array();
 	return ! empty( $facts['has_card'] ) && ! empty( $picture['suppress_featured'] );
 }
 add_filter( 'courtneyr_child_featured_repeats', __NAMESPACE__ . '\\featured_repeats', 10, 2 );

@@ -104,8 +104,8 @@ add_action( 'init', __NAMESPACE__ . '\\trim_default_head_output' );
  *
  * WCAG SC 4.1.2 (Name, Role, Value) — orientation cue.
  *
- * @param array        $atts HTML attributes applied to the menu item's <a> element.
- * @param WP_Post|null $item Menu item data object.
+ * @param array         $atts HTML attributes applied to the menu item's <a> element.
+ * @param \WP_Post|null $item Menu item data object.
  * @return array Filtered attributes with aria-current added when active.
  */
 function add_aria_current_to_nav( $atts, $item ) {

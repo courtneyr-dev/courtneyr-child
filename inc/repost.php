@@ -212,7 +212,7 @@ function comparable_text( string $text ): string {
 function page_ids(): array {
 	if ( class_exists( '\\PKIW\\Grouped_Archive' ) && method_exists( '\\PKIW\\Grouped_Archive', 'current_page_ids' ) ) {
 		$ids = \PKIW\Grouped_Archive::current_page_ids();
-		if ( is_array( $ids ) && array() !== $ids ) {
+		if ( array() !== $ids ) {
 			return array_map( 'intval', array_values( $ids ) );
 		}
 	}

@@ -118,7 +118,7 @@ function cabinet_default( $html, $block ): string {
 	if ( ! is_string( $class_name ) ) {
 		return $html;
 	}
-	$tokens = array_values( array_filter( array_map( 'trim', explode( ' ', $class_name ) ), 'strlen' ) );
+	$tokens = array_values( array_filter( array_map( 'trim', explode( ' ', $class_name ) ), static fn( string $token ): bool => '' !== $token ) );
 	if ( ! in_array( GROUP_CLASS, $tokens, true ) ) {
 		return $html;
 	}

@@ -1,0 +1,28 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 5
+	phpVersion:
+		min: 80200
+		max: 80599
+	paths:
+		- functions.php
+		- index.php
+		- inc/
+		- blocks/
+		- patterns/
+	bootstrapFiles:
+		- tests/phpstan/bootstrap.php
+	scanFiles:
+		- tests/phpstan/stubs.php
+	# WordPress and filters can pass values the PHPDoc doesn't promise, so
+	# runtime type checks on them aren't dead code.
+	treatPhpDocTypesAsCertain: false
+	ignoreErrors:
+		# The theme also runs beside older versions of Post Kinds, so it checks
+		# for a method before it calls one. The stubs always have the method.
+		-
+			message: '#^Call to function method_exists\(\) with (PKIW|''[\\]*PKIW)[\\]+\S+ and ''[^'']+'' will always evaluate to true\.$#'
+			paths:
+				- inc/

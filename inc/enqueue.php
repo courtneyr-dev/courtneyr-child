@@ -1110,8 +1110,8 @@ function admin_dark_screen(): bool {
 	/**
 	 * Filters whether an admin screen gets the theme's dark mode.
 	 *
-	 * @param bool      $ok     True on core screens and the owner's plugin screens.
-	 * @param WP_Screen $screen The current screen.
+	 * @param bool       $ok     True on core screens and the owner's plugin screens.
+	 * @param \WP_Screen $screen The current screen.
 	 */
 	return (bool) apply_filters( 'courtneyr_child_admin_dark_screen', $ok, $screen );
 }
