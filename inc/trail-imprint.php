@@ -27,7 +27,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function wrap_collapsible_summary_label( string $block_content ): string {
 	if ( false === strpos( $block_content, 'pcb--collapsible' )
-		|| false === strpos( $block_content, '<summary' )
 		|| false !== strpos( $block_content, 'pcb-summary-label' )
 	) {
 		return $block_content;

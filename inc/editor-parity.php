@@ -239,8 +239,8 @@ function enqueue(): void {
 		return;
 	}
 
-	$is_post_editor = 'post' === ( $screen->base ?? '' ) && 'post' === ( $screen->post_type ?? '' );
-	$is_site_editor = 'site-editor' === ( $screen->base ?? '' );
+	$is_post_editor = 'post' === $screen->base && 'post' === $screen->post_type;
+	$is_site_editor = 'site-editor' === $screen->base;
 	if ( ! $is_post_editor && ! $is_site_editor ) {
 		return;
 	}

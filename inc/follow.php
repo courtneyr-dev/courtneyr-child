@@ -61,8 +61,7 @@ function facts( int $post_id ): array {
 	if ( $post_id < 1 || ! class_exists( '\\PKIW\\Follow_Archive' ) || ! method_exists( '\\PKIW\\Follow_Archive', 'facts' ) ) {
 		return array();
 	}
-	$facts = \PKIW\Follow_Archive::facts( $post_id );
-	return is_array( $facts ) ? $facts : array();
+	return \PKIW\Follow_Archive::facts( $post_id );
 }
 
 /**

@@ -28,6 +28,13 @@ $cr_attrs = array(
 if ( ! empty( $attributes['fontSize'] ) ) {
 	$cr_attrs['fontSize'] = (string) $attributes['fontSize'];
 }
+// render_block() takes its context from the global post, so hand it this block's post.
+$courtneyr_child_context = static function ( array $context ) use ( $block, $cr_post_id ): array {
+	$context['postId']   = $cr_post_id;
+	$context['postType'] = (string) ( $block->context['postType'] ?? get_post_type( $cr_post_id ) );
+	return $context;
+};
+add_filter( 'render_block_context', $courtneyr_child_context );
 echo render_block( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core block output.
 	array(
 		'blockName'    => 'core/post-terms',
@@ -35,9 +42,6 @@ echo render_block( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEsca
 		'innerBlocks'  => array(),
 		'innerHTML'    => '',
 		'innerContent' => array(),
-	),
-	array(
-		'postId'   => $cr_post_id,
-		'postType' => (string) ( $block->context['postType'] ?? get_post_type( $cr_post_id ) ),
 	)
 );
+remove_filter( 'render_block_context', $courtneyr_child_context );

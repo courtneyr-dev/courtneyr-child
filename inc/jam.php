@@ -132,10 +132,10 @@ function root_classes( string $html ): array {
 		return array();
 	}
 
-	$classes = '' !== (string) ( $root[1] ?? '' ) ? (string) $root[1] : (string) ( $root[2] ?? '' );
+	$classes = '' !== $root[1] ? $root[1] : ( $root[2] ?? '' );
 	$tokens  = preg_split( '/\s+/', trim( $classes ) );
 
-	return is_array( $tokens ) ? array_values( array_filter( $tokens, 'strlen' ) ) : array();
+	return is_array( $tokens ) ? array_values( array_filter( $tokens, static fn( string $token ): bool => '' !== $token ) ) : array();
 }
 
 /**

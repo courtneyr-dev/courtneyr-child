@@ -843,7 +843,7 @@ function reading_minutes( int $post_id ): int {
  * @param array<string, mixed> $source_args Binding arguments.
  * @param \WP_Block            $block       Bound block.
  */
-function part_binding_value( array $source_args, $block ): ?string {
+function part_binding_value( array $source_args, $block ): string {
 	$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : 0;
 	$series  = $post_id ? series_of_post( $post_id ) : null;
 	if ( ! $series ) {
@@ -1021,8 +1021,8 @@ function publication_image_attributes( string $content, array $block ): string {
 	}
 	$image = new \WP_HTML_Tag_Processor( $content );
 	if ( $image->next_tag( 'img' ) ) {
-		$image->set_attribute( 'width', $sizes[ $class ][0] );
-		$image->set_attribute( 'height', $sizes[ $class ][1] );
+		$image->set_attribute( 'width', (string) $sizes[ $class ][0] );
+		$image->set_attribute( 'height', (string) $sizes[ $class ][1] );
 		$image->set_attribute( 'decoding', 'async' );
 		$image->set_attribute( 'loading', 'cr-mc__hero-art' === $class ? 'eager' : 'lazy' );
 		if ( 'cr-mc__hero-art' === $class ) {

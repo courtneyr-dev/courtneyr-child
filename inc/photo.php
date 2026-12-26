@@ -287,7 +287,7 @@ function frame_card( string $html, array $block, $instance = null ): string {
 	$paper        = paper_class( $post->ID );
 
 	$alt_names_link = ! $titled && '' !== $image && $has_alt;
-	$sleeve_hidden  = $titled || ( ! $titled && '' !== $image && ! $alt_names_link );
+	$sleeve_hidden  = $titled || ( '' !== $image && ! $alt_names_link );
 	// role="presentation" beside aria-hidden records that the sleeve (and a
 	// media span left decorative: no image, or an image without alt text) is
 	// ornament; Accessibility Checker passes aria-hidden elements that carry it.

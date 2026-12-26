@@ -360,7 +360,8 @@ function add_dial( string $html ): string {
 		return $html;
 	}
 
-	$classes = preg_split( '/\s+/', trim( (string) ( $class_match[1] ?? $class_match[2] ?? '' ) ) );
+	// Group 1 is '' rather than unset when the class attribute is single-quoted.
+	$classes = preg_split( '/\s+/', trim( '' !== $class_match[1] ? $class_match[1] : ( $class_match[2] ?? '' ) ) );
 	if ( ! is_array( $classes ) || ! in_array( 'pkiw-lineup', $classes, true ) ) {
 		return $html;
 	}

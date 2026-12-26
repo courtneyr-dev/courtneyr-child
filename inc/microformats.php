@@ -297,7 +297,7 @@ function prepare_untitled_single_title( array $parsed_block ): array {
 	}
 	return $parsed_block;
 }
-add_filter( 'render_block_data', __NAMESPACE__ . '\\prepare_untitled_single_title', 10, 3 );
+add_filter( 'render_block_data', __NAMESPACE__ . '\\prepare_untitled_single_title' );
 
 /**
  * Inject the temporary H1 label for the targeted untitled single only.

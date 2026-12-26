@@ -167,7 +167,7 @@ function render_part_groups( \WP_Term $term, array $rows, string $list_attrs ): 
 			/* translators: %d: season number. */
 			$head  = '<span class="cr-tape cr-series-season__tape">' . esc_html( sprintf( __( 'Season %d', 'courtneyr-child' ), season_number( $season ) ) ) . '</span>';
 			$head .= sprintf( '<h2 class="cr-series-season__title" id="%s"><a href="%s">%s</a></h2>', esc_attr( $id ), esc_url( (string) get_term_link( $season ) ), esc_html( $title ) );
-			$desc  = trim( wp_strip_all_tags( term_description( $season ) ) );
+			$desc  = trim( wp_strip_all_tags( term_description( $season->term_id ) ) );
 			$head .= '' !== $desc ? '<p class="cr-series-season__desc">' . esc_html( $desc ) . '</p>' : '';
 		} else {
 			$head = '<h2 class="screen-reader-text" id="' . esc_attr( $id ) . '">' . esc_html__( 'Parts', 'courtneyr-child' ) . '</h2>';
@@ -709,7 +709,7 @@ function contents_item( \WP_Term $series, string $number ): string {
 		/* translators: %d: published parts. */
 		? sprintf( _n( '%d part', '%d parts', $count, 'courtneyr-child' ), $count )
 		: __( 'Planned', 'courtneyr-child' );
-	$desc = trim( wp_strip_all_tags( term_description( $series ) ) );
+	$desc = trim( wp_strip_all_tags( term_description( $series->term_id ) ) );
 	return sprintf(
 		'<li class="cr-series-contents__item %1$s"><span class="cr-series-contents__num">%2$s</span><span class="cr-series-contents__name">%3$s</span><span class="cr-series-contents__leader" aria-hidden="true" role="presentation"></span><span class="cr-series-stamp cr-series-contents__state">%4$s</span>%5$s</li>',
 		$count ? 'is-published' : 'is-planned',

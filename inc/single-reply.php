@@ -197,7 +197,7 @@ if ( function_exists( 'add_filter' ) ) {
  * @return string
  */
 function signature_html( \WP_Post $post ): string {
-	$name = function_exists( 'get_the_author_meta' ) ? trim( (string) get_the_author_meta( 'display_name', $post->post_author ) ) : '';
+	$name = function_exists( 'get_the_author_meta' ) ? trim( (string) get_the_author_meta( 'display_name', (int) $post->post_author ) ) : '';
 	if ( '' === $name ) {
 		return '';
 	}

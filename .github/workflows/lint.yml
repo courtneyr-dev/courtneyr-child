@@ -1,5 +1,5 @@
 # PHPCS (WordPress Coding Standards) and stylelint against their checked-in
-# baselines, the theme.json schema check, the preset slug check, and the
+# baselines, PHPStan, the theme.json schema check, the preset slug check, and the
 # dark/light token parity check. The evidence and Playwright capture scripts need a running site, so
 # they stay local (docs/testing.md); the sweep self-test needs none and runs
 # in its own job.
@@ -91,6 +91,26 @@ jobs:
       - name: preg_ in inc/ stays at or below tests/lint/preg-baseline.json
         if: ${{ !cancelled() }}
         run: npm run lint:preg
+
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      - name: Install PHP lint tooling
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
 
   sweep-selftest:
     # The pre-merge sweep is only as good as its checks: this runs each one against a static page

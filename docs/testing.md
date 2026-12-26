@@ -1,11 +1,11 @@
 # Tests and lint
 
-The theme source is unminified and nothing builds it in place: `tools/minify-css.mjs` runs on the deploy repo's export at sync time (see [CSS minify](#css-minify)). Five gates run in CI on every push and pull request: PHPCS, stylelint, a `theme.json` schema check, the CSS minify check and the CSS guardrails check. Two more commands, `npm run evidence` and `npm run captures`, need a running copy of the site, so you run them locally.
+The theme source is unminified and nothing builds it in place: `tools/minify-css.mjs` runs on the deploy repo's export at sync time (see [CSS minify](#css-minify)). Six gates run in CI on every push and pull request: PHPCS, PHPStan, stylelint, a `theme.json` schema check, the CSS minify check and the CSS guardrails check. Two more commands, `npm run evidence` and `npm run captures`, need a running copy of the site, so you run them locally.
 
 ## Setup
 
 ```sh
-composer install   # PHPCS 3.13.6, WordPress Coding Standards 3.4.1
+composer install   # PHPCS 3.13.6, WordPress Coding Standards 3.4.1, PHPStan 2.4.1
 npm install        # stylelint 16.26.1, ajv 8.20.0, Playwright 1.62.1, axe-core 4.13.0
 npx playwright install chromium   # once, for evidence and captures only
 ```
@@ -17,6 +17,7 @@ Versions are pinned exactly in `composer.json` and `package.json`. The repo igno
 | Command | What it does | CI |
 | --- | --- | --- |
 | `npm run lint:php` | PHPCS with the `WordPress` ruleset from `phpcs.xml.dist`, compared with `tests/lint/phpcs-baseline.json` | yes |
+| `vendor/bin/phpstan analyse --memory-limit=2G` | PHPStan level 5 from `phpstan.neon.dist` on `functions.php`, `index.php`, `inc/`, `blocks/` and `patterns/`, with no baseline. `tests/phpstan/stubs.php` holds the Post Kinds and Daymark signatures the theme calls; update it when those change | yes |
 | `npm run lint:css` | stylelint on `assets/css/**/*.css` with `stylelint.config.mjs`, compared with `tests/lint/stylelint-baseline.json` | yes |
 | `npm run lint:theme-json` | Validates `theme.json` and `styles/**/*.json` against the pinned schema in `tests/schemas/` | yes |
 | `npm run build:css:check` | Minifies every `assets/css/**/*.css` in memory with the pinned esbuild and fails on a parse error, a larger output, a lost `@font-face`, `@keyframes`, `@supports`, `@container` or `url()`, or a changed class-token set; writes nothing | yes |

@@ -187,7 +187,7 @@ function clipping( string $html, array $block, $instance ): string {
 	}
 
 	$facts    = Wish\facts( $post_id );
-	$priority = is_array( $facts ) ? (string) ( $facts['priority'] ?? '' ) : '';
+	$priority = (string) ( $facts['priority'] ?? '' );
 	$edited   = \Courtneyr\Child\MediaShelf\cut_elements( $html, 'div', 'pk-badge' );
 	if ( $generic ) {
 		$edited = \Courtneyr\Child\MediaShelf\cut_elements( $edited, 'div', 'pk-meta' );

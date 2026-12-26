@@ -138,7 +138,7 @@ function heading_level( string $html, int $default_level = 4 ): int {
 function paper_for( \WP_Post $post ): string {
 	if ( function_exists( '\\Courtneyr\\Child\\Stamps\\seeded_paper' ) ) {
 		$paper = \Courtneyr\Child\Stamps\seeded_paper( $post->ID, array_keys( PAPERS ) );
-		if ( is_string( $paper ) && array_key_exists( $paper, PAPERS ) ) {
+		if ( array_key_exists( $paper, PAPERS ) ) {
 			return $paper;
 		}
 	}
@@ -165,8 +165,7 @@ function issue_name( \WP_Post $post, array $issue_facts ): array {
 /** IDs for the visible posts on the current grouped page. */
 function current_page_ids(): array {
 	if ( class_exists( '\\PKIW\\Grouped_Archive' ) && method_exists( '\\PKIW\\Grouped_Archive', 'current_page_ids' ) ) {
-		$ids = \PKIW\Grouped_Archive::current_page_ids();
-		return is_array( $ids ) ? array_map( 'intval', $ids ) : array();
+		return array_map( 'intval', \PKIW\Grouped_Archive::current_page_ids() );
 	}
 
 	$posts = isset( $GLOBALS['wp_query']->posts ) && is_array( $GLOBALS['wp_query']->posts )

@@ -219,6 +219,8 @@ cr_podcast_same( $unrelated, SinglePodcast\mark_lineup( $unrelated ), 'unrelated
 
 $dialed = SinglePodcast\add_dial( $lineup );
 cr_podcast_contains( '<div class="wp-block-post-template pkiw-lineup"><span class="cr-podcast-dial"', $dialed, 'dial is the chassis first child' );
+$quoted = str_replace( 'class="wp-block-post-template pkiw-lineup"', "class='wp-block-post-template pkiw-lineup'", $lineup );
+cr_podcast_contains( "<div class='wp-block-post-template pkiw-lineup'><span class=\"cr-podcast-dial\"", SinglePodcast\add_dial( $quoted ), 'dial finds the lineup when the class attribute is single-quoted' );
 cr_podcast_same( 1, substr_count( SinglePodcast\add_dial( $dialed ), 'class="cr-podcast-dial"' ), 'dial inserts once' );
 cr_podcast_same( $unrelated, SinglePodcast\add_dial( $unrelated ), 'non-lineup Post Template HTML is byte-identical' );
 cr_podcast_check( ! str_contains( $html . $marked . $dialed, 'style=' ) && ! str_contains( strtolower( $html . $marked . $dialed ), 'rotation' ), 'generated markup has no inline style or rotation' );
