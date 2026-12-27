@@ -76,6 +76,7 @@ jobs:
             Minimum runtime (PHP 8.2, WP 7.1)
             Storybook fixtures match the theme
             Sweep self-test
+            PHPStan
         run: |
           clean=0; missing=""; waiting=""
           for _ in $(seq 1 90); do
