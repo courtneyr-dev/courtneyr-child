@@ -1,0 +1,304 @@
+.cr-profile {
+	container: cr-profile / inline-size;
+	--cr-profile-edge: polygon(1% 2%, 28% 4%, 57% 0, 79% 3%, 100% 1%, 98% 24%, 100% 53%, 98% 81%, 100% 97%, 68% 100%, 42% 96%, 14% 100%, 0 97%, 2% 70%, 0 40%);
+	margin-block: 0;
+	padding-block: var(--cr-space-xl) var(--cr-space-3xl);
+}
+
+.cr-profile .cr-profile__cover.alignwide {
+	display: grid;
+	inline-size: min(100%, 60rem);
+	grid-template-columns: minmax(0, 1fr);
+	align-items: center;
+	gap: var(--cr-space-lg);
+	margin-block-end: var(--cr-space-xl);
+}
+
+.cr-profile__cover > * {
+	min-inline-size: 0;
+	margin-block: 0;
+}
+
+.cr-profile__title.cr-cutout {
+	--cr-cutout-min: min(1.5rem, 8cqi);
+	--cr-cutout-max: 3.75rem;
+}
+
+.cr-profile__title .cr-cutout__gap {
+	display: block;
+	font-size: 0;
+}
+
+.cr-profile__cover .cr-profile__portrait,
+.cr-profile__cover .cr-profile__index {
+	position: relative;
+	justify-self: center;
+	box-sizing: border-box;
+	border: var(--cr-border-thick);
+	box-shadow: var(--cr-shadow-hard-2);
+}
+
+.cr-profile__cover .cr-profile__portrait {
+	inline-size: min(60%, 16rem);
+	padding: var(--cr-space-sm) var(--cr-space-sm) var(--cr-space-xl);
+	background: var(--cr-printer-ivory) url(../img/mc-paper-grain.svg);
+	transform: rotate(var(--cr-rotate-neg2));
+}
+
+.cr-profile__portrait img {
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: 1;
+	object-fit: cover;
+}
+
+.cr-profile__portrait::before {
+	content: "";
+	position: absolute;
+	inset: -1rem 21% auto;
+	block-size: 2.25rem;
+	background: var(--cr-light-orange) url(../img/mc-paper-grain.svg);
+	clip-path: var(--cr-profile-edge);
+	transform: rotate(var(--cr-rotate-neg));
+}
+
+.cr-profile__cover .cr-profile__index {
+	inline-size: min(100% - var(--cr-space-lg), 19rem);
+	padding: var(--cr-space-md) var(--cr-space-lg);
+	background: var(--cr-surface-elevated) url(../img/mc-paper-grain.svg);
+	box-shadow: var(--cr-shadow-hard), 0.65rem 0.7rem 0 var(--cr-periwinkle);
+}
+
+.cr-profile .cr-profile__index .cr-profile__tab {
+	position: relative;
+	inline-size: fit-content;
+	margin: -2.25rem 0 var(--cr-space-xs) !important;
+	padding: var(--cr-space-xs) var(--cr-space-lg);
+	clip-path: var(--cr-profile-edge);
+	transform: rotate(var(--cr-rotate-1));
+	background: var(--cr-selective-yellow) url(../img/mc-paper-grain.svg);
+	color: var(--cr-russian-violet);
+	font: var(--cr-text-sm)/1.7 var(--cr-font-display);
+}
+
+.cr-profile__index .wp-block-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cr-profile__index .wp-block-list > li {
+	margin: 0;
+	padding: var(--cr-space-xs) 0;
+	border-block-end: var(--cr-border-thin);
+	line-height: var(--cr-leading-snug);
+}
+
+.cr-profile__index a {
+	font-family: var(--cr-font-accent);
+	font-weight: var(--cr-weight-bold);
+	color: var(--cr-link);
+	text-decoration: underline;
+	text-underline-offset: 0.16em;
+}
+
+.cr-profile__index a:is(:hover, :focus-visible) {
+	background-color: var(--cr-selective-yellow);
+	color: var(--cr-russian-violet);
+}
+
+.cr-profile__body .cr-flank::before,
+.cr-profile .wp-block-list > li::before {
+	content: none !important;
+}
+
+.cr-profile__body > hr.is-style-cr-marker-bar-short:has(+ .cr-flank),
+.cr-profile--resume .cr-profile__body > hr:has(+ #h-summary),
+.cr-profile--resume .cr-profile__body > p:first-child:has(> br:only-child) {
+	display: none;
+}
+
+.cr-profile__body h2.wp-block-heading {
+	position: relative;
+	margin-block-start: var(--cr-space-2xl);
+	padding-block-end: var(--cr-space-sm);
+	font-family: var(--cr-font-accent);
+	font-size: clamp(var(--cr-text-xl), 3vw, var(--cr-text-2xl));
+	line-height: var(--cr-leading-tight);
+	scroll-margin-block-start: var(--cr-space-4xl);
+}
+
+.cr-profile__body h2.wp-block-heading::after {
+	content: "" !important;
+	display: block;
+	position: absolute;
+	inset: auto auto 0 0;
+	inline-size: min(6rem, 45%);
+	block-size: 0.45rem;
+	font-size: inherit;
+	transform: rotate(var(--cr-rotate-1));
+	background-color: var(--cr-marker);
+	clip-path: var(--cr-profile-edge);
+}
+
+.cr-profile__body ul.wp-block-list {
+	list-style: square;
+	padding-inline-start: var(--cr-space-lg);
+}
+
+.cr-profile__body ul.wp-block-list > li {
+	padding-inline-start: var(--cr-space-2xs);
+	margin-block: var(--cr-space-xs);
+}
+
+.cr-profile__body li::marker {
+	color: var(--cr-link);
+}
+
+.cr-profile__body .cr-page__tape {
+	display: none;
+}
+
+.cr-profile__body .cr-page__tape + .is-style-cr-eyebrow {
+	position: relative;
+	z-index: 1;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	margin-block: 0 -1rem !important;
+	padding: var(--cr-space-xs) var(--cr-space-md);
+	color: var(--cr-russian-violet);
+	background: var(--cr-light-orange) url(../img/mc-paper-grain.svg);
+	clip-path: var(--cr-profile-edge);
+	transform: rotate(var(--cr-rotate-1));
+	font: var(--cr-text-sm)/1.85 var(--cr-font-display);
+	letter-spacing: var(--cr-tracking-normal);
+	text-align: center;
+	text-transform: none;
+}
+
+.cr-profile__body .cr-page__lede,
+.cr-profile--resume .cr-profile__body > :nth-child(1 of p:has(> strong:only-child)) {
+	position: relative;
+	isolation: isolate;
+	padding: var(--cr-space-lg) 0;
+	color: var(--cr-russian-violet);
+	font: var(--cr-weight-bold) clamp(var(--cr-text-lg), 2vw, var(--cr-text-xl))/1.45 var(--cr-font-accent) !important;
+}
+
+.cr-profile .cr-profile__body .cr-page__lede {
+	margin-block-start: 0;
+	padding-block-start: var(--cr-space-xl);
+}
+
+.cr-profile__body .cr-page__lede::before,
+.cr-profile--resume .cr-profile__body > :nth-child(1 of p:has(> strong:only-child))::before {
+	content: "";
+	position: absolute;
+	inset: 0 calc(-1 * min(4vw, var(--cr-space-2xl)));
+	z-index: -1;
+	background: var(--cr-sky-blue) url(../img/mc-paper-grain.svg);
+	mask: url(../img/mc-paper-edge.svg) center / 100% 100% no-repeat;
+}
+
+.cr-profile__body blockquote.is-style-cr-pull-quote {
+	position: relative;
+	margin-block: var(--cr-space-2xl) 0;
+	padding: clamp(var(--cr-space-lg), 4vw, var(--cr-space-2xl));
+	border: var(--cr-border-thick);
+	box-shadow: var(--cr-shadow-hard);
+	background: var(--cr-periwinkle) url(../img/mc-paper-grain.svg);
+}
+
+.cr-profile__body blockquote.is-style-cr-pull-quote::before {
+	content: "";
+	position: absolute;
+	inset: -1rem auto auto 35%;
+	inline-size: 30%;
+	block-size: 2rem;
+	clip-path: var(--cr-profile-edge);
+	background: var(--cr-light-orange) url(../img/mc-paper-grain.svg);
+	transform: rotate(var(--cr-rotate-1));
+}
+
+.cr-profile__body blockquote.is-style-cr-pull-quote :is(p, cite) {
+	color: var(--cr-russian-violet);
+}
+
+.cr-profile__body blockquote.is-style-cr-pull-quote cite {
+	font: var(--cr-text-sm)/1.9 var(--cr-font-display);
+}
+
+@container cr-profile (min-width: 65rem) {
+
+	.cr-profile__body :is(#in-the-classroom, #h-education)::before {
+		content: "" !important;
+		position: absolute;
+		inset: 0 calc(100% + var(--cr-space-lg)) auto auto;
+		inline-size: 7rem;
+		aspect-ratio: 11 / 10;
+		background: url(../img/cr-book-stack.svg) center / contain no-repeat;
+		transform: none;
+	}
+}
+
+@container cr-profile (min-width: 48rem) {
+
+	.cr-profile .cr-profile__cover.alignwide {
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	}
+
+	.cr-profile__cover .cr-profile__portrait {
+		inline-size: min(80%, 16rem);
+	}
+}
+
+@container cr-profile (width < 48rem) {
+
+	.cr-profile__cover .cr-profile__title {
+		inline-size: min(100% - var(--cr-space-lg), 26rem);
+		justify-self: center;
+	}
+
+	.cr-profile__body {
+		padding-inline: var(--cr-space-md);
+	}
+
+	.cr-profile__cover .cr-profile__index {
+		padding-inline: var(--cr-space-md);
+	}
+
+	.cr-profile__index .wp-block-list > li {
+		padding-block: var(--cr-space-2xs);
+	}
+
+	.cr-profile__index a {
+		display: inline-block;
+		min-block-size: 1.5rem;
+	}
+}
+
+@media print {
+
+	.cr-profile .cr-profile__index,
+	.cr-profile .cr-profile__portrait,
+	.cr-profile .cr-profile__body h2::before,
+	.cr-profile .cr-cutout__tiles {
+		display: none;
+	}
+
+	.cr-profile .cr-cutout__text {
+		position: static;
+		inline-size: auto;
+		block-size: auto;
+		white-space: normal;
+		clip-path: none;
+	}
+
+	.cr-profile .cr-profile__cover.alignwide {
+		display: block;
+	}
+
+	.cr-profile__body :is(h2, h3) {
+		break-after: avoid;
+	}
+}

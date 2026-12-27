@@ -333,6 +333,7 @@ function cutout_archive_title( string $content, array $block ): string {
 		$match = $is_heading && in_array( 'cr-fieldnotes__title', $classes, true );
 	} else {
 		$match = ( 'core/query-title' === $block['blockName'] && in_array( 'cr-archive__title', $classes, true ) )
+			|| ( 'core/post-title' === $block['blockName'] && in_array( 'cr-profile__title', $classes, true ) && is_page( array( 'about-courtney-robertson', 'courtney-robertson-resume' ) ) )
 			|| ( $is_heading && in_array( 'cr-blog__title', $classes, true ) && is_home() )
 			|| ( $is_heading && in_array( 'cr-stream__title', $classes, true ) && is_page( 'stream' ) )
 			|| ( $is_heading && in_array( 'cr-otd__title', $classes, true ) && get_query_var( 'pkiw_on_this_day' ) )
@@ -345,6 +346,7 @@ function cutout_archive_title( string $content, array $block ): string {
 }
 add_filter( 'render_block_core/query-title', __NAMESPACE__ . '\\cutout_archive_title', 10, 2 );
 add_filter( 'render_block_core/heading', __NAMESPACE__ . '\\cutout_archive_title', 10, 2 );
+add_filter( 'render_block_core/post-title', __NAMESPACE__ . '\\cutout_archive_title', 10, 2 );
 
 /**
  * Render the route's site-local date and remove its empty description.
@@ -423,7 +425,8 @@ add_action( 'enqueue_block_assets', __NAMESPACE__ . '\\enqueue_on_this_day_style
  * (archives, search, posts page, Stream page, front page) and the editor.
  */
 function enqueue_cutout_styles(): void {
-	if ( ! is_admin() && ! is_archive() && ! is_search() && ! is_home() && ! is_front_page() && ! is_page( 'stream' ) && ! \Courtneyr\Child\Series\is_series_toc() ) {
+	$profile = is_page( array( 'about-courtney-robertson', 'courtney-robertson-resume' ) );
+	if ( ! is_admin() && ! is_archive() && ! is_search() && ! is_home() && ! is_front_page() && ! is_page( 'stream' ) && ! $profile && ! \Courtneyr\Child\Series\is_series_toc() ) {
 		return;
 	}
 	wp_enqueue_style(
@@ -432,6 +435,14 @@ function enqueue_cutout_styles(): void {
 		array(),
 		COURTNEYR_CHILD_VERSION
 	);
+	if ( $profile || is_admin() ) {
+		wp_enqueue_style(
+			'courtneyr-profile',
+			COURTNEYR_CHILD_URI . '/assets/css/cr-profile.css',
+			array( 'courtneyr-cutout' ),
+			COURTNEYR_CHILD_VERSION
+		);
+	}
 }
 add_action( 'enqueue_block_assets', __NAMESPACE__ . '\\enqueue_cutout_styles' );
 
