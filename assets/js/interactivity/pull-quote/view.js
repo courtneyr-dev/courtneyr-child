@@ -55,10 +55,11 @@ store( 'courtneyr/pull-quote', {
 			const text = para.textContent.trim();
 			if ( ! text || ! navigator.clipboard ) return;
 
+			const ctx = getContext();
 			navigator.clipboard.writeText( text ).then( () => {
-				const ctx = getContext();
 				ctx.copied = true;
-				setTimeout( () => {
+				clearTimeout( ctx.copyTimer );
+				ctx.copyTimer = setTimeout( () => {
 					ctx.copied = false;
 				}, 2000 );
 			} ).catch( () => {
