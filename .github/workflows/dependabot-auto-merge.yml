@@ -70,6 +70,13 @@ jobs:
             check
             PHP unit tests
             Editor parity
+            Composer audit
+            Daymark Marks (Daymark 0.23.0, current WP, PHP 8.5)
+            Dependency review
+            Minimum runtime (PHP 8.2, WP 7.1)
+            Storybook fixtures match the theme
+            Sweep self-test
+            PHPStan
         run: |
           clean=0; missing=""; waiting=""
           for _ in $(seq 1 90); do
