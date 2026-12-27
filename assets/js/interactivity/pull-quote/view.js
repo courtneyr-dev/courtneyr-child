@@ -40,19 +40,18 @@ store( 'courtneyr/pull-quote', {
 		// withSyncEvent() forces this action to run synchronously
 		// inside the click event so clipboard write succeeds.
 		copyQuote: withSyncEvent( ( event ) => {
-			// v0.5.37 — was searching for `.wp-block-quote` as an ancestor
-			// of the button, which never matched: in the IA-injected
-			// markup, the button is a SIBLING of the blockquote (both
-			// nested inside `.cr-pull-quote-wrap`). closest() walks up,
-			// so it never reached the sibling. Walk to the IA wrapper
-			// instead and query down for the blockquote's first <p>.
-			const wrapper = event.currentTarget.closest( '.cr-pull-quote-wrap, .cr-pull-quote, .wp-block-quote' );
-			if ( ! wrapper ) return;
-			const quote = wrapper.querySelector( 'p' );
-			if ( ! quote ) return;
+			// The wrapper can contain a hidden label ahead of the blockquote.
+			// Read a DOM copy so the citation and line breaks stay intact on the page.
+			const wrapper = event.currentTarget.closest( '.cr-pull-quote-wrap' );
+			const quote = wrapper?.querySelector( 'blockquote' )?.cloneNode( true );
+			if ( ! quote || ! navigator.clipboard ) return;
 
-			const text = quote.textContent.trim();
-			if ( ! text || ! navigator.clipboard ) return;
+			quote.querySelectorAll( 'cite' ).forEach( ( cite ) => cite.remove() );
+			quote.querySelectorAll( 'br' ).forEach( ( br ) => br.replaceWith( '\n' ) );
+			const text = Array.from( quote.querySelectorAll( 'p' ), ( paragraph ) => paragraph.textContent.trim() )
+				.filter( Boolean )
+				.join( '\n\n' );
+			if ( ! text ) return;
 
 			const ctx = getContext();
 			navigator.clipboard.writeText( text ).then( () => {
