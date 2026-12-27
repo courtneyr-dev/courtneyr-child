@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'COURTNEYR_CHILD_VERSION', '0.7.215' );
+define( 'COURTNEYR_CHILD_VERSION', '0.7.216' );
 define( 'COURTNEYR_CHILD_DIR', __DIR__ );
 define( 'COURTNEYR_CHILD_URI', get_stylesheet_directory_uri() );
 
@@ -34,6 +34,7 @@ require_once __DIR__ . '/inc/home-sections.php';
 require_once __DIR__ . '/inc/stream-style-pruning.php';
 require_once __DIR__ . '/inc/microformats.php';
 require_once __DIR__ . '/inc/archives.php';
+require_once __DIR__ . '/inc/profile.php';
 require_once __DIR__ . '/inc/archive-checkin-label.php';
 require_once __DIR__ . '/inc/series.php';
 require_once __DIR__ . '/inc/series-views.php';
