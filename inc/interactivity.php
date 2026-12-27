@@ -166,9 +166,8 @@ add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\maybe_enqueue_reading_progr
  * v0.5.18 — Pull-quote copy-to-clipboard (IA module #4).
  *
  * Adds a "Copy quote" button after every blockquote inside a
- * .is-style-cr-pull-quote container. Click writes the quote's first
- * paragraph text to navigator.clipboard, then swaps the button
- * label to "Copied" for 2 seconds.
+ * .is-style-cr-pull-quote container. Copy all quote paragraphs
+ * without the attribution, then show "Copied" for 2 seconds.
  *
  * Same render-time filter pattern used for the callout module:
  * patterns themselves stay simple wp:quote blocks; the filter
