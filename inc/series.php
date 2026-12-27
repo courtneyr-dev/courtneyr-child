@@ -643,6 +643,35 @@ function order_series_archive( $query ): void {
 add_action( 'pre_get_posts', __NAMESPACE__ . '\\order_series_archive', 20 );
 
 /**
+ * The landing page renders other series outside the main query. Give Pantheon
+ * their term keys before a season or companion publishes its first post.
+ *
+ * @param string[] $keys Keys for the queried term and the posts on this page.
+ * @return string[]
+ */
+function publication_cache_keys( array $keys ): array {
+	if ( ! is_tax( TAX ) ) {
+		return $keys;
+	}
+	$term = get_queried_object();
+	if ( ! $term instanceof \WP_Term || 'merge-conflicts' !== $term->slug ) {
+		return $keys;
+	}
+
+	$c      = collection( $term );
+	$series = $c['seasons'];
+	foreach ( $c['companions'] as $child ) {
+		$series = array_merge( $series, $child['arcs'] );
+	}
+	$related = array_map( static fn( \WP_Term $item ): string => 'term-' . $item->term_id, $series );
+	if ( function_exists( 'pantheon_wp_prefix_surrogate_keys_with_blog_id' ) ) {
+		$related = pantheon_wp_prefix_surrogate_keys_with_blog_id( $related );
+	}
+	return array_values( array_unique( array_merge( $keys, $related ) ) );
+}
+add_filter( 'pantheon_wp_main_query_surrogate_keys', __NAMESPACE__ . '\\publication_cache_keys' );
+
+/**
  * Slugs of a landing's child series categories whose series also go out in the
  * landing's feed. Extras do (Courtney, 2026-11-11); companion arcs keep their own feeds.
  *
