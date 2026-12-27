@@ -592,7 +592,7 @@ function enqueue_styles(): void {
 			COURTNEYR_CHILD_VERSION
 		);
 	}
-	if ( is_admin() || is_tax( TAX, 'wp-release-audit-method' ) ) {
+	if ( is_admin() || is_tax( TAX, array( 'wp-release-audit-method', 'projects' ) ) ) {
 		wp_enqueue_style(
 			'courtneyr-series-release-audit',
 			COURTNEYR_CHILD_URI . '/assets/css/cr-series-release-audit.css',
@@ -792,7 +792,7 @@ add_filter( 'render_block_core/paragraph', __NAMESPACE__ . '\\gate_methods_link'
  */
 function skip_front_matter_when_paged( string $content, array $block ): string {
 	$classes = explode( ' ', (string) ( $block['attrs']['className'] ?? '' ) );
-	if ( ! is_paged() || ! is_tax( TAX ) || ! array_intersect( array( 'cr-series-methods', 'cr-series-intro', 'cr-mc__methods' ), $classes ) ) {
+	if ( ! is_paged() || ! is_tax( TAX ) || ! array_intersect( array( 'cr-series-methods', 'cr-series-intro', 'cr-mc__methods', 'cr-projects__question' ), $classes ) ) {
 		return $content;
 	}
 	return '';
@@ -1004,10 +1004,14 @@ add_action( 'init', __NAMESPACE__ . '\\register' );
  * @param array  $block Parsed image block.
  */
 function publication_image_attributes( string $content, array $block ): string {
-	if ( ! is_tax( TAX, 'merge-conflicts' ) ) {
+	if ( ! is_tax( TAX, array( 'merge-conflicts', 'projects' ) ) ) {
 		return $content;
 	}
-	$sizes = array(
+	$sizes = is_tax( TAX, 'projects' ) ? array(
+		'cr-mc__hero-art' => array( 760, 609 ),
+		'cr-mc__coda'     => array( 580, 297 ),
+		'cr-mc__notebook' => array( 440, 440 ),
+	) : array(
 		'cr-mc__hero-art'  => array( 760, 695 ),
 		'cr-mc__coda'      => array( 1040, 400 ),
 		'cr-mc__notebook'  => array( 360, 393 ),

@@ -1,5 +1,5 @@
-/* WordPress Release Audit Method series landing (0.7.210).
-   Loaded on /series/wp-release-audit-method/ and in the editor via
+/* WordPress Release Audit Method and Projects series landings.
+   Loaded on these two archives and in the editor via
    inc/series.php, and kept inline via RUCSS_INLINE_HANDLES. */
 
 .cr-ra-pub {
@@ -312,6 +312,10 @@
 	color: var(--cr-ink);
 }
 
+.cr-projects .cr-mc__methods-action a {
+	max-inline-size: 100%;
+}
+
 .cr-ra-pub .cr-ra-repo-cta a:hover,
 .cr-ra-pub .cr-ra-rss-cta a:hover {
 	text-decoration: underline;
@@ -509,6 +513,118 @@
 		align-self: stretch;
 		padding-inline-start: var(--cr-space-lg);
 		border-inline-start: 1px solid currentcolor;
+	}
+
+	.cr-projects .cr-mc__methods {
+		grid-template-columns: min(12rem, 20%) minmax(0, 1.35fr) minmax(0, 0.8fr);
+	}
+}
+
+.cr-projects {
+	container: projects / inline-size;
+	overflow-wrap: anywhere;
+}
+
+.cr-projects .cr-mc__title {
+	--cr-cutout-min: min(1.5rem, 11cqi);
+	--cr-cutout-max: 5.75rem;
+}
+
+.cr-projects .cr-mc__masthead {
+	inline-size: 100%;
+	align-items: center;
+}
+
+.cr-projects .cr-mc__stamps {
+	grid-row: auto;
+	min-inline-size: 0;
+	margin-block: 0;
+	gap: var(--cr-space-md);
+}
+
+.cr-projects .cr-mc__fieldguide {
+	max-inline-size: min(100%, 23ch);
+	text-wrap: balance;
+}
+
+.cr-projects :is(.cr-mc__stamps, .cr-mc__methods-copy, .cr-mc__methods-action, .cr-ra-arc) > *,
+.cr-projects .cr-ra-arc__body {
+	margin-block: 0;
+}
+
+.cr-projects .cr-mc__thesis > p:first-child {
+	max-inline-size: 32ch;
+	text-wrap: balance;
+}
+
+.cr-projects .cr-projects__scope {
+	max-inline-size: 52ch;
+	margin-block: 0;
+	text-wrap: pretty;
+}
+
+.cr-projects .cr-ra-arc {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 63.999rem) {
+
+	.cr-projects .cr-mc__masthead {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	}
+
+	.cr-projects .cr-ra-arc {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 37.499rem) {
+
+	.cr-projects .cr-mc__masthead,
+	.cr-projects .cr-ra-arc {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cr-projects .cr-mc__stamps {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: center;
+		gap: var(--cr-space-xs);
+	}
+
+	.cr-projects .cr-mc__fieldguide {
+		padding-inline: var(--cr-space-xs);
+		font-size: var(--cr-text-xs);
+	}
+
+	.cr-projects .cr-mc__hero-art {
+		inline-size: min(75%, 15rem);
+	}
+}
+
+@container projects (width < 17rem) {
+
+	.cr-projects .cr-mc__stamps {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cr-projects .cr-mc__methods {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		padding-inline: var(--cr-space-xs);
+	}
+
+	.cr-projects .cr-mc__notebook {
+		align-self: center;
+	}
+
+	.cr-projects .cr-series-rows {
+		padding-inline: var(--cr-space-xs);
+	}
+
+	.cr-projects .card.cr-series-card .card__body {
+		grid-column: 1 / -1;
+		grid-row: 2;
 	}
 }
 
