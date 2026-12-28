@@ -178,7 +178,18 @@ namespace {
 	}
 
 	function term_description( $term ) {
-		return $term->description;
+		if ( is_int( $term ) ) {
+			$term = $GLOBALS['cr_terms']['series'][ $term ] ?? null;
+		}
+		return $term->description ?? '';
+	}
+
+	function is_paged() {
+		return ! empty( $GLOBALS['cr_paged'] );
+	}
+
+	function pantheon_wp_prefix_surrogate_keys_with_blog_id( $keys ) {
+		return array_map( static fn( $key ) => 'blog-2-' . $key, $keys );
 	}
 
 	function get_post_time( $format, $gmt, $id ) {
@@ -673,7 +684,32 @@ namespace Courtneyr\Child\Series\Tests {
 	$post( 8100, 8000, 1, 'Season 1 first part' );
 	$post( 8101, 8000, 2, 'Season 1 second part' );
 	$post( 8102, 8002, 1, 'Season 2 first part' );
+	$post( 8103, 8003, 1, 'Future post' );
+	$GLOBALS['cr_parts_posts'][8103]['status'] = 'future';
+	$post( 8104, 8003, 2, 'Password protected' );
+	$GLOBALS['cr_parts_posts'][8104]['password'] = 'secret';
 	$GLOBALS['cr_queried'] = $mc;
+
+	// Recent dates can disagree with reading order, and page one can be full of Season 1.
+	$GLOBALS['cr_post_times'][8100] = 8105;
+	$recent = \Courtneyr\Child\Series\render_publication_latest( $mc );
+	preg_match_all( '~href="https://example.test/post-(\d+)/"~', $recent, $links );
+	check( array( '8100', '8102', '8101' ) === $links[1] && 3 === substr_count( $recent, '<time ' ), 'latest shows public main-series posts by publication date across seasons' );
+	check( false !== strpos( $recent, 'id="cr-mc-latest">Latest in Merge Conflicts' ) && false !== strpos( $recent, 'aria-labelledby="cr-mc-latest"' ), 'the latest list has a visible heading and accessible name' );
+	$GLOBALS['cr_paged'] = true;
+	check( '' === \Courtneyr\Child\Series\render_publication_latest( $mc ), 'later archive pages do not repeat latest' );
+	$GLOBALS['cr_paged'] = false;
+	$GLOBALS['cr_post_times'][8100] = 8100;
+
+	$base_keys = array( 'post-8100', 'blog-2-term-8000', 'blog-2-term-8002' );
+	$GLOBALS['cr_is_tax'] = true;
+	$keys = \Courtneyr\Child\Series\publication_cache_keys( $base_keys );
+	check( ! array_diff( $base_keys, $keys ) && count( $keys ) === count( array_unique( $keys ) ), 'Pantheon keeps existing cache keys once' );
+	check( ! array_diff( array( 'blog-2-term-8003', 'blog-2-term-8020', 'blog-2-term-8011' ), $keys ), 'the landing page refreshes on the first post in a new season, extra or companion' );
+	$GLOBALS['cr_queried'] = $s2;
+	check( $base_keys === \Courtneyr\Child\Series\publication_cache_keys( $base_keys ), 'other archives retain their own keys' );
+	$GLOBALS['cr_queried'] = $mc;
+	$GLOBALS['cr_is_tax'] = false;
 
 	// A season with one published part, an empty season, and Season 1 named by the theme.
 	$folds = render_publication_contents( $mc );

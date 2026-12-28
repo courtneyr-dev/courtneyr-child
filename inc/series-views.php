@@ -53,7 +53,7 @@ function render_view( string $view, $block ): string {
 		}
 		if ( 'publication-contents' === $view ) {
 			has_front_matter( true );
-			return render_publication_contents( $term );
+			return render_publication_latest( $term ) . render_publication_contents( $term );
 		}
 		if ( 'publication-desk' === $view ) {
 			return render_publication_desk( $term );
@@ -767,6 +767,46 @@ function render_cover( \WP_Term $term ): string {
 }
 
 /**
+ * List dated links by publication time without changing the reading order.
+ *
+ * @param array<int, array{id:int, part:?int}> $rows Published parts.
+ * @param int                                  $limit Maximum entries.
+ * @param string                               $label_id ID of the list heading.
+ */
+function recent_publication_links( array $rows, int $limit, string $label_id ): string {
+	$dates = array();
+	foreach ( $rows as $row ) {
+		$dates[ $row['id'] ] = (int) get_post_time( 'U', true, $row['id'] );
+	}
+	arsort( $dates, SORT_NUMERIC );
+	$html = '<ul class="cr-mc__alongside-posts" role="list" aria-labelledby="' . esc_attr( $label_id ) . '">';
+	foreach ( array_slice( array_keys( $dates ), 0, $limit ) as $id ) {
+		$html .= '<li><a href="' . esc_url( (string) get_permalink( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
+		$html .= ' <time datetime="' . esc_attr( (string) get_the_date( DATE_W3C, $id ) ) . '">' . esc_html( (string) get_the_date( 'M j, Y', $id ) ) . '</time></li>';
+	}
+	return $html . '</ul>';
+}
+
+/**
+ * Show recent main-series articles above the season index on page one.
+ *
+ * @param \WP_Term $term Merge Conflicts landing.
+ */
+function render_publication_latest( \WP_Term $term ): string {
+	if ( is_paged() ) {
+		return '';
+	}
+	$rows = main_track( $term );
+	if ( ! $rows ) {
+		return '';
+	}
+	$html  = '<div class="cr-mc__alongside"><section class="cr-mc__alongside-block">';
+	$html .= '<h3 class="cr-mc__alongside-name" id="cr-mc-latest">' . esc_html__( 'Latest in Merge Conflicts', 'courtneyr-child' ) . '</h3>';
+	$html .= recent_publication_links( $rows, 3, 'cr-mc-latest' );
+	return $html . '</section></div>';
+}
+
+/**
  * The Merge Conflicts publication's season list. Terms stay in the CMS;
  * unpublished seasons have text labels, while published seasons get links.
  *
@@ -909,17 +949,11 @@ function render_publication_companion( \WP_Term $term ): string {
 		$block    .= '' !== $desc ? '<p class="cr-mc__alongside-desc">' . esc_html( $desc ) . '</p>' : '';
 		$published = 0;
 		if ( 1 === count( $child['arcs'] ) ) {
-			$series = $child['arcs'][0];
-			$rows   = parts( $series->term_id );
-			usort( $rows, static fn( array $a, array $b ): int => (int) get_post_time( 'U', true, $b['id'] ) <=> (int) get_post_time( 'U', true, $a['id'] ) );
+			$series    = $child['arcs'][0];
+			$rows      = parts( $series->term_id );
 			$published = count( $rows );
 			if ( $rows ) {
-				$block .= '<ul class="cr-mc__alongside-posts" role="list" aria-labelledby="' . esc_attr( $id ) . '">';
-				foreach ( array_slice( $rows, 0, 5 ) as $row ) {
-					$block .= '<li><a href="' . esc_url( (string) get_permalink( $row['id'] ) ) . '">' . esc_html( get_the_title( $row['id'] ) ) . '</a>';
-					$block .= ' <time datetime="' . esc_attr( (string) get_the_date( DATE_W3C, $row['id'] ) ) . '">' . esc_html( (string) get_the_date( 'M j, Y', $row['id'] ) ) . '</time></li>';
-				}
-				$block .= '</ul>';
+				$block .= recent_publication_links( $rows, 5, $id );
 				/* translators: %s: series name. */
 				$block .= '<p class="cr-mc__alongside-more"><a href="' . esc_url( (string) get_term_link( $series ) ) . '">' . esc_html( sprintf( __( 'All of %s', 'courtneyr-child' ), $series->name ) ) . '</a></p>';
 			} else {
