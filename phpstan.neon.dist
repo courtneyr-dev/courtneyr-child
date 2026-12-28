@@ -23,6 +23,6 @@ parameters:
 		# The theme also runs beside older versions of Post Kinds, so it checks
 		# for a method before it calls one. The stubs always have the method.
 		-
-			message: '#^Call to function method_exists\(\) with (PKIW|''[\\]*PKIW)[\\]+\S+ and ''[^'']+'' will always evaluate to true\.$#'
+			message: '#^Call to function method_exists\(\) with (?:PKIW[\\]+(?:Comic_Strip|Follow_Archive|Grouped_Archive|Grouping[\\]+Archive_Group|Integrations[\\]+WP_Recipe_Maker|Issue_Archive|Kind_Facts|Meta_Fields|Mood_Vocabulary|Plugin)|''[\\]*PKIW[\\]+(?:Comic_Strip|Follow_Archive|Grouped(?:_Archive|…)|Grouping[\\]+Archive_Group|Integrations(?:[\\]+WP_Recipe_Maker|…)|Issue_Archive|Kind_Facts|Meta_Fields|Mood(?:_Vocabulary|…)|Plugin)'') and ''[^'']+'' will always evaluate to true\.$#'
 			paths:
 				- inc/
