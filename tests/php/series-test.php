@@ -738,7 +738,7 @@ namespace Courtneyr\Child\Series\Tests {
 	}
 	$GLOBALS['cr_post_series'][8800] = $extras;
 	$GLOBALS['cr_post_series'][8801] = $arcs[0];
-	$GLOBALS['cr_post_series'][8802] = $mk( 8900, 'other-series', 'Other series' );
+	$GLOBALS['cr_post_series'][8802] = $mk( 8901, 'other-series', 'Other series' );
 	foreach ( array( 8800, 8801, 8802, 9999 ) as $id ) {
 		$GLOBALS['cr_single_post'] = $id;
 		$single_keys               = array( "blog-2-post-$id" );
