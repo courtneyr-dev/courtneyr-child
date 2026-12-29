@@ -643,26 +643,37 @@ function order_series_archive( $query ): void {
 add_action( 'pre_get_posts', __NAMESPACE__ . '\\order_series_archive', 20 );
 
 /**
- * The landing page renders other series outside the main query. Give Pantheon
- * their term keys before a season or companion publishes its first post.
+ * Pantheon purges term keys on publication. Main articles link across seasons,
+ * including the first post of an empty season. The landing also lists companions.
  *
  * @param string[] $keys Keys for the queried term and the posts on this page.
  * @return string[]
  */
 function publication_cache_keys( array $keys ): array {
-	if ( ! is_tax( TAX ) ) {
-		return $keys;
-	}
-	$term = get_queried_object();
-	if ( ! $term instanceof \WP_Term || 'merge-conflicts' !== $term->slug ) {
+	if ( is_singular( 'post' ) && is_available() ) {
+		$term = series_of_post( get_queried_object_id() );
+		if ( ! $term ) {
+			return $keys;
+		}
+		$c = collection( $term );
+		if ( 'merge-conflicts' !== $c['landing']->slug || ! in_array( $c['role'], array( 'landing', 'season' ), true ) ) {
+			return $keys;
+		}
+		$series = main_series( $c );
+	} elseif ( is_tax( TAX ) ) {
+		$term = get_queried_object();
+		if ( ! $term instanceof \WP_Term || 'merge-conflicts' !== $term->slug ) {
+			return $keys;
+		}
+		$c      = collection( $term );
+		$series = $c['seasons'];
+		foreach ( $c['companions'] as $child ) {
+			$series = array_merge( $series, $child['arcs'] );
+		}
+	} else {
 		return $keys;
 	}
 
-	$c      = collection( $term );
-	$series = $c['seasons'];
-	foreach ( $c['companions'] as $child ) {
-		$series = array_merge( $series, $child['arcs'] );
-	}
 	$related = array_map( static fn( \WP_Term $item ): string => 'term-' . $item->term_id, $series );
 	if ( function_exists( 'pantheon_wp_prefix_surrogate_keys_with_blog_id' ) ) {
 		$related = pantheon_wp_prefix_surrogate_keys_with_blog_id( $related );

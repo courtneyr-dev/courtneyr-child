@@ -238,6 +238,14 @@ namespace {
 		return ! empty( $GLOBALS['cr_is_tax'] );
 	}
 
+	function is_singular( $type = '' ) {
+		return 'post' === $type && isset( $GLOBALS['cr_single_post'] );
+	}
+
+	function get_queried_object_id() {
+		return $GLOBALS['cr_single_post'] ?? 0;
+	}
+
 	function get_queried_object() {
 		return $GLOBALS['cr_queried'] ?? null;
 	}
@@ -721,6 +729,22 @@ namespace Courtneyr\Child\Series\Tests {
 	// Season 1 posts read like Season 2 posts in the header tape.
 	$GLOBALS['cr_post_series'][8101] = $mc;
 	$GLOBALS['cr_post_series'][8102] = $s2;
+	foreach ( array( 8101 => 8000, 8102 => 8002 ) as $id => $series_id ) {
+		$GLOBALS['cr_single_post'] = $id;
+		$single_keys               = array( "blog-2-post-$id", "blog-2-post-term-$series_id" );
+		$keys                      = \Courtneyr\Child\Series\publication_cache_keys( $single_keys );
+		$expected                  = array_merge( $single_keys, array( 'blog-2-term-8000', 'blog-2-term-8002', 'blog-2-term-8003' ) );
+		check( $expected === $keys, "post $id refreshes for every main season, including an empty one, without companion keys" );
+	}
+	$GLOBALS['cr_post_series'][8800] = $extras;
+	$GLOBALS['cr_post_series'][8801] = $arcs[0];
+	$GLOBALS['cr_post_series'][8802] = $mk( 8900, 'other-series', 'Other series' );
+	foreach ( array( 8800, 8801, 8802, 9999 ) as $id ) {
+		$GLOBALS['cr_single_post'] = $id;
+		$single_keys               = array( "blog-2-post-$id" );
+		check( $single_keys === \Courtneyr\Child\Series\publication_cache_keys( $single_keys ), "post $id outside the main track keeps its own cache keys" );
+	}
+	unset( $GLOBALS['cr_single_post'] );
 	$s1_head = render_post_header( 8101 );
 	check( false !== strpos( $s1_head, 'Merge Conflicts</a><span class="cr-series-sep" aria-hidden="true" role="presentation"> · </span>Season 1<span' ) && false !== strpos( $s1_head, 'Part 2 of 2' ) && false !== strpos( $s1_head, 'The basics first.' ), 'a Season 1 post header names Season 1 and its description' );
 	check( false !== strpos( render_post_header( 8102 ), '>Season 2<span' ), 'a Season 2 post header names Season 2' );
@@ -777,7 +801,6 @@ namespace Courtneyr\Child\Series\Tests {
 
 	// Extras stay unnumbered, even though PublishPress Series stores a part for every published post.
 	$post( 8800, 8020, 1, 'Who pays when WordPress /random/ becomes the default?' );
-	$GLOBALS['cr_post_series'][8800] = $extras;
 	$extra_head = render_post_header( 8800 );
 	check( is_unnumbered( $extras ) && ! is_unnumbered( $arcs[0] ) && ! is_unnumbered( $s2 ), 'only the lone series in a child category is unnumbered' );
 	check( false === strpos( $extra_head, 'Part' ) && false === strpos( $extra_head, '>01<' ), 'an extras post header has no Part label or numeral' );
