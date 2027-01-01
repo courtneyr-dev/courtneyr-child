@@ -4,8 +4,7 @@ Block theme for courtneyr.dev. Zine aesthetic with printer-ivory surface,
 hard shadows, light rotation. Built on the courtneyr.dev design system
 and forward-compatible with WordPress 7.
 
-**Status:** v0.1.0 scaffold. Architecture is in place; templates and
-patterns will be filled in incrementally as features land.
+This is the Ollie child theme for [courtneyr.dev](https://courtneyr.dev/). It includes templates for the Stream, individual posts, and archives. See [style.css](style.css) for the current version and WordPress and PHP requirements.
 
 ## Architecture
 
